@@ -69,12 +69,12 @@ namespace VirtualPaper.Core.Test.T_Playback {
         [TestMethod]
         public void WallpaperPlaybackMode_WhenSet_ShouldFirePlaybackModeChangedEvent() {
             var playback = CreatePlayback();
-            PlaybackMode? received = null;
+            PlaybackStatus? received = null;
             playback.PlaybackModeChanged += (_, mode) => received = mode;
 
-            playback.WallpaperPlaybackMode = PlaybackMode.Paused;
+            playback.WallpaperPlaybackMode = PlaybackStatus.Paused;
 
-            Assert.AreEqual(PlaybackMode.Paused, received);
+            Assert.AreEqual(PlaybackStatus.Paused, received);
         }
 
         [TestMethod]
@@ -83,7 +83,7 @@ namespace VirtualPaper.Core.Test.T_Playback {
             int callCount = 0;
             playback.PlaybackModeChanged += (_, _) => callCount++;
 
-            playback.WallpaperPlaybackMode = PlaybackMode.Play;
+            playback.WallpaperPlaybackMode = PlaybackStatus.Play;
 
             Assert.AreEqual(1, callCount);
         }
@@ -125,7 +125,7 @@ namespace VirtualPaper.Core.Test.T_Playback {
         [TestMethod]
         public void RunPlayback_WhenPlaybackModePaused_ShouldPauseAllWallpapers() {
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackMode.Paused;
+            playback.WallpaperPlaybackMode = PlaybackStatus.Paused;
 
             playback.InvokeRunPlayback();
 
@@ -136,7 +136,7 @@ namespace VirtualPaper.Core.Test.T_Playback {
         [TestMethod]
         public void RunPlayback_WhenPlaybackModeSilence_ShouldPlayAndMuteAllWallpapers() {
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackMode.Silence;
+            playback.WallpaperPlaybackMode = PlaybackStatus.Silence;
 
             playback.InvokeRunPlayback();
 
@@ -399,7 +399,7 @@ namespace VirtualPaper.Core.Test.T_Playback {
             _mockUserSettings.Setup(u => u.AppRules).Returns(new List<IApplicationRules>());
 
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackMode.Play;
+            playback.WallpaperPlaybackMode = PlaybackStatus.Play;
 
             // Act — AdjustWpBehaviourBaseOnForegroundApp will be hit; it calls P/Invoke
             // which is untestable, so we only assert no crash and no Pause call

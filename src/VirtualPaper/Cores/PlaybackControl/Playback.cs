@@ -17,10 +17,10 @@ namespace VirtualPaper.Cores.PlaybackControl {
     /// System _monitor logic to Pause/unpause wallpaper playback.
     /// </summary>
     public partial class Playback : IPlayback {
-        public event EventHandler<PlaybackMode>? PlaybackModeChanged;
+        public event EventHandler<PlaybackStatus>? PlaybackModeChanged;
 
-        private PlaybackMode _wallpaperPlayback;
-        public PlaybackMode WallpaperPlaybackMode {
+        private PlaybackStatus _wallpaperPlayback;
+        public PlaybackStatus WallpaperPlaybackMode {
             get => _wallpaperPlayback;
             set { _wallpaperPlayback = value; PlaybackModeChanged?.Invoke(this, _wallpaperPlayback); }
         }
@@ -61,7 +61,7 @@ namespace VirtualPaper.Cores.PlaybackControl {
         }
 
         private void Initialize() {
-            WallpaperPlaybackMode = PlaybackMode.Play;
+            WallpaperPlaybackMode = PlaybackStatus.Play;
 
             _isLockScreen = IsSystemLocked();
             if (_isLockScreen) {
@@ -95,11 +95,11 @@ namespace VirtualPaper.Cores.PlaybackControl {
                 if (_scrControl.IsRunning) {
                     ChangeWpState(AppWpRunRulesEnum.Pause);
                 }
-                else if (WallpaperPlaybackMode == PlaybackMode.Paused || _isLockScreen ||
+                else if (WallpaperPlaybackMode == PlaybackStatus.Paused || _isLockScreen ||
                     (_isRemoteSession && _userSettings.Settings.RemoteDesktop == AppWpRunRulesEnum.Pause)) {
                     ChangeWpState(AppWpRunRulesEnum.Pause);
                 }
-                else if (WallpaperPlaybackMode == PlaybackMode.Silence || _isLockScreen ||
+                else if (WallpaperPlaybackMode == PlaybackStatus.Silence || _isLockScreen ||
                     (_isRemoteSession && _userSettings.Settings.RemoteDesktop == AppWpRunRulesEnum.Silence)) {
                     ChangeWpState(AppWpRunRulesEnum.Silence);
                 }

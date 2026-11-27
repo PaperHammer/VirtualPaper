@@ -36,6 +36,11 @@ namespace VirtualPaper.Common {
 
     #region play utils
     public enum PlaybackMode {
+        Normal,
+        Loop,
+    }
+
+    public enum PlaybackStatus {
         [Description("All Wallpapers Silence")]
         Silence,
         [Description("All Wallpapers Paused")]

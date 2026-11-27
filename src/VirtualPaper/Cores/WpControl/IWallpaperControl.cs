@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.Files.Models;
+using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -33,6 +34,9 @@ namespace VirtualPaper.Cores.WpControl {
         /// 使用中的壁纸
         /// </summary>
         ReadOnlyCollection<IWpPlayer> Wallpapers { get; }
+
+        /// <summary>将播放策略的判断结果应用到当前播放器</summary>
+        void ApplyPlaybackStates(IReadOnlyList<WallpaperPlaybackState> states);
 
         #region wallpaper actions
         void CloseAllWallpapers();

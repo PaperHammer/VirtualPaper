@@ -204,7 +204,7 @@ namespace VirtualPaper {
                 // 启动针对从外部设备发出的到该窗口的消息监听服务
                 Services.GetRequiredService<IRawInputMsg>().Show();
                 // 启动壁纸行为/状态监听服务
-                Services.GetRequiredService<IPlayback>().Start(_ctsPlayback);
+                _playbackTask = Services.GetRequiredService<PlaybackCoordinator>().RunAsync(_ctsPlayback.Token);
                 // 启动托盘（后台）服务
                 Services.GetRequiredService<MainWindow>().Show();
                 InitMemorySharedContext();
@@ -335,7 +335,8 @@ namespace VirtualPaper {
             var provider = new ServiceCollection()
                 .AddSingleton<IWallpaperControl, WallpaperControl>()
                 .AddSingleton<IMonitorManager, MonitorManager>()
-                .AddSingleton<IPlayback, Playback>()
+                .AddSingleton<IWallpaperPlaybackPolicy, WallpaperPlaybackPolicy>()
+                .AddSingleton<PlaybackCoordinator>()
                 .AddSingleton<IScrControl, ScrControl>()
                 .AddSingleton<IContentDialogService, ContentDialogService>()
 
@@ -401,15 +402,15 @@ namespace VirtualPaper {
             => ArcLog.GetLogger<App>().Error(source, exception);
 
         private void SetupUnhandledExceptionLogging() {
-            // 当.NET应用程序域中的任何线程抛出了未捕获的异常时，会触发此事件。
+            // 当.NET应用程序域中的任何线程抛出了未捕获的异常时，会触发此事件
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
                 LogUnhandledException((Exception)e.ExceptionObject, "AppDomain.CurrentDomain.UnhandledException");
 
-            // 对于WPF应用程序，如果UI线程（Dispatcher线程）上发生的未捕获异常，会触发此事件。
+            // 对于WPF应用程序，如果UI线程（Dispatcher线程）上发生的未捕获异常，会触发此事件
             Dispatcher.UnhandledException += (s, e) =>
                 LogUnhandledException(e.Exception, "Application.Current.DispatcherUnhandledException");
 
-            // 在异步编程中，如果一个Task（任务）完成了但其结果（无论是成功还是失败）未被观察（即没有使用await关键字等待或订阅Result属性），那么UnobservedTaskException事件会在垃圾回收时触发。
+            // 在异步编程中，如果一个Task（任务）完成了但其结果（无论是成功还是失败）未被观察（即没有使用await关键字等待或订阅Result属性），那么UnobservedTaskException事件会在垃圾回收时触发
             //ref: https://docs.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskscheduler.unobservedtaskexception?redirectedfrom=MSDN&view=net-6.0
             TaskScheduler.UnobservedTaskException += (s, e) =>
                 LogUnhandledException(e.Exception, "TaskScheduler.UnobservedTaskException");
@@ -508,6 +509,7 @@ namespace VirtualPaper {
             IsShuttingDown = true;
             try {
                 _ctsPlayback.Cancel();
+                if (_playbackTask != null) await _playbackTask;
                 Jobs?.Close();
                 Jobs?.Dispose();
                 ((ServiceProvider)Services)?.Dispose();
@@ -529,6 +531,7 @@ namespace VirtualPaper {
         private readonly Mutex _mutex = new(false, Constants.CoreField.UniqueAppUid);
         private readonly NamedPipeServer _grpcServer = null!;
         private static readonly CancellationTokenSource _ctsPlayback = new();
+        private static Task? _playbackTask;
         private static readonly Logger _log = LogManager.GetCurrentClassLogger();
     }
 }

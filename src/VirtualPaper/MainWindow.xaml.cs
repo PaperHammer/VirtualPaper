@@ -25,7 +25,7 @@ namespace VirtualPaper {
             IUIRunnerService uiRunner,
             IUserSettingsService userSettingsService,
             IWallpaperControl wpControl,
-            IPlayback playbackMonitor) {
+            IWallpaperPlaybackPolicy playbackPolicy) {
             InitializeComponent();
             // Keep acceptance clicks scoped to their own tray icon when another
             // VirtualPaper instance is already running on the user's desktop.
@@ -34,10 +34,10 @@ namespace VirtualPaper {
 
             _uiRunnerService = uiRunner;
             _wpControl = wpControl;
-            _playbackMonitor = playbackMonitor;
+            _playbackPolicy = playbackPolicy;
             _userSettingsService = userSettingsService;
 
-            _playbackMonitor.PlaybackStatusChanged += Playback_PlaybackStatusChanged;
+            _playbackPolicy.PlaybackStatusChanged += PlaybackPolicy_PlaybackStatusChanged;
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e) {
@@ -76,8 +76,8 @@ namespace VirtualPaper {
         }
 
         private void PauseAllWpMenuItem_Click(object sender, RoutedEventArgs e) {
-            if (_playbackMonitor.WallpaperPlaybackStatus == PlaybackStatus.Play) {
-                _playbackMonitor.WallpaperPlaybackStatus = PlaybackStatus.Paused;
+            if (_playbackPolicy.WallpaperPlaybackStatus == PlaybackStatus.Play) {
+                _playbackPolicy.WallpaperPlaybackStatus = PlaybackStatus.Paused;
                 pauseMenuItem.Icon = new SymbolIcon() {
                     Height = 25,
                     Width = 25,
@@ -85,7 +85,7 @@ namespace VirtualPaper {
                 };
             }
             else {
-                _playbackMonitor.WallpaperPlaybackStatus = PlaybackStatus.Play;
+                _playbackPolicy.WallpaperPlaybackStatus = PlaybackStatus.Play;
                 pauseMenuItem.IsChecked = false;
                 pauseMenuItem.Icon = new SymbolIcon() {
                     Height = 25,
@@ -108,7 +108,7 @@ namespace VirtualPaper {
             _ = App.ShutDownAsync();
         }
 
-        private void Playback_PlaybackStatusChanged(object? sender, PlaybackStatus e) {
+        private void PlaybackPolicy_PlaybackStatusChanged(object? sender, PlaybackStatus e) {
             _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new ThreadStart(delegate {
                 pauseMenuItem.IsChecked = e == PlaybackStatus.Paused;
             }));
@@ -222,7 +222,7 @@ namespace VirtualPaper {
 
         private readonly IUIRunnerService _uiRunnerService;
         private readonly IWallpaperControl _wpControl;
-        private readonly IPlayback _playbackMonitor;
+        private readonly IWallpaperPlaybackPolicy _playbackPolicy;
         private readonly IUserSettingsService _userSettingsService;
     }
 }

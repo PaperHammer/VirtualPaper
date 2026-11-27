@@ -1,10 +1,9 @@
 using VirtualPaper.Common;
 
 namespace VirtualPaper.Cores.PlaybackControl {
-    public interface IPlayback : IDisposable {
+    public interface IWallpaperPlaybackPolicy : IDisposable {
         event EventHandler<PlaybackStatus>? PlaybackStatusChanged;
         PlaybackStatus WallpaperPlaybackStatus { get; set; }
-        void Start(CancellationTokenSource cancellationTokenSource);
-        void Stop();
+        IReadOnlyList<WallpaperPlaybackState> Evaluate(bool isScreenSaverRunning);
     }
 }

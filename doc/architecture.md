@@ -29,6 +29,26 @@ UI / Panels / Workloads
 
 维护时应尽量保持底层共享项目不反向依赖具体页面。跨进程能力通过客户端接口暴露，页面和 ViewModel 不直接操作后台核心实例。
 
+## 壁纸播放状态
+
+Core 中的播放状态分为判断、调度和执行三部分：
+
+```text
+PlaybackCoordinator ──► IWallpaperPlaybackPolicy.Evaluate(屏保是否运行)
+        │                         │
+        │                 WallpaperPlaybackState 列表
+        ▼                         │
+IWallpaperControl.ApplyPlaybackStates ◄──┘
+        │
+        └──► 当前播放器的播放、静音与视差控制
+```
+
+`WallpaperPlaybackPolicy` 根据手动状态、锁屏、远程会话、电源及前台应用规则计算结果，不引用壁纸主控、播放器或屏保服务。`WallpaperPlaybackState` 通过显示器 ID 限定作用范围；ID 为 `null` 表示全部播放器，某项状态为 `null` 表示保持该项不变。暂停规则同时要求静音，“仅在桌面播放声音”不会覆盖暂停决定。结果按原有规则顺序执行，每次判断拥有独立列表。
+
+`PlaybackCoordinator` 负责周期调用：没有运行中的壁纸时跳过判断，将当前屏保运行状态作为输入，再把整批结果交给主控。主控每批只获取一次播放器快照，按原顺序合并每个播放器适用的全局与单屏状态，后出现的非空字段覆盖前值，再执行最终的播放、音频和视差操作，每项最多一次。状态只在本轮合并，不跨轮缓存。Core 启动时启动调度任务，退出时先取消并等待任务结束，再释放服务，避免退出后的状态调用。
+
+屏保服务本身也依赖壁纸主控，因此不让主控反向依赖屏保或调度器。`PlaybackStatus` 仍用于手动播放、暂停和静音及托盘通知；Normal/Loop 模式的管理不属于这条状态判断链路。
+
 ## 壁纸运行时选择
 
 创作工作区通过 `IRuntimeFactory` 请求适合文件类型的运行时。当前 `Workloads.Entry/RuntimeFactory.cs` 的映射为：

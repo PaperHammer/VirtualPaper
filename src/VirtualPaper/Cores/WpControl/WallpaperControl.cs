@@ -207,9 +207,16 @@ namespace VirtualPaper.Cores.WpControl {
                 if (_userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand ||
                     _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Duplicate) {
                     if (wallpaperLayouts.Count > 0) {
-                        var layout = wallpaperLayouts.FirstOrDefault(x => x.MonitorDeviceId == _monitorManager.PrimaryMonitor.DeviceId);
-                        var data = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, _monitorManager.PrimaryMonitor.Content, layout.RType);
-                        response.IsFinished = (await SetWallpaperAsync(data.GetPlayerData(), _monitorManager.PrimaryMonitor)).IsFinished;
+                        var monitor = _monitorManager.PrimaryMonitor;
+                        if (monitor == null) {
+                            ArcLog.GetLogger<WallpaperControl>().Warn("No primary display is available for wallpaper restoration.");
+                            return response;
+                        }
+                        var layout = wallpaperLayouts.FirstOrDefault(item => item.MonitorDeviceId == monitor.DeviceId)
+                            ?? wallpaperLayouts[0];
+                        var data = GetRestoredPlayerData(layout, monitor)
+                            ?? throw new InvalidDataException("Wallpaper metadata is unavailable.");
+                        response.IsFinished = (await SetWallpaperAsync(data, monitor)).IsFinished;
                     }
                     else response.IsFinished = true;
                 }
@@ -849,6 +856,42 @@ namespace VirtualPaper.Cores.WpControl {
             DesktopUtil.RefreshDesktop();
         }
 
+        private IWpPlayerData? GetRestoredPlayerData(IWallpaperLayout layout, IMonitor monitor) {
+            var metadata = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, layout.MonitorContent, layout.RType);
+            // Older shared-layout records could name Duplicate/Expand while their runtime remained under the primary display.
+            if (!metadata.RuntimeData.IsAvailable() && layout.MonitorContent != monitor.Content)
+                metadata = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, monitor.Content, layout.RType);
+            if (!metadata.IsAvailable()) return null;
+
+            string content = _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Per
+                ? monitor.Content : _userSettings.Settings.WallpaperArrangement.ToString();
+            var runtime = metadata.RuntimeData;
+            if (runtime.MonitorContent != content) {
+                string folder = Path.Combine(metadata.BasicData.FolderPath, content, runtime.RType.ToString());
+                string path = Path.Combine(folder, Constants.Field.WpRuntimeDataFileName);
+                if (File.Exists(path)) runtime = WpRuntimeData.Load(path);
+                else {
+                    runtime = runtime.Clone();
+                    runtime.FolderPath = metadata.BasicData.FolderPath;
+                    runtime.MonitorContent = content;
+                    Directory.CreateDirectory(folder);
+                    runtime.WpEffectFilePathUsing = CopyRuntimeEffect(runtime.WpEffectFilePathUsing, folder, Constants.Field.WpEffectFilePathUsing);
+                    runtime.WpEffectFilePathTemporary = CopyRuntimeEffect(runtime.WpEffectFilePathTemporary, folder, Constants.Field.WpEffectFilePathTemporary);
+                    runtime.Save();
+                }
+            }
+            if (!runtime.IsAvailable()) return null;
+            metadata.RuntimeData = runtime;
+            return metadata.GetPlayerData();
+        }
+
+        private static string CopyRuntimeEffect(string source, string folder, string fileName) {
+            if (string.IsNullOrEmpty(source)) return source;
+            string target = Path.Combine(folder, fileName);
+            if (!File.Exists(target)) File.Copy(source, target);
+            return target;
+        }
+
         private async Task<bool> RestoreAsync(ReadOnlyCollection<IWallpaperLayout> wallpaperLayouts) {
             //CloseAllWallpapers();
             bool success = true;
@@ -860,15 +903,15 @@ namespace VirtualPaper.Cores.WpControl {
                         ArcLog.GetLogger<WallpaperControl>().Info($"Screen missing, skipping restoration of {layout.FolderPath} | {layout.MonitorDeviceId}");
                     }
                     else {
-                        IWpMetadata data = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, layout.MonitorContent, layout.RType);
-                        if (data == null || !data.IsAvailable()) {
+                        var data = GetRestoredPlayerData(layout, monitor);
+                        if (data == null) {
                             success = false;
                             ArcLog.GetLogger<WallpaperControl>().Error($"Skipping restoration of {layout.FolderPath}");
                             CloseWallpaper(monitor);
                             continue;
                         }
-                        ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {data.BasicData.FolderPath}");
-                        if (!(await SetWallpaperAsync(data.GetPlayerData(), monitor)).IsFinished) success = false;
+                        ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {data.FolderPath}");
+                        if (!(await SetWallpaperAsync(data, monitor)).IsFinished) success = false;
                     }
                 }
                 catch (Exception e) {

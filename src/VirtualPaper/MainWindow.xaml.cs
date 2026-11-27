@@ -37,7 +37,7 @@ namespace VirtualPaper {
             _playbackMonitor = playbackMonitor;
             _userSettingsService = userSettingsService;
 
-            _playbackMonitor.PlaybackModeChanged += Playback_PlaybackStateChanged;
+            _playbackMonitor.PlaybackStatusChanged += Playback_PlaybackStatusChanged;
         }
 
         private void Window_Loaded(object sender, RoutedEventArgs e) {
@@ -76,8 +76,8 @@ namespace VirtualPaper {
         }
 
         private void PauseAllWpMenuItem_Click(object sender, RoutedEventArgs e) {
-            if (_playbackMonitor.WallpaperPlaybackMode == PlaybackStatus.Play) {
-                _playbackMonitor.WallpaperPlaybackMode = PlaybackStatus.Paused;
+            if (_playbackMonitor.WallpaperPlaybackStatus == PlaybackStatus.Play) {
+                _playbackMonitor.WallpaperPlaybackStatus = PlaybackStatus.Paused;
                 pauseMenuItem.Icon = new SymbolIcon() {
                     Height = 25,
                     Width = 25,
@@ -85,7 +85,7 @@ namespace VirtualPaper {
                 };
             }
             else {
-                _playbackMonitor.WallpaperPlaybackMode = PlaybackStatus.Play;
+                _playbackMonitor.WallpaperPlaybackStatus = PlaybackStatus.Play;
                 pauseMenuItem.IsChecked = false;
                 pauseMenuItem.Icon = new SymbolIcon() {
                     Height = 25,
@@ -108,7 +108,7 @@ namespace VirtualPaper {
             _ = App.ShutDownAsync();
         }
 
-        private void Playback_PlaybackStateChanged(object? sender, PlaybackStatus e) {
+        private void Playback_PlaybackStatusChanged(object? sender, PlaybackStatus e) {
             _ = System.Windows.Application.Current.Dispatcher.BeginInvoke(DispatcherPriority.Background, new ThreadStart(delegate {
                 pauseMenuItem.IsChecked = e == PlaybackStatus.Paused;
             }));

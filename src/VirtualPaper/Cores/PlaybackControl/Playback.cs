@@ -17,12 +17,12 @@ namespace VirtualPaper.Cores.PlaybackControl {
     /// System _monitor logic to Pause/unpause wallpaper playback.
     /// </summary>
     public partial class Playback : IPlayback {
-        public event EventHandler<PlaybackStatus>? PlaybackModeChanged;
+        public event EventHandler<PlaybackStatus>? PlaybackStatusChanged;
 
-        private PlaybackStatus _wallpaperPlayback;
-        public PlaybackStatus WallpaperPlaybackMode {
-            get => _wallpaperPlayback;
-            set { _wallpaperPlayback = value; PlaybackModeChanged?.Invoke(this, _wallpaperPlayback); }
+        private PlaybackStatus _wallpaperPlaybackStatus;
+        public PlaybackStatus WallpaperPlaybackStatus {
+            get => _wallpaperPlaybackStatus;
+            set { _wallpaperPlaybackStatus = value; PlaybackStatusChanged?.Invoke(this, _wallpaperPlaybackStatus); }
         }
 
         public Playback(
@@ -61,7 +61,7 @@ namespace VirtualPaper.Cores.PlaybackControl {
         }
 
         private void Initialize() {
-            WallpaperPlaybackMode = PlaybackStatus.Play;
+            WallpaperPlaybackStatus = PlaybackStatus.Play;
 
             _isLockScreen = IsSystemLocked();
             if (_isLockScreen) {
@@ -95,11 +95,11 @@ namespace VirtualPaper.Cores.PlaybackControl {
                 if (_scrControl.IsRunning) {
                     ChangeWpState(AppWpRunRulesEnum.Pause);
                 }
-                else if (WallpaperPlaybackMode == PlaybackStatus.Paused || _isLockScreen ||
+                else if (WallpaperPlaybackStatus == PlaybackStatus.Paused || _isLockScreen ||
                     (_isRemoteSession && _userSettings.Settings.RemoteDesktop == AppWpRunRulesEnum.Pause)) {
                     ChangeWpState(AppWpRunRulesEnum.Pause);
                 }
-                else if (WallpaperPlaybackMode == PlaybackStatus.Silence || _isLockScreen ||
+                else if (WallpaperPlaybackStatus == PlaybackStatus.Silence || _isLockScreen ||
                     (_isRemoteSession && _userSettings.Settings.RemoteDesktop == AppWpRunRulesEnum.Silence)) {
                     ChangeWpState(AppWpRunRulesEnum.Silence);
                 }

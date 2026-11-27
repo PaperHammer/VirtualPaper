@@ -63,27 +63,27 @@ namespace VirtualPaper.Core.Test.T_Playback {
         }
 
         // -------------------------------------------------------
-        // WallpaperPlaybackMode setter
+        // WallpaperPlaybackStatus setter
         // -------------------------------------------------------
 
         [TestMethod]
-        public void WallpaperPlaybackMode_WhenSet_ShouldFirePlaybackModeChangedEvent() {
+        public void WallpaperPlaybackStatus_WhenSet_ShouldFirePlaybackStatusChangedEvent() {
             var playback = CreatePlayback();
             PlaybackStatus? received = null;
-            playback.PlaybackModeChanged += (_, mode) => received = mode;
+            playback.PlaybackStatusChanged += (_, status) => received = status;
 
-            playback.WallpaperPlaybackMode = PlaybackStatus.Paused;
+            playback.WallpaperPlaybackStatus = PlaybackStatus.Paused;
 
             Assert.AreEqual(PlaybackStatus.Paused, received);
         }
 
         [TestMethod]
-        public void WallpaperPlaybackMode_SetSameValue_ShouldStillFireEvent() {
+        public void WallpaperPlaybackStatus_SetSameValue_ShouldStillFireEvent() {
             var playback = CreatePlayback();
             int callCount = 0;
-            playback.PlaybackModeChanged += (_, _) => callCount++;
+            playback.PlaybackStatusChanged += (_, _) => callCount++;
 
-            playback.WallpaperPlaybackMode = PlaybackStatus.Play;
+            playback.WallpaperPlaybackStatus = PlaybackStatus.Play;
 
             Assert.AreEqual(1, callCount);
         }
@@ -119,13 +119,13 @@ namespace VirtualPaper.Core.Test.T_Playback {
         }
 
         // -------------------------------------------------------
-        // RunPlayback - WallpaperPlaybackMode
+        // RunPlayback - WallpaperPlaybackStatus
         // -------------------------------------------------------
 
         [TestMethod]
-        public void RunPlayback_WhenPlaybackModePaused_ShouldPauseAllWallpapers() {
+        public void RunPlayback_WhenPlaybackStatusPaused_ShouldPauseAllWallpapers() {
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackStatus.Paused;
+            playback.WallpaperPlaybackStatus = PlaybackStatus.Paused;
 
             playback.InvokeRunPlayback();
 
@@ -134,9 +134,9 @@ namespace VirtualPaper.Core.Test.T_Playback {
         }
 
         [TestMethod]
-        public void RunPlayback_WhenPlaybackModeSilence_ShouldPlayAndMuteAllWallpapers() {
+        public void RunPlayback_WhenPlaybackStatusSilence_ShouldPlayAndMuteAllWallpapers() {
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackStatus.Silence;
+            playback.WallpaperPlaybackStatus = PlaybackStatus.Silence;
 
             playback.InvokeRunPlayback();
 
@@ -399,7 +399,7 @@ namespace VirtualPaper.Core.Test.T_Playback {
             _mockUserSettings.Setup(u => u.AppRules).Returns(new List<IApplicationRules>());
 
             var playback = CreatePlayback();
-            playback.WallpaperPlaybackMode = PlaybackStatus.Play;
+            playback.WallpaperPlaybackStatus = PlaybackStatus.Play;
 
             // Act — AdjustWpBehaviourBaseOnForegroundApp will be hit; it calls P/Invoke
             // which is untestable, so we only assert no crash and no Pause call

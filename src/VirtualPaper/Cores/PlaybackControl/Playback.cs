@@ -176,6 +176,7 @@ namespace VirtualPaper.Cores.PlaybackControl {
             }
             #endregion
 
+            bool forceMute = !isDesktop && _userSettings.Settings.IsAudioOnlyOnDesktop;
             #region 关于桌面焦点、应用程序是否最大化/覆盖全屏的检测
             try {
                 // 关于桌面焦点、应用程序是否最大化/覆盖全屏的检测
@@ -195,18 +196,15 @@ namespace VirtualPaper.Cores.PlaybackControl {
                     // 检查前台窗口是否最大化或几乎覆盖整个屏幕
                     else if (Native.IsZoomed(fHandle) || IsZoomedCustom(fHandle)) {
                         //maximised window or window covering whole screen.
-                        ChangeWpState(_userSettings.Settings.AppFullscreen);
+                        ChangeWpState(_userSettings.Settings.AppFullscreen, forceMute: forceMute);
                         ChangeParralaxState(AppParallaxRulesEnum.Pause);
                     }
                     else {
                         //window is just in focus, not covering screen.
-                        ChangeWpState(_userSettings.Settings.AppFocus);
+                        ChangeWpState(_userSettings.Settings.AppFocus, forceMute: forceMute);
                         ChangeParralaxState(AppParallaxRulesEnum.Pause);
                     }
 
-                    if (!isDesktop && _userSettings.Settings.IsAudioOnlyOnDesktop) {
-                        ChangeWpState(AppWpRunRulesEnum.Silence);
-                    }
                 }
                 #endregion
 
@@ -246,28 +244,25 @@ namespace VirtualPaper.Cores.PlaybackControl {
                     else if (_userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand) {
                         // 跨越多屏                            
                         if (IsZoomedSpan(fHandle)) {
-                            ChangeWpState(AppWpRunRulesEnum.Pause);
+                            ChangeWpState(AppWpRunRulesEnum.Pause, forceMute: forceMute);
                         }
                         else //window is not greater >90%
                         {
-                            ChangeWpState(_userSettings.Settings.AppFocus);
+                            ChangeWpState(_userSettings.Settings.AppFocus, forceMute: forceMute);
                         }
                         ChangeParralaxState(AppParallaxRulesEnum.Pause);
                     }
                     else if (Native.IsZoomed(fHandle) || IsZoomedCustom(fHandle)) {
                         //maximised window or window covering whole screen.
-                        ChangeWpState(_userSettings.Settings.AppFullscreen, focusedScreen);
+                        ChangeWpState(_userSettings.Settings.AppFullscreen, focusedScreen, forceMute);
                         ChangeParralaxState(AppParallaxRulesEnum.Pause);
                     }
                     else {
                         //window is just in focus, not covering screen.
-                        ChangeWpState(_userSettings.Settings.AppFocus, focusedScreen);
+                        ChangeWpState(_userSettings.Settings.AppFocus, focusedScreen, forceMute);
                         ChangeParralaxState(AppParallaxRulesEnum.Pause);
                     }
 
-                    if (!isDesktop && _userSettings.Settings.IsAudioOnlyOnDesktop) {
-                        ChangeWpState(AppWpRunRulesEnum.Silence);
-                    }
                 }
                 #endregion
             }
@@ -275,18 +270,6 @@ namespace VirtualPaper.Cores.PlaybackControl {
                 ArcLog.GetLogger<Playback>().Error("Playback Changes for Focus Error: ", ex);
             }
             #endregion
-        }
-
-        private void PauseWallpapers() {
-            foreach (var x in _wpControl.Wallpapers) {
-                x.Pause();
-            }
-        }
-
-        private void PlayWallpapers() {
-            foreach (var x in _wpControl.Wallpapers) {
-                x.Play();
-            }
         }
 
         private void PauseParallaxs() {
@@ -298,22 +281,6 @@ namespace VirtualPaper.Cores.PlaybackControl {
         private void ResumeParallaxs() {
             foreach (var x in _wpControl.Wallpapers) {
                 x.ResumeParallax();
-            }
-        }
-
-        private void PauseWallpaper(IMonitor monitor) {
-            foreach (var x in _wpControl.Wallpapers) {
-                if (x.Monitor?.Equals(monitor) == true) {
-                    x.Pause();
-                }
-            }
-        }
-
-        private void PlayWallpaper(IMonitor monitor) {
-            foreach (var x in _wpControl.Wallpapers) {
-                if (x.Monitor?.Equals(monitor) == true) {
-                    x.Play();
-                }
             }
         }
 
@@ -329,34 +296,6 @@ namespace VirtualPaper.Cores.PlaybackControl {
             foreach (var x in _wpControl.Wallpapers) {
                 if (x.Monitor?.Equals(monitor) == true) {
                     x.ResumeParallax();
-                }
-            }
-        }
-
-        private void SilenceWallpapers() {
-            foreach (var x in _wpControl.Wallpapers) {
-                x.SetMute(true);
-            }
-        }
-
-        private void UnSilenceWallpapers() {
-            foreach (var x in _wpControl.Wallpapers) {
-                x.SetMute(false);
-            }
-        }
-
-        private void SilenceWallpaper(IMonitor monitor) {
-            foreach (var x in _wpControl.Wallpapers) {
-                if (x.Monitor?.Equals(monitor) == true) {
-                    x.SetMute(true);
-                }
-            }
-        }
-
-        private void UnSilenceWallpaper(IMonitor monitor) {
-            foreach (var x in _wpControl.Wallpapers) {
-                if (x.Monitor?.Equals(monitor) == true) {
-                    x.SetMute(false);
                 }
             }
         }
@@ -382,36 +321,21 @@ namespace VirtualPaper.Cores.PlaybackControl {
             }
         }
 
-        private void ChangeWpState(AppWpRunRulesEnum nextState, IMonitor? targetMonitor = null) {
-            switch (nextState) {
-                case AppWpRunRulesEnum.KeepRun:
-                    if (targetMonitor == null) {
-                        PlayWallpapers();
-                        UnSilenceWallpapers();
-                    }
-                    else {
-                        PlayWallpaper(targetMonitor);
-                        UnSilenceWallpaper(targetMonitor);
-                    }
-                    break;
-                case AppWpRunRulesEnum.Silence:
-                    if (targetMonitor == null) {
-                        PlayWallpapers();
-                        SilenceWallpapers();
-                    }
-                    else {
-                        PlayWallpaper(targetMonitor);
-                        SilenceWallpaper(targetMonitor);
-                    }
-                    break;
-                case AppWpRunRulesEnum.Pause:
-                    if (targetMonitor == null) {
-                        PauseWallpapers();
-                    }
-                    else {
-                        PauseWallpaper(targetMonitor);
-                    }
-                    break;
+        private void ChangeWpState(AppWpRunRulesEnum nextState, IMonitor? targetMonitor = null, bool forceMute = false) {
+            foreach (var wallpaper in _wpControl.Wallpapers) {
+                if (targetMonitor != null && wallpaper.Monitor?.Equals(targetMonitor) != true) continue;
+                // 静音只影响音频，不能覆盖暂停；恢复播放时重新按规则设置音频。
+                switch (nextState) {
+                    case AppWpRunRulesEnum.KeepRun:
+                    case AppWpRunRulesEnum.Silence:
+                        wallpaper.SetMute(forceMute || nextState == AppWpRunRulesEnum.Silence);
+                        wallpaper.Play();
+                        break;
+                    case AppWpRunRulesEnum.Pause:
+                        wallpaper.SetMute(true);
+                        wallpaper.Pause();
+                        break;
+                }
             }
         }
 

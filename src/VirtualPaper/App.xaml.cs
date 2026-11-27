@@ -187,6 +187,16 @@ namespace VirtualPaper {
                 }
             }
 
+            // Deploy missing configuration and merge new default groups before UI reads them.
+            try {
+                UserDefaultsInstaller.Install(
+                    Path.Combine(AppContext.BaseDirectory, Constants.FolderName.UserDefaultsFolderName),
+                    Constants.CommonPaths.AppDataDir);
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<App>().Error("Failed to deploy bundled user defaults.", ex);
+            }
+
             #region 启动相关后台服务
             try {
                 // 启动针对从 Windows 发出的到该窗口的消息监听服务

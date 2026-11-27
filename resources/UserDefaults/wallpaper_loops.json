@@ -1,0 +1,20 @@
+{
+  "Version": 1,
+  "KnownDefaultGroupIds": [
+    "46fda2c47ef447a5b9fe3ef7d0eeec8a"
+  ],
+  "Groups": [
+    {
+      "Id": "46fda2c47ef447a5b9fe3ef7d0eeec8a",
+      "Name": "Built-in wallpapers",
+      "WallpaperUids": [
+        "LCLvp-alpine-stillness",
+        "LCLvp-emerald-morning",
+        "LCLvp-bigora-cascade",
+        "LCLvp-santa-rosa-waves",
+        "LCLvp-luminous-flow"
+      ],
+      "DisabledWallpaperUids": []
+    }
+  ]
+}

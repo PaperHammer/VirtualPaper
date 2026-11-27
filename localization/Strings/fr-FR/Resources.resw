@@ -1973,7 +1973,7 @@ Les récupérer ?</value></data>
   <data name="WpLib_Empty" xml:space="preserve"><value>Votre bibliothèque est vide. Ajoutez des fonds d’écran pour commencer.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Préréglages d'effets</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Autres actions de la bibliothèque</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Préréglages d'effets…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Préréglages d'effets</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Enregistrer conserve le préréglage. Appliquez-le depuis le panneau d'effets d'un fond d'écran.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Préréglages</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Enregistrez ce préréglage pour conserver vos modifications. Changer de préréglage ou fermer les abandonne.</value></data>
@@ -2209,4 +2209,38 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Impossible d’afficher le fond d’écran sur le bureau. Redémarrez l’Explorateur Windows ou votre ordinateur, puis réessayez.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>L’écran sélectionné n’est plus connecté. Reconnectez-le ou choisissez un autre écran.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Un composant de lecture des fonds d’écran est manquant. Réinstallez Virtual Paper, puis réessayez.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Rotation des fonds d’écran</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Groupes</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Nouveau groupe</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Supprimer le groupe</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Supprimer ce groupe ? Ses fonds d’écran resteront dans la bibliothèque.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} fonds d’écran</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Aucun fond correspondant</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Créez un groupe, puis ajoutez des fonds depuis la bibliothèque.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Indisponible dans la bibliothèque</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Retirer du groupe</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Monter</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Descendre</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Décochez pour désactiver. Retirer du groupe conserve le fichier dans la bibliothèque. Enregistrez les modifications.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Les noms des groupes doivent être uniques et comporter de 1 à 80 caractères.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Impossible de charger les groupes. Les données enregistrées n’ont pas été modifiées. Fermez cette fenêtre et réessayez.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Impossible d’enregistrer les groupes. Vos modifications sont conservées dans cette fenêtre. Vérifiez l’accès au dossier des paramètres et réessayez.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Activé</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Désactivé</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} activés · {1} dans le groupe</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Inclure ce fond d’écran dans la rotation</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Impossible d’actualiser la liste des fonds d’écran. Vos modifications sont conservées. Modifiez la recherche pour réessayer.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Ajouter des fonds d’écran</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Ce groupe est vide. Sélectionnez « Ajouter des fonds d’écran » pour choisir dans votre bibliothèque.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gérer les groupes</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Choisir un groupe de fonds</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Chargement des groupes…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Démarrer le défilement</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Fond précédent</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Fond suivant</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Arrêter le défilement</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Les commandes de rotation sont actuellement indisponibles.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Abandonner les modifications non enregistrées et fermer ?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Abandonner et fermer</value></data>
 </root>

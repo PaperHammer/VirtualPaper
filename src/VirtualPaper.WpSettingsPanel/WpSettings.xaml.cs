@@ -66,12 +66,40 @@ namespace VirtualPaper.WpSettingsPanel {
 
         private void Flyout_Opening(object sender, object e) {
             _viewModel.InitFlyoutData();
+            LoopControls.Open();
+        }
+
+        private void ScreenControls_Closed(object sender, object e) => LoopControls.Close();
+
+        private void ScreenControls_Opened(object sender, object e) {
+            // Translation is a composition property, so it cannot be assigned through a Style setter.
+            for (DependencyObject? parent = LoopControls; parent != null; parent = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(parent)) {
+                if (parent is not FlyoutPresenter presenter) continue;
+                presenter.Translation = new System.Numerics.Vector3(0, 0, 32);
+                break;
+            }
+        }
+
+        private void LoopControls_ManageRequested(object? sender, EventArgs e) {
+            ScreenControlsFlyout.Hide();
+            ManageWallpaperLoop_Click(sender ?? this, new RoutedEventArgs());
         }
 
         private async void ManageEffectPresets_Click(object sender, RoutedEventArgs e) {
             try {
                 var dialog = new EffectPresetManagerDialog(AppServiceLocator.Services.GetRequiredService<Utils.Interfaces.IWallpaperIndexService>()) {
                     XamlRoot = XamlRoot, RequestedTheme = ActualTheme
+                };
+                await dialog.ShowAsync();
+            }
+            catch (Exception ex) { ArcLog.GetLogger<WpSettings>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+        }
+
+        private async void ManageWallpaperLoop_Click(object sender, RoutedEventArgs e) {
+            try {
+                var dialog = new WallpaperLoopManagerDialog(AppServiceLocator.Services.GetRequiredService<Utils.Interfaces.IWallpaperIndexService>()) {
+                    XamlRoot = XamlRoot,
+                    RequestedTheme = ActualTheme
                 };
                 await dialog.ShowAsync();
             }

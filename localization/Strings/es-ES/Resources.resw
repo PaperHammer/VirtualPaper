@@ -1973,7 +1973,7 @@ El archivo está dañado. Repáralo o restáuralo antes de modificarlo.</value><
   <data name="WpLib_Empty" xml:space="preserve"><value>Su biblioteca está vacía. Añada fondos de pantalla para empezar.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Preajustes de efectos</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Más acciones de biblioteca</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Preajustes de efectos…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Preajustes de efectos</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Guardar almacena el preajuste. Aplícalo desde el panel de efectos de un fondo.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Preajustes</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Guarda el preajuste para conservar los cambios. Cambiar de preajuste o cerrar los descarta.</value></data>
@@ -2209,4 +2209,38 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>No se puede mostrar el fondo en el escritorio. Reinicia el Explorador de Windows o el equipo e inténtalo de nuevo.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>La pantalla seleccionada ya no está conectada. Vuelve a conectarla o elige otra pantalla.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Falta un componente de reproducción de fondos de pantalla. Reinstala Virtual Paper e inténtalo de nuevo.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Rotación de fondos</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Grupos</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Nuevo grupo</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Eliminar grupo</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>¿Eliminar este grupo? Sus fondos permanecerán en la biblioteca.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} fondos</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>No hay fondos coincidentes</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Crea un grupo y añade fondos desde la biblioteca.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>No disponible en la biblioteca</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Quitar del grupo</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Subir</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Bajar</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Desmarca para desactivar. Al quitar del grupo, el archivo permanece en la biblioteca. Guarda los cambios.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Los nombres deben ser únicos y tener entre 1 y 80 caracteres.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>No se pudieron cargar los grupos. Los datos guardados no han cambiado. Cierra este diálogo e inténtalo de nuevo.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>No se pudieron guardar los grupos. Los cambios siguen en esta ventana. Comprueba el acceso a la carpeta de configuración e inténtalo de nuevo.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Activado</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Desactivado</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Añadir</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} activados · {1} en el grupo</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Incluir este fondo en la rotación</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>No se pudo actualizar la lista de fondos. Los cambios se conservan. Modifica la búsqueda para volver a intentarlo.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Añadir fondos</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Este grupo está vacío. Selecciona Añadir fondos para elegirlos de tu biblioteca.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gestionar grupos</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Seleccionar un grupo de fondos</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Cargando grupos…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Iniciar rotación</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Fondo anterior</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Fondo siguiente</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Detener rotación</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Los controles de rotación no están disponibles por el momento.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>¿Descartar los cambios sin guardar y cerrar?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Descartar y cerrar</value></data>
 </root>

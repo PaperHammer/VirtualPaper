@@ -1973,7 +1973,7 @@ Deseja recuperar?</value></data>
   <data name="WpLib_Empty" xml:space="preserve"><value>Sua biblioteca está vazia. Adicione papéis de parede para começar.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Predefinições de efeitos</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Mais ações da biblioteca</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Predefinições de efeitos…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Predefinições de efeitos</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Salvar armazena a predefinição. Aplique pelo painel de efeitos de um papel de parede.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Predefinições</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Salve a predefinição para manter as alterações. Trocar de predefinição ou fechar descarta as alterações.</value></data>
@@ -2209,4 +2209,38 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Não foi possível exibir o papel de parede na área de trabalho. Reinicie o Explorador de Arquivos ou o computador e tente novamente.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>O monitor selecionado não está mais conectado. Reconecte-o ou escolha outro monitor.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Está faltando um componente de reprodução de papéis de parede. Reinstale o Virtual Paper e tente novamente.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Rodízio de papéis de parede</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Grupos</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Novo grupo</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Excluir grupo</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Excluir este grupo? Os papéis de parede permanecerão na biblioteca.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} papéis de parede</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Nenhum papel de parede correspondente</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Crie um grupo e adicione papéis de parede da biblioteca.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Indisponível na biblioteca</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Remover do grupo</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Mover para cima</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Mover para baixo</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Desmarque para desativar. Remover do grupo mantém o arquivo na biblioteca. Salve as alterações.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Os nomes dos grupos devem ser únicos e ter de 1 a 80 caracteres.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Não foi possível carregar os grupos. Os dados salvos não foram alterados. Feche esta janela e tente novamente.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Não foi possível salvar os grupos. Suas alterações permanecem nesta janela. Verifique o acesso à pasta de configurações e tente novamente.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Ativado</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Desativado</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Adicionar</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} ativados · {1} no grupo</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Incluir este papel de parede na rotação</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Não foi possível atualizar a lista de papéis de parede. Suas alterações foram mantidas. Altere a pesquisa para tentar novamente.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Adicionar papéis de parede</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Este grupo está vazio. Selecione Adicionar papéis de parede para escolher na biblioteca.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gerenciar grupos</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Selecionar um grupo de papéis de parede</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Carregando grupos…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Iniciar alternância</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Papel de parede anterior</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Próximo papel de parede</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Parar alternância</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Os controles de rotação estão indisponíveis no momento.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Descartar as alterações não salvas e fechar?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Descartar e fechar</value></data>
 </root>

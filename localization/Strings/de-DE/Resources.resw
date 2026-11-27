@@ -1973,7 +1973,7 @@ Wiederherstellen?</value></data>
   <data name="WpLib_Empty" xml:space="preserve"><value>Ihre Sammlung ist leer. Fügen Sie zunächst Hintergrundbilder hinzu.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Effektvoreinstellungen</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Weitere Bibliotheksaktionen</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effektvoreinstellungen…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effektvoreinstellungen</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Speichern sichert die Voreinstellung. Über das Effektpanel eines Hintergrundbilds anwenden.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Voreinstellungen</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Zum Behalten der Änderungen speichern. Beim Wechseln oder Schließen werden sie verworfen.</value></data>
@@ -2209,4 +2209,38 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Das Hintergrundbild kann nicht auf dem Desktop angezeigt werden. Starten Sie den Windows-Explorer oder den Computer neu und versuchen Sie es erneut.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>Der ausgewählte Bildschirm ist nicht mehr verbunden. Schließen Sie ihn erneut an oder wählen Sie einen anderen Bildschirm.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Eine Komponente zur Hintergrundwiedergabe fehlt. Installieren Sie Virtual Paper erneut und versuchen Sie es noch einmal.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Hintergrundwechsel</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Gruppen</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Neue Gruppe</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Gruppe löschen</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Diese Gruppe löschen? Die Hintergrundbilder bleiben in der Bibliothek.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} Hintergrundbilder</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Keine passenden Hintergrundbilder</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Erstellen Sie eine Gruppe und fügen Sie Hintergrundbilder aus der Bibliothek hinzu.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>In der Bibliothek nicht verfügbar</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Aus Gruppe entfernen</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Zum Deaktivieren das Häkchen entfernen. Beim Entfernen aus der Gruppe bleibt die Bibliotheksdatei erhalten. Änderungen speichern.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Gruppennamen müssen eindeutig sein und 1–80 Zeichen enthalten.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Die Gruppen konnten nicht geladen werden. Gespeicherte Daten wurden nicht verändert. Schließen Sie den Dialog und versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Die Gruppen konnten nicht gespeichert werden. Ihre Änderungen bleiben im Dialog erhalten. Prüfen Sie den Zugriff auf den Einstellungsordner und versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} aktiviert · {1} in der Gruppe</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Dieses Hintergrundbild in die Rotation aufnehmen</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Die Hintergrundbildliste konnte nicht aktualisiert werden. Ihre Änderungen bleiben erhalten. Ändern Sie die Suche und versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Hintergründe hinzufügen</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Diese Gruppe ist leer. Wählen Sie „Hintergründe hinzufügen“, um Bilder aus Ihrer Bibliothek auszuwählen.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gruppen verwalten</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Hintergrundgruppe auswählen</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Gruppen werden geladen…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Wechsel starten</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Vorheriger Hintergrund</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Nächster Hintergrund</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Wechsel beenden</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Die Steuerung des Hintergrundwechsels ist derzeit nicht verfügbar.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Nicht gespeicherte Änderungen verwerfen und schließen?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Verwerfen und schließen</value></data>
 </root>

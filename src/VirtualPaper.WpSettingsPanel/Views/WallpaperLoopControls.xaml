@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="VirtualPaper.WpSettingsPanel.Views.WallpaperLoopControls"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:WinUI3Localizer"
+    Unloaded="Control_Unloaded">
+    <StackPanel Spacing="10" AutomationProperties.AutomationId="Library.LoopControls">
+        <Grid ColumnSpacing="12">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock VerticalAlignment="Center" FontSize="14" FontWeight="SemiBold"
+                Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="Ui_WallpaperLoop_ControlsTitle"/>
+            <HyperlinkButton Grid.Column="1" Padding="0" Click="Manage_Click" l:Uids.Uid="Ui_WallpaperLoop_ManageGroups"/>
+        </Grid>
+        <ComboBox x:Name="GroupPicker" HorizontalAlignment="Stretch" DisplayMemberPath="Name"
+            l:Uids.Uid="Ui_WallpaperLoop_GroupPicker"
+            AutomationProperties.AutomationId="Library.LoopGroup"/>
+        <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock x:Name="StateText" FontSize="12" TextWrapping="Wrap"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            <ProgressRing x:Name="LoadProgress" Grid.Column="1" Width="18" Height="18" IsActive="False" Visibility="Collapsed"/>
+        </Grid>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="PreviousButton" l:Uids.Uid="Ui_WallpaperLoop_Previous" IsEnabled="False"
+                AutomationProperties.AutomationId="Library.LoopPrevious">
+                <FontIcon Glyph="&#xE892;" FontSize="16"/>
+            </Button>
+            <Button x:Name="PlayButton" Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="False"
+                Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="Library.LoopPlay">
+                <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="16"/>
+                    <TextBlock x:Name="PlayText"/>
+                </StackPanel>
+            </Button>
+            <Button x:Name="NextButton" Grid.Column="2" l:Uids.Uid="Ui_WallpaperLoop_Next" IsEnabled="False"
+                AutomationProperties.AutomationId="Library.LoopNext">
+                <FontIcon Glyph="&#xE893;" FontSize="16"/>
+            </Button>
+            <Button x:Name="StopButton" Grid.Column="3" l:Uids.Uid="Ui_WallpaperLoop_Stop" IsEnabled="False"
+                AutomationProperties.AutomationId="Library.LoopStop">
+                <FontIcon Glyph="&#xE71A;" FontSize="16"/>
+            </Button>
+        </Grid>
+    </StackPanel>
+</UserControl>

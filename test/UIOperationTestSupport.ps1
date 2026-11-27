@@ -151,6 +151,7 @@ function Get-RequiredExtendedUICases {
         'Localization.FontFallback.MixedScripts'
         'Feedback.Library.ImportCountCancelAndSummary'
         'Feedback.Intelligent.FailureDetails'
+        'Library.WallpaperLoop.ManageAddAndClose'
         'GeneralEffect.RImage.EditRestoreSaveAndReopen'
         'GeneralEffect.RImage3D.EditRestoreSaveAndReopen'
         'Application.NavigationSettings.SaveAndReopen'

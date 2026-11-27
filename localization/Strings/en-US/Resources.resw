@@ -589,7 +589,7 @@ The file cannot be imported: </value>
     <value>Restore</value>
   </data>
   <data name="Text_WpArrange" xml:space="preserve">
-    <value>Wallpaper layout way</value>
+    <value>Wallpaper layout</value>
   </data>
   <data name="WpArrange_Duplicate" xml:space="preserve">
     <value>Duplicate</value>
@@ -1986,7 +1986,7 @@ The following words cannot be used as usernames:
   <data name="WpLib_Empty" xml:space="preserve"><value>Your library is empty. Add some wallpapers to get started.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Effect presets</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>More library actions</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effect presets…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effect presets</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Save stores this preset. Apply it from a wallpaper's effects panel.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Presets</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Save this preset to keep your changes. Switching presets or closing discards them.</value></data>
@@ -2222,4 +2222,38 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Unable to display the wallpaper on the desktop. Restart Windows Explorer or your computer, then try again.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>The selected display is no longer connected. Reconnect it or choose another display.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>A wallpaper playback component is missing. Reinstall Virtual Paper and try again.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Wallpaper slideshow</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Groups</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>New group</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Delete group</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Delete this group? Its wallpapers will remain in your library.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} wallpapers</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>No matching wallpapers</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Create a group, then add wallpapers from your library.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Unavailable in library</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Remove from group</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Uncheck to disable. Removing from a group keeps the library file. Save to keep changes.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Group names must be unique and contain 1–80 characters.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Unable to load wallpaper groups. Your saved data has not been changed. Close this dialog and try again.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Unable to save the groups. Your edits are still available here. Check access to the settings folder and try again.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Add</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} enabled · {1} in group</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Include this wallpaper in the slideshow</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Unable to refresh the wallpaper list. Your edits are still available. Change the search to try again.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Add wallpapers</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>This group is empty. Select Add wallpapers to choose from your library.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Manage groups</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Select a wallpaper group</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Loading wallpaper groups…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Start slideshow</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Previous wallpaper</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Next wallpaper</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Stop slideshow</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Slideshow controls are currently unavailable.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Discard your unsaved changes and close?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
 </root>

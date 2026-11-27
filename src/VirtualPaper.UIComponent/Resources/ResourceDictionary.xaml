@@ -38,6 +38,31 @@
         <Setter Property="Foreground" Value="{ThemeResource InfoTokenForeground}"/>
     </Style>
     
+    <Style x:Key="DialogStatusBadgeStyle" TargetType="Border">
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="8 0"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="DialogWarningStatusBadgeStyle" TargetType="Border" BasedOn="{StaticResource DialogStatusBadgeStyle}">
+        <Setter Property="Background" Value="{ThemeResource InfoBarWarningSeverityBackgroundBrush}"/>
+    </Style>
+
+    <Style x:Key="DialogStatusIconStyle" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <Style x:Key="DialogStatusTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="MaxLines" Value="1"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <cvs:BoolByValueConverter x:Key="BoolByValueConverter"/>
     <cvs:IsStringConverter x:Key="IsStringConverter"/>
     <cvs:StringToImageSourceConverter x:Key="StringToImageSourceConverter"/>

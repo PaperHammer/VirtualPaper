@@ -11,11 +11,23 @@
     xmlns:models="using:VirtualPaper.Models.Cores"
     xmlns:localViewModel="using:VirtualPaper.WpSettingsPanel.ViewModels"
     xmlns:localUtils="using:VirtualPaper.WpSettingsPanel.Utils"
+    xmlns:views="using:VirtualPaper.WpSettingsPanel.Views"
     xmlns:input="using:VirtualPaper.UIComponent.Input"
     mc:Ignorable="d"
     NavigationCacheMode="Enabled">
 
     <arc:ArcPage.Resources>
+        <Style x:Key="ScreenControlsFlyoutStyle" TargetType="FlyoutPresenter">
+            <Setter Property="MinWidth" Value="500"/>
+            <Setter Property="MaxWidth" Value="640"/>
+            <Setter Property="MaxHeight" Value="680"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{ThemeResource SurfaceStrokeColorFlyoutBrush}"/>
+            <Setter Property="Background" Value="{ThemeResource SolidBackgroundFillColorBaseBrush}"/>
+            <Setter Property="Shadow"><Setter.Value><ThemeShadow/></Setter.Value></Setter>
+        </Style>
         <Style x:Key="LibraryDropDownStyle" TargetType="DropDownButton">
             <Setter Property="Height" Value="36"/>
             <Setter Property="CornerRadius" Value="6"/>
@@ -168,12 +180,13 @@
                 </VisualState>
             </VisualStateGroup>
         </VisualStateManager.VisualStateGroups>
+
     <arc:ArcPageHost x:Name="MainHost">
-        <NavigationView x:Name="NvLocal" 
+        <NavigationView x:Name="NvLocal"
             Padding="10 0"
             PaneDisplayMode="Top"
-            SelectionFollowsFocus="Enabled" 
-            IsBackButtonVisible="Collapsed" 
+            SelectionFollowsFocus="Enabled"
+            IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False"
             SelectionChanged="NvLocal_SelectionChanged">
             <NavigationView.MenuItems>
@@ -366,14 +379,10 @@
                                 <TextBlock l:Uids.Uid="Ui_WpLib_DisplayControlsLabel"/>
                             </StackPanel>
                             <Button.Flyout>
-                                <Flyout Opening="Flyout_Opening">
-                                    <Flyout.FlyoutPresenterStyle>
-                                        <Style TargetType="FlyoutPresenter">
-                                            <Setter Property="MinWidth" Value="500"></Setter>
-                                        </Style>
-                                    </Flyout.FlyoutPresenterStyle>
+                                    <Flyout x:Name="ScreenControlsFlyout" Opening="Flyout_Opening" Opened="ScreenControls_Opened" Closed="ScreenControls_Closed"
+                                        FlyoutPresenterStyle="{StaticResource ScreenControlsFlyoutStyle}">
                                     <StackPanel
-                                        Spacing="8"
+                                        Spacing="12"
                                         VerticalAlignment="Stretch"
                                         HorizontalAlignment="Stretch">
                                         <StackPanel Orientation="Horizontal"  Spacing="8">
@@ -436,34 +445,37 @@
                                             </GridView.ItemsPanel>
                                         </GridView>
 
-                                        <StackPanel x:Name="WallpaperArrangement"
-                                            Orientation="Vertical"
-                                            Spacing="4">
-
-                                            <TextBlock x:Name="WpArrangHeader"
-                                                l:Uids.Uid="Ui_Text_WpArrange_Text"
-                                                FontWeight="Bold"/>
-
-                                            <Grid BorderThickness="1" CornerRadius="5">
-                                                <ListBox
-                                                    Width="auto"
-                                                    ItemsSource="{x:Bind _viewModel.WpArrangements}"
-                                                    SelectedIndex="{x:Bind _viewModel.SelectedWpArrangementsIndex, Mode=TwoWay}">
-                                                    <ListBox.ItemTemplate>
-                                                        <DataTemplate x:DataType="localViewModel:WpArrangeDataModel">
-                                                            <Grid ToolTipService.ToolTip="{x:Bind Tooltip}">
-                                                                <TextBlock Text="{x:Bind Method}"/>
-                                                            </Grid>
-                                                        </DataTemplate>
-                                                    </ListBox.ItemTemplate>
-                                                    <ListBox.ItemsPanel>
-                                                        <ItemsPanelTemplate>
-                                                            <VirtualizingStackPanel Orientation="Horizontal" />
-                                                        </ItemsPanelTemplate>
-                                                    </ListBox.ItemsPanel>
-                                                </ListBox>
-                                            </Grid>
+                                        <StackPanel x:Name="WallpaperArrangement" Orientation="Vertical" Spacing="4">
+                                            <TextBlock x:Name="WpArrangHeader" l:Uids.Uid="Ui_Text_WpArrange_Text"
+                                                FontSize="14" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                            <ListBox Width="Auto" Background="Transparent" BorderThickness="0" Padding="0"
+                                                ItemsSource="{x:Bind _viewModel.WpArrangements}"
+                                                SelectedIndex="{x:Bind _viewModel.SelectedWpArrangementsIndex, Mode=TwoWay}">
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="MinWidth" Value="80"/>
+                                                        <Setter Property="MinHeight" Value="36"/>
+                                                        <Setter Property="Padding" Value="0"/>
+                                                        <Setter Property="Margin" Value="0,0,8,0"/>
+                                                        <Setter Property="CornerRadius" Value="4"/>
+                                                        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="localViewModel:WpArrangeDataModel">
+                                                        <Border ToolTipService.ToolTip="{x:Bind Tooltip}" BorderThickness="1" CornerRadius="4" Padding="12,8"
+                                                            BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}">
+                                                            <TextBlock Text="{x:Bind Method}" HorizontalAlignment="Center"/>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                                <ListBox.ItemsPanel>
+                                                    <ItemsPanelTemplate><VirtualizingStackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                                </ListBox.ItemsPanel>
+                                            </ListBox>
                                         </StackPanel>
+                                        <Border Height="1" Margin="0 2" Background="{ThemeResource DividerStrokeColorDefaultBrush}"/>
+                                        <views:WallpaperLoopControls x:Name="LoopControls" ManageRequested="LoopControls_ManageRequested"/>
                                     </StackPanel>
                                 </Flyout>
                             </Button.Flyout>
@@ -483,6 +495,8 @@
                                         Click="ScreenFit_Click" l:Uids.Uid="Ui_ScreenFit_Menu"/>
                                     <MenuFlyoutItem AutomationProperties.AutomationId="Library.EffectPresets"
                                         Click="ManageEffectPresets_Click" l:Uids.Uid="Ui_EffectPreset_Manage"/>
+                                        <MenuFlyoutItem AutomationProperties.AutomationId="Library.WallpaperLoop"
+                                            Click="ManageWallpaperLoop_Click" l:Uids.Uid="Ui_WallpaperLoop_Manage"/>
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>

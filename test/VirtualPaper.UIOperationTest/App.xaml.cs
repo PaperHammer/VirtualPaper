@@ -36,6 +36,7 @@ public partial class App : Application {
             new UiTestCase("Localization.FontFallback.MixedScripts", FontFallbackTests.RunAsync),
             new UiTestCase("Feedback.Library.ImportCountCancelAndSummary", ImportFeedbackTests.RunAsync),
             new UiTestCase("Feedback.Intelligent.FailureDetails", IntelligentFeedbackTests.RunAsync),
+            new UiTestCase("Library.WallpaperLoop.ManageAddAndClose", WallpaperLoopDialogTests.RunAsync),
             new UiTestCase("GeneralEffect.RImage.EditRestoreSaveAndReopen",
                 context => GeneralEffectTests.EditRestoreSaveAndReopenAsync(context, RuntimeType.RImage)),
             new UiTestCase("GeneralEffect.RImage3D.EditRestoreSaveAndReopen",

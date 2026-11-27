@@ -1973,7 +1973,7 @@
   <data name="WpLib_Empty" xml:space="preserve"><value>ライブラリは空です。壁紙を追加して始めましょう。</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>効果プリセット</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>ライブラリのその他の操作</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>効果プリセット…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>効果プリセット</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>保存するとプリセットを記録します。壁紙への適用は、壁紙の効果パネルから行います。</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>プリセット</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>変更を残すには保存してください。別のプリセットへの切り替えや終了で変更は失われます。</value></data>
@@ -2209,4 +2209,38 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>デスクトップに壁紙を表示できません。エクスプローラーまたはパソコンを再起動してから、もう一度お試しください。</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>選択したディスプレイが接続されていません。再接続するか、別のディスプレイを選択してください。</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>壁紙の再生に必要なコンポーネントがありません。Virtual Paper を再インストールしてから、もう一度お試しください。</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>壁紙ローテーション</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>グループ</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新しいグループ</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>グループを削除</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>このグループを削除しますか？壁紙はライブラリに残ります。</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>壁紙 {0} 件</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>一致する壁紙はありません</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>グループを作成し、ライブラリから壁紙を追加してください。</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>ライブラリで利用できません</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>グループから削除</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上へ移動</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下へ移動</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>チェックを外すと無効になります。グループから削除してもライブラリのファイルは残ります。変更は保存してください。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>グループ名は重複しない1～80文字にしてください。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>グループを読み込めませんでした。保存済みデータは変更されていません。閉じてから再試行してください。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>グループを保存できませんでした。編集中の内容は保持されています。設定フォルダーへのアクセス権を確認して再試行してください。</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>有効</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>追加</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>有効 {0} 件 · グループ内 {1} 件</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>この壁紙をローテーションに含める</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>壁紙一覧を更新できません。編集内容は保持されています。検索条件を変更して再試行してください。</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>壁紙を追加</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>このグループに壁紙はありません。「壁紙を追加」からライブラリの壁紙を選択してください。</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>グループを管理</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>壁紙グループを選択</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>グループを読み込み中…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>切り替えを開始</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>前の壁紙</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>次の壁紙</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>切り替えを停止</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>壁紙の切り替え操作は現在利用できません。</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>保存していない変更を破棄して閉じますか？</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>破棄して閉じる</value></data>
 </root>

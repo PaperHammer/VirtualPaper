@@ -575,6 +575,8 @@ foreach ($channel in @('EXE', 'MSIX')) {
 
 `upgrade-results.json` 记录两版源码 SHA、包版本／哈希、各阶段和内置库保留证据。阶段缺失、跳过、失败或强制清理进程均不通过；同版本、同源码重打包、MSIX 身份／签名不一致会被拒绝。`Test-UpgradeTestSupport.ps1` 无安装验证这些保护及只增不覆盖的预期。该入口不会触发 CI、同步发布版本或上传商店，也不代表已验证 WACK、跨渠道迁移或工程文件格式升级。
 
+`WallpaperLoopStoreTests`、`WallpaperLoopEditorTests` 和 `WallpaperLoopQueryTests` 覆盖组配置持久化、编辑、筛选、顺序和禁用成员。`UserDefaultsInstallerTests` 检查初始部署与默认组追加合并，保留用户修改及删除意图。产物测试将 `UserDefaults/wallpaper_loops.json` 与内嵌源快照比较，并检查内置壁纸 UID。扩展 UI 用例 `Library.WallpaperLoop.ManageAddAndClose` 覆盖组编辑、多选添加、保存后重新打开及关闭行为，不包含播放调度。参见[初始配置说明](../resources/UserDefaults/README.zh-CN.md)。
+
 在 `Cases` 下实现新用例，并在 `App.xaml.cs` 中注册；运行脚本和 CI 不维护硬编码用例名称或数量。
 
 - 共用测试基础设施与最小真实场景单独提交。

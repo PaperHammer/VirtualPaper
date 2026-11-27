@@ -1973,7 +1973,7 @@
   <data name="WpLib_Empty" xml:space="preserve"><value>Библиотека пуста. Добавьте обои, чтобы начать.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Предустановки эффектов</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Другие действия библиотеки</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Предустановки эффектов…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Предустановки эффектов</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Сохранение записывает предустановку. Примените её в панели эффектов нужных обоев.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Предустановки</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Сохраните предустановку, чтобы оставить изменения. При переключении или закрытии они будут отменены.</value></data>
@@ -2209,4 +2209,38 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Не удалось отобразить обои на рабочем столе. Перезапустите Проводник Windows или компьютер и повторите попытку.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>Выбранный монитор больше не подключён. Подключите его снова или выберите другой монитор.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Отсутствует компонент воспроизведения обоев. Переустановите Virtual Paper и повторите попытку.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Смена обоев</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Группы</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Новая группа</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Удалить группу</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Удалить эту группу? Обои останутся в библиотеке.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>Обои: {0}</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Подходящих обоев нет</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Создайте группу и добавьте обои из библиотеки.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Недоступно в библиотеке</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Убрать из группы</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Переместить вверх</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Переместить вниз</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Снимите флажок, чтобы отключить. При удалении из группы файл останется в библиотеке. Сохраните изменения.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Имена групп должны быть уникальными и содержать от 1 до 80 символов.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Не удалось загрузить группы. Сохранённые данные не изменены. Закройте окно и повторите попытку.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Не удалось сохранить группы. Изменения остаются в этом окне. Проверьте доступ к папке настроек и повторите попытку.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Включено</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Отключено</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Добавить</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>Включено: {0} · В группе: {1}</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Включить эти обои в ротацию</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Не удалось обновить список обоев. Изменения сохранены в окне. Измените условия поиска и повторите попытку.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Добавить обои</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Эта группа пуста. Нажмите «Добавить обои», чтобы выбрать их из библиотеки.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Управление группами</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Выберите группу обоев</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Загрузка групп…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Начать смену</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Предыдущие обои</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Следующие обои</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Остановить смену</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Управление сменой обоев пока недоступно.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Отменить несохранённые изменения и закрыть?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Отменить и закрыть</value></data>
 </root>

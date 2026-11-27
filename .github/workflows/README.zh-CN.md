@@ -160,3 +160,5 @@ PR 有新提交后需要手动重跑：旧 SHA 的成功状态不能满足新提
 该入口同时运行语言生成契约：清单／key／占位符一致性，UI/Core/Common/安装器/MSIX 输出，临时第三语种，过期输出检测和源目录保护。两个渠道共用[语言清单与文案](../../localization/README.zh-CN.md)。包体检查核验实际应用翻译及 MSIX 语种声明，不能用框架卫星资源目录代替产品翻译覆盖。
 
 资源载荷契约还拒绝不完整／过期的 UI 字典及缺失的 Core/Common 资源；产物 runner 在运行 TRX 测试前检查真实 Release 资源，已安装 EXE 与最终 MSIX 使用同一严格校验。真实 UI 用例遍历全部语种，并增加德／法／俄语布局样本。法语安装为本地／手动可选入口，不改变 CI 必需的默认中英文冒烟顺序。
+
+默认壁纸组维护在 `resources/UserDefaults`，随共用 Release 输出交付 EXE 与 MSIX。Core 测试验证配置部署和追加合并不会覆盖用户数据，Artifact Tests 用内嵌预期校验交付配置。已注册的扩展 UI 用例 `Library.WallpaperLoop.ManageAddAndClose` 仅验证编辑，沿用现有 UI 验收策略。

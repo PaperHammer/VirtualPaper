@@ -455,4 +455,39 @@
   <Resource Name="Ui_WpLib_ClearSearchAndFilters.Content" Source="WpLib_ClearSearchAndFilters" />
   <Resource Name="Ui_WpLib_UnsupportedFilesDescription.Text" Source="WpLib_UnsupportedFilesDescription" />
   <Resource Name="Ui_WpLib_RevealUnsupportedFile.AutomationProperties.HelpText" Source="Text_ShowOnDisk" />
+  <Resource Name="Ui_WallpaperLoop_Manage.Text" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_Manager.Title" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_Groups.Text" Source="WallpaperLoop_Groups" />
+  <Resource Name="Ui_WallpaperLoop_New.AutomationProperties.Name" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_New.ToolTipService.ToolTip" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_DeleteGroup.Content" Source="WallpaperLoop_DeleteGroup" />
+  <Resource Name="Ui_WallpaperLoop_DeleteConfirm.Text" Source="WallpaperLoop_DeleteConfirm" />
+  <Resource Name="Ui_WallpaperLoop_DeleteConfirmButton.Content" Source="Text_Delete" />
+  <Resource Name="Ui_WallpaperLoop_Name.Header" Source="Text_Name" />
+  <Resource Name="Ui_WallpaperLoop_AddWallpapers.Content" Source="WallpaperLoop_AddWallpapers" />
+  <Resource Name="Ui_WallpaperLoop_Enable.ToolTipService.ToolTip" Source="WallpaperLoop_EnableHint" />
+  <Resource Name="Ui_WallpaperLoop_Favorites.ToolTipService.ToolTip" Source="WpLib_Favorites" />
+  <Resource Name="Ui_WallpaperLoop_Favorites.AutomationProperties.Name" Source="WpLib_Favorites" />
+  <Resource Name="Ui_WallpaperLoop_MemberMenu.AutomationProperties.Name" Source="Text_More" />
+  <Resource Name="Ui_WallpaperLoop_MemberMenu.ToolTipService.ToolTip" Source="Text_More" />
+  <Resource Name="Ui_WallpaperLoop_NoGroups.Text" Source="WallpaperLoop_NoGroups" />
+  <Resource Name="Ui_WallpaperLoop_CreateFirst.Content" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_NoMatches.Text" Source="WallpaperLoop_NoMatches" />
+  <Resource Name="Ui_WallpaperLoop_Search.PlaceholderText" Source="EffectPreset_SourceSearch" />
+  <Resource Name="Ui_WallpaperLoop_Search.AutomationProperties.Name" Source="EffectPreset_SourceSearch" />
+  <Resource Name="Ui_WallpaperLoop_Unsaved.Text" Source="EffectPreset_Modified" />
+  <Resource Name="Ui_Dialog_DiscardChangesAndCloseQuestion.Text" Source="Text_DiscardChangesAndCloseQuestion" />
+  <Resource Name="Ui_Dialog_DiscardAndClose.Content" Source="Text_DiscardAndClose" />
+  <Resource Name="Ui_WallpaperLoop_ControlsTitle.Text" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_ManageGroups.Content" Source="WallpaperLoop_ManageGroups" />
+  <Resource Name="Ui_WallpaperLoop_GroupPicker.PlaceholderText" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_WallpaperLoop_GroupPicker.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_WallpaperLoop_Previous.ToolTipService.ToolTip" Source="WallpaperLoop_Previous" />
+  <Resource Name="Ui_WallpaperLoop_Previous.AutomationProperties.Name" Source="WallpaperLoop_Previous" />
+  <Resource Name="Ui_WallpaperLoop_Next.ToolTipService.ToolTip" Source="WallpaperLoop_Next" />
+  <Resource Name="Ui_WallpaperLoop_Next.AutomationProperties.Name" Source="WallpaperLoop_Next" />
+  <Resource Name="Ui_WallpaperLoop_Stop.ToolTipService.ToolTip" Source="WallpaperLoop_Stop" />
+  <Resource Name="Ui_WallpaperLoop_Stop.AutomationProperties.Name" Source="WallpaperLoop_Stop" />
+  <Resource Name="Ui_WallpaperLoop_ControlsUnavailable.Text" Source="WallpaperLoop_ControlsUnavailable" />
+  <Resource Name="Ui_WallpaperLoop_Start.Text" Source="WallpaperLoop_Start" />
 </Resources>

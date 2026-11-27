@@ -69,6 +69,7 @@ namespace VirtualPaper.Common {
             public static string WallpaperLayoutPath => Path.Combine(AppDataDir, "wallpaper_layout.json");
             public static string UserSettingsPath => Path.Combine(AppDataDir, "user_settings.json");
             public static string RecentUsedPath => Path.Combine(AppDataDir, "recent_used.json");
+            public static string WallpaperLoopsPath => Path.Combine(AppDataDir, "wallpaper_loops.json");
 
             public static string TempWebView2Dir => Path.Combine(AppDataDir, "WebView2");
             public static string TempScrWebView2Dir => Path.Combine(AppDataDir, "ScrWebView2");
@@ -114,6 +115,7 @@ namespace VirtualPaper.Common {
             /// </summary>
             public static string WpStoreFolderName => "wallpapers";
             public const string BuiltInWallpapersFolderName = "BuiltInWallpapers";
+            public const string UserDefaultsFolderName = "UserDefaults";
         }
 
         public static class WorkingDir {

@@ -1973,7 +1973,7 @@
   <data name="WpLib_Empty" xml:space="preserve"><value>라이브러리가 비어 있습니다. 배경화면을 추가해 보세요.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>효과 프리셋</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>라이브러리 추가 작업</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>효과 프리셋…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>효과 프리셋</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>저장은 프리셋을 보관합니다. 배경 화면의 효과 패널에서 적용하세요.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>프리셋</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>변경 사항을 유지하려면 저장하세요. 프리셋을 전환하거나 닫으면 변경 사항이 사라집니다.</value></data>
@@ -2209,4 +2209,38 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>바탕 화면에 배경 화면을 표시할 수 없습니다. Windows 탐색기 또는 컴퓨터를 다시 시작한 후 다시 시도하세요.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>선택한 디스플레이의 연결이 끊어졌습니다. 다시 연결하거나 다른 디스플레이를 선택하세요.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>배경 화면 재생 구성 요소가 없습니다. Virtual Paper를 다시 설치한 후 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>배경화면 순환</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>그룹</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>새 그룹</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>그룹 삭제</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>이 그룹을 삭제할까요? 배경화면은 라이브러리에 남습니다.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>배경화면 {0}개</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>일치하는 배경화면이 없습니다</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>그룹을 만든 다음 라이브러리에서 배경화면을 추가하세요.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>라이브러리에서 사용할 수 없음</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>그룹에서 제거</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>위로 이동</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>아래로 이동</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>선택을 해제하면 비활성화됩니다. 그룹에서 제거해도 라이브러리 파일은 유지됩니다. 변경 사항을 저장하세요.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>그룹 이름은 중복되지 않는 1~80자여야 합니다.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>배경화면 그룹을 불러올 수 없습니다. 저장된 데이터는 변경되지 않았습니다. 대화 상자를 닫고 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>그룹을 저장할 수 없습니다. 편집 내용은 이 창에 남아 있습니다. 설정 폴더의 접근 권한을 확인하고 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>사용</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>사용 안 함</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>추가</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>사용 {0}개 · 그룹 내 {1}개</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>이 배경 화면을 순환에 포함</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>배경 화면 목록을 새로 고칠 수 없습니다. 편집 내용은 유지됩니다. 검색 조건을 변경한 후 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>배경화면 추가</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>이 그룹에는 배경화면이 없습니다. 배경화면 추가를 눌러 라이브러리에서 선택하세요.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>그룹 관리</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>배경 화면 그룹 선택</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>그룹 불러오는 중…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>자동 전환 시작</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>이전 배경 화면</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>다음 배경 화면</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>자동 전환 중지</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>현재 배경 화면 순환 제어를 사용할 수 없습니다.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>저장하지 않은 변경 사항을 버리고 닫을까요?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>버리고 닫기</value></data>
 </root>

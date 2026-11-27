@@ -52,6 +52,27 @@ namespace VirtualPaper.ReleaseBuildData.Test {
 
         [TestMethod]
         [TestCategory("ReleaseBuild")]
+        public void Plugin_UI_WallpaperThumbnailPlaceholder_IsPackagedAndValidSvg() {
+            XDocument? geometry = null;
+            string? previousPalette = null;
+            foreach (string theme in new[] { "Light", "Dark" }) {
+                string path = Path.Combine(PluginsDir, "UI", "VirtualPaper.WpSettingsPanel", "Assets", $"WallpaperThumbnailPlaceholder{theme}.svg");
+                ReleaseBuildSanityTests.AssertFileExists(path, $"Shared wallpaper thumbnail placeholder ({theme})");
+                var svg = XDocument.Load(path);
+                Assert.AreEqual("{http://www.w3.org/2000/svg}svg", svg.Root!.Name.ToString());
+                Assert.AreEqual("0 0 144 96", (string?)svg.Root.Attribute("viewBox"));
+                var colors = svg.Descendants().Attributes().Where(attribute => attribute.Name.LocalName is "fill" or "stop-color").ToArray();
+                string palette = string.Join(";", colors.Select(attribute => attribute.Value));
+                if (previousPalette != null) Assert.AreNotEqual(previousPalette, palette, "Themes need distinct palettes.");
+                previousPalette = palette;
+                foreach (var color in colors) color.Remove();
+                if (geometry != null) Assert.IsTrue(XNode.DeepEquals(geometry, svg), "Both themes must keep the same artwork geometry.");
+                geometry = svg;
+            }
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
         [DynamicData(nameof(SupportedLocales))]
         public void Plugin_UI_LiveTranslations_MatchTheirSourceStrings(string locale) {
             string path = Path.Combine(PluginsDir, "UI", "VirtualPaper.UIComponent", "Strings", locale, "Resources.resw");

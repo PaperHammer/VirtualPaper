@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.Files.Models;
 using VirtualPaper.Cores.PlaybackControl;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -54,6 +55,8 @@ namespace VirtualPaper.Cores.WpControl {
             CancellationToken token = default);
         Task ResetWallpaperAsync();
         Task<Grpc_RestartWallpaperResponse> RestoreWallpaperAsync();
+        /// <summary>应用一个新的模式实例，主控接管其停止和释放；同一实例不能重复提交</summary>
+        Task<Grpc_SetWallpaperResponse> SetPlayModeAsync(IWallpaperPlayMode mode, IMonitor monitor, CancellationToken token = default);
         Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(IWpPlayerData data, IMonitor monitor, bool isFromPreview = false, CancellationToken token = default);
         void SeekWallpaper(IWpPlayerData data, float seek, PlaybackPosType type);
         void SeekWallpaper(IMonitor monitor, float seek, PlaybackPosType type);

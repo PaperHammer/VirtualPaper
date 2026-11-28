@@ -23,7 +23,8 @@ namespace VirtualPaper.Cores.WpControl {
             IWpPlayerData data, IMonitor? monitor, bool isFromPreview = false, CancellationToken token = default) =>
             SetPlayModeAsync(new NormalMode(data, isFromPreview), monitor, token);
 
-        private async Task<Grpc_SetWallpaperResponse> SetPlayModeAsync(IWallpaperPlayMode mode, IMonitor? monitor, CancellationToken token) {
+        public async Task<Grpc_SetWallpaperResponse> SetPlayModeAsync(IWallpaperPlayMode mode, IMonitor? monitor, CancellationToken token = default) {
+            ArgumentNullException.ThrowIfNull(mode);
             // 让模式切换和播放器操作处于同一个保护范围
             try { await _semaphoreSlimWallpaperLoadingLock.WaitAsync(token); }
             catch { mode.Dispose(); throw; }

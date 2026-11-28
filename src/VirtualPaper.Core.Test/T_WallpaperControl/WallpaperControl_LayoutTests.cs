@@ -123,6 +123,8 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
 
                 Assert.IsTrue((await _sut.RestoreWallpaperAsync()).IsFinished);
                 Assert.HasCount(arrangement == WallpaperArrangement.Duplicate ? 2 : 1, _sut.Wallpapers);
+                Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(_monitorMgr.Object.PrimaryMonitor));
+                Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(_monitorMgr.Object.Monitors[1]));
                 Assert.IsTrue(_sut.Wallpapers.All(player => player.Data.WallpaperUid == chosen.WallpaperUid));
                 string runtimePath = Path.Combine(chosen.FolderPath, arrangement.ToString(), RuntimeType.RImage.ToString(), Constants.Field.WpRuntimeDataFileName);
                 var runtime = WpRuntimeData.Load(runtimePath);
@@ -132,6 +134,9 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
 
                 Mock.Get(_settings.Object.Settings).SetupGet(settings => settings.WallpaperArrangement).Returns(WallpaperArrangement.Per);
                 Assert.IsTrue((await _sut.RestoreWallpaperAsync()).IsFinished, "The shared runtime could not be restored to per-display mode.");
+                Assert.IsTrue(_sut.Wallpapers.All(player => player.Data.Arrangement == WallpaperArrangement.Per));
+                foreach (var player in _sut.Wallpapers)
+                    Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(player.Monitor));
                 string perPath = Path.Combine(chosen.FolderPath, _monitorMgr.Object.PrimaryMonitor.Content, RuntimeType.RImage.ToString(), Constants.Field.WpRuntimeDataFileName);
                 Assert.AreEqual("{\"Saturation\":0.37}", await File.ReadAllTextAsync(WpRuntimeData.Load(perPath).WpEffectFilePathUsing));
                 Assert.AreEqual("media", await File.ReadAllTextAsync(chosen.FilePath));

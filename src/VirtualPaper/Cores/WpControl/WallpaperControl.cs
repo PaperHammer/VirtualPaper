@@ -17,7 +17,6 @@ using VirtualPaper.Cores.Monitor;
 using VirtualPaper.DataAssistor;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
-using VirtualPaper.lang;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
@@ -95,6 +94,11 @@ namespace VirtualPaper.Cores.WpControl {
 
         #region wallpaper actions
         public void CloseAllWallpapers() {
+            StopPlayModes(PlayModeStopScope.All);
+            CloseAllWallpaperPlayers();
+        }
+
+        private void CloseAllWallpaperPlayers(bool notify = true) {
             if (_monitorManager.Monitors.Count > 0) {
                 foreach (var item in _monitorManager.Monitors) {
                     item.ThumbnailPath = string.Empty;
@@ -104,17 +108,26 @@ namespace VirtualPaper.Cores.WpControl {
             var tmp = _wallpapers.ToList();
             if (tmp.Count > 0) {
                 foreach (var instance in tmp) ReleasePlayer(instance, close: true);
-                WallpaperChanged?.Invoke(this, EventArgs.Empty);
+                if (notify) WallpaperChanged?.Invoke(this, EventArgs.Empty);
 
                 ArcLog.GetLogger<WallpaperControl>().Info("Closed all wallpapers");
             }
         }
 
         public void CloseWallpaper(IMonitor? monitor) {
-            if (monitor == null) {
-                ArcLog.GetLogger<WallpaperControl>().Warn("CloseWallpaper called with null monitor");
+            if (monitor == null || string.IsNullOrWhiteSpace(monitor.DeviceId)) {
+                ArcLog.GetLogger<WallpaperControl>().Warn("Cannot close wallpaper: the monitor is null or its device ID is empty.");
                 return;
             }
+            if (!_monitorManager.Monitors.Any(display => display.DeviceId == monitor.DeviceId)
+                && !_wallpapers.Any(player => player.Monitor?.DeviceId == monitor.DeviceId)) return;
+            bool shared = StopPlayModes(PlayModeStopScope.Target, monitor);
+            if (shared || _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per))
+                CloseAllWallpaperPlayers();
+            else CloseWallpaperPlayers(monitor);
+        }
+
+        private void CloseWallpaperPlayers(IMonitor monitor) {
 
             int idx = _monitorManager.Monitors.FindIndex(item => item.DeviceId == monitor.DeviceId);
             if (idx >= 0) _monitorManager.Monitors[idx].ThumbnailPath = string.Empty;
@@ -170,12 +183,19 @@ namespace VirtualPaper.Cores.WpControl {
 
         public async Task ResetWallpaperAsync() {
             await _semaphoreSlimWallpaperLoadingLock.WaitAsync();
-
+            PlayModeSession[] restoring = [];
+            bool changed = false;
             try {
                 ArcLog.GetLogger<WallpaperControl>().Info("Restarting wallpaper service..");
                 // Copy existing wallpapers
-                var originalWallpapers = Wallpapers.ToList();
-                CloseAllWallpapers();
+                var originalWallpapers = Wallpapers.Select(player =>
+                    (player.Data, player.Monitor, Session: FindPlayMode(player))).ToArray();
+                restoring = originalWallpapers.Select(item => item.Session).OfType<PlayModeSession>().Distinct().ToArray();
+                lock (_playModesLock) {
+                    foreach (var session in restoring) session.IsStarting = true;
+                }
+                changed = originalWallpapers.Length > 0;
+                CloseAllWallpaperPlayers(notify: false);
                 // Restart _workerW
                 UpdateWorkerW();
                 if (_workerW == IntPtr.Zero) {
@@ -184,14 +204,24 @@ namespace VirtualPaper.Cores.WpControl {
                     await Task.Delay(500);
                     UpdateWorkerW();
                 }
+                var starts = new List<PlayerStart>();
                 foreach (var item in originalWallpapers) {
-                    SetWallpaperAsync(item.Data, item.Monitor);
-                    if (_userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Duplicate)
-                        break;
+                    if (item.Session != null && !IsCurrentPlayMode(item.Session)) continue;
+                    var arrangement = item.Session?.Target.Arrangement ?? _userSettings.Settings.WallpaperArrangement;
+                    PreparePlayerStarts(starts, item.Data, item.Monitor, arrangement, item.Session?.Mode.StoppingToken ?? default);
+                    if (arrangement != WallpaperArrangement.Per) break;
                 }
+                await StartWallpaperPlayersAsync(starts);
             }
             finally {
-                _semaphoreSlimWallpaperLoadingLock.Release();
+                try {
+                    lock (_playModesLock) {
+                        foreach (var session in restoring) session.IsStarting = false;
+                    }
+                    StopPlayModes(PlayModeStopScope.InvalidOnly);
+                    if (changed) WallpaperChanged?.Invoke(this, EventArgs.Empty);
+                }
+                finally { _semaphoreSlimWallpaperLoadingLock.Release(); }
             }
         }
 
@@ -231,58 +261,27 @@ namespace VirtualPaper.Cores.WpControl {
             return response;
         }
 
-        public async Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(
+        private async Task<Grpc_SetWallpaperResponse> ApplyWallpaperCoreAsync(
             IWpPlayerData data,
             IMonitor? monitor,
+            WallpaperArrangement arrangement,
             bool isFromPreview = false,
             CancellationToken token = default) {
-            await _semaphoreSlimWallpaperLoadingLock.WaitAsync(token);
             Grpc_SetWallpaperResponse response = new() {
                 IsFinished = true
             };
             // 本次操作是否已经成功加入过至少一个播放器
             bool startedAnyPlayer = false;
+            bool closedAnyPlayer = false;
 
             try {
+                token.ThrowIfCancellationRequested();
                 ArcLog.GetLogger<WallpaperControl>().Info($"Setting wallpaper: {data.FilePath}");
 
-                if (monitor == null) {
+                if (monitor == null || !CanStartWallpaper(data, monitor)) {
                     response.IsFinished = false;
                     return response;
                 }
-
-                if (data.RType == RuntimeType.RUnknown) {
-                    response.IsFinished = false;
-                    throw new Exception("rtype error");
-                }
-
-                #region pre-check
-                if (!Constants.IsTestMode && _workerW == nint.Zero) {
-                    ArcLog.GetLogger<WallpaperControl>().Error("WorkerW is not found");
-                    response.IsFinished = false;
-
-                    return response;
-                }
-
-                if (!_monitorManager.MonitorExists(monitor)) {
-                    ArcLog.GetLogger<WallpaperControl>().Info($"Skipping wallpaper, _monitor {monitor.DeviceId} not found.");
-                    WallpaperError?.Invoke(this, new ScreenNotFoundException($"Mnotir {monitor.DeviceId} not found."));
-                    response.IsFinished = false;
-
-                    return response;
-                }
-                else if (!File.Exists(data.FilePath)) {
-                    //Only checking for wallpapers outside folder.
-                    //This was before core separation, now the check can be simplified with just FolderPath != null.
-                    ArcLog.GetLogger<WallpaperControl>().Info($"Skipping wallpaper, file {data.FilePath} not found.");
-                    WallpaperError?.Invoke(this, new WallpaperNotFoundException($"{LanguageManager.Instance
-                            ["WpControl_TextFileNotFound"]}\n{data.FilePath}"));
-                    WallpaperChanged?.Invoke(this, EventArgs.Empty);
-                    response.IsFinished = false;
-
-                    return response;
-                }
-                #endregion
 
                 if (isFromPreview) {
                     if (!File.Exists(data.WpEffectFilePathUsing)) {
@@ -297,21 +296,24 @@ namespace VirtualPaper.Cores.WpControl {
                     DataAssist.FromRuntimeDataGetPlayerData(data, wpRuntimeData);
                 }                
 
+                token.ThrowIfCancellationRequested();
                 int monitorIdx = _monitorManager.Monitors.FindIndex(x => x.DeviceId == monitor.DeviceId);
 
-                switch (_userSettings.Settings.WallpaperArrangement) {
+                switch (arrangement) {
                     case WallpaperArrangement.Per: {
-                            var runningInstance = _wallpapers.Find(x => x.Monitor.DeviceId == monitor.DeviceId && x.Data.RType == data.RType && x.Data.Arrangement == WallpaperArrangement.Per);
+                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.RType == data.RType && x.Data.Arrangement == WallpaperArrangement.Per);
+                            bool replaceShared = _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
                             if (runningInstance != null) {
+                                data.Arrangement = WallpaperArrangement.Per;
                                 runningInstance.Update(data);
                                 _monitorManager.UpdateTargetMonitorThu(monitorIdx, data.ThumbnailPath);
                                 break;
                             }
-                            data.Arrangement = WallpaperArrangement.Per;
-                            IWpPlayer instance = _wallpaperFactory.CreatePlayer(data, monitor);
-                            CloseWallpaper(instance.Monitor);
+                            IWpPlayer instance = CreatePlayerForArrangement(data, monitor, WallpaperArrangement.Per);
+                            if (replaceShared) CloseAllWallpaperPlayers();
+                            else CloseWallpaperPlayers(monitor);
                             if (!await TryStartPlayerAsync(instance,
-                                () => TrySetWallpaperPerMonitor(instance.ProcWindowHandle, instance.Monitor), token)) {
+                                () => TrySetWallpaperPerMonitor(instance.ProcWindowHandle, monitor), token)) {
                                 _monitorManager.UpdateTargetMonitorThu(monitorIdx, string.Empty);
                                 ArcLog.GetLogger<WallpaperControl>().Error("Failed to set wallpaper as child of WorkerW");
 
@@ -326,13 +328,13 @@ namespace VirtualPaper.Cores.WpControl {
                     case WallpaperArrangement.Expand: {
                             var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.RType == data.RType && x.Data.Arrangement == WallpaperArrangement.Expand);
                             if (runningInstance != null) {
+                                data.Arrangement = WallpaperArrangement.Expand;
                                 runningInstance.Update(data);
                                 _monitorManager.UpdateTargetMonitorThu(monitorIdx, data.ThumbnailPath);
                                 break;
                             }
-                            data.Arrangement = WallpaperArrangement.Expand;
-                            IWpPlayer instance = _wallpaperFactory.CreatePlayer(data, monitor);
-                            CloseAllWallpapers();
+                            IWpPlayer instance = CreatePlayerForArrangement(data, monitor, WallpaperArrangement.Expand);
+                            CloseAllWallpaperPlayers();
                             if (!await TryStartPlayerAsync(instance,
                                 () => TrySetWallpaperSpanMonitor(instance.ProcWindowHandle), token)) {
                                 _monitorManager.UpdateTargetMonitorThu(monitorIdx, string.Empty);
@@ -347,28 +349,18 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         break;
                     case WallpaperArrangement.Duplicate: {
-                            CloseAllWallpapers();
-                            data.Arrangement = WallpaperArrangement.Duplicate;
-                            for (int i = 0; i < _monitorManager.Monitors.Count; i++) {
-                                var item = _monitorManager.Monitors[i];
-                                IWpPlayer instance = _wallpaperFactory.CreatePlayer(data, item);
-                                if (!await TryStartPlayerAsync(instance,
-                                    () => TrySetWallpaperPerMonitor(instance.ProcWindowHandle, instance.Monitor), token)) {
-                                    _monitorManager.UpdateTargetMonitorThu(i, string.Empty);
-                                    ArcLog.GetLogger<WallpaperControl>().Error("Failed to set wallpaper as child of WorkerW");
-
-                                    response.IsFinished = false;
-                                }
-                                else {
-                                    startedAnyPlayer = true;
-                                    _monitorManager.UpdateTargetMonitorThu(i, data.ThumbnailPath);
-                                }
-                            }
+                            closedAnyPlayer = _wallpapers.Count > 0;
+                            CloseAllWallpaperPlayers(notify: false);
+                            var starts = new List<PlayerStart>();
+                            bool prepared = PreparePlayerStarts(starts, data, monitor, arrangement, token);
+                            bool started = await StartWallpaperPlayersAsync(starts);
+                            response.IsFinished = prepared && started;
+                            startedAnyPlayer = _wallpapers.Count > 0;
                         }
                         break;
                 }
                 // 多屏情况下可能出现“部分成功、整体失败”，后面需要据此保存实际布局
-                if (response.IsFinished || startedAnyPlayer) {
+                if (response.IsFinished || startedAnyPlayer || closedAnyPlayer) {
                     WallpaperChanged?.Invoke(this, EventArgs.Empty);
                 }
             }
@@ -379,7 +371,7 @@ namespace VirtualPaper.Cores.WpControl {
                     WallpaperError?.Invoke(this, new WallpaperPluginNotFoundException(ex.Message));
                 else
                     WallpaperError?.Invoke(this, ex);
-                if (startedAnyPlayer) WallpaperChanged?.Invoke(this, EventArgs.Empty);
+                if (startedAnyPlayer || closedAnyPlayer) WallpaperChanged?.Invoke(this, EventArgs.Empty);
             }
             catch (Exception ex) {
                 response.IsFinished = false;
@@ -387,10 +379,6 @@ namespace VirtualPaper.Cores.WpControl {
                 WallpaperError?.Invoke(this, ex);
                 WallpaperChanged?.Invoke(this, EventArgs.Empty);
             }
-            finally {
-                _semaphoreSlimWallpaperLoadingLock.Release();
-            }
-
             return response;
         }
 
@@ -816,6 +804,7 @@ namespace VirtualPaper.Cores.WpControl {
             }
             finally {
                 //Notifying display/_data change.
+                StopPlayModes(PlayModeStopScope.InvalidOnly);
                 WallpaperChanged?.Invoke(this, EventArgs.Empty);
             }
         }
@@ -926,12 +915,10 @@ namespace VirtualPaper.Cores.WpControl {
             // 记录实例是否已经走到加入集合这一步
             bool registered = false;
             try {
-                if (!await instance.ShowAsync(token) || !attach()) return false;
-                instance.Closing += ClosingEvent;
-                _jobService.AddProcess(instance.Proc.Id, PluginName.PlayerWeb);
-                _wallpapers.Add(instance);
-                registered = true;
-                return true;
+                token.ThrowIfCancellationRequested();
+                if (!await instance.ShowAsync(token)) return false;
+                registered = TryRegisterPlayer(instance, attach, token);
+                return registered;
             }
             finally {
                 if (!registered) ReleasePlayer(instance, close: true);
@@ -945,6 +932,7 @@ namespace VirtualPaper.Cores.WpControl {
             if (!tracked && !close) return;
 
             int? pid = null;
+            // 分开两次 try-catch，无法获取到 Process.Id 的异常不会影响 Close() 的执行
             try {
                 // Close may dispose the Process object before registration cleanup runs.
                 if (tracked) pid = instance.Proc.Id;
@@ -964,7 +952,10 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private void ClosingEvent(object? s, EventArgs e) {
-            if (s is IWpPlayer instance) ReleasePlayer(instance);
+            if (s is IWpPlayer instance && _wallpapers.Any(player => ReferenceEquals(player, instance))) {
+                ReleasePlayer(instance);
+                StopPlayModes(PlayModeStopScope.InvalidOnly);
+            }
         }
 
         private void SetupDesktop_WallpaperChanged(object? sender, EventArgs e) {
@@ -978,7 +969,8 @@ namespace VirtualPaper.Cores.WpControl {
                 foreach (var wallpaper in _wallpapers) {
                     if (wallpaper.Monitor == null) continue;
 
-                    string monitorContent = _userSettings.Settings.WallpaperArrangement switch {
+                    // 切换失败时旧播放器可能仍在运行，保存实际生效的布局
+                    string monitorContent = wallpaper.Data.Arrangement switch {
                         WallpaperArrangement.Per => wallpaper.Monitor.Content,
                         WallpaperArrangement.Duplicate => "Duplicate",
                         WallpaperArrangement.Expand => "Expand",
@@ -1089,9 +1081,10 @@ namespace VirtualPaper.Cores.WpControl {
         private bool _isDisposed;
         protected virtual void Dispose(bool disposing) {
             if (!_isDisposed) {
+                _isDisposed = true;
                 if (disposing) {
                     WallpaperChanged -= SetupDesktop_WallpaperChanged;
-                    _semaphoreSlimWallpaperLoadingLock.Dispose();
+                    // 启动任务可能尚未返回，仍需释放加载锁；该锁未创建 WaitHandle，由 GC 回收即可
                     try {
                         CloseAllWallpapers();
                         DesktopUtil.RefreshDesktop();
@@ -1100,7 +1093,6 @@ namespace VirtualPaper.Cores.WpControl {
                         ArcLog.GetLogger<WallpaperControl>().Error("Failed to shutdown core: " + e.ToString());
                     }
                 }
-                _isDisposed = true;
             }
         }
 

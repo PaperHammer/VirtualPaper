@@ -35,6 +35,9 @@ namespace VirtualPaper.Cores.WpControl {
         /// </summary>
         ReadOnlyCollection<IWpPlayer> Wallpapers { get; }
 
+        /// <summary>查询显示器当前所属的播放模式，未绑定时返回 null</summary>
+        PlaybackMode? GetPlayMode(IMonitor? monitor);
+
         /// <summary>将播放策略的判断结果应用到当前播放器</summary>
         void ApplyPlaybackStates(IReadOnlyList<WallpaperPlaybackState> states);
 

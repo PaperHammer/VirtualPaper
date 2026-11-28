@@ -1,0 +1,307 @@
+using Moq;
+using VirtualPaper.Common;
+using VirtualPaper.Core.Test.Infrastructure;
+using VirtualPaper.Cores;
+using VirtualPaper.Models.Cores.Interfaces;
+using VirtualPaper.Utils;
+
+namespace VirtualPaper.Core.Test.T_WallpaperControl;
+
+public partial class WallpaperControl_ModeTests {
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per, true)]
+    [DataRow(WallpaperArrangement.Duplicate, true)]
+    [DataRow(WallpaperArrangement.Duplicate, false)]
+    public async Task ParallelStartup_StartsAllDisplaysBeforeWaiting_AndCommitsLayoutOnce(WallpaperArrangement arrangement, bool reset) {
+        _arrangement = arrangement;
+        if (reset) {
+            await ApplyAsync("first", 0);
+            if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
+        }
+        _settings.Invocations.Clear();
+        int changed = 0;
+        _sut.WallpaperChanged += (_, _) => changed++;
+        var pending = BlockNextStarts();
+        Task operation = reset ? _sut.ResetWallpaperAsync() : _sut.SetWallpaperAsync(Data("new-duplicate"), Display(0));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            // The second display must start while the first display is still blocked.
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            Assert.IsEmpty(_sut.Wallpapers);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Never);
+            Assert.AreEqual(0, changed);
+
+            pending.Completions[0].SetResult(true);
+            Assert.IsFalse(operation.IsCompleted);
+            pending.Completions[1].SetResult(true);
+            await operation.WaitAsync(timeout.Token);
+
+            Assert.HasCount(2, _sut.Wallpapers);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+            Assert.AreEqual(1, changed);
+            CollectionAssert.AreEqual(new[] { Display(0).DeviceId, Display(1).DeviceId },
+                _settings.Object.WallpaperLayouts.Select(layout => layout.MonitorDeviceId).ToArray());
+            Assert.HasCount(arrangement == WallpaperArrangement.Per ? 2 : 1, Modes());
+            foreach (var player in pending.Players) player.Verify(item => item.Close(), Times.Never);
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await operation.WaitAsync(cleanup.Token);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per, 0, false)]
+    [DataRow(WallpaperArrangement.Per, 1, false)]
+    [DataRow(WallpaperArrangement.Per, 0, true)]
+    [DataRow(WallpaperArrangement.Per, 1, true)]
+    [DataRow(WallpaperArrangement.Duplicate, 0, false)]
+    [DataRow(WallpaperArrangement.Duplicate, 1, false)]
+    [DataRow(WallpaperArrangement.Duplicate, 0, true)]
+    [DataRow(WallpaperArrangement.Duplicate, 1, true)]
+    public async Task ParallelReset_OneDisplayFails_OtherDisplayIsRegisteredAndSaved(
+        WallpaperArrangement arrangement, int failedIndex, bool throws) {
+        _arrangement = arrangement;
+        await ApplyAsync("first", 0);
+        if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
+        _settings.Invocations.Clear();
+        var pending = BlockNextStarts();
+        var resetting = _sut.ResetWallpaperAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            if (throws) pending.Completions[failedIndex].SetException(new IOException("Display startup failed"));
+            else pending.Completions[failedIndex].SetResult(false);
+            pending.Completions[1 - failedIndex].SetResult(true);
+            await resetting.WaitAsync(timeout.Token);
+
+            Assert.AreSame(pending.Players[1 - failedIndex].Object, _sut.Wallpapers.Single());
+            pending.Players[failedIndex].Verify(player => player.Close(), Times.Once);
+            pending.Players[1 - failedIndex].Verify(player => player.Close(), Times.Never);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+            Assert.AreEqual(Display(1 - failedIndex).DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
+            Assert.HasCount(1, Modes());
+            Assert.AreEqual(arrangement == WallpaperArrangement.Per ? null : PlaybackMode.Normal,
+                _sut.GetPlayMode(Display(failedIndex)));
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await resetting.WaitAsync(cleanup.Token);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per, false)]
+    [DataRow(WallpaperArrangement.Duplicate, false)]
+    [DataRow(WallpaperArrangement.Per, true)]
+    [DataRow(WallpaperArrangement.Duplicate, true)]
+    public async Task ParallelReset_CloseWhileStarting_DoesNotRegisterCancelledTargets(WallpaperArrangement arrangement, bool closeAll) {
+        _arrangement = arrangement;
+        await ApplyAsync("first", 0);
+        if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
+        var pending = BlockNextStarts();
+        var resetting = _sut.ResetWallpaperAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            if (closeAll) _sut.CloseAllWallpapers(); else _sut.CloseWallpaper(Display(0));
+            foreach (var completion in pending.Completions) completion.SetResult(true);
+            await resetting.WaitAsync(timeout.Token);
+
+            bool keepSecond = !closeAll && arrangement == WallpaperArrangement.Per;
+            Assert.HasCount(keepSecond ? 1 : 0, _sut.Wallpapers);
+            Assert.HasCount(keepSecond ? 1 : 0, Modes());
+            Assert.IsNull(_sut.GetPlayMode(Display(0)));
+            if (keepSecond) Assert.AreSame(pending.Players[1].Object, _sut.Wallpapers.Single());
+            pending.Players[0].Verify(player => player.Close(), Times.Once);
+            pending.Players[1].Verify(player => player.Close(), keepSecond ? Times.Never : Times.Once);
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await resetting.WaitAsync(cleanup.Token);
+        }
+    }
+
+    [TestMethod]
+    public async Task ParallelReset_PlayerExitsBeforeCommit_IsClosedWithoutRegistration() {
+        await ApplyAsync("first", 0);
+        await ApplyAsync("second", 1);
+        var pending = BlockNextStarts();
+        var resetting = _sut.ResetWallpaperAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            pending.Players[0].SetupGet(player => player.IsExited).Returns(true);
+            foreach (var completion in pending.Completions) completion.SetResult(true);
+            await resetting.WaitAsync(timeout.Token);
+
+            Assert.AreSame(pending.Players[1].Object, _sut.Wallpapers.Single());
+            Assert.IsNull(pending.Players[0].Object.Closing);
+            pending.Players[0].Verify(player => player.Close(), Times.Once);
+            Assert.IsNull(_sut.GetPlayMode(Display(0)));
+            Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(Display(1)));
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await resetting.WaitAsync(cleanup.Token);
+        }
+    }
+
+    [TestMethod]
+    public async Task ParallelReset_ThumbnailUpdateThrows_StillRegistersAndSavesBothPlayers() {
+        await ApplyAsync("first", 0);
+        await ApplyAsync("second", 1);
+        _settings.Invocations.Clear();
+        _monitors.Setup(manager => manager.UpdateTargetMonitorThu(0, It.IsAny<string>()))
+            .Throws(new IOException("Thumbnail notification failed"));
+        Exception? error = null;
+        _sut.WallpaperError += (_, exception) => error = exception;
+        var pending = BlockNextStarts();
+        var resetting = _sut.ResetWallpaperAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            foreach (var completion in pending.Completions) completion.SetResult(true);
+            await resetting.WaitAsync(timeout.Token);
+
+            Assert.IsInstanceOfType<IOException>(error);
+            CollectionAssert.AreEqual(pending.Players.Select(player => player.Object).ToArray(), _sut.Wallpapers.ToArray());
+            Assert.HasCount(2, Modes());
+            Assert.HasCount(2, _settings.Object.WallpaperLayouts);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+            foreach (var player in pending.Players) player.Verify(item => item.Close(), Times.Never);
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await resetting.WaitAsync(cleanup.Token);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("validation")]
+    [DataRow("arrangement")]
+    public async Task Reset_PreparationThrows_ReportsOnceAndStillRestoresOtherDisplay(string phase) {
+        await ApplyAsync("first", 0);
+        await ApplyAsync("second", 1);
+        var first = _players[0].Object.Data;
+        var second = _players[1].Object.Data;
+        var failure = Mock.Get(first);
+        if (phase == "validation") failure.SetupGet(data => data.RType).Returns(RuntimeType.RUnknown);
+        else failure.SetupSet(data => data.Arrangement = WallpaperArrangement.Per).Throws(new IOException("Layout assignment failed"));
+        _settings.Invocations.Clear();
+        _factory.Invocations.Clear();
+        var errors = new List<Exception>();
+        _sut.WallpaperError += (_, error) => errors.Add(error);
+
+        await _sut.ResetWallpaperAsync();
+
+        Assert.HasCount(1, errors);
+        Assert.AreEqual(phase == "validation" ? "rtype error" : "Layout assignment failed", errors[0].Message);
+        _factory.Verify(factory => factory.CreatePlayer(first, It.IsAny<IMonitor>(), false), Times.Never);
+        _factory.Verify(factory => factory.CreatePlayer(second, Display(1), false), Times.Once);
+        Assert.AreSame(second, _sut.Wallpapers.Single().Data);
+        Assert.HasCount(1, Modes());
+        Assert.IsNull(_sut.GetPlayMode(Display(0)));
+        Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(Display(1)));
+        Assert.AreEqual(Display(1).DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
+        _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per, 0)]
+    [DataRow(WallpaperArrangement.Per, 1)]
+    [DataRow(WallpaperArrangement.Duplicate, 0)]
+    [DataRow(WallpaperArrangement.Duplicate, 1)]
+    public async Task ParallelReset_RegistrationThrows_ClosesFailedPlayerAndSavesHealthyDisplay(
+        WallpaperArrangement arrangement, int failedIndex) {
+        _arrangement = arrangement;
+        await ApplyAsync("first", 0);
+        if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
+        _settings.Invocations.Clear();
+        int registration = 0;
+        _jobs.Setup(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb)).Callback(() => {
+            if (registration++ == failedIndex) throw new IOException("Job registration failed");
+        });
+        var replacements = new List<Mock<IWpPlayer>>();
+        _factory.Setup(factory => factory.CreatePlayer(It.IsAny<IWpPlayerData>(), It.IsAny<IMonitor>(), false))
+            .Returns((IWpPlayerData data, IMonitor monitor, bool _) => {
+                var player = TestDataBuilder.CreateWpPlayer(data, monitor);
+                replacements.Add(player);
+                _players.Add(player);
+                return player.Object;
+            });
+        var errors = new List<Exception>();
+        _sut.WallpaperError += (_, error) => errors.Add(error);
+
+        await _sut.ResetWallpaperAsync();
+
+        Assert.HasCount(1, errors);
+        Assert.AreEqual("Job registration failed", errors[0].Message);
+        Assert.AreSame(replacements[1 - failedIndex].Object, _sut.Wallpapers.Single());
+        Assert.IsNull(replacements[failedIndex].Object.Closing);
+        replacements[failedIndex].Verify(player => player.Close(), Times.Once);
+        replacements[1 - failedIndex].Verify(player => player.Close(), Times.Never);
+        Assert.HasCount(1, Modes());
+        Assert.AreEqual(Display(1 - failedIndex).DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
+        _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per)]
+    [DataRow(WallpaperArrangement.Duplicate)]
+    public async Task ParallelReset_DisplayRemovedWhileStarting_DoesNotRegisterItsLatePlayer(WallpaperArrangement arrangement) {
+        _arrangement = arrangement;
+        await ApplyAsync("first", 0);
+        if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
+        var removed = Display(0);
+        var remaining = Display(1);
+        var pending = BlockNextStarts();
+        var resetting = _sut.ResetWallpaperAsync();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        try {
+            await pending.AllStarted.Task.WaitAsync(timeout.Token);
+            _monitors.Object.Monitors.RemoveAt(0);
+            foreach (var completion in pending.Completions) completion.SetResult(true);
+            await resetting.WaitAsync(timeout.Token);
+
+            Assert.AreSame(pending.Players[1].Object, _sut.Wallpapers.Single());
+            pending.Players[0].Verify(player => player.Close(), Times.Once);
+            pending.Players[1].Verify(player => player.Close(), Times.Never);
+            Assert.IsNull(_sut.GetPlayMode(removed));
+            Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(remaining));
+            Assert.HasCount(1, Modes());
+            Assert.AreEqual(remaining.DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
+        }
+        finally {
+            foreach (var completion in pending.Completions) completion.TrySetResult(true);
+            using var cleanup = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await resetting.WaitAsync(cleanup.Token);
+        }
+    }
+
+    private (TaskCompletionSource AllStarted, TaskCompletionSource<bool>[] Completions, List<Mock<IWpPlayer>> Players) BlockNextStarts() {
+        var allStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completions = Enumerable.Range(0, 2)
+            .Select(_ => new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+        var players = new List<Mock<IWpPlayer>>();
+        int started = 0;
+        _factory.Setup(factory => factory.CreatePlayer(It.IsAny<IWpPlayerData>(), It.IsAny<IMonitor>(), false))
+            .Returns((IWpPlayerData data, IMonitor monitor, bool _) => {
+                int index = _monitors.Object.Monitors.FindIndex(display => display.DeviceId == monitor.DeviceId);
+                var player = TestDataBuilder.CreateWpPlayer(data, monitor);
+                player.Setup(item => item.ShowAsync(It.IsAny<CancellationToken>())).Returns(() => {
+                    if (Interlocked.Increment(ref started) == completions.Length) allStarted.TrySetResult();
+                    return completions[index].Task;
+                });
+                players.Add(player);
+                _players.Add(player);
+                return player.Object;
+            });
+        return (allStarted, completions, players);
+    }
+}

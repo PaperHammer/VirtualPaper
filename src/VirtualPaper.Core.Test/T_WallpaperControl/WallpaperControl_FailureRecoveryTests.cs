@@ -254,28 +254,33 @@ public class WallpaperControl_FailureRecoveryTests {
     }
 
     [TestMethod]
-    public async Task DuplicateStartupException_PersistsEarlierSuccessWithoutRegisteringFailedPlayer() {
+    [DataRow("show")]
+    [DataRow("factory")]
+    public async Task DuplicateStartupException_PreservesHealthyDisplaysWithoutRegisteringFailedPlayer(string phase) {
         Initialize(WallpaperArrangement.Duplicate, 3);
         var data = NewData("duplicate");
         var players = _monitors.Object.Monitors.Select(monitor => NewPlayer(data, monitor)).ToArray();
         foreach (var player in players)
             _factory.Setup(factory => factory.CreatePlayer(data, player.Object.Monitor!, false)).Returns(player.Object);
-        players[1].Setup(player => player.ShowAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new Win32Exception(2));
+        if (phase == "show")
+            players[1].Setup(player => player.ShowAsync(It.IsAny<CancellationToken>())).ThrowsAsync(new Win32Exception(2));
+        else
+            _factory.Setup(factory => factory.CreatePlayer(data, players[1].Object.Monitor!, false)).Throws(new Win32Exception(2));
         Exception? error = null;
         _sut.WallpaperError += (_, exception) => error = exception;
 
         Assert.IsFalse((await _sut.SetWallpaperAsync(data, _monitors.Object.PrimaryMonitor)).IsFinished);
 
         Assert.IsInstanceOfType<Errors.WallpaperPluginNotFoundException>(error);
-        Assert.AreSame(players[0].Object, _sut.Wallpapers.Single());
-        CollectionAssert.AreEqual(new[] { players[0].Object.Monitor!.DeviceId }, _savedMonitorIds.ToArray());
+        CollectionAssert.AreEqual(new[] { players[0].Object, players[2].Object }, _sut.Wallpapers.ToArray());
+        CollectionAssert.AreEqual(new[] { players[0].Object.Monitor!.DeviceId, players[2].Object.Monitor!.DeviceId }, _savedMonitorIds.ToArray());
         Assert.AreEqual(data.ThumbnailPath, _monitors.Object.Monitors[0].ThumbnailPath);
         Assert.AreEqual("", _monitors.Object.Monitors[1].ThumbnailPath);
-        Assert.AreEqual("", _monitors.Object.Monitors[2].ThumbnailPath);
+        Assert.AreEqual(data.ThumbnailPath, _monitors.Object.Monitors[2].ThumbnailPath);
         players[0].Verify(player => player.Close(), Times.Never);
-        players[1].Verify(player => player.Close(), Times.Once);
-        players[2].Verify(player => player.ShowAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _jobs.Verify(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb), Times.Once);
+        players[1].Verify(player => player.Close(), phase == "show" ? Times.Once : Times.Never);
+        players[2].Verify(player => player.ShowAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _jobs.Verify(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb), Times.Exactly(2));
     }
 
     private void Initialize(WallpaperArrangement arrangement, int monitors = 1) {

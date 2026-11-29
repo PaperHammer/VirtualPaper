@@ -16,7 +16,7 @@ public partial class WallpaperControl_ModeTests {
         var mode = new LoopMode(new() { WallpaperUids = ["loop-member"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
 
-        Assert.IsTrue((await _sut.SetPlayModeAsync(mode, Display(0))).IsFinished);
+        Assert.IsTrue((await ApplyLoopAsync(mode, Display(0))).IsFinished);
 
         Assert.AreSame(mode, Modes().Single());
         Assert.HasCount(arrangement == WallpaperArrangement.Duplicate ? 2 : 1, _sut.Wallpapers);
@@ -40,7 +40,7 @@ public partial class WallpaperControl_ModeTests {
         _arrangement = WallpaperArrangement.Duplicate;
         var loop = new LoopMode(new() { WallpaperUids = ["missing"] }, (_, _) => Task.FromResult<IWpPlayerData?>(null));
 
-        Assert.IsFalse((await _sut.SetPlayModeAsync(loop, Display(0))).IsFinished);
+        Assert.IsFalse((await ApplyLoopAsync(loop, Display(0))).IsFinished);
 
         CollectionAssert.AreEquivalent(modes, Modes());
         CollectionAssert.AreEqual(players, _sut.Wallpapers.ToArray());
@@ -53,7 +53,7 @@ public partial class WallpaperControl_ModeTests {
         var pending = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var data = Data("pending-loop");
         var loop = new LoopMode(new() { WallpaperUids = ["pending-loop"] }, (_, _) => pending.Task);
-        var starting = _sut.SetPlayModeAsync(loop, Display(0));
+        var starting = ApplyLoopAsync(loop, Display(0));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try {
             Assert.AreSame(loop, Modes().Single());

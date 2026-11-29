@@ -3,12 +3,19 @@ using System.Drawing;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Cores.Monitor;
+using VirtualPaper.Cores.WpControl.PlayModes;
+using VirtualPaper.Factories;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
 
 namespace VirtualPaper.Core.Test.Infrastructure {
     internal static class MockFactory {
+        public static IWallpaperPlayModeFactory CreatePlayModeFactory(IWallpaperPlayModeFactory<string>? loopFactory = null) =>
+            new WallpaperPlayModeFactory(new NormalModeFactory(),
+                loopFactory ?? new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict).Object);
+
         public static Mock<IUserSettingsService> CreateUserSettings(
             WallpaperArrangement arrangement = WallpaperArrangement.Per) {
             var mock = new Mock<IUserSettingsService>();

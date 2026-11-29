@@ -1,5 +1,6 @@
 using Moq;
 using VirtualPaper.Common;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
@@ -22,7 +23,7 @@ public partial class WallpaperControl_ModeTests {
         int changed = 0;
         _sut.WallpaperChanged += (_, _) => changed++;
         var pending = BlockNextStarts();
-        Task operation = reset ? _sut.ResetWallpaperAsync() : _sut.SetWallpaperAsync(Data("new-duplicate"), Display(0));
+        Task operation = reset ? _sut.ResetWallpaperAsync() : _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("new-duplicate")), Display(0));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try {
             // The second display must start while the first display is still blocked.

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Utils;
 using VirtualPaper.lang;
@@ -9,6 +10,18 @@ using static VirtualPaper.Common.Errors;
 
 namespace VirtualPaper.Cores.WpControl {
     public partial class WallpaperControl {
+        private IWpRuntimeData LoadOrCreateRuntimeData(IWpPlayerData data, string monitorContent) {
+            string path = Path.Combine(data.FolderPath, monitorContent, data.RType.ToString(), Constants.Field.WpRuntimeDataFileName);
+            if (!File.Exists(path))
+                return CreateRuntimeData(data.FilePath, data.FolderPath, data.RType, data.DepthFilePath, false, monitorContent);
+
+            var runtime = WpRuntimeData.Load(path);
+            if (!runtime.IsAvailable() || runtime.RType != data.RType || runtime.MonitorContent != monitorContent
+                || !File.Exists(runtime.WpEffectFilePathUsing) || !File.Exists(runtime.WpEffectFilePathTemplate))
+                throw new InvalidDataException($"Wallpaper runtime configuration is unavailable: {path}");
+            return runtime;
+        }
+
         private IWpPlayer CreatePlayerForArrangement(IWpPlayerData data, IMonitor monitor, WallpaperArrangement arrangement) {
             var previous = data.Arrangement;
             try {

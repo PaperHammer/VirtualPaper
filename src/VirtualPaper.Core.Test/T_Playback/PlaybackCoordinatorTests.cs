@@ -1,14 +1,18 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.ScreenSaver;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
+using VirtualPaper.Factories;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
+using VirtualPaper.Services;
 using VirtualPaper.Utils.Interfcaes;
 using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 
@@ -47,12 +51,18 @@ public class PlaybackCoordinatorTests {
             .AddSingleton<IDispatcherTimer>(Mock.Of<IDispatcherTimer>())
             .AddSingleton<IProcessLauncher>(Mock.Of<IProcessLauncher>())
             .AddSingleton<IWallpaperPlaybackPolicy, WallpaperPlaybackPolicy>()
+            .AddSingleton<WallpaperLoopStore>()
+            .AddSingleton<WallpaperLibraryResolver>()
+            .AddSingleton<IWallpaperPlayModeFactory, WallpaperPlayModeFactory>()
+            .AddSingleton<IWallpaperPlayModeFactory<WallpaperPlayRequest>, NormalModeFactory>()
+            .AddSingleton<IWallpaperPlayModeFactory<string>, LoopModeFactory>()
             .AddSingleton<IWallpaperControl, WallpaperControl>()
             .AddSingleton<IScrControl, ScrControl>()
             .AddSingleton<PlaybackCoordinator>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         Assert.IsNotNull(services.GetRequiredService<PlaybackCoordinator>());
+        Assert.IsNotNull(services.GetRequiredService<IWallpaperPlayModeFactory<string>>());
     }
 
     [TestMethod]

@@ -4,6 +4,7 @@ using VirtualPaper.Common;
 using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
@@ -29,7 +30,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var desktop = MockFactory.CreateDesktopService();
             var jobService = new Mock<IJobService>();
 
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, desktop.Object, jobService.Object);
         }
@@ -47,7 +48,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var data = TestDataBuilder.CreateValidPlayerData(_tempFiles).Object;
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, monitor: null);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor: null);
 
             // Assert
             Assert.IsFalse(result.IsFinished, "Should return failure when monitor is null");
@@ -66,7 +67,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _sut.WallpaperError += (s, e) => capturedError = e;
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, _monitorMgr.Object.PrimaryMonitor);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitorMgr.Object.PrimaryMonitor);
 
             // Assert
             Assert.IsFalse(result.IsFinished);
@@ -84,7 +85,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _sut.WallpaperError += (_, e) => capturedError = e;
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, _monitorMgr.Object.PrimaryMonitor);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitorMgr.Object.PrimaryMonitor);
 
             // Assert
             Assert.IsFalse(result.IsFinished);
@@ -104,11 +105,11 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                     .Returns(player.Object);
 
             // Set the first wallpaper
-            var r1 = await _sut.SetWallpaperAsync(data1, monitor);
+            var r1 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data1), monitor);
             Assert.IsTrue(r1.IsFinished, "first step failed: data1 was not set successfully");
 
             // Act: set a second wallpaper on the same monitor
-            var r2 = await _sut.SetWallpaperAsync(data2, monitor);
+            var r2 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data2), monitor);
             Assert.IsTrue(r2.IsFinished, "second step failed: data2 was not set successfully");
 
             // Assert
@@ -131,7 +132,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(data, monitor, false)).Returns(player.Object);
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, monitor);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
 
             // Assert
             Assert.IsTrue(result.IsFinished);
@@ -146,7 +147,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _monitorMgr = MockFactory.CreateMonitorManager(3);
             var desktop = MockFactory.CreateDesktopService();
             var jobService = new Mock<IJobService>();
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, desktop.Object, jobService.Object);
 
@@ -158,7 +159,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             }
 
             // Act
-            await _sut.SetWallpaperAsync(data, _monitorMgr.Object.PrimaryMonitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitorMgr.Object.PrimaryMonitor);
 
             // Assert
             _factory.Verify(
@@ -187,11 +188,11 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                     .Returns(player2.Object);
 
             // Set Image wallpaper first
-            var r1 = await _sut.SetWallpaperAsync(data1, monitor);
+            var r1 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data1), monitor);
             Assert.IsTrue(r1.IsFinished, "First set (RImage) should succeed");
 
             // Act: set Video wallpaper on same monitor
-            var r2 = await _sut.SetWallpaperAsync(data2, monitor);
+            var r2 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data2), monitor);
             Assert.IsTrue(r2.IsFinished, "Second set (RVideo) should succeed");
 
             // Assert: player1 should NOT have Update called (different RType → not reused)
@@ -215,11 +216,11 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(It.IsAny<IWpPlayerData>(), monitor, false))
                     .Returns(player.Object);
 
-            var r1 = await _sut.SetWallpaperAsync(data1, monitor);
+            var r1 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data1), monitor);
             Assert.IsTrue(r1.IsFinished, "First set should succeed");
 
             // Act
-            var r2 = await _sut.SetWallpaperAsync(data2, monitor);
+            var r2 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data2), monitor);
             Assert.IsTrue(r2.IsFinished, "Second set (same RType) should succeed");
 
             // Assert
@@ -237,7 +238,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _monitorMgr = MockFactory.CreateMonitorManager(1);
             var desktop = MockFactory.CreateDesktopService();
             var jobService = new Mock<IJobService>();
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, desktop.Object, jobService.Object);
 
@@ -253,10 +254,10 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
                     .Returns(playerVid.Object);
 
-            await _sut.SetWallpaperAsync(dataImg, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
 
             // Act
-            await _sut.SetWallpaperAsync(dataVid, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
 
             // Assert
             playerImg.Verify(p => p.Update(It.IsAny<IWpPlayerData>()), Times.Never,
@@ -288,7 +289,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                     .Returns(player.Object);
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, monitor, isFromPreview: true);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data, true), monitor);
 
             // Assert
             Assert.IsTrue(result.IsFinished, "SetWallpaperAsync with isFromPreview=true should finish successfully");
@@ -307,7 +308,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                     .Returns(player.Object);
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, monitor, isFromPreview: false);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data, false), monitor);
 
             // Assert
             Assert.IsTrue(result.IsFinished);
@@ -328,7 +329,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _sut.WallpaperError += (_, e) => capturedError = e;
 
             // Act
-            var result = await _sut.SetWallpaperAsync(data, monitor);
+            var result = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
 
             // Assert
             Assert.IsFalse(result.IsFinished);
@@ -350,7 +351,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _sut.WallpaperError += (_, e) => capturedError = e;
 
             // Act
-            await _sut.SetWallpaperAsync(data, _monitorMgr.Object.PrimaryMonitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitorMgr.Object.PrimaryMonitor);
 
             // Assert
             Assert.IsNotNull(capturedError, "WallpaperError must be fired on file missing");
@@ -378,11 +379,11 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
                     .Returns(playerVid.Object);
 
-            await _sut.SetWallpaperAsync(dataImg, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
             Assert.HasCount(1, _sut.Wallpapers, "Setup: should have 1 wallpaper after first set");
 
             // Act
-            await _sut.SetWallpaperAsync(dataVid, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
 
             // Assert: old player should be closed, count must remain 1
             playerImg.Verify(p => p.Close(), Times.Once,
@@ -399,7 +400,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _monitorMgr = MockFactory.CreateMonitorManager(1);
             var desktop = MockFactory.CreateDesktopService();
             var jobService = new Mock<IJobService>();
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, desktop.Object, jobService.Object);
 
@@ -415,11 +416,11 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
                     .Returns(playerVid.Object);
 
-            await _sut.SetWallpaperAsync(dataImg, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
             Assert.HasCount(1, _sut.Wallpapers, "Setup: should have 1 wallpaper after first set");
 
             // Act
-            await _sut.SetWallpaperAsync(dataVid, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
 
             // Assert
             playerImg.Verify(p => p.Close(), Times.Once,

@@ -15,14 +15,14 @@ public class WallpaperPlayModeTests {
     public void Target_RespectsLayoutScope(WallpaperArrangement arrangement, bool shared) {
         var first = new Models.Cores.Monitor { DeviceId = "first" };
         var second = new Models.Cores.Monitor { DeviceId = "second" };
-        var target = WallpaperPlayTarget.Create(arrangement, first);
+        var target = WallpaperModeTargetScope.Create(arrangement, first);
 
         Assert.AreEqual(shared, target.IsShared);
-        Assert.AreEqual(shared, target == WallpaperPlayTarget.Create(arrangement, second));
+        Assert.AreEqual(shared, target == WallpaperModeTargetScope.Create(arrangement, second));
         Assert.AreEqual(shared ? null : first.DeviceId, target.MonitorDeviceId);
-        Assert.AreEqual(target, WallpaperPlayTarget.Create(arrangement, first));
-        Assert.AreNotEqual(WallpaperPlayTarget.Create(WallpaperArrangement.Duplicate, first),
-            WallpaperPlayTarget.Create(WallpaperArrangement.Expand, first));
+        Assert.AreEqual(target, WallpaperModeTargetScope.Create(arrangement, first));
+        Assert.AreNotEqual(WallpaperModeTargetScope.Create(WallpaperArrangement.Duplicate, first),
+            WallpaperModeTargetScope.Create(WallpaperArrangement.Expand, first));
     }
 
     [TestMethod]
@@ -32,13 +32,13 @@ public class WallpaperPlayModeTests {
     public void Target_RejectsMissingDisplayId(string? id) {
         var monitor = new Mock<IMonitor>();
         monitor.SetupGet(item => item.DeviceId).Returns(id!);
-        Assert.ThrowsExactly<ArgumentException>(() => WallpaperPlayTarget.Create(WallpaperArrangement.Per, monitor.Object));
+        Assert.ThrowsExactly<ArgumentException>(() => WallpaperModeTargetScope.Create(WallpaperArrangement.Per, monitor.Object));
     }
 
     [TestMethod]
     public void Target_RejectsUnknownLayoutAndNullDisplay() {
-        Assert.ThrowsExactly<ArgumentNullException>(() => WallpaperPlayTarget.Create(WallpaperArrangement.Per, null!));
-        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => WallpaperPlayTarget.Create(
+        Assert.ThrowsExactly<ArgumentNullException>(() => WallpaperModeTargetScope.Create(WallpaperArrangement.Per, null!));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => WallpaperModeTargetScope.Create(
             (WallpaperArrangement)999, new Models.Cores.Monitor { DeviceId = "first" }));
     }
 

@@ -11,9 +11,9 @@ using VirtualPaper.Common.Utils.Files.Models;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.Common.Utils.Shell;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Cores.AppUpdate;
 using VirtualPaper.Cores.Monitor;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.DataAssistor;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
@@ -36,11 +36,13 @@ namespace VirtualPaper.Cores.WpControl {
         public ReadOnlyCollection<IWpPlayer> Wallpapers => _wallpapers.AsReadOnly();
 
         public WallpaperControl(
+            IWallpaperPlayModeFactory playModeFactory,
             IUserSettingsService userSettings,
             IMonitorManager monitorManager,
             IWallpaperFactory wallpaperFactory,
             INativeService nativeService,
             IJobService jobService) {
+            this._playModeFactory = playModeFactory;
             this._userSettings = userSettings;
             this._monitorManager = monitorManager;
             this._wallpaperFactory = wallpaperFactory;
@@ -246,7 +248,7 @@ namespace VirtualPaper.Cores.WpControl {
                             ?? wallpaperLayouts[0];
                         var data = GetRestoredPlayerData(layout, monitor)
                             ?? throw new InvalidDataException("Wallpaper metadata is unavailable.");
-                        response.IsFinished = (await SetWallpaperAsync(data, monitor)).IsFinished;
+                        response.IsFinished = (await SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished;
                     }
                     else response.IsFinished = true;
                 }
@@ -292,7 +294,8 @@ namespace VirtualPaper.Cores.WpControl {
                 }
                 // restore 时避免覆盖已有的自定义配置
                 else if (data.WpEffectFilePathUsing == string.Empty) {
-                    IWpRuntimeData? wpRuntimeData = CreateRuntimeData(data.FilePath, data.FolderPath, data.RType, data.DepthFilePath, false, monitor.Content);
+                    string content = arrangement == WallpaperArrangement.Per ? monitor.Content : arrangement.ToString();
+                    var wpRuntimeData = LoadOrCreateRuntimeData(data, content);
                     DataAssist.FromRuntimeDataGetPlayerData(data, wpRuntimeData);
                 }                
 
@@ -391,7 +394,7 @@ namespace VirtualPaper.Cores.WpControl {
 
         //        var targetInstance = _wallpapers.FirstOrDefault(x => x.Monitor.DeviceId == item.DeviceId);
         //        if (targetInstance == null) {
-        //            SetWallpaperAsync(instance.Data, _monitorManager.PrimaryMonitor);
+        //            SetWallpaperAsync(new WallpaperModeRequest.Normal(instance.Data), _monitorManager.PrimaryMonitor);
         //        }
         //        else {
         //            targetInstance?.SendMessage(new VirtualPaperUpdateCmd() {
@@ -659,11 +662,8 @@ namespace VirtualPaper.Cores.WpControl {
             }
             catch (Exception ex) {
                 ArcLog.GetLogger<WallpaperControl>().Error(ex);
-
-                File.Delete(wpEffectFilePathTemplate);
-                File.Delete(wpEffectFilePathTemporary);
-                File.Delete(wpEffectFilePathUsing);
-                Directory.Delete(storageFilePath, true);
+                // 已入库目录可能包含用户素材，运行配置创建失败时保留文件并上报失败
+                throw;
             }
 
             return data;
@@ -900,7 +900,7 @@ namespace VirtualPaper.Cores.WpControl {
                             continue;
                         }
                         ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {data.FolderPath}");
-                        if (!(await SetWallpaperAsync(data, monitor)).IsFinished) success = false;
+                        if (!(await SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished) success = false;
                     }
                 }
                 catch (Exception e) {

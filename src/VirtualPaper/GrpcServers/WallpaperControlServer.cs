@@ -4,6 +4,7 @@ using Grpc.Core;
 using VirtualPaper.Common;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.DataAssistor;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Grpc.Service.WallpaperControl;
@@ -76,13 +77,10 @@ namespace VirtualPaper.GrpcServers {
             WpPlayerData wpPlayerData = DataAssist.GrpcToPlayerData(request.WpPlayerData);
             var monitor = _monitorManager.Monitors.FirstOrDefault(x => x.DeviceId == request.MonitorId);
 
-            Grpc_SetWallpaperResponse response = await _wpControl.SetWallpaperAsync(
-                wpPlayerData,
+            return await _wpControl.SetWallpaperAsync(
+                new WallpaperModeRequest.Normal(wpPlayerData, request.IsFromPreview),
                 monitor ?? _monitorManager.PrimaryMonitor,
-                isFromPreview: request.IsFromPreview,
                 token: context.CancellationToken);
-
-            return await Task.FromResult(response);
         }
         #endregion
 

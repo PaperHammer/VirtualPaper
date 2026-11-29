@@ -23,7 +23,7 @@ public class WallpaperMetadataRefreshTests {
         _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-refresh-" + Guid.NewGuid().ToString("N"))).FullName;
         _settings = MockFactory.CreateUserSettings();
         Mock.Get(_settings.Object.Settings).Setup(settings => settings.AppVersion).Returns("0.6.0.0");
-        _control = new WallpaperControl(_settings.Object, MockFactory.CreateMonitorManager(1).Object,
+        _control = new WallpaperControl(MockFactory.CreatePlayModeFactory(), _settings.Object, MockFactory.CreateMonitorManager(1).Object,
             new Mock<IWallpaperFactory>().Object, MockFactory.CreateDesktopService().Object, new Mock<IJobService>().Object);
     }
 

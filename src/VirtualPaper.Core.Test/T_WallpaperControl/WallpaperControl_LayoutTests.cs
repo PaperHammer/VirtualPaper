@@ -3,6 +3,7 @@ using VirtualPaper.Common;
 using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Cores;
@@ -31,7 +32,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _monitorMgr = MockFactory.CreateMonitorManager(2);
             _factory = new Mock<IWallpaperFactory>();
 
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, MockFactory.CreateDesktopService().Object, _jobService.Object);
         }
@@ -51,7 +52,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _factory.Setup(f => f.CreatePlayer(data, monitor, false)).Returns(player.Object);
 
             // Act
-            await _sut.SetWallpaperAsync(data, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
 
             // Assert
             _settings.Verify(s => s.Save<List<IWallpaperLayout>>(), Times.AtLeastOnce);
@@ -67,7 +68,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var data = TestDataBuilder.CreateValidPlayerData(_tempFiles).Object;
             _factory.Setup(f => f.CreatePlayer(data, monitor, false))
                     .Returns(TestDataBuilder.CreateWpPlayer(data, monitor).Object);
-            await _sut.SetWallpaperAsync(data, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
 
             // Act
             _sut.CloseAllWallpapers();
@@ -89,7 +90,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var data = TestDataBuilder.CreateValidPlayerData(_tempFiles).Object;
             var player = TestDataBuilder.CreateWpPlayer(data, monitor);
             _factory.Setup(f => f.CreatePlayer(data, monitor, false)).Returns(player.Object);
-            await _sut.SetWallpaperAsync(data, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
             _capturedLayouts.Clear();
 
             Assert.AreEqual(monitor.DeviceId, _sut.GetRunMonitorByWallpaper(data.WallpaperUid).DeviceId);
@@ -192,8 +193,8 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                 var otherPlayer = TestDataBuilder.CreateWpPlayer(otherData, otherMonitor);
                 _factory.Setup(factory => factory.CreatePlayer(currentData, monitor, false)).Returns(currentPlayer.Object);
                 _factory.Setup(factory => factory.CreatePlayer(otherData, otherMonitor, false)).Returns(otherPlayer.Object);
-                Assert.IsTrue((await _sut.SetWallpaperAsync(currentData, monitor)).IsFinished);
-                Assert.IsTrue((await _sut.SetWallpaperAsync(otherData, otherMonitor)).IsFinished);
+                Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(currentData), monitor)).IsFinished);
+                Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(otherData), otherMonitor)).IsFinished);
                 _capturedLayouts.Clear();
 
                 var basic = await AddStoredWallpaperAsync(root, "invalid", monitor);
@@ -240,7 +241,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             _settings = MockFactory.CreateUserSettings(WallpaperArrangement.Expand);
             _settings.Setup(s => s.WallpaperLayouts).Returns(_capturedLayouts);
             var desktop = MockFactory.CreateDesktopService();
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object, _factory.Object, desktop.Object, _jobService.Object);
 
             var monitor = _monitorMgr.Object.PrimaryMonitor;
@@ -249,7 +250,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
                     .Returns(TestDataBuilder.CreateWpPlayer(data, monitor).Object);
 
             // Act
-            await _sut.SetWallpaperAsync(data, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
 
             // Assert
             Assert.IsTrue(

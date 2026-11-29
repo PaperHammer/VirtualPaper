@@ -5,6 +5,7 @@ using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
@@ -51,7 +52,7 @@ public class WallpaperControl_FailureRecoveryTests {
         if (phase == "attach-false") _desktop.Setup(service => service.TrySetParentWorkerW(It.IsAny<nint>(), It.IsAny<nint>())).Returns(false);
         if (phase == "attach-throws") _desktop.Setup(service => service.TrySetParentWorkerW(It.IsAny<nint>(), It.IsAny<nint>())).Throws(new IOException("Desktop changed"));
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, monitor)).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished);
         failed.Verify(player => player.Close(), Times.Once);
         Assert.IsEmpty(_sut.Wallpapers);
         Assert.IsEmpty(_savedMonitorIds);
@@ -60,7 +61,7 @@ public class WallpaperControl_FailureRecoveryTests {
 
         _desktop.Setup(service => service.TrySetParentWorkerW(It.IsAny<nint>(), It.IsAny<nint>())).Returns(true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        Assert.IsTrue((await _sut.SetWallpaperAsync(recovered.Object.Data, monitor, token: timeout.Token)).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(recovered.Object.Data), monitor, token: timeout.Token)).IsFinished);
         Assert.AreSame(recovered.Object, _sut.Wallpapers.Single());
         CollectionAssert.AreEqual(new[] { monitor.DeviceId }, _savedMonitorIds.ToArray());
         _jobs.Verify(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb), Times.Once);
@@ -80,14 +81,14 @@ public class WallpaperControl_FailureRecoveryTests {
         Exception? error = null;
         _sut.WallpaperError += (_, exception) => error = exception;
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, monitor)).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished);
         Assert.IsInstanceOfType<Errors.WallpaperPluginNotFoundException>(error);
         Assert.IsEmpty(_sut.Wallpapers);
         Assert.IsEmpty(_savedMonitorIds);
         _jobs.Verify(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb), Times.Never);
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        Assert.IsTrue((await _sut.SetWallpaperAsync(data, monitor, token: timeout.Token)).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor, token: timeout.Token)).IsFinished);
         Assert.AreSame(recovered.Object, _sut.Wallpapers.Single());
     }
 
@@ -112,7 +113,7 @@ public class WallpaperControl_FailureRecoveryTests {
         Exception? error = null;
         _sut.WallpaperError += (_, exception) => error = exception;
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, monitor, token: cancellation.Token)).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor, token: cancellation.Token)).IsFinished);
         Assert.IsInstanceOfType<OperationCanceledException>(error);
         cancelled.Verify(player => player.Close(), Times.Once);
         Assert.IsEmpty(_sut.Wallpapers);
@@ -120,7 +121,7 @@ public class WallpaperControl_FailureRecoveryTests {
         _jobs.Verify(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb), Times.Never);
 
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        Assert.IsTrue((await _sut.SetWallpaperAsync(recovered.Object.Data, monitor, token: timeout.Token)).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(recovered.Object.Data), monitor, token: timeout.Token)).IsFinished);
         Assert.AreSame(recovered.Object, _sut.Wallpapers.Single());
     }
 
@@ -242,7 +243,7 @@ public class WallpaperControl_FailureRecoveryTests {
         }
         players[failedIndex].Setup(player => player.ShowAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, _monitors.Object.PrimaryMonitor)).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitors.Object.PrimaryMonitor)).IsFinished);
 
         var started = players.Where((_, index) => index != failedIndex).Select(player => player.Object).ToArray();
         CollectionAssert.AreEqual(started, _sut.Wallpapers.ToArray());
@@ -269,7 +270,7 @@ public class WallpaperControl_FailureRecoveryTests {
         Exception? error = null;
         _sut.WallpaperError += (_, exception) => error = exception;
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, _monitors.Object.PrimaryMonitor)).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), _monitors.Object.PrimaryMonitor)).IsFinished);
 
         Assert.IsInstanceOfType<Errors.WallpaperPluginNotFoundException>(error);
         CollectionAssert.AreEqual(new[] { players[0].Object, players[2].Object }, _sut.Wallpapers.ToArray());
@@ -294,7 +295,7 @@ public class WallpaperControl_FailureRecoveryTests {
         _monitors.Setup(manager => manager.UpdateTargetMonitorThu(It.IsAny<int>(), It.IsAny<string>()))
             .Callback<int, string>((index, path) => _monitors.Object.Monitors[index].ThumbnailPath = path);
         _desktop = MockFactory.CreateDesktopService();
-        _sut = new WallpaperControl(settings.Object, _monitors.Object, _factory.Object, _desktop.Object, _jobs.Object);
+        _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(), settings.Object, _monitors.Object, _factory.Object, _desktop.Object, _jobs.Object);
     }
 
     private IWpPlayerData NewData(string id) {
@@ -315,7 +316,7 @@ public class WallpaperControl_FailureRecoveryTests {
         var data = NewData(id);
         var player = NewPlayer(data, monitor);
         _factory.Setup(factory => factory.CreatePlayer(data, monitor, false)).Returns(player.Object);
-        Assert.IsTrue((await _sut.SetWallpaperAsync(data, monitor)).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished);
         return player;
     }
 

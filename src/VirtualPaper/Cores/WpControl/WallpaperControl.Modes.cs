@@ -19,24 +19,69 @@ namespace VirtualPaper.Cores.WpControl {
             return null;
         }
 
-        public Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(
-            IWpPlayerData data, IMonitor? monitor, bool isFromPreview = false, CancellationToken token = default) =>
-            SetPlayModeAsync(new NormalMode(data, isFromPreview), monitor, token);
+        public async Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(WallpaperModeRequest request, IMonitor? monitor, CancellationToken token = default) {
+            token.ThrowIfCancellationRequested();
+            if (_isDisposed || monitor == null) return new() { IsFinished = false };
+            WallpaperModeTargetScope target;
+            try { target = WallpaperModeTargetScope.Create(_userSettings.Settings.WallpaperArrangement, monitor); }
+            catch (ArgumentException ex) {
+                ArcLog.GetLogger<WallpaperControl>().Error(ex);
+                WallpaperError?.Invoke(this, ex);
+                return new() { IsFinished = false };
+            }
 
-        public async Task<Grpc_SetWallpaperResponse> SetPlayModeAsync(IWallpaperPlayMode mode, IMonitor? monitor, CancellationToken token = default) {
+            using var pending = new PendingPlayRequest(target, token);
+            List<PendingPlayRequest> superseded;
+            lock (_playModesLock) {
+                if (_isDisposed) return new() { IsFinished = false };
+                superseded = RemovePendingPlayRequests(item => item.Target.Overlaps(target));
+                _pendingPlayRequests.Add(pending);
+            }
+            foreach (var item in superseded) item.Cancel();
+            try {
+                var creation = _playModeFactory.CreateAsync(request, pending.Token);
+                IWallpaperPlayMode mode;
+                try { mode = await creation.WaitAsync(pending.Token); }
+                catch (OperationCanceledException) when (pending.Token.IsCancellationRequested) {
+                    // 工厂可能忽略取消并稍后返回，仍需接收并释放无人接管的模式
+                    _ = ReleaseUnclaimedModeAsync(creation);
+                    throw;
+                }
+                return await ApplyPlayModeAsync(mode, monitor, pending);
+            }
+            catch (OperationCanceledException) when (pending.Token.IsCancellationRequested && !token.IsCancellationRequested) {
+                return new() { IsFinished = false };
+            }
+            finally {
+                lock (_playModesLock) _pendingPlayRequests.Remove(pending);
+            }
+        }
+
+        private static async Task ReleaseUnclaimedModeAsync(Task<IWallpaperPlayMode> creation) {
+            try { StopAndDisposeMode(await creation.ConfigureAwait(false)); }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+        }
+
+        private async Task<Grpc_SetWallpaperResponse> ApplyPlayModeAsync(IWallpaperPlayMode mode, IMonitor monitor, PendingPlayRequest pending) {
             ArgumentNullException.ThrowIfNull(mode);
+            var token = pending.Token;
             // 让模式切换和播放器操作处于同一个保护范围
             try { await _semaphoreSlimWallpaperLoadingLock.WaitAsync(token); }
-            catch { mode.Dispose(); throw; }
+            catch { StopAndDisposeMode(mode); throw; }
 
             PlayModeSession? session = null;
             List<PlayModeSession> previous = [];
             bool keep = false;
             try {
-                if (_isDisposed || monitor == null) return new() { IsFinished = false };
-                var target = WallpaperPlayTarget.Create(_userSettings.Settings.WallpaperArrangement, monitor);
-                session = new(target, mode);
+                if (_isDisposed || pending.Target.Arrangement != _userSettings.Settings.WallpaperArrangement)
+                    return new() { IsFinished = false };
+                var target = pending.Target;
                 lock (_playModesLock) {
+                    if (!_pendingPlayRequests.Remove(pending) || token.IsCancellationRequested)
+                        return new() { IsFinished = false };
+                    // 从待处理请求交接为播放会话，关闭操作始终能找到其中一个
+                    session = new PlayModeSession(target, mode);
                     previous = RemovePlayModeSessions(item => item.Target.Overlaps(target));
                     _playModes.Add(session);
                 }
@@ -100,20 +145,34 @@ namespace VirtualPaper.Cores.WpControl {
         private bool StopPlayModes(PlayModeStopScope scope, IMonitor? monitor = null) {
             string? monitorId = monitor?.DeviceId;
             IWpPlayer[] players = scope == PlayModeStopScope.InvalidOnly ? _wallpapers.ToArray() : [];
-            Predicate<PlayModeSession> matches = scope switch {
+            Predicate<WallpaperModeTargetScope> matchesTarget = scope switch {
                 PlayModeStopScope.All => static _ => true,
                 PlayModeStopScope.Target when string.IsNullOrWhiteSpace(monitorId) =>
                     throw new ArgumentException("A valid monitor is required for the target scope.", nameof(monitor)),
-                PlayModeStopScope.Target => item => item.Target.IsShared || item.Target.MonitorDeviceId == monitorId,
-                PlayModeStopScope.InvalidOnly => item => IsPlayModeInvalid(item, players),
+                PlayModeStopScope.Target => target => target.IsShared || target.MonitorDeviceId == monitorId,
+                PlayModeStopScope.InvalidOnly => target => !IsPlayTargetAvailable(target),
                 _ => throw new ArgumentOutOfRangeException(nameof(scope)),
             };
             List<PlayModeSession> stopped;
+            List<PendingPlayRequest> pending;
             lock (_playModesLock) {
-                stopped = RemovePlayModeSessions(matches);
+                pending = RemovePendingPlayRequests(item => matchesTarget(item.Target));
+                stopped = RemovePlayModeSessions(item => scope == PlayModeStopScope.InvalidOnly
+                    ? IsPlayModeInvalid(item, players) : matchesTarget(item.Target));
             }
+            foreach (var item in pending) item.Cancel();
             foreach (var item in stopped) StopAndDisposeMode(item.Mode);
             return stopped.Any(item => item.Target.IsShared);
+        }
+
+        private List<PendingPlayRequest> RemovePendingPlayRequests(Predicate<PendingPlayRequest> matches) {
+            List<PendingPlayRequest> removed = [];
+            _pendingPlayRequests.RemoveAll(item => {
+                if (!matches(item)) return false;
+                removed.Add(item);
+                return true;
+            });
+            return removed;
         }
 
         // 调用方持有模式锁，一次遍历移除匹配会话并保留快照供恢复或释放
@@ -128,17 +187,16 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private bool IsPlayModeInvalid(PlayModeSession session, IWpPlayer[] players) {
-            if (_monitorManager.Monitors.Count == 0) return true;
-
-            bool targetAvailable = session.Target.IsShared
-                || _monitorManager.Monitors.Any(display => display.DeviceId == session.Target.MonitorDeviceId);
-            if (!targetAvailable) return true;
+            if (!IsPlayTargetAvailable(session.Target)) return true;
 
             // 目前“没有播放器就自动回收”只适用于普通模式。其他模式可能有合法的等待阶段
             if (session.IsStarting || session.Mode.Mode != PlaybackMode.Normal) return false;
 
             return !players.Any(player => !player.IsExited && session.Target.Contains(player));
         }
+
+        private bool IsPlayTargetAvailable(WallpaperModeTargetScope target) => _monitorManager.Monitors.Count > 0
+            && (target.IsShared || _monitorManager.Monitors.Any(display => display.DeviceId == target.MonitorDeviceId));
 
         private bool IsCurrentPlayMode(PlayModeSession session) {
             lock (_playModesLock) return _playModes.Contains(session);
@@ -161,13 +219,46 @@ namespace VirtualPaper.Cores.WpControl {
             InvalidOnly,
         }
 
-        private sealed class PlayModeSession(WallpaperPlayTarget target, IWallpaperPlayMode mode) {
-            internal WallpaperPlayTarget Target { get; } = target;
+        private sealed class PlayModeSession(WallpaperModeTargetScope target, IWallpaperPlayMode mode) {
+            internal WallpaperModeTargetScope Target { get; } = target;
             internal IWallpaperPlayMode Mode { get; } = mode;
             internal bool IsStarting { get; set; } = true;
         }
 
+        private sealed class PendingPlayRequest : IDisposable {
+            internal PendingPlayRequest(WallpaperModeTargetScope target, CancellationToken token) {
+                Target = target;
+                _cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+                Token = _cancellation.Token;
+            }
+
+            internal WallpaperModeTargetScope Target { get; }
+            internal CancellationToken Token { get; }
+
+            internal void Cancel() {
+                lock (_lifecycleLock) {
+                    if (_disposed) return;
+                    try { _cancellation.Cancel(); }
+                    catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+                }
+            }
+
+            public void Dispose() {
+                lock (_lifecycleLock) {
+                    if (_disposed) return;
+                    _disposed = true;
+                    _cancellation.Dispose();
+                }
+            }
+
+            private readonly CancellationTokenSource _cancellation;
+            private readonly object _lifecycleLock = new();
+            private bool _disposed;
+        }
+
+        private readonly IWallpaperPlayModeFactory _playModeFactory;
         private readonly object _playModesLock = new();
         private readonly List<PlayModeSession> _playModes = [];
+        private readonly List<PendingPlayRequest> _pendingPlayRequests = [];
     }
 }

@@ -64,7 +64,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     Players.Add(player);
                     return player.Object;
                 });
-            Control = new WallpaperControl(Environment.Settings, Environment.Monitors.Object, factory.Object,
+            Control = new WallpaperControl(MockFactory.CreatePlayModeFactory(), Environment.Settings, Environment.Monitors.Object, factory.Object,
                 MockFactory.CreateDesktopService(workerWValid: false).Object, Mock.Of<IJobService>());
             Grpc_WallpaperControlService.BindService(server.ServiceBinder,
                 new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings));

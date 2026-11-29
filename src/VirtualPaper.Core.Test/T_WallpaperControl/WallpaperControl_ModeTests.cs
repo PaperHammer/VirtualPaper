@@ -6,7 +6,9 @@ using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
+using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
 using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
@@ -31,7 +33,7 @@ public partial class WallpaperControl_ModeTests {
                 _players.Add(player);
                 return player.Object;
             });
-        _sut = new WallpaperControl(_settings.Object, _monitors.Object, _factory.Object,
+        _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(_loopModeFactory.Object), _settings.Object, _monitors.Object, _factory.Object,
             MockFactory.CreateDesktopService(workerWValid: false).Object, _jobs.Object);
     }
 
@@ -39,6 +41,43 @@ public partial class WallpaperControl_ModeTests {
     public void Cleanup() {
         _sut.Dispose();
         TestDataBuilder.CleanupTempFiles(_files);
+    }
+
+    [TestMethod]
+    public async Task NormalRequest_UsesTheInjectedModeFactoryBeforeApplyingWallpaper() {
+        _sut.Dispose();
+        var factory = new Mock<IWallpaperPlayModeFactory>();
+        factory.Setup(item => item.CreateAsync(It.IsAny<WallpaperModeRequest>(), It.IsAny<CancellationToken>()))
+            .Returns((WallpaperModeRequest request, CancellationToken token) =>
+                MockFactory.CreatePlayModeFactory().CreateAsync(request, token));
+        _sut = new WallpaperControl(factory.Object, _settings.Object, _monitors.Object, _factory.Object,
+            MockFactory.CreateDesktopService(workerWValid: false).Object, _jobs.Object);
+        var data = Data("from-factory");
+
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
+
+        factory.Verify(item => item.CreateAsync(It.Is<WallpaperModeRequest>(request =>
+            request is WallpaperModeRequest.Normal && ReferenceEquals(((WallpaperModeRequest.Normal)request).Data, data)
+                && !((WallpaperModeRequest.Normal)request).IsFromPreview), It.IsAny<CancellationToken>()), Times.Once);
+        Assert.AreSame(data, _sut.Wallpapers.Single().Data);
+    }
+
+    [TestMethod]
+    public async Task ModeCreationFailure_KeepsExistingSessionsAndPlayers() {
+        await ApplyAsync("existing", 0);
+        var modes = Modes();
+        var players = _sut.Wallpapers.ToArray();
+        _loopModeFactory.Setup(factory => factory.CreateAsync("broken-group", It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new IOException("Group could not be read"));
+
+        await Assert.ThrowsExactlyAsync<IOException>(() => _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("broken-group"), Display(0)));
+
+        CollectionAssert.AreEqual(modes, Modes());
+        CollectionAssert.AreEqual(players, _sut.Wallpapers.ToArray());
+        Assert.IsFalse(modes[0].StoppingToken.IsCancellationRequested);
+        _players[0].Verify(player => player.Close(), Times.Never);
+        await ApplyAsync("retry-after-creation-failure", 0);
+        Assert.AreEqual("retry-after-creation-failure", _sut.Wallpapers.Single().Data.WallpaperUid);
     }
 
     [TestMethod]
@@ -50,7 +89,7 @@ public partial class WallpaperControl_ModeTests {
 
         var replacement = Data("replacement");
         replacement.Arrangement = WallpaperArrangement.Duplicate;
-        Assert.IsTrue((await _sut.SetWallpaperAsync(replacement, Display(0))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(replacement), Display(0))).IsFinished);
 
         Assert.HasCount(2, _players);
         Assert.HasCount(2, Modes());
@@ -133,7 +172,7 @@ public partial class WallpaperControl_ModeTests {
         var oldMode = Modes().Single();
         var replacement = Data("replacement");
 
-        Assert.IsTrue((await _sut.SetWallpaperAsync(replacement, Display(0))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(replacement), Display(0))).IsFinished);
 
         Assert.HasCount(1, _players);
         Assert.AreSame(replacement, _sut.Wallpapers.Single().Data);
@@ -149,12 +188,12 @@ public partial class WallpaperControl_ModeTests {
     public async Task SharedToPer_ReusingInputDataStillClosesWholePreviousTarget(WallpaperArrangement arrangement) {
         _arrangement = arrangement;
         var data = Data("same-input");
-        Assert.IsTrue((await _sut.SetWallpaperAsync(data, Display(0))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
         var oldMode = Modes().Single();
         var oldPlayers = _players.ToArray();
         _arrangement = WallpaperArrangement.Per;
 
-        Assert.IsTrue((await _sut.SetWallpaperAsync(data, Display(1))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(1))).IsFinished);
 
         Assert.IsTrue(oldMode.StoppingToken.IsCancellationRequested);
         Assert.HasCount(1, Modes());
@@ -170,14 +209,14 @@ public partial class WallpaperControl_ModeTests {
         WallpaperArrangement original, WallpaperArrangement replacement) {
         _arrangement = original;
         var data = Data("same-input-failed-switch");
-        Assert.IsTrue((await _sut.SetWallpaperAsync(data, Display(0))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
         var mode = Modes().Single();
         var players = _sut.Wallpapers.ToArray();
         _arrangement = replacement;
         _factory.Setup(factory => factory.CreatePlayer(data, It.IsAny<IMonitor>(), false))
             .Throws(new IOException("Player construction failed"));
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
 
         Assert.AreEqual(original, data.Arrangement, "A failed candidate must not change the live player's layout.");
         CollectionAssert.AreEqual(players, _sut.Wallpapers.ToArray());
@@ -207,8 +246,8 @@ public partial class WallpaperControl_ModeTests {
         var invalid = Data("missing");
         File.Delete(invalid.FilePath);
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(invalid, Display(0))).IsFinished);
-        Assert.IsFalse((await _sut.SetWallpaperAsync(invalid, Display(0))).IsFinished, "Repeated failure must not duplicate restored sessions.");
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(invalid), Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(invalid), Display(0))).IsFinished, "Repeated failure must not duplicate restored sessions.");
 
         Assert.AreSame(mode, Modes().Single());
         Assert.IsFalse(mode.StoppingToken.IsCancellationRequested);
@@ -225,7 +264,7 @@ public partial class WallpaperControl_ModeTests {
         var failed = TestDataBuilder.CreateWpPlayer(data, Display(partial ? 1 : 0), startSuccess: false);
         _factory.Setup(item => item.CreatePlayer(data, failed.Object.Monitor, false)).Returns(failed.Object);
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
 
         Assert.HasCount(partial ? 1 : 0, Modes());
         Assert.HasCount(partial ? 1 : 0, _sut.Wallpapers);
@@ -244,10 +283,10 @@ public partial class WallpaperControl_ModeTests {
         var invalid = Data("missing");
         File.Delete(invalid.FilePath);
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(invalid, Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(invalid), Display(0))).IsFinished);
 
         CollectionAssert.AreEquivalent(modes, Modes());
-        Assert.IsFalse((await _sut.SetWallpaperAsync(invalid, Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(invalid), Display(0))).IsFinished);
         CollectionAssert.AreEquivalent(modes, Modes(), "Repeated shared-layout failure must restore each original session exactly once.");
         Assert.IsTrue(modes.All(mode => !mode.StoppingToken.IsCancellationRequested));
         Assert.HasCount(2, _sut.Wallpapers);
@@ -264,7 +303,7 @@ public partial class WallpaperControl_ModeTests {
         var failed = TestDataBuilder.CreateWpPlayer(data, Display(0), startSuccess: false);
         _factory.Setup(item => item.CreatePlayer(data, Display(0), false)).Returns(failed.Object);
 
-        Assert.IsFalse((await _sut.SetWallpaperAsync(data, Display(0))).IsFinished);
+        Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0))).IsFinished);
 
         Assert.IsTrue(old.StoppingToken.IsCancellationRequested);
         Assert.IsEmpty(Modes());
@@ -285,7 +324,7 @@ public partial class WallpaperControl_ModeTests {
             return shown.Task; // Simulates a backend that completes after cancellation.
         });
         _factory.Setup(item => item.CreatePlayer(data, Display(0), false)).Returns(pending.Object);
-        var loading = _sut.SetWallpaperAsync(data, Display(0));
+        var loading = _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0));
         var mode = Modes().Single();
 
         if (closeAll) _sut.CloseAllWallpapers(); else _sut.CloseWallpaper(Display(0));
@@ -298,7 +337,7 @@ public partial class WallpaperControl_ModeTests {
         Assert.IsEmpty(_sut.Wallpapers);
         Assert.IsEmpty(Modes());
         pending.Verify(item => item.Close(), Times.Once);
-        Assert.IsTrue((await _sut.SetWallpaperAsync(Data("retry"), Display(0))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("retry")), Display(0))).IsFinished);
     }
 
     [TestMethod]
@@ -308,10 +347,10 @@ public partial class WallpaperControl_ModeTests {
         var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         pending.Setup(item => item.ShowAsync(It.IsAny<CancellationToken>())).Returns(shown.Task);
         _factory.Setup(item => item.CreatePlayer(data, Display(0), false)).Returns(pending.Object);
-        var loading = _sut.SetWallpaperAsync(data, Display(0));
+        var loading = _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0));
         var mode = Modes().Single();
         using var cancellation = new CancellationTokenSource();
-        var waiting = _sut.SetWallpaperAsync(Data("waiter"), Display(0), token: cancellation.Token);
+        var waiting = _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("waiter")), Display(0), token: cancellation.Token);
         cancellation.Cancel();
         await Assert.ThrowsAsync<OperationCanceledException>(() => waiting);
         Assert.AreSame(mode, Modes().Single());
@@ -320,7 +359,7 @@ public partial class WallpaperControl_ModeTests {
         shown.SetResult(true);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         Assert.IsTrue((await loading.WaitAsync(timeout.Token)).IsFinished);
-        Assert.IsTrue((await _sut.SetWallpaperAsync(Data("retry"), Display(1), token: timeout.Token)).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("retry")), Display(1), token: timeout.Token)).IsFinished);
     }
 
     [TestMethod]
@@ -444,7 +483,7 @@ public partial class WallpaperControl_ModeTests {
         var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         pending.Setup(item => item.ShowAsync(It.IsAny<CancellationToken>())).Returns(shown.Task);
         _factory.Setup(item => item.CreatePlayer(data, Display(0), false)).Returns(pending.Object);
-        var loading = _sut.SetWallpaperAsync(data, Display(0));
+        var loading = _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), Display(0));
         var mode = Modes().Single();
 
         _sut.Dispose();
@@ -476,7 +515,13 @@ public partial class WallpaperControl_ModeTests {
     }
 
     private async Task ApplyAsync(string id, int display) =>
-        Assert.IsTrue((await _sut.SetWallpaperAsync(Data(id), Display(display))).IsFinished);
+        Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data(id)), Display(display))).IsFinished);
+
+    private Task<Grpc_SetWallpaperResponse> ApplyLoopAsync(IWallpaperPlayMode mode, IMonitor monitor, CancellationToken token = default) {
+        const string groupId = "test-loop";
+        _loopModeFactory.Setup(factory => factory.CreateAsync(groupId, It.IsAny<CancellationToken>())).ReturnsAsync(mode);
+        return _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop(groupId), monitor, token);
+    }
 
     private IWpPlayerData Data(string id) {
         var data = TestDataBuilder.CreateValidPlayerData(_files, wpId: id);
@@ -498,6 +543,7 @@ public partial class WallpaperControl_ModeTests {
     private Mock<IMonitorManager> _monitors = null!;
     private WallpaperArrangement _arrangement = WallpaperArrangement.Per;
     private readonly Mock<IWallpaperFactory> _factory = new();
+    private readonly Mock<IWallpaperPlayModeFactory<string>> _loopModeFactory = new(MockBehavior.Strict);
     private readonly Mock<IJobService> _jobs = new();
     private readonly List<Mock<IWpPlayer>> _players = [];
     private readonly List<string> _files = [];

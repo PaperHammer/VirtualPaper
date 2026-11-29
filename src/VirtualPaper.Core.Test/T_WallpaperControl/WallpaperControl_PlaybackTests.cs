@@ -28,7 +28,7 @@ public partial class WallpaperControl_PlaybackTests {
         _monitors = MockFactory.CreateMonitorManager(2);
         _monitors.Object.Monitors[0].DeviceId = "first";
         _monitors.Object.Monitors[1].DeviceId = "second";
-        _control = new WallpaperControl(_userSettings.Object,
+        _control = new WallpaperControl(MockFactory.CreatePlayModeFactory(), _userSettings.Object,
             _monitors.Object, Mock.Of<IWallpaperFactory>(),
             MockFactory.CreateDesktopService(workerWValid: false).Object, Mock.Of<IJobService>());
         _players = (List<IWpPlayer>)typeof(WallpaperControl)

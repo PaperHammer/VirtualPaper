@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using NLog;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -22,6 +23,7 @@ using VirtualPaper.Cores.PipeControl;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.ScreenSaver;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.Commands;
@@ -341,6 +343,11 @@ namespace VirtualPaper {
                 .AddSingleton<IContentDialogService, ContentDialogService>()
 
                 .AddSingleton<IWallpaperFactory, WallpaperFactory>()
+                .AddSingleton<WallpaperLoopStore>()
+                .AddSingleton<WallpaperLibraryResolver>()
+                .AddSingleton<IWallpaperPlayModeFactory, WallpaperPlayModeFactory>()
+                .AddSingleton<IWallpaperPlayModeFactory<WallpaperPlayRequest>, NormalModeFactory>()
+                .AddSingleton<IWallpaperPlayModeFactory<string>, LoopModeFactory>()
                 .AddSingleton<IWallpaperConfigFolderFactory, WallpaperConfigFolderFactory>()
 
                 .AddSingleton<IJobService, JobService>()

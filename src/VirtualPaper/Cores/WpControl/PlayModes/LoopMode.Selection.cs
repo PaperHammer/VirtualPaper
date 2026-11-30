@@ -7,7 +7,7 @@ using VirtualPaper.Models.Cores.Interfaces;
 namespace VirtualPaper.Cores.WpControl.PlayModes;
 
 public sealed partial class LoopMode {
-    private async Task<WallpaperPlayRequest?> SelectWallpaperAsync(bool previous, CancellationToken token) {
+    private async Task<WallpaperPlayRequest?> SelectWallpaperAsync(bool previous, CancellationToken token, Func<bool>? canSelect = null) {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
         await _selectionLock.WaitAsync(cancellation.Token);
         try {
@@ -15,6 +15,7 @@ public sealed partial class LoopMode {
             HashSet<int>? unavailable = null;
             foreach (var candidate in EnumerateSelectionCandidates(previous)) {
                 cancellation.Token.ThrowIfCancellationRequested();
+                if (canSelect?.Invoke() == false) return null;
                 if (unavailable?.Contains(candidate.WallpaperIndex) == true) continue;
                 string uid = _wallpaperUids[candidate.WallpaperIndex];
                 IWpPlayerData? data = null;
@@ -29,6 +30,8 @@ public sealed partial class LoopMode {
                     continue;
                 }
                 lock (_lifecycleLock) {
+                    // 定时选片在异步解析后再次校验轮次，不消费已过期的候选
+                    if (canSelect?.Invoke() == false) return null;
                     _currentCandidateIndex = candidate.WallpaperIndex;
                     _preparedSelection = candidate;
                 }

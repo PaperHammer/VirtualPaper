@@ -27,7 +27,8 @@ public sealed partial class LoopMode {
     }
 
     private bool CanAdvance(long version) {
-        lock (_lifecycleLock) return !_paused && !_disposed && !StoppingToken.IsCancellationRequested && _scheduleVersion == version;
+        lock (_lifecycleLock) return !_paused && !_policyPaused && _context?.IsPlaybackPaused != true
+            && !_disposed && !StoppingToken.IsCancellationRequested && _scheduleVersion == version;
     }
 
     private async Task<long> WaitForNextAsync(CancellationToken token) {
@@ -41,7 +42,7 @@ public sealed partial class LoopMode {
 
             lock (_lifecycleLock) {
                 scheduleChangedTask = _scheduleChanged.Task;
-                isPaused = _paused;
+                isPaused = _paused || _policyPaused;
                 nextSwitchAt = _nextSwitchAt;
                 scheduleVersion = _scheduleVersion;
             }
@@ -74,5 +75,5 @@ public sealed partial class LoopMode {
     private int _intervalSeconds = WallpaperLoopState.DefaultIntervalSeconds;
     private long _scheduleVersion;
     private DateTimeOffset _nextSwitchAt;
-    private bool _paused, _failed;
+    private bool _paused, _policyPaused, _failed;
 }

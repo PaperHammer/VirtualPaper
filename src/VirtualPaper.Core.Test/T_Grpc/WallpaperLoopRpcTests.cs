@@ -54,7 +54,7 @@ public class WallpaperLoopRpcTests {
         var target = monitors.Object.PrimaryMonitor;
         var loop = new Mock<IWallpaperLoopMode>(MockBehavior.Strict);
         var state = new WallpaperLoopState { IsActive = true, GroupId = "group", IsPaused = true,
-            HasError = true, IntervalSeconds = 86400, WallpaperUid = "current", IsRandom = true, CanGoPrevious = true };
+            HasError = true, IntervalSeconds = 86400, WallpaperUid = "current", IsRandom = true, CanGoPrevious = true, IsPolicyPaused = true };
         loop.SetupGet(mode => mode.State).Returns(state);
         using var cancellation = new CancellationTokenSource();
         loop.Setup(mode => mode.NextAsync(cancellation.Token)).ReturnsAsync(true);

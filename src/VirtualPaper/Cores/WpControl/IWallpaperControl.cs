@@ -12,6 +12,8 @@ namespace VirtualPaper.Cores.WpControl {
     /// 桌面壁纸控制
     /// </summary>
     public interface IWallpaperControl : IDisposable {
+        /// <summary>仍有模式接管播放目标，播放器暂时退出时也继续评估播放规则</summary>
+        bool HasPlayModes { get; }
         /// <summary>
         /// Wallpaper set/update/closed.
         /// </summary>

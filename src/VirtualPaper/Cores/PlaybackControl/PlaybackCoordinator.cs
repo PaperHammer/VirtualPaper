@@ -26,7 +26,7 @@ namespace VirtualPaper.Cores.PlaybackControl {
         }
 
         private void UpdatePlayback() {
-            if (wallpapers.Wallpapers.Count == 0) return;
+            if (wallpapers.Wallpapers.Count == 0 && !wallpapers.HasPlayModes) return;
             wallpapers.ApplyPlaybackStates(policy.Evaluate(screenSaver.IsRunning));
         }
     }

@@ -135,6 +135,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
         StopButton.IsEnabled = ready && state.IsActive;
         string key = _loading ? "WallpaperLoop_ControlLoading" : _failed ? "WallpaperLoop_LoadError"
             : _actionFailed ? "WallpaperLoop_ActionFailed" : state.HasError ? "WallpaperLoop_FailedPaused"
+            : state.IsPolicyPaused ? "WallpaperLoop_PolicyPausedState"
             : state.IsActive ? (state.IsPaused ? "WallpaperLoop_PausedState" : "WallpaperLoop_RunningState")
             : model?.Groups.Count == 0 ? "WallpaperLoop_NoGroups" : "WallpaperLoop_ReadyState";
         string text = LanguageUtil.GetI18n(key);

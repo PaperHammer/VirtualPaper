@@ -97,6 +97,8 @@ public partial class LoopModeTests {
         var reference = CreateReleasedMode(Data("collectible").FilePath, random, context.Object);
         context.VerifyAdd(host => host.PlayerRestoreCompleted += It.IsAny<EventHandler>(), Times.Once);
         context.VerifyRemove(host => host.PlayerRestoreCompleted -= It.IsAny<EventHandler>(), Times.Once);
+        context.VerifyAdd(host => host.PlaybackStateChanged += It.IsAny<EventHandler>(), Times.Once);
+        context.VerifyRemove(host => host.PlaybackStateChanged -= It.IsAny<EventHandler>(), Times.Once);
         // Moq 的调用记录会保留事件委托，清理记录后只验证发布者的实际订阅引用
         context.Invocations.Clear();
 

@@ -90,10 +90,16 @@ public partial class WallpaperControl {
     }
 
     private sealed class PlayModeContext(WallpaperControl owner, PlayModeSession session) : IWallpaperPlayModeContext {
+        public bool IsPlaybackPaused => Volatile.Read(ref _playbackPaused) != 0;
+        public event EventHandler? PlaybackStateChanged;
         public event EventHandler? PlayerRestoreCompleted;
 
-        internal void NotifyPlayerRestoreCompleted() {
-            var handlers = PlayerRestoreCompleted;
+        // 调用方持有模式锁，只在最终暂停状态改变时发布通知
+        internal bool SetPlaybackPaused(bool paused) => Interlocked.Exchange(ref _playbackPaused, paused ? 1 : 0) != (paused ? 1 : 0);
+        internal void NotifyPlaybackStateChanged() => NotifyObservers(PlaybackStateChanged);
+        internal void NotifyPlayerRestoreCompleted() => NotifyObservers(PlayerRestoreCompleted);
+
+        private void NotifyObservers(EventHandler? handlers) {
             if (handlers == null || !owner.IsCurrentPlayMode(session)) return;
             foreach (EventHandler handler in handlers.GetInvocationList()) {
                 try { handler(this, EventArgs.Empty); }
@@ -110,5 +116,7 @@ public partial class WallpaperControl {
             catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
             finally { owner.NotifyPlayModeChanged(); }
         }
+
+        private int _playbackPaused = owner.IsTargetPlaybackPaused(session.Target) ? 1 : 0;
     }
 }

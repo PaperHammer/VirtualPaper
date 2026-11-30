@@ -77,6 +77,19 @@ public class PlaybackCoordinatorTests {
     }
 
     [TestMethod]
+    public void UpdatePlayback_AnActiveModeWithoutPlayers_StillReceivesPolicyChanges() {
+        _control.SetupGet(control => control.Wallpapers).Returns(new List<IWpPlayer>().AsReadOnly());
+        _control.SetupGet(control => control.HasPlayModes).Returns(true);
+        WallpaperPlaybackState[] states = [new(null, IsPaused: false)];
+        _policy.Setup(policy => policy.Evaluate(false)).Returns(states);
+
+        Tick(CreateCoordinator());
+
+        _policy.Verify(policy => policy.Evaluate(false), Times.Once);
+        _control.Verify(control => control.ApplyPlaybackStates(states), Times.Once);
+    }
+
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void UpdatePlayback_ForwardsScreenSaverContextAndTheWholeOrderedResult(bool screenSaverRunning) {

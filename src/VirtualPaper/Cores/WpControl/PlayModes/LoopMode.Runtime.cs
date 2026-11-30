@@ -10,8 +10,12 @@ public sealed partial class LoopMode {
             lock (_lifecycleLock) return new() {
                 // 同时判定能否 CanGoNext
                 IsActive = _context != null && !StoppingToken.IsCancellationRequested,
-                GroupId = GroupId, IsPaused = _paused, HasError = _failed,
-                IntervalSeconds = _intervalSeconds, WallpaperUid = _wallpaperUid,
+                GroupId = GroupId,
+                IsPaused = _paused,
+                IsPolicyPaused = _policyPaused,
+                HasError = _failed,
+                IntervalSeconds = _intervalSeconds,
+                WallpaperUid = _wallpaperUid,
                 IsRandom = _isRandom,
                 CanGoPrevious = _context != null && !StoppingToken.IsCancellationRequested
                     && (_isRandom ? _historyPosition >= 0 && (_historyPosition > 0 || string.IsNullOrEmpty(_wallpaperUid)) : _wallpaperUids.Length > 1)
@@ -26,7 +30,9 @@ public sealed partial class LoopMode {
                 DetachContext();
                 _context = context;
                 _context.PlayerRestoreCompleted += OnPlayerRestoreCompleted;
+                _context.PlaybackStateChanged += OnPlaybackStateChanged;
             }
+            _policyPaused = context.IsPlaybackPaused;
             RecordResult(initial);
         }
     }
@@ -38,10 +44,28 @@ public sealed partial class LoopMode {
         }
     }
 
+    private void OnPlaybackStateChanged(object? sender, EventArgs args) {
+        IWallpaperPlayModeContext? context;
+        lock (_lifecycleLock) {
+            context = _context;
+            if (_disposed || StoppingToken.IsCancellationRequested || context == null || !ReferenceEquals(sender, context)) return;
+            bool paused = context.IsPlaybackPaused;
+            if (_policyPaused == paused) return;
+            _policyPaused = paused;
+            // 策略只影响计时，不改变手动暂停或故障状态；恢复后等待完整间隔
+            WakeSchedule();
+        }
+        context.NotifyChanged();
+    }
+
     // 调用方持有生命周期锁；停止后不再响应上下文中已经排队的通知
     private void DetachContext() {
-        if (_context != null) _context.PlayerRestoreCompleted -= OnPlayerRestoreCompleted;
+        if (_context != null) {
+            _context.PlayerRestoreCompleted -= OnPlayerRestoreCompleted;
+            _context.PlaybackStateChanged -= OnPlaybackStateChanged;
+        }
         _context = null;
+        _policyPaused = false;
     }
 
     public async Task RunAsync() {
@@ -99,9 +123,18 @@ public sealed partial class LoopMode {
             await _advanceLock.WaitAsync(cancellation.Token);
             entered = true;
             var result = await context.ApplyAsync(async prepareToken => {
-                // 计时已到，但可能仍在等待播放器锁；暂停或手动切换后旧结果不再有效
-                if (version.HasValue && !CanAdvance(version.Value)) return null;
-                if (previous) return State.CanGoPrevious ? await SelectWallpaperAsync(previous: true, prepareToken) : null;
+                if (previous) {
+                    return State.CanGoPrevious
+                        ? await SelectWallpaperAsync(previous: true, prepareToken)
+                        : null;
+                }
+                if (version is long scheduleVersion) {
+                    // 计时已到，但可能仍在等待播放器锁；暂停或手动切换后旧结果不再有效
+                    var request = await SelectWallpaperAsync(previous: false, prepareToken, () => CanAdvance(scheduleVersion));
+                    if (request == null && CanAdvance(scheduleVersion))
+                        throw new InvalidOperationException("The wallpaper group has no available wallpapers.");
+                    return request;
+                }
                 return await GetWallpaperAsync(prepareToken).WaitAsync(prepareToken);
             }, cancellation.Token);
             if (result == null) {

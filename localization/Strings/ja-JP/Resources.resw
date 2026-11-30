@@ -2252,4 +2252,5 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>スライドショーを再生中</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>グループを選択してスライドショーを開始してください。</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>ランダム再生</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>再生ルールによりスライドショーを一時停止中</value></data>
 </root>

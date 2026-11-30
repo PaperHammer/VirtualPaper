@@ -2265,4 +2265,5 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>正在轮播</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>选择分组并开始轮播。</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>随机播放</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>轮播已按播放规则暂停</value></data>
 </root>

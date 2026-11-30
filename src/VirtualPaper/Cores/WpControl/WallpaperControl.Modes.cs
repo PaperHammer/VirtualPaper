@@ -9,6 +9,8 @@ namespace VirtualPaper.Cores.WpControl {
     public partial class WallpaperControl {
         public event EventHandler? PlayModeChanged;
 
+        public bool HasPlayModes { get { lock (_playModesLock) return !_isDisposed && _playModes.Count > 0; } }
+
         public PlaybackMode? GetPlayMode(IMonitor? monitor) {
             if (monitor == null || string.IsNullOrWhiteSpace(monitor.DeviceId)) return null;
             if (!_monitorManager.Monitors.Any(display => display.DeviceId == monitor.DeviceId)) return null;
@@ -112,7 +114,8 @@ namespace VirtualPaper.Cores.WpControl {
                         FinishPlayMode(session, previous, hasAppliedPlayers);
                         // 模式至少有一个播放器生效且会话仍有效时，才启动模式提供的后台任务
                         if (hasAppliedPlayers && IsCurrentPlayMode(session) && mode is IWallpaperPlayModeRunner runner) {
-                            session.Context = new PlayModeContext(this, session);
+                            // 同一把锁内读取暂停快照并登记上下文，避免漏掉并发的策略更新
+                            lock (_playModesLock) session.Context = new PlayModeContext(this, session);
                             runner.Initialize(session.Context, initial);
                             session.BackgroundTask = Task.Run(() => RunPlayModeAsync(mode, runner));
                         }

@@ -448,4 +448,5 @@ message Grpc_WallpaperLoopState {
     string wallpaper_uid = 6;
     bool is_random = 7;
     bool can_go_previous = 8;
+    bool is_policy_paused = 9;
 }

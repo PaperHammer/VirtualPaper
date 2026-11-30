@@ -2265,4 +2265,5 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Slideshow running</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Select a group to start a slideshow.</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>Random playback</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Slideshow paused by playback rules</value></data>
 </root>

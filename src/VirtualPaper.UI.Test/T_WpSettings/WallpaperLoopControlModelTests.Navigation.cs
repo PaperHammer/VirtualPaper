@@ -104,6 +104,28 @@ public partial class WallpaperLoopControlModelTests {
     }
 
     [TestMethod]
+    public async Task PolicyPause_RemainsSeparateFromTheManualPauseCommand() {
+        _state = new() { IsActive = true, GroupId = _first.Id, IsPolicyPaused = true };
+        await _model.LoadAsync(_monitor, CancellationToken.None);
+        _client.Setup(client => client.SetWallpaperLoopPausedAsync(_monitor, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
+            .Returns((IMonitor _, bool paused, CancellationToken _) => { _state = _state with { IsPaused = paused }; return Success(); });
+
+        Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
+        Assert.IsTrue(_model.State.IsPaused);
+        Assert.IsTrue(_model.State.IsPolicyPaused);
+        Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
+        Assert.IsFalse(_model.State.IsPaused);
+        Assert.IsTrue(_model.State.IsPolicyPaused);
+        _state = _state with { IsPolicyPaused = false };
+        await _model.RefreshAsync(CancellationToken.None);
+        Assert.IsFalse(_model.State.IsPaused);
+        Assert.IsFalse(_model.State.IsPolicyPaused);
+        _client.Verify(client => client.SetWallpaperLoopPausedAsync(_monitor, true, It.IsAny<CancellationToken>()), Times.Once);
+        _client.Verify(client => client.SetWallpaperLoopPausedAsync(_monitor, false, It.IsAny<CancellationToken>()), Times.Once);
+        _client.Verify(client => client.StartWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [TestMethod]
     public async Task FailedRandomChange_ReflectsTheServerState_AndAllowsRetry() {
         _state = new() { IsActive = true, GroupId = _first.Id, CanGoPrevious = true };
         await _model.LoadAsync(_monitor, CancellationToken.None);

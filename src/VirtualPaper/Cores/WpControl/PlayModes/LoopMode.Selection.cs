@@ -33,6 +33,7 @@ public sealed partial class LoopMode {
                     // 定时选片在异步解析后再次校验轮次，不消费已过期的候选
                     if (canSelect?.Invoke() == false) return null;
                     _currentCandidateIndex = candidate.WallpaperIndex;
+                    _restoreIndex = -1;
                     _preparedSelection = candidate;
                 }
                 return new(data);
@@ -48,9 +49,10 @@ public sealed partial class LoopMode {
         int count = _wallpaperUids.Length;
         if (count == 0) yield break;
         bool random;
-        int cursor, curAppliedIndex, historyStart = 0;
+        int cursor, curAppliedIndex, restoreIndex, historyStart = 0;
         int[] history = [], recent = [];
         lock (_lifecycleLock) {
+            restoreIndex = _restoreIndex;
             // 已绑定主控但没有当前 UID，表示切换失败等原因导致当前播放器丢失
             bool currentWasLost = _context != null && string.IsNullOrEmpty(_wallpaperUid);
             curAppliedIndex = currentWasLost ? -1 : _historyPosition >= 0 ? _history[_historyPosition] : _currentCandidateIndex;
@@ -95,6 +97,8 @@ public sealed partial class LoopMode {
             }
         }
 
+        // 首次恢复优先尝试上次实际播放项，不可用时再按当前规则寻找下一项
+        if (restoreIndex >= 0) yield return new(restoreIndex, -1);
         if (!random) {
             // 顺序播放直接计算下一下标，仅在素材不可用时继续，最多绕行一轮
             int direction = previous ? -1 : 1;

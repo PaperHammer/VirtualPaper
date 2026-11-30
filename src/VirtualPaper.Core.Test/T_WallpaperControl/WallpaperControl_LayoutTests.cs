@@ -14,7 +14,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
     [TestClass]
     [TestCategory("Backend")]
     [DoNotParallelize]
-    public class WallpaperControl_LayoutTests {
+    public partial class WallpaperControl_LayoutTests {
         private WallpaperControl _sut = null!;
         private Mock<IUserSettingsService> _settings = null!;
         private Mock<IMonitorManager> _monitorMgr = null!;
@@ -215,7 +215,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             finally { _sut.Dispose(); if (Directory.Exists(root)) Directory.Delete(root, true); }
         }
 
-        private async Task<WpBasicData> AddStoredWallpaperAsync(string root, string uid, IMonitor monitor) {
+        private async Task<WpBasicData> AddStoredWallpaperAsync(string root, string uid, IMonitor monitor, RuntimeType type = RuntimeType.RImage) {
             string folder = Path.Combine(root, uid);
             Directory.CreateDirectory(folder);
             string media = Path.Combine(folder, "media.bin");
@@ -223,14 +223,14 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var basic = new WpBasicData { WallpaperUid = uid, FolderPath = folder, FilePath = media,
                 FType = FileType.FImage, AppInfo = new() { AppVersion = "0.6.2.0" } };
             await basic.SaveMetadataAsync();
-            string runtimeFolder = Path.Combine(folder, monitor.Content, RuntimeType.RImage.ToString());
+            string runtimeFolder = Path.Combine(folder, monitor.Content, type.ToString());
             Directory.CreateDirectory(runtimeFolder);
             string effect = Path.Combine(runtimeFolder, Constants.Field.WpEffectFilePathUsing);
             await File.WriteAllTextAsync(effect, "{\"Saturation\":0.37}");
-            new WpRuntimeData { FolderPath = folder, MonitorContent = monitor.Content, RType = RuntimeType.RImage,
+            new WpRuntimeData { FolderPath = folder, MonitorContent = monitor.Content, RType = type,
                 WpEffectFilePathUsing = effect, WpEffectFilePathTemplate = effect, WpEffectFilePathTemporary = effect,
                 AppInfo = new() { AppVersion = "0.6.2.0" } }.Save();
-            _capturedLayouts.Add(new WallpaperLayout(folder, monitor.DeviceId, monitor.Content, RuntimeType.RImage.ToString()));
+            _capturedLayouts.Add(new WallpaperLayout(folder, monitor.DeviceId, monitor.Content, type.ToString()));
             return basic;
         }
 

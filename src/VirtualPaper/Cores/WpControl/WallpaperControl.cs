@@ -96,8 +96,10 @@ namespace VirtualPaper.Cores.WpControl {
 
         #region wallpaper actions
         public void CloseAllWallpapers() {
+            ClearSavedMode();
             StopPlayModes(PlayModeStopScope.All);
             CloseAllWallpaperPlayers();
+            SaveWallpaperLayout();
         }
 
         private void CloseAllWallpaperPlayers(bool notify = true) {
@@ -116,17 +118,23 @@ namespace VirtualPaper.Cores.WpControl {
             }
         }
 
-        public void CloseWallpaper(IMonitor? monitor) {
+        public void CloseWallpaper(IMonitor? monitor) => CloseWallpaper(monitor, clearSavedMode: true);
+
+        private void CloseWallpaper(IMonitor? monitor, bool clearSavedMode) {
             if (monitor == null || string.IsNullOrWhiteSpace(monitor.DeviceId)) {
                 ArcLog.GetLogger<WallpaperControl>().Warn("Cannot close wallpaper: the monitor is null or its device ID is empty.");
                 return;
             }
             if (!_monitorManager.Monitors.Any(display => display.DeviceId == monitor.DeviceId)
                 && !_wallpapers.Any(player => player.Monitor?.DeviceId == monitor.DeviceId)) return;
+            bool closeShared;
+            lock (_playModesLock) closeShared = _playModes.Any(item => item.Target.IsShared);
+            closeShared |= _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
+            if (clearSavedMode) ClearSavedMode(closeShared || _userSettings.Settings.WallpaperArrangement != WallpaperArrangement.Per ? null : monitor.DeviceId);
             bool shared = StopPlayModes(PlayModeStopScope.Target, monitor);
-            if (shared || _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per))
-                CloseAllWallpaperPlayers();
+            if (shared || closeShared) CloseAllWallpaperPlayers();
             else CloseWallpaperPlayers(monitor);
+            SaveWallpaperLayout();
         }
 
         private void CloseWallpaperPlayers(IMonitor monitor) {
@@ -235,6 +243,11 @@ namespace VirtualPaper.Cores.WpControl {
             // Wait for any pending plugin update to complete
             await UpdateLock.WaitAllAsync();
 
+            lock (_layoutWriteLock) {
+                _layoutRestoreDepth++;
+                // 恢复输入可能已由设置服务更新，本轮结束后重新提交实际结果
+                _savedLayoutJson = null;
+            }
             try {
                 ArcLog.GetLogger<WallpaperControl>().Info("Restore wallpapers...");
                 var wallpaperLayouts = _userSettings.WallpaperLayouts.ToList().AsReadOnly();
@@ -248,9 +261,7 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         var layout = wallpaperLayouts.FirstOrDefault(item => item.MonitorDeviceId == monitor.DeviceId)
                             ?? wallpaperLayouts[0];
-                        var data = GetRestoredPlayerData(layout, monitor)
-                            ?? throw new InvalidDataException("Wallpaper metadata is unavailable.");
-                        response.IsFinished = (await SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished;
+                        response.IsFinished = await RestoreLayoutAsync(layout, monitor);
                     }
                     else response.IsFinished = true;
                 }
@@ -260,6 +271,11 @@ namespace VirtualPaper.Cores.WpControl {
             }
             catch (Exception e) {
                 ArcLog.GetLogger<WallpaperControl>().Error($"Failed to restore wallpaper: {e}");
+            }
+            finally {
+                lock (_layoutWriteLock) _layoutRestoreDepth--;
+                // 全部未能恢复时保留原记录，允许显示器或素材修复后再次恢复
+                if (_wallpapers.Count > 0 || HasPlayModes || _userSettings.WallpaperLayouts.Count == 0) SaveWallpaperLayout();
             }
 
             return response;
@@ -847,42 +863,6 @@ namespace VirtualPaper.Cores.WpControl {
             DesktopUtil.RefreshDesktop();
         }
 
-        private IWpPlayerData? GetRestoredPlayerData(IWallpaperLayout layout, IMonitor monitor) {
-            var metadata = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, layout.MonitorContent, layout.RType);
-            // Older shared-layout records could name Duplicate/Expand while their runtime remained under the primary display.
-            if (!metadata.RuntimeData.IsAvailable() && layout.MonitorContent != monitor.Content)
-                metadata = WallpaperUtil.GetWallpaperByFolder(layout.FolderPath, monitor.Content, layout.RType);
-            if (!metadata.IsAvailable()) return null;
-
-            string content = _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Per
-                ? monitor.Content : _userSettings.Settings.WallpaperArrangement.ToString();
-            var runtime = metadata.RuntimeData;
-            if (runtime.MonitorContent != content) {
-                string folder = Path.Combine(metadata.BasicData.FolderPath, content, runtime.RType.ToString());
-                string path = Path.Combine(folder, Constants.Field.WpRuntimeDataFileName);
-                if (File.Exists(path)) runtime = WpRuntimeData.Load(path);
-                else {
-                    runtime = runtime.Clone();
-                    runtime.FolderPath = metadata.BasicData.FolderPath;
-                    runtime.MonitorContent = content;
-                    Directory.CreateDirectory(folder);
-                    runtime.WpEffectFilePathUsing = CopyRuntimeEffect(runtime.WpEffectFilePathUsing, folder, Constants.Field.WpEffectFilePathUsing);
-                    runtime.WpEffectFilePathTemporary = CopyRuntimeEffect(runtime.WpEffectFilePathTemporary, folder, Constants.Field.WpEffectFilePathTemporary);
-                    runtime.Save();
-                }
-            }
-            if (!runtime.IsAvailable()) return null;
-            metadata.RuntimeData = runtime;
-            return metadata.GetPlayerData();
-        }
-
-        private static string CopyRuntimeEffect(string source, string folder, string fileName) {
-            if (string.IsNullOrEmpty(source)) return source;
-            string target = Path.Combine(folder, fileName);
-            if (!File.Exists(target)) File.Copy(source, target);
-            return target;
-        }
-
         private async Task<bool> RestoreAsync(ReadOnlyCollection<IWallpaperLayout> wallpaperLayouts) {
             //CloseAllWallpapers();
             bool success = true;
@@ -894,15 +874,8 @@ namespace VirtualPaper.Cores.WpControl {
                         ArcLog.GetLogger<WallpaperControl>().Info($"Screen missing, skipping restoration of {layout.FolderPath} | {layout.MonitorDeviceId}");
                     }
                     else {
-                        var data = GetRestoredPlayerData(layout, monitor);
-                        if (data == null) {
-                            success = false;
-                            ArcLog.GetLogger<WallpaperControl>().Error($"Skipping restoration of {layout.FolderPath}");
-                            CloseWallpaper(monitor);
-                            continue;
-                        }
-                        ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {data.FolderPath}");
-                        if (!(await SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor)).IsFinished) success = false;
+                        ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {layout.FolderPath}");
+                        if (!await RestoreLayoutAsync(layout, monitor)) success = false;
                     }
                 }
                 catch (Exception e) {
@@ -964,37 +937,6 @@ namespace VirtualPaper.Cores.WpControl {
             SaveWallpaperLayout();
         }
 
-        private readonly object _layoutWriteLock = new();
-        private void SaveWallpaperLayout() {
-            lock (_layoutWriteLock) {
-                _userSettings.WallpaperLayouts.Clear();
-                foreach (var wallpaper in _wallpapers) {
-                    if (wallpaper.Monitor == null) continue;
-
-                    // 切换失败时旧播放器可能仍在运行，保存实际生效的布局
-                    string monitorContent = wallpaper.Data.Arrangement switch {
-                        WallpaperArrangement.Per => wallpaper.Monitor.Content,
-                        WallpaperArrangement.Duplicate => "Duplicate",
-                        WallpaperArrangement.Expand => "Expand",
-                        _ => wallpaper.Monitor.Content
-                    };
-
-                    _userSettings.WallpaperLayouts.Add(new WallpaperLayout(
-                        wallpaper.Data.FolderPath,
-                        wallpaper.Monitor.DeviceId,
-                        monitorContent,
-                        wallpaper.Data.RType.ToString()
-                    ));
-                }
-
-                try {
-                    _userSettings.Save<List<IWallpaperLayout>>();
-                }
-                catch (Exception e) {
-                    ArcLog.GetLogger<WallpaperControl>().Error(e.ToString());
-                }
-            }
-        }
 
         private void UpdateWorkerW() {
             ArcLog.GetLogger<WallpaperControl>().Info("WorkerW initializing..");
@@ -1082,18 +1024,20 @@ namespace VirtualPaper.Cores.WpControl {
         #region dispose
         private bool _isDisposed;
         protected virtual void Dispose(bool disposing) {
-            if (!_isDisposed) {
+            // 等已开始的布局写入结束后再标记关闭，防止清理播放器时保存成空布局
+            lock (_layoutWriteLock) {
+                if (_isDisposed) return;
                 _isDisposed = true;
-                if (disposing) {
-                    WallpaperChanged -= SetupDesktop_WallpaperChanged;
-                    // 启动任务可能尚未返回，仍需释放加载锁；该锁未创建 WaitHandle，由 GC 回收即可
-                    try {
-                        CloseAllWallpapers();
-                        DesktopUtil.RefreshDesktop();
-                    }
-                    catch (Exception e) {
-                        ArcLog.GetLogger<WallpaperControl>().Error("Failed to shutdown core: " + e.ToString());
-                    }
+            }
+            if (disposing) {
+                WallpaperChanged -= SetupDesktop_WallpaperChanged;
+                // 启动任务可能尚未返回，仍需释放加载锁；该锁未创建 WaitHandle，由 GC 回收即可
+                try {
+                    CloseAllWallpapers();
+                    DesktopUtil.RefreshDesktop();
+                }
+                catch (Exception e) {
+                    ArcLog.GetLogger<WallpaperControl>().Error("Failed to shutdown core: " + e.ToString());
                 }
             }
         }

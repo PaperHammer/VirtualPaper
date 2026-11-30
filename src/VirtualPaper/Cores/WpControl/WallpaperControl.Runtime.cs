@@ -74,6 +74,7 @@ public partial class WallpaperControl {
                 }
             }
             StopAndDisposeMode(session.Mode);
+            ClearSavedMode(session.Target.IsShared ? null : session.Target.MonitorDeviceId);
             NotifyPlayModeChanged();
 
             return true;
@@ -85,6 +86,7 @@ public partial class WallpaperControl {
     }
 
     private void NotifyPlayModeChanged() {
+        SaveWallpaperLayout();
         try { PlayModeChanged?.Invoke(this, EventArgs.Empty); }
         catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
     }

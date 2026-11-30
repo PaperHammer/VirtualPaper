@@ -11,6 +11,7 @@ public sealed partial class LoopMode {
     public void SetInterval(int seconds) {
         WallpaperLoopState.ValidateInterval(seconds);
         lock (_lifecycleLock) { _intervalSeconds = seconds; WakeSchedule(); }
+        _context?.NotifyChanged();
     }
 
     public bool SetPaused(bool paused) {

@@ -5,6 +5,8 @@ using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Utils;
+using System.Text.Json;
+using VirtualPaper.Models.Cores;
 
 namespace VirtualPaper.Core.Test.T_WallpaperControl;
 
@@ -13,12 +15,13 @@ public partial class WallpaperControl_ModeTests {
     [DataRow(WallpaperArrangement.Per, true)]
     [DataRow(WallpaperArrangement.Duplicate, true)]
     [DataRow(WallpaperArrangement.Duplicate, false)]
-    public async Task ParallelStartup_StartsAllDisplaysBeforeWaiting_AndCommitsLayoutOnce(WallpaperArrangement arrangement, bool reset) {
+    public async Task ParallelStartup_StartsAllDisplaysBeforeWaiting_AndWritesOnlyChangedLayouts(WallpaperArrangement arrangement, bool reset) {
         _arrangement = arrangement;
         if (reset) {
             await ApplyAsync("first", 0);
             if (arrangement == WallpaperArrangement.Per) await ApplyAsync("second", 1);
         }
+        string before = CaptureSavedLayout();
         _settings.Invocations.Clear();
         int changed = 0;
         _sut.WallpaperChanged += (_, _) => changed++;
@@ -38,7 +41,8 @@ public partial class WallpaperControl_ModeTests {
             await operation.WaitAsync(timeout.Token);
 
             Assert.HasCount(2, _sut.Wallpapers);
-            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), reset ? Times.Never() : Times.Once());
+            if (reset) Assert.AreEqual(before, CaptureSavedLayout(), "Rebuilding the same players must retain the complete committed layout.");
             Assert.AreEqual(1, changed);
             CollectionAssert.AreEqual(new[] { Display(0).DeviceId, Display(1).DeviceId },
                 _settings.Object.WallpaperLayouts.Select(layout => layout.MonitorDeviceId).ToArray());
@@ -153,9 +157,10 @@ public partial class WallpaperControl_ModeTests {
     }
 
     [TestMethod]
-    public async Task ParallelReset_ThumbnailUpdateThrows_StillRegistersAndSavesBothPlayers() {
+    public async Task ParallelReset_ThumbnailUpdateThrows_StillRegistersAndPreservesBothLayouts() {
         await ApplyAsync("first", 0);
         await ApplyAsync("second", 1);
+        string before = CaptureSavedLayout();
         _settings.Invocations.Clear();
         _monitors.Setup(manager => manager.UpdateTargetMonitorThu(0, It.IsAny<string>()))
             .Throws(new IOException("Thumbnail notification failed"));
@@ -173,7 +178,8 @@ public partial class WallpaperControl_ModeTests {
             CollectionAssert.AreEqual(pending.Players.Select(player => player.Object).ToArray(), _sut.Wallpapers.ToArray());
             Assert.HasCount(2, Modes());
             Assert.HasCount(2, _settings.Object.WallpaperLayouts);
-            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
+            _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Never);
+            Assert.AreEqual(before, CaptureSavedLayout());
             foreach (var player in pending.Players) player.Verify(item => item.Close(), Times.Never);
         }
         finally {
@@ -212,6 +218,9 @@ public partial class WallpaperControl_ModeTests {
         Assert.AreEqual(Display(1).DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
         _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
     }
+
+    private string CaptureSavedLayout() => JsonSerializer.Serialize(_settings.Object.WallpaperLayouts,
+        WallpaperLayoutContext.Default.ListIWallpaperLayout);
 
     [TestMethod]
     [DataRow(WallpaperArrangement.Per, 0)]

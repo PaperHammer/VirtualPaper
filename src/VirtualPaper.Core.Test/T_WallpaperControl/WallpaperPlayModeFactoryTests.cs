@@ -14,7 +14,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl;
 
 [TestClass]
 [TestCategory("Backend")]
-public class WallpaperPlayModeFactoryTests {
+public partial class WallpaperPlayModeFactoryTests {
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]

@@ -8,6 +8,7 @@ using VirtualPaper.Common.Utils.Storage.Adapter;
 using VirtualPaper.Common.Utils.ThreadContext;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.DataAssistor;
 using VirtualPaper.Factories;
 using VirtualPaper.Factories.Interfaces;
@@ -35,6 +36,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
     public Mock<IGlobalDialogService> Dialog { get; } = new();
     public List<Mock<IWpPlayer>> Players { get; } = [];
     public bool FailPlayerStart { get; set; }
+    public Func<WallpaperModeRequest, CancellationToken, Task>? BeforeCreateMode { get; set; }
     public WallpaperLoopStore LoopStore { get; }
     public DialogResult DialogResult { get; set; } = DialogResult.Primary;
     public IMonitor Monitor => Environment.Monitors.Object.PrimaryMonitor;
@@ -44,12 +46,15 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
     public WallpaperWorkflowEnvironment() {
         LoopStore = new(Path.Combine(Environment.Root, "wallpaper_loops.json"));
         CrossThreadInvoker.Initialize(new InlineContext());
-        Environment.StartSettingsServer(server => {
-            Environment.Settings.Settings.WallpaperDir = Path.Combine(Environment.Root, "library");
-            Environment.Settings.Settings.BuiltInWallpapersDir = Path.Combine(Environment.Root, "curated wallpapers");
-            Environment.Settings.Settings.WallpaperArrangement = WallpaperArrangement.Per;
-            Directory.CreateDirectory(Environment.Settings.Settings.WallpaperDir);
-            Environment.Settings.Save<ISettings>();
+        _startCore = () => Environment.StartSettingsServer(server => {
+            if (!_settingsInitialized) {
+                Environment.Settings.Settings.WallpaperDir = Path.Combine(Environment.Root, "library");
+                Environment.Settings.Settings.BuiltInWallpapersDir = Path.Combine(Environment.Root, "curated wallpapers");
+                Environment.Settings.Settings.WallpaperArrangement = WallpaperArrangement.Per;
+                Directory.CreateDirectory(Environment.Settings.Settings.WallpaperDir);
+                Environment.Settings.Save<ISettings>();
+                _settingsInitialized = true;
+            }
             var arguments = new WallpaperFactory(Environment.Settings);
             var factory = new Mock<IWallpaperFactory>();
             factory.Setup(f => f.CreatePlayerStartArgs(It.IsAny<IWpPlayerData>(), It.IsAny<bool>(), It.IsAny<string?>()))
@@ -68,11 +73,19 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     Players.Add(player);
                     return player.Object;
                 });
-            Control = new WallpaperControl(MockFactory.CreatePlayModeFactory(new LoopModeFactory(new WallpaperLibraryResolver(Environment.Settings), LoopStore)), Environment.Settings, Environment.Monitors.Object, factory.Object,
+            var modes = MockFactory.CreatePlayModeFactory(new LoopModeFactory(new WallpaperLibraryResolver(Environment.Settings), LoopStore));
+            var modeFactory = new Mock<IWallpaperPlayModeFactory>();
+            modeFactory.Setup(item => item.CreateAsync(It.IsAny<WallpaperModeRequest>(), It.IsAny<CancellationToken>()))
+                .Returns(async (WallpaperModeRequest request, CancellationToken token) => {
+                    if (BeforeCreateMode != null) await BeforeCreateMode(request, token);
+                    return await modes.CreateAsync(request, token);
+                });
+            Control = new WallpaperControl(modeFactory.Object, Environment.Settings, Environment.Monitors.Object, factory.Object,
                 MockFactory.CreateDesktopService(workerWValid: false).Object, Mock.Of<IJobService>());
             Grpc_WallpaperControlService.BindService(server.ServiceBinder,
                 new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings));
         });
+        _startCore();
         Client = new WallpaperControlClient(Environment.CreateChannel());
         SettingsClient = new UserSettingsClient(Environment.CreateChannel());
         MonitorClient.SetupGet(m => m.PrimaryMonitor).Returns(Monitor);
@@ -93,6 +106,14 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
         Assert.IsNotNull(imported);
         return DataAssist.GrpcToBasicData(imported);
     }
+
+    public void RestartCore() {
+        Control.Dispose();
+        _startCore();
+    }
+
+    private readonly Action _startCore;
+    private bool _settingsInitialized;
 
     public async Task<(LibraryContentsViewModel Library, WallpaperIndexService Index)> OpenLibraryAsync() {
         var index = new WallpaperIndexService();

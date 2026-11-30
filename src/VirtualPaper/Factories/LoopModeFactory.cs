@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -9,7 +10,18 @@ using VirtualPaper.Services;
 
 namespace VirtualPaper.Factories {
     /// <summary>从用户分组配置创建轮播模式，解析数据不依赖 UI 索引或播放器</summary>
-    public sealed class LoopModeFactory(WallpaperLibraryResolver library, WallpaperLoopStore store) : IWallpaperPlayModeFactory<string> {
+    public sealed class LoopModeFactory(WallpaperLibraryResolver library, WallpaperLoopStore store) : IWallpaperPlayModeFactory<string>, IWallpaperPlayModeRestorer {
+        public async Task<IWallpaperPlayMode> RestoreAsync(JsonElement parameters, WallpaperModeRestoreContext target, CancellationToken token = default) {
+            token.ThrowIfCancellationRequested();
+            var state = parameters.Deserialize(WallpaperModeSnapshotContext.Default.WallpaperLoopResumeState)
+                ?? throw new InvalidDataException("Wallpaper loop state is empty.");
+            ArgumentException.ThrowIfNullOrWhiteSpace(state.GroupId);
+            WallpaperLoopState.ValidateInterval(state.IntervalSeconds);
+            var mode = (LoopMode)await CreateAsync(state.GroupId, token);
+            mode.RestoreState(state);
+            return mode;
+        }
+
         public async Task<IWallpaperPlayMode> CreateAsync(string groupId, CancellationToken token = default) {
             ArgumentException.ThrowIfNullOrWhiteSpace(groupId);
             var groups = await store.LoadAsync(token);

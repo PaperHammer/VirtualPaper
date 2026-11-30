@@ -2251,4 +2251,5 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Diaporama en pause</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Diaporama en cours</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Sélectionnez un groupe pour lancer le diaporama.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Lecture aléatoire</value></data>
 </root>

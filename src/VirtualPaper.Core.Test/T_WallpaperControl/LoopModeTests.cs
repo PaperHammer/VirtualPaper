@@ -10,7 +10,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl;
 
 [TestClass]
 [TestCategory("Backend")]
-public class LoopModeTests {
+public partial class LoopModeTests {
     [TestCleanup]
     public void Cleanup() => TestDataBuilder.CleanupTempFiles(_files);
 

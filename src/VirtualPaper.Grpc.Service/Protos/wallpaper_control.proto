@@ -14,6 +14,8 @@ service Grpc_WallpaperControlService {
 	rpc SetWallpaper(VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc StartWallpaperLoop(VirtualPaper.Grpc.Service.CommonModels.Grpc_StartWallpaperLoopRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc NextWallpaperLoop(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
+    rpc PreviousWallpaperLoop(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
+    rpc SetWallpaperLoopRandom(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopRandomRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc SetWallpaperLoopPaused(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopPauseRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc StopWallpaperLoop(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc GetWallpaperLoopState(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopState);

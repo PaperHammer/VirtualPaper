@@ -577,9 +577,11 @@ foreach ($channel in @('EXE', 'MSIX')) {
 
 `WallpaperLoopStoreTests`、`WallpaperLoopEditorTests` 和 `WallpaperLoopQueryTests` 覆盖组配置持久化、编辑、筛选、顺序和禁用成员。`UserDefaultsInstallerTests` 检查初始部署与默认组追加合并，保留用户修改及删除意图。产物测试将 `UserDefaults/wallpaper_loops.json` 与内嵌源快照比较，并检查内置壁纸 UID。扩展 UI 用例 `Library.WallpaperLoop.ManageAddAndClose` 覆盖组编辑、多选添加、保存后重新打开及关闭行为。参见[初始配置说明](../resources/UserDefaults/README.zh-CN.md)。
 
-`LoopModeRuntimeTests` 与 `WallpaperControl_ModeTests` 的调度／后台用例使用虚拟时间和受控异步结果，验证计时间隔、过期切换、暂停／继续、独立显示器、取消、迟到结果、部分失败、播放器复用和模式清理。`WallpaperLoopRpcTests` 覆盖参数校验、当前模式命令分发及通知流清理／合并；`WallpaperLoopWorkflowTests` 经过真实命名管道。UI 逻辑用例覆盖过期响应、目标切换、忙碌／取消／失败后的恢复和间隔同步。
+`LoopModeRuntimeTests` 与 `WallpaperControl_ModeTests` 的调度／后台用例使用虚拟时间和受控异步结果，验证计时间隔、过期切换、暂停／继续、独立显示器、取消、迟到结果、部分失败、播放器复用和模式清理。导航用例验证倒序循环、有界的实际播放历史、随机选择不连续重复、按数量避开最近三次/五次、候选失效后的放宽、导航后的实际最近播放顺序、缺失历史项、失败/取消不制造历史，以及等待当前切换完成后再更改顺序。`WallpaperLoopRpcTests` 覆盖参数校验、当前模式命令分发及通知流清理／合并；`WallpaperLoopWorkflowTests` 经过真实命名管道。UI 逻辑用例覆盖过期响应、目标切换、忙碌／取消／失败后的恢复、间隔/顺序同步、上一张可用状态及其他分组草稿的保留。
 
-`Application.WallpaperLoop.FloatStartPauseNextResumeStopAndReopen` 使用隔离的真实 Core／UI 会话和两张导入图片，通过正式显示器控制浮窗启动轮播，观察定时切换，检查完整暂停间隔及暂停时下一张，重开 UI 后继续，再停止并保留当前播放器／布局。检查播放未修改组配置后，关闭壁纸并正常退出。可用 `-Module WallpaperLoop` 运行；已同时注册到宿主和扩展验收必需清单。此用例需要交互桌面，无界面调度测试不能代替它的结果。
+按需选片用例检查历史与随机回退之间的缺失项不重复读取、有限完整随机遍历、重复近期项按最后一次播放顺序兜底、取消后的恢复，以及恢复事件发布者仍存活时已释放模式可被回收。导航与顺序 RPC 被取消或连接异常后，应保留界面状态、释放忙碌标记并允许重试。分配量回归使用立即完成的内存解析器，对比 8 项与 50,000 项分组连续选片十次，排除构造及预热，防止每次切换分配完整候选数组；该检查不代表完整壁纸播放的性能测量。
+
+`Application.WallpaperLoop.FloatStartPauseNextResumeStopAndReopen` 使用隔离的真实 Core／UI 会话和两张导入图片，通过正式显示器控制浮窗启动轮播，观察定时切换，检查完整暂停间隔、暂停时上一张/下一张及随机历史，重开 UI 后保留随机选项并继续，再停止并保留当前播放器／布局。检查播放未修改组配置后，关闭壁纸并正常退出。可用 `-Module WallpaperLoop` 运行；已同时注册到宿主和扩展验收必需清单。此用例需要交互桌面，无界面调度测试不能代替它的结果。
 
 在 `Cases` 下实现新用例，并在 `App.xaml.cs` 中注册；运行脚本和 CI 不维护硬编码用例名称或数量。
 

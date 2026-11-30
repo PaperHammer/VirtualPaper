@@ -484,6 +484,8 @@
   <Resource Name="Ui_WallpaperLoop_GroupPicker.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
   <Resource Name="Ui_WallpaperLoop_Previous.ToolTipService.ToolTip" Source="WallpaperLoop_Previous" />
   <Resource Name="Ui_WallpaperLoop_Previous.AutomationProperties.Name" Source="WallpaperLoop_Previous" />
+  <Resource Name="Ui_WallpaperLoop_Random.ToolTipService.ToolTip" Source="WallpaperLoop_Random" />
+  <Resource Name="Ui_WallpaperLoop_Random.AutomationProperties.Name" Source="WallpaperLoop_Random" />
   <Resource Name="Ui_WallpaperLoop_Next.ToolTipService.ToolTip" Source="WallpaperLoop_Next" />
   <Resource Name="Ui_WallpaperLoop_Next.AutomationProperties.Name" Source="WallpaperLoop_Next" />
   <Resource Name="Ui_WallpaperLoop_Stop.ToolTipService.ToolTip" Source="WallpaperLoop_Stop" />

@@ -2251,4 +2251,5 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Presentación en pausa</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Presentación en curso</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Selecciona un grupo para iniciar la presentación.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Reproducción aleatoria</value></data>
 </root>

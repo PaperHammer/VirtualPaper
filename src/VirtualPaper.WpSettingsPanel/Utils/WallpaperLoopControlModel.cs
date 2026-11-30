@@ -17,6 +17,7 @@ internal sealed class WallpaperLoopControlModel(IWallpaperControlClient client, 
     internal IMonitor? Target { get; private set; }
     internal string SelectedGroupId { get; set; } = string.Empty;
     internal int IntervalSeconds { get; set; } = WallpaperLoopState.DefaultIntervalSeconds;
+    internal bool IsRandom { get; set; }
     internal bool IsBusy => _busy != 0;
 
     internal async Task LoadAsync(IMonitor? target, CancellationToken token) {
@@ -43,8 +44,12 @@ internal sealed class WallpaperLoopControlModel(IWallpaperControlClient client, 
         if (state.IsActive && (!State.IsActive || State.GroupId != state.GroupId)) {
             if (Groups.Any(group => group.Id == state.GroupId)) SelectedGroupId = state.GroupId;
             IntervalSeconds = state.IntervalSeconds;
+            IsRandom = state.IsRandom;
         }
-        else if (state.IsActive && SelectedGroupId == state.GroupId) IntervalSeconds = state.IntervalSeconds;
+        else if (state.IsActive && SelectedGroupId == state.GroupId) {
+            IntervalSeconds = state.IntervalSeconds;
+            IsRandom = state.IsRandom;
+        }
         State = state;
     }
 
@@ -53,11 +58,20 @@ internal sealed class WallpaperLoopControlModel(IWallpaperControlClient client, 
             return (await client.SetWallpaperLoopPausedAsync(target, !State.IsPaused, token)).IsFinished;
         if (!Groups.Any(group => group.Id == SelectedGroupId)) return false;
         WallpaperLoopState.ValidateInterval(IntervalSeconds);
-        return (await client.StartWallpaperLoopAsync(target, SelectedGroupId, IntervalSeconds, token)).IsFinished;
+        return (await client.StartWallpaperLoopAsync(target, SelectedGroupId, IntervalSeconds, IsRandom, token)).IsFinished;
     }, token);
 
     internal Task<bool> NextAsync(CancellationToken token) => ExecuteAsync(async target =>
         State.IsActive && (await client.NextWallpaperLoopAsync(target, token)).IsFinished, token);
+
+    internal Task<bool> PreviousAsync(CancellationToken token) => ExecuteAsync(async target =>
+        State.IsActive && State.CanGoPrevious && (await client.PreviousWallpaperLoopAsync(target, token)).IsFinished, token);
+
+    internal Task<bool> SetRandomAsync(bool enabled, CancellationToken token) {
+        if (IsBusy) return Task.FromResult(false);
+        if (!State.IsActive || SelectedGroupId != State.GroupId) { IsRandom = enabled; return Task.FromResult(true); }
+        return ExecuteAsync(async target => (await client.SetWallpaperLoopRandomAsync(target, enabled, token)).IsFinished, token);
+    }
 
     internal Task<bool> StopAsync(CancellationToken token) => ExecuteAsync(async target =>
         State.IsActive && (await client.StopWallpaperLoopAsync(target, token)).IsFinished, token);

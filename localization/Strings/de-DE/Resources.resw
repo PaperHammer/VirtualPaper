@@ -2251,4 +2251,5 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Diashow pausiert</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Diashow läuft</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Wählen Sie eine Gruppe, um die Diashow zu starten.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Zufällige Wiedergabe</value></data>
 </root>

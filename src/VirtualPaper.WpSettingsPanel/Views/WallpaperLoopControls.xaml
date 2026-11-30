@@ -27,6 +27,7 @@
         <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <Button x:Name="PlayButton" HorizontalAlignment="Stretch" IsEnabled="False"
                 Click="Play_Click"
@@ -36,12 +37,20 @@
                     <TextBlock x:Name="PlayText"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="NextButton" Grid.Column="1" l:Uids.Uid="Ui_WallpaperLoop_Next" IsEnabled="False"
+            <Button x:Name="PreviousButton" Grid.Column="1" l:Uids.Uid="Ui_WallpaperLoop_Previous" IsEnabled="False"
+                Click="Previous_Click" AutomationProperties.AutomationId="Library.LoopPrevious">
+                <FontIcon Glyph="&#xE892;" FontSize="16"/>
+            </Button>
+            <Button x:Name="NextButton" Grid.Column="2" l:Uids.Uid="Ui_WallpaperLoop_Next" IsEnabled="False"
                 Click="Next_Click"
                 AutomationProperties.AutomationId="Library.LoopNext">
                 <FontIcon Glyph="&#xE893;" FontSize="16"/>
             </Button>
-            <Button x:Name="StopButton" Grid.Column="2" l:Uids.Uid="Ui_WallpaperLoop_Stop" IsEnabled="False"
+            <ToggleButton x:Name="RandomButton" Grid.Column="3" l:Uids.Uid="Ui_WallpaperLoop_Random" IsEnabled="False"
+                Checked="Random_Changed" Unchecked="Random_Changed" AutomationProperties.AutomationId="Library.LoopRandom">
+                <FontIcon Glyph="&#xE8B1;" FontSize="16"/>
+            </ToggleButton>
+            <Button x:Name="StopButton" Grid.Column="4" l:Uids.Uid="Ui_WallpaperLoop_Stop" IsEnabled="False"
                 Click="Stop_Click"
                 AutomationProperties.AutomationId="Library.LoopStop">
                 <FontIcon Glyph="&#xE71A;" FontSize="16"/>

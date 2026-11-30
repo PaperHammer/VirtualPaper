@@ -8,5 +8,7 @@ public interface IWallpaperLoopMode : IWallpaperPlayMode {
     void SetInterval(int seconds);
     bool SetPaused(bool paused);
     Task<bool> NextAsync(CancellationToken token = default);
+    Task<bool> PreviousAsync(CancellationToken token = default);
+    Task<bool> SetRandomAsync(bool enabled, CancellationToken token = default);
     Task<bool> StopLoopAsync(CancellationToken token = default);
 }

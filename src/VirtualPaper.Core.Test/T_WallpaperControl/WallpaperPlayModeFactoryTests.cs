@@ -126,25 +126,44 @@ public class WallpaperPlayModeFactoryTests {
     private sealed record UnsupportedRequest : WallpaperModeRequest;
 
     [TestMethod]
-    [DataRow(1)]
-    [DataRow(300)]
-    [DataRow(86400)]
-    public async Task UnifiedFactory_ConfiguresOnlyTheRequestedLoopsRuntimeInterval(int seconds) {
+    [DataRow(1, false)]
+    [DataRow(300, false)]
+    [DataRow(86400, false)]
+    [DataRow(300, true)]
+    public async Task UnifiedFactory_ConfiguresTheRequestedLoopsRuntimeOptions(int seconds, bool random) {
         var normal = new Mock<IWallpaperPlayModeFactory<WallpaperPlayRequest>>(MockBehavior.Strict);
         var loops = new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict);
         var mode = new Mock<IWallpaperLoopMode>(MockBehavior.Strict);
         using var cancellation = new CancellationTokenSource();
         mode.Setup(item => item.SetInterval(seconds));
+        mode.Setup(item => item.SetRandomAsync(random, cancellation.Token)).ReturnsAsync(true);
         loops.Setup(item => item.CreateAsync("group", cancellation.Token)).ReturnsAsync(mode.Object);
         var factory = new WallpaperPlayModeFactory(normal.Object, loops.Object);
 
-        Assert.AreSame(mode.Object, await factory.CreateAsync(new WallpaperModeRequest.Loop("group", seconds), cancellation.Token));
+        Assert.AreSame(mode.Object, await factory.CreateAsync(new WallpaperModeRequest.Loop("group", seconds, random), cancellation.Token));
 
         mode.Verify(item => item.SetInterval(seconds), Times.Once);
+        mode.Verify(item => item.SetRandomAsync(random, cancellation.Token), Times.Once);
         mode.VerifyNoOtherCalls();
         loops.Verify(item => item.CreateAsync("group", cancellation.Token), Times.Once);
         loops.VerifyNoOtherCalls();
         normal.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    public async Task UnifiedFactory_RuntimeOptionFailure_ReleasesTheUnclaimedMode() {
+        var normal = new Mock<IWallpaperPlayModeFactory<WallpaperPlayRequest>>(MockBehavior.Strict);
+        var loops = new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict);
+        var mode = new Mock<IWallpaperLoopMode>(MockBehavior.Strict);
+        mode.Setup(item => item.SetInterval(300));
+        mode.Setup(item => item.SetRandomAsync(true, CancellationToken.None)).ThrowsAsync(new OperationCanceledException());
+        mode.Setup(item => item.Stop());
+        mode.Setup(item => item.Dispose());
+        loops.Setup(item => item.CreateAsync("group", CancellationToken.None)).ReturnsAsync(mode.Object);
+        var factory = new WallpaperPlayModeFactory(normal.Object, loops.Object);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => factory.CreateAsync(new WallpaperModeRequest.Loop("group", 300, true)));
+        mode.Verify(item => item.Stop(), Times.Once);
+        mode.Verify(item => item.Dispose(), Times.Once);
     }
 
     [TestMethod]

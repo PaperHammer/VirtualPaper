@@ -19,9 +19,19 @@ namespace VirtualPaper.Factories {
         private async Task<IWallpaperPlayMode> CreateLoopAsync(WallpaperModeRequest.Loop request, CancellationToken token) {
             WallpaperLoopState.ValidateInterval(request.IntervalSeconds);
             var mode = await loopFactory.CreateAsync(request.GroupId, token);
-            // 专属工厂只读取分组；本次运行的切换间隔由创建请求提供
-            if (mode is IWallpaperLoopMode loop) loop.SetInterval(request.IntervalSeconds);
-            return mode;
+            try {
+                // 专属工厂只读取分组；本次运行的切换间隔和顺序由创建请求提供
+                if (mode is IWallpaperLoopMode loop) {
+                    loop.SetInterval(request.IntervalSeconds);
+                    await loop.SetRandomAsync(request.Random, token);
+                }
+                return mode;
+            }
+            catch {
+                try { mode.Stop(); }
+                finally { mode.Dispose(); }
+                throw;
+            }
         }
     }
 }

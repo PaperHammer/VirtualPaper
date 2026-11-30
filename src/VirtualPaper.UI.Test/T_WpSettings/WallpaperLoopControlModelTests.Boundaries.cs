@@ -18,7 +18,7 @@ public partial class WallpaperLoopControlModelTests {
         Assert.IsFalse(await _model.NextAsync(CancellationToken.None));
         Assert.IsFalse(await _model.StopAsync(CancellationToken.None));
         Assert.IsFalse(_model.IsBusy);
-        _client.Verify(client => client.StartWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _client.Verify(client => client.StartWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<string>(), It.IsAny<int>(), false, It.IsAny<CancellationToken>()), Times.Never);
         _client.Verify(client => client.NextWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<CancellationToken>()), Times.Never);
         _client.Verify(client => client.StopWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -29,7 +29,7 @@ public partial class WallpaperLoopControlModelTests {
         await _model.LoadAsync(_monitor, CancellationToken.None);
         _model.SelectedGroupId = _second.Id;
         _model.IntervalSeconds = 17;
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _second.Id, 17, It.IsAny<CancellationToken>()))
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _second.Id, 17, false, It.IsAny<CancellationToken>()))
             .Returns(() => { _state = new() { IsActive = true, GroupId = _second.Id, IntervalSeconds = 17 }; return Success(); });
         Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
         Assert.AreEqual(_second.Id, _model.State.GroupId);
@@ -41,7 +41,7 @@ public partial class WallpaperLoopControlModelTests {
     public async Task TargetChangedDuringACommand_CannotBeOverwrittenByItsOldTargetRefresh() {
         await _model.LoadAsync(_monitor, CancellationToken.None);
         var pending = new TaskCompletionSource<Grpc_SetWallpaperResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, It.IsAny<CancellationToken>())).Returns(pending.Task);
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, false, It.IsAny<CancellationToken>())).Returns(pending.Task);
         var starting = _model.PlayAsync(CancellationToken.None);
         var other = new Monitor { DeviceId = "other" };
         var latest = new WallpaperLoopState { IsActive = true, GroupId = _second.Id, IntervalSeconds = 90 };
@@ -110,19 +110,19 @@ public partial class WallpaperLoopControlModelTests {
         await _model.LoadAsync(_monitor, CancellationToken.None);
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, cancellation.Token))
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, false, cancellation.Token))
             .Returns(Task.FromCanceled<Grpc_SetWallpaperResponse>(cancellation.Token));
         await Assert.ThrowsAsync<OperationCanceledException>(() => _model.PlayAsync(cancellation.Token));
         Assert.IsFalse(_model.IsBusy);
         Assert.IsFalse(_model.State.IsActive);
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, CancellationToken.None)).Returns(Success());
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, false, CancellationToken.None)).Returns(Success());
         Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
     }
 
     [TestMethod]
     public async Task AFailedRefreshAfterSuccessfulStart_ReleasesTheGate_AndCanRefreshWithoutStartingAgain() {
         await _model.LoadAsync(_monitor, CancellationToken.None);
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, It.IsAny<CancellationToken>()))
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, false, It.IsAny<CancellationToken>()))
             .Returns(() => { _state = new() { IsActive = true, GroupId = _first.Id }; return Success(); });
         _client.Setup(client => client.GetWallpaperLoopStateAsync(_monitor, It.IsAny<CancellationToken>())).ThrowsAsync(new IOException("Disconnected"));
         await Assert.ThrowsExactlyAsync<IOException>(() => _model.PlayAsync(CancellationToken.None));
@@ -131,7 +131,7 @@ public partial class WallpaperLoopControlModelTests {
         await _model.RefreshAsync(CancellationToken.None);
         Assert.IsTrue(_model.State.IsActive);
         Assert.AreEqual(_first.Id, _model.State.GroupId);
-        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, It.IsAny<CancellationToken>()), Times.Once);
+        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 300, false, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [TestMethod]

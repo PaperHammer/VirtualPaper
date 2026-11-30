@@ -428,11 +428,16 @@ message Grpc_StartWallpaperLoopRequest {
     string monitor_id = 1;
     string group_id = 2;
     int32 interval_seconds = 3;
+    bool random = 4;
 }
 message Grpc_WallpaperLoopTarget { string monitor_id = 1; }
 message Grpc_WallpaperLoopPauseRequest {
     string monitor_id = 1;
     bool paused = 2;
+}
+message Grpc_WallpaperLoopRandomRequest {
+    string monitor_id = 1;
+    bool enabled = 2;
 }
 message Grpc_WallpaperLoopState {
     bool is_active = 1;
@@ -441,4 +446,6 @@ message Grpc_WallpaperLoopState {
     bool has_error = 4;
     int32 interval_seconds = 5;
     string wallpaper_uid = 6;
+    bool is_random = 7;
+    bool can_go_previous = 8;
 }

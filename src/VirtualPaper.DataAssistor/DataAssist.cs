@@ -129,12 +129,14 @@ namespace VirtualPaper.DataAssistor {
 
         public static Grpc_WallpaperLoopState LoopStateToGrpc(WallpaperLoopState state) => new() {
             IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
-            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid,
+            IsRandom = state.IsRandom, CanGoPrevious = state.CanGoPrevious
         };
 
         public static WallpaperLoopState GrpcToLoopState(Grpc_WallpaperLoopState state) => new() {
             IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
-            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid,
+            IsRandom = state.IsRandom, CanGoPrevious = state.CanGoPrevious
         };
 
         public static WpPlayerData GrpcToPlayerData(Grpc_WpPlayerData grpc_data) {

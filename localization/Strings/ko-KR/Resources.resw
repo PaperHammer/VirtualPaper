@@ -2251,4 +2251,5 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>슬라이드 쇼 일시 중지됨</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>슬라이드 쇼 실행 중</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>그룹을 선택하여 슬라이드 쇼를 시작하세요.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>무작위 재생</value></data>
 </root>

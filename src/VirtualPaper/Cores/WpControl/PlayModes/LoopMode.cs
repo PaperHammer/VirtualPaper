@@ -1,13 +1,10 @@
-using System.IO;
-using System.Text.Json;
 using VirtualPaper.Common;
-using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Cores.WpControl.PlayModes {
-    /// <summary>轮播模式按组内顺序提供启用的壁纸，不持有播放器或显示器</summary>
+    /// <summary>轮播模式提供组内启用的壁纸，不持有播放器或显示器</summary>
     public sealed partial class LoopMode : IWallpaperLoopMode, IWallpaperPlayModeRunner {
         public PlaybackMode Mode => PlaybackMode.Loop;
         public CancellationToken StoppingToken { get; }
@@ -24,34 +21,9 @@ namespace VirtualPaper.Cores.WpControl.PlayModes {
             StoppingToken = _stop.Token;
         }
 
-        public async Task<WallpaperPlayRequest> GetWallpaperAsync(CancellationToken token = default) {
-            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
-            await _selectionLock.WaitAsync(cancellation.Token);
-            try {
-                // 每次最多检查一轮，空组或全部不可用时立即失败，避免循环重试
-                for (int i = 0; i < _wallpaperUids.Length; i++) {
-                    cancellation.Token.ThrowIfCancellationRequested();
-                    int index = (_currentIndex + 1 + i) % _wallpaperUids.Length;
-                    IWpPlayerData? data;
-                    try {
-                        data = await _resolveWallpaper(_wallpaperUids[index], cancellation.Token).WaitAsync(cancellation.Token);
-                    }
-                    catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) {
-                        cancellation.Token.ThrowIfCancellationRequested();
-                        ArcLog.GetLogger<LoopMode>().Warn($"Skipping unavailable wallpaper: {_wallpaperUids[index]} | {ex.Message}");
-                        continue;
-                    }
-                    cancellation.Token.ThrowIfCancellationRequested();
-                    if (data == null || data.RType == RuntimeType.RUnknown || !File.Exists(data.FilePath)) continue;
-
-                    _currentIndex = index;
-                    return new(data);
-                }
-                cancellation.Token.ThrowIfCancellationRequested();
-                throw new InvalidOperationException("The wallpaper group has no available wallpapers.");
-            }
-            finally { _selectionLock.Release(); }
-        }
+        public async Task<WallpaperPlayRequest> GetWallpaperAsync(CancellationToken token = default) =>
+            await SelectWallpaperAsync(previous: false, token)
+                ?? throw new InvalidOperationException("The wallpaper group has no available wallpapers.");
 
         public void Stop() {
             lock (_lifecycleLock) {
@@ -77,7 +49,7 @@ namespace VirtualPaper.Cores.WpControl.PlayModes {
         private readonly SemaphoreSlim _selectionLock = new(1, 1);
         private readonly CancellationTokenSource _stop = new();
         private readonly object _lifecycleLock = new();
-        private int _currentIndex = -1;
+        private int _currentCandidateIndex = -1;
         private bool _disposed;
     }
 }

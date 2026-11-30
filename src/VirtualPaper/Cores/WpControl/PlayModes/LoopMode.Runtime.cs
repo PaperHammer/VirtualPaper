@@ -8,9 +8,13 @@ public sealed partial class LoopMode {
     public WallpaperLoopState State {
         get {
             lock (_lifecycleLock) return new() {
+                // 同时判定能否 CanGoNext
                 IsActive = _context != null && !StoppingToken.IsCancellationRequested,
                 GroupId = GroupId, IsPaused = _paused, HasError = _failed,
-                IntervalSeconds = _intervalSeconds, WallpaperUid = _wallpaperUid
+                IntervalSeconds = _intervalSeconds, WallpaperUid = _wallpaperUid,
+                IsRandom = _isRandom,
+                CanGoPrevious = _context != null && !StoppingToken.IsCancellationRequested
+                    && (_isRandom ? _historyPosition >= 0 && (_historyPosition > 0 || string.IsNullOrEmpty(_wallpaperUid)) : _wallpaperUids.Length > 1)
             };
         }
     }
@@ -55,10 +59,36 @@ public sealed partial class LoopMode {
 
     public Task<bool> NextAsync(CancellationToken token = default) => AdvanceAsync(null, token);
 
+    public Task<bool> PreviousAsync(CancellationToken token = default) => AdvanceAsync(null, token, previous: true);
+
+    public async Task<bool> SetRandomAsync(bool enabled, CancellationToken token = default) {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
+        bool entered = false, changed = false;
+        try {
+            await _advanceLock.WaitAsync(cancellation.Token);
+            entered = true;
+            lock (_lifecycleLock) {
+                if (StoppingToken.IsCancellationRequested) return false;
+                if (_isRandom != enabled) {
+                    _isRandom = enabled;
+                    if (_historyPosition + 1 < _history.Count) _history.RemoveRange(_historyPosition + 1, _history.Count - _historyPosition - 1);
+                    changed = true;
+                    WakeSchedule();
+                }
+            }
+            return true;
+        }
+        catch (OperationCanceledException) when (StoppingToken.IsCancellationRequested && !token.IsCancellationRequested) { return false; }
+        finally {
+            if (entered) _advanceLock.Release();
+            if (changed) _context?.NotifyChanged();
+        }
+    }
+
     public Task<bool> StopLoopAsync(CancellationToken token = default) =>
         _context?.CompleteAsync(token) ?? Task.FromResult(false);
 
-    private async Task<bool> AdvanceAsync(long? version, CancellationToken token) {
+    private async Task<bool> AdvanceAsync(long? version, CancellationToken token, bool previous = false) {
         var context = _context;
         if (context == null) return false;
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
@@ -71,11 +101,12 @@ public sealed partial class LoopMode {
             var result = await context.ApplyAsync(async prepareToken => {
                 // 计时已到，但可能仍在等待播放器锁；暂停或手动切换后旧结果不再有效
                 if (version.HasValue && !CanAdvance(version.Value)) return null;
+                if (previous) return State.CanGoPrevious ? await SelectWallpaperAsync(previous: true, prepareToken) : null;
                 return await GetWallpaperAsync(prepareToken).WaitAsync(prepareToken);
             }, cancellation.Token);
             if (result == null) {
                 // 布局切换等临时状态不应让已到期的计时反复立即唤醒
-                if (!version.HasValue || CanAdvance(version.Value)) SetInterval(IntervalSeconds);
+                if (!previous && (!version.HasValue || CanAdvance(version.Value))) SetInterval(IntervalSeconds);
                 return false;
             }
             lock (_lifecycleLock) {
@@ -99,7 +130,9 @@ public sealed partial class LoopMode {
 
     // 调用方持有生命周期锁；手动下一张成功后保留暂停状态，并重新计算间隔
     private void RecordResult(WallpaperModeApplyResult result) {
+        bool played = result.IsFinished || !result.WallpaperUid.Equals(_wallpaperUid, StringComparison.OrdinalIgnoreCase);
         _wallpaperUid = result.WallpaperUid;
+        RecordSelection(result.WallpaperUid, played);
         if (result.IsFinished) RestartInterval();
         else { _paused = true; _failed = true; WakeSchedule(); }
     }

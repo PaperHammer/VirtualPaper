@@ -10,6 +10,8 @@ public sealed record WallpaperLoopState {
     public bool HasError { get; init; }
     public int IntervalSeconds { get; init; } = DefaultIntervalSeconds;
     public string WallpaperUid { get; init; } = string.Empty;
+    public bool IsRandom { get; init; }
+    public bool CanGoPrevious { get; init; }
 
     public static void ValidateInterval(int seconds) {
         if (seconds is < 1 or > MaximumIntervalSeconds) throw new ArgumentOutOfRangeException(nameof(seconds));

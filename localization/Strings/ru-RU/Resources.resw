@@ -2251,4 +2251,5 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Показ приостановлен</value></data>
   <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Показ обоев</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Выберите группу для запуска показа обоев.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Случайное воспроизведение</value></data>
 </root>

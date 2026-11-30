@@ -15,20 +15,21 @@ namespace VirtualPaper.Core.Test.T_Grpc;
 [TestClass]
 public class WallpaperLoopRpcTests {
     [TestMethod]
-    [DataRow(0, 300)]
-    [DataRow(1, 1)]
-    [DataRow(86400, 86400)]
-    public async Task Start_ForwardsTheSelectedTargetIntervalAndCancellation_WithoutInventingSuccess(int seconds, int expected) {
+    [DataRow(0, 300, false)]
+    [DataRow(1, 1, false)]
+    [DataRow(86400, 86400, false)]
+    [DataRow(30, 30, true)]
+    public async Task Start_ForwardsTheSelectedTargetIntervalAndCancellation_WithoutInventingSuccess(int seconds, int expected, bool random) {
         var monitors = MockFactory.CreateMonitorManager(2);
         var target = monitors.Object.Monitors[1];
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
         using var cancellation = new CancellationTokenSource();
         var response = new Grpc_SetWallpaperResponse { IsFinished = false };
-        control.Setup(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected), target, cancellation.Token)).ReturnsAsync(response);
+        control.Setup(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected, random), target, cancellation.Token)).ReturnsAsync(response);
         var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
-        Assert.AreSame(response, await server.StartWallpaperLoop(new() { GroupId = "group", MonitorId = target.DeviceId, IntervalSeconds = seconds },
+        Assert.AreSame(response, await server.StartWallpaperLoop(new() { GroupId = "group", MonitorId = target.DeviceId, IntervalSeconds = seconds, Random = random },
             new TestServerCallContext(cancellation.Token)));
-        control.Verify(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected), target, cancellation.Token), Times.Once);
+        control.Verify(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected, random), target, cancellation.Token), Times.Once);
         control.VerifyNoOtherCalls();
     }
 
@@ -53,10 +54,12 @@ public class WallpaperLoopRpcTests {
         var target = monitors.Object.PrimaryMonitor;
         var loop = new Mock<IWallpaperLoopMode>(MockBehavior.Strict);
         var state = new WallpaperLoopState { IsActive = true, GroupId = "group", IsPaused = true,
-            HasError = true, IntervalSeconds = 86400, WallpaperUid = "current" };
+            HasError = true, IntervalSeconds = 86400, WallpaperUid = "current", IsRandom = true, CanGoPrevious = true };
         loop.SetupGet(mode => mode.State).Returns(state);
         using var cancellation = new CancellationTokenSource();
         loop.Setup(mode => mode.NextAsync(cancellation.Token)).ReturnsAsync(true);
+        loop.Setup(mode => mode.PreviousAsync(cancellation.Token)).ReturnsAsync(true);
+        loop.Setup(mode => mode.SetRandomAsync(false, cancellation.Token)).ReturnsAsync(true);
         loop.Setup(mode => mode.StopLoopAsync(cancellation.Token)).ReturnsAsync(false);
         loop.Setup(mode => mode.SetPaused(false)).Returns(true);
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
@@ -65,16 +68,20 @@ public class WallpaperLoopRpcTests {
         var context = new TestServerCallContext(cancellation.Token);
 
         Assert.IsTrue((await server.NextWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
+        Assert.IsTrue((await server.PreviousWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
+        Assert.IsTrue((await server.SetWallpaperLoopRandom(new() { MonitorId = target.DeviceId, Enabled = false }, context)).IsFinished);
         Assert.IsFalse((await server.StopWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
         Assert.IsTrue((await server.SetWallpaperLoopPaused(new() { MonitorId = target.DeviceId, Paused = false }, context)).IsFinished);
         var actual = await server.GetWallpaperLoopState(new() { MonitorId = target.DeviceId }, context);
         Assert.AreEqual(state, DataAssistor.DataAssist.GrpcToLoopState(actual));
         loop.VerifyGet(mode => mode.State, Times.Once);
         loop.Verify(mode => mode.NextAsync(cancellation.Token), Times.Once);
+        loop.Verify(mode => mode.PreviousAsync(cancellation.Token), Times.Once);
+        loop.Verify(mode => mode.SetRandomAsync(false, cancellation.Token), Times.Once);
         loop.Verify(mode => mode.StopLoopAsync(cancellation.Token), Times.Once);
         loop.Verify(mode => mode.SetPaused(false), Times.Once);
         loop.VerifyNoOtherCalls();
-        control.Verify(item => item.GetPlayMode<IWallpaperLoopMode>(target), Times.Exactly(4));
+        control.Verify(item => item.GetPlayMode<IWallpaperLoopMode>(target), Times.Exactly(6));
         control.VerifyNoOtherCalls();
     }
 
@@ -87,16 +94,20 @@ public class WallpaperLoopRpcTests {
         var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
         var context = new TestServerCallContext(CancellationToken.None);
         Assert.IsFalse((await server.NextWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
+        Assert.IsFalse((await server.PreviousWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
+        Assert.IsFalse((await server.SetWallpaperLoopRandom(new() { MonitorId = target.DeviceId, Enabled = true }, context)).IsFinished);
         Assert.IsFalse((await server.StopWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
         Assert.IsFalse((await server.SetWallpaperLoopPaused(new() { MonitorId = target.DeviceId, Paused = true }, context)).IsFinished);
         var state = await server.GetWallpaperLoopState(new() { MonitorId = target.DeviceId }, context);
         Assert.AreEqual(new WallpaperLoopState(), DataAssistor.DataAssist.GrpcToLoopState(state));
-        control.Verify(item => item.GetPlayMode<IWallpaperLoopMode>(target), Times.Exactly(4));
+        control.Verify(item => item.GetPlayMode<IWallpaperLoopMode>(target), Times.Exactly(6));
         control.VerifyNoOtherCalls();
     }
 
     [TestMethod]
     [DataRow("next")]
+    [DataRow("previous")]
+    [DataRow("random")]
     [DataRow("pause")]
     [DataRow("stop")]
     [DataRow("state")]
@@ -107,6 +118,8 @@ public class WallpaperLoopRpcTests {
         var error = await Assert.ThrowsExactlyAsync<RpcException>(async () => {
             switch (command) {
                 case "next": await server.NextWallpaperLoop(new() { MonitorId = "missing" }, context); break;
+                case "previous": await server.PreviousWallpaperLoop(new() { MonitorId = "missing" }, context); break;
+                case "random": await server.SetWallpaperLoopRandom(new() { MonitorId = "missing", Enabled = true }, context); break;
                 case "pause": await server.SetWallpaperLoopPaused(new() { MonitorId = "missing", Paused = true }, context); break;
                 case "stop": await server.StopWallpaperLoop(new() { MonitorId = "missing" }, context); break;
                 case "state": await server.GetWallpaperLoopState(new() { MonitorId = "missing" }, context); break;

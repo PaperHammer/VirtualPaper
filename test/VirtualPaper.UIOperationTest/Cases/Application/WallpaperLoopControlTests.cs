@@ -63,6 +63,17 @@ internal static class WallpaperLoopControlTests {
             await InvokeAsync("Library.LoopNext");
             var next = await WaitStateAsync(state => state.IsPaused && state.WallpaperUid != paused.WallpaperUid, "Manual next while paused");
             Check(group.WallpaperUids.Contains(next.WallpaperUid), "Manual next selected a wallpaper outside the group");
+            await InvokeAsync("Library.LoopPrevious");
+            await WaitStateAsync(state => state.IsPaused && state.WallpaperUid == paused.WallpaperUid, "Sequential previous through the float");
+            await InvokeAsync("Library.LoopNext");
+            await WaitStateAsync(state => state.IsPaused && state.WallpaperUid == next.WallpaperUid, "Return to the next wallpaper");
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, "Library.LoopRandom").Current.IsEnabled), "Enable random control");
+            await Task.Run(() => ((TogglePattern)ApplicationUi.Find(root, "Library.LoopRandom").GetCurrentPattern(TogglePattern.Pattern)).Toggle());
+            await WaitStateAsync(state => state.IsRandom && state.IsPaused, "Enable random playback without resuming");
+            await InvokeAsync("Library.LoopPrevious");
+            await WaitStateAsync(state => state.IsRandom && state.IsPaused && state.WallpaperUid == paused.WallpaperUid, "Random previous follows playback history");
+            await InvokeAsync("Library.LoopNext");
+            await WaitStateAsync(state => state.IsRandom && state.IsPaused && state.WallpaperUid == next.WallpaperUid, "Random next replays forward history");
             await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
             await session.CloseUiAsync();
             ui = await session.OpenUiAsync();
@@ -73,6 +84,8 @@ internal static class WallpaperLoopControlTests {
             });
             await OpenControlsAsync();
             Check((await ReadStateAsync()).IsPaused, "Reopening UI resumed the paused loop");
+            await Task.Run(() => Check(((TogglePattern)ApplicationUi.Find(root, "Library.LoopRandom").GetCurrentPattern(TogglePattern.Pattern))
+                .Current.ToggleState == ToggleState.On, "Reopened float did not reflect the running random order"));
             await Task.Run(() => Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Library.LoopGroup")) == group.Name,
                 "Reopened float did not select the running group"));
             await InvokeAsync("Library.LoopPlay");
@@ -97,6 +110,7 @@ internal static class WallpaperLoopControlTests {
             await session.StopAsync();
             session.RecordEvidence(context);
             context.Evidence["SequentialTimerPauseNextResumeStopAndUIReopenVerified"] = true;
+            context.Evidence["PreviousAndRandomHistoryVerified"] = true;
             context.Evidence["LoopTargetMonitorId"] = targetId;
             context.Evidence["RetainedPlayerProcessId"] = playerId;
         }

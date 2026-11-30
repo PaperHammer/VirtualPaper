@@ -38,7 +38,7 @@ public partial class WallpaperLoopControlModelTests {
     public async Task PlayStartsThenPausesAndResumes_UsingTheCurrentTarget() {
         await _model.LoadAsync(_monitor, CancellationToken.None);
         _model.IntervalSeconds = 30;
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 30, It.IsAny<CancellationToken>()))
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 30, false, It.IsAny<CancellationToken>()))
             .Returns(() => { _state = new() { IsActive = true, GroupId = _first.Id, IntervalSeconds = 30 }; return Success(); });
         _client.Setup(client => client.SetWallpaperLoopPausedAsync(_monitor, It.IsAny<bool>(), It.IsAny<CancellationToken>()))
             .Returns((IMonitor _, bool paused, CancellationToken _) => { _state = _state with { IsPaused = paused }; return Success(); });
@@ -49,7 +49,7 @@ public partial class WallpaperLoopControlModelTests {
         Assert.IsTrue(_model.State.IsPaused);
         Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
         Assert.IsFalse(_model.State.IsPaused);
-        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 30, It.IsAny<CancellationToken>()), Times.Once);
+        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, 30, false, It.IsAny<CancellationToken>()), Times.Once);
         _client.Verify(client => client.SetWallpaperLoopPausedAsync(_monitor, true, It.IsAny<CancellationToken>()), Times.Once);
         _client.Verify(client => client.SetWallpaperLoopPausedAsync(_monitor, false, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -96,18 +96,18 @@ public partial class WallpaperLoopControlModelTests {
     public async Task AFailedOrBusyCommandDoesNotPreventRetrying() {
         await _model.LoadAsync(_monitor, CancellationToken.None);
         var pending = new TaskCompletionSource<Grpc_SetWallpaperResponse>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), It.IsAny<CancellationToken>())).Returns(pending.Task);
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), false, It.IsAny<CancellationToken>())).Returns(pending.Task);
         var first = _model.PlayAsync(CancellationToken.None);
         Assert.IsTrue(_model.IsBusy);
         Assert.IsFalse(await _model.PlayAsync(CancellationToken.None));
         pending.SetResult(new() { IsFinished = false });
         Assert.IsFalse(await first);
         Assert.IsFalse(_model.IsBusy);
-        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+        _client.Setup(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), false, It.IsAny<CancellationToken>()))
             .Returns(() => { _state = new() { IsActive = true, GroupId = _first.Id }; return Success(); });
         Assert.IsTrue(await _model.PlayAsync(CancellationToken.None));
         Assert.IsTrue(_model.State.IsActive);
-        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+        _client.Verify(client => client.StartWallpaperLoopAsync(_monitor, _first.Id, It.IsAny<int>(), false, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     [TestMethod]
@@ -120,7 +120,7 @@ public partial class WallpaperLoopControlModelTests {
         _model.IntervalSeconds = 0;
         await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => _model.PlayAsync(CancellationToken.None));
         Assert.IsFalse(_model.IsBusy);
-        _client.Verify(client => client.StartWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<string>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
+        _client.Verify(client => client.StartWallpaperLoopAsync(It.IsAny<IMonitor>(), It.IsAny<string>(), It.IsAny<int>(), false, It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static Task<Grpc_SetWallpaperResponse> Success() => Task.FromResult(new Grpc_SetWallpaperResponse { IsFinished = true });

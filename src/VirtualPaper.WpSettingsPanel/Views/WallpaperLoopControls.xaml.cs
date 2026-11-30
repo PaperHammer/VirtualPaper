@@ -119,6 +119,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
             if (!ReferenceEquals(GroupPicker.ItemsSource, model?.Groups)) GroupPicker.ItemsSource = model?.Groups;
             GroupPicker.SelectedItem = model?.Groups.FirstOrDefault(group => group.Id == model.SelectedGroupId);
             IntervalBox.Value = model?.IntervalSeconds ?? WallpaperLoopState.DefaultIntervalSeconds;
+            if (!_busy) RandomButton.IsChecked = model?.IsRandom ?? false;
         }
         finally { _rendering = false; }
         bool selectedActive = state.IsActive && state.GroupId == model?.SelectedGroupId;
@@ -129,6 +130,8 @@ public sealed partial class WallpaperLoopControls : UserControl {
         IntervalBox.IsEnabled = ready && !selectedActive;
         PlayButton.IsEnabled = ready && GroupPicker.SelectedItem != null;
         NextButton.IsEnabled = ready && state.IsActive;
+        PreviousButton.IsEnabled = ready && state.IsActive && state.CanGoPrevious;
+        RandomButton.IsEnabled = ready && GroupPicker.SelectedItem != null;
         StopButton.IsEnabled = ready && state.IsActive;
         string key = _loading ? "WallpaperLoop_ControlLoading" : _failed ? "WallpaperLoop_LoadError"
             : _actionFailed ? "WallpaperLoop_ActionFailed" : state.HasError ? "WallpaperLoop_FailedPaused"
@@ -145,8 +148,10 @@ public sealed partial class WallpaperLoopControls : UserControl {
     private void Group_Changed(object sender, SelectionChangedEventArgs args) {
         if (_rendering || _model == null) return;
         _model.SelectedGroupId = (GroupPicker.SelectedItem as WallpaperLoopGroup)?.Id ?? string.Empty;
-        if (_model.State.IsActive && _model.SelectedGroupId == _model.State.GroupId)
+        if (_model.State.IsActive && _model.SelectedGroupId == _model.State.GroupId) {
             _model.IntervalSeconds = _model.State.IntervalSeconds;
+            _model.IsRandom = _model.State.IsRandom;
+        }
         Render();
     }
     private void Interval_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args) {
@@ -158,6 +163,12 @@ public sealed partial class WallpaperLoopControls : UserControl {
     }
     private async void Play_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.PlayAsync(token));
     private async void Next_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.NextAsync(token));
+    private async void Previous_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.PreviousAsync(token));
+    private async void Random_Changed(object sender, RoutedEventArgs args) {
+        if (_rendering || _model == null) return;
+        bool enabled = RandomButton.IsChecked == true;
+        await ExecuteAsync((model, token) => model.SetRandomAsync(enabled, token));
+    }
     private async void Stop_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.StopAsync(token));
     private void Language_Updated(object? sender, EventArgs args) => DispatcherQueue.TryEnqueue(() => { if (_lifetime != null) Render(); });
     private void Manage_Click(object sender, RoutedEventArgs args) => ManageRequested?.Invoke(this, EventArgs.Empty);

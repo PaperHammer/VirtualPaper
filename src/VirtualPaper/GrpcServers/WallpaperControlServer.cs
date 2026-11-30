@@ -91,12 +91,18 @@ namespace VirtualPaper.GrpcServers {
             int interval = request.IntervalSeconds == 0 ? WallpaperLoopState.DefaultIntervalSeconds : request.IntervalSeconds;
             if (string.IsNullOrWhiteSpace(request.GroupId) || interval is < 1 or > WallpaperLoopState.MaximumIntervalSeconds)
                 throw new RpcException(new Status(StatusCode.InvalidArgument, "A group and a valid switching interval are required."));
-            return _wpControl.SetWallpaperAsync(new WallpaperModeRequest.Loop(request.GroupId, interval),
+            return _wpControl.SetWallpaperAsync(new WallpaperModeRequest.Loop(request.GroupId, interval, request.Random),
                 GetLoopMonitor(request.MonitorId), context.CancellationToken);
         }
 
         public override async Task<Grpc_SetWallpaperResponse> NextWallpaperLoop(Grpc_WallpaperLoopTarget request, ServerCallContext context) =>
             new() { IsFinished = GetLoopMode(request.MonitorId) is { } loop && await loop.NextAsync(context.CancellationToken) };
+
+        public override async Task<Grpc_SetWallpaperResponse> PreviousWallpaperLoop(Grpc_WallpaperLoopTarget request, ServerCallContext context) =>
+            new() { IsFinished = GetLoopMode(request.MonitorId) is { } loop && await loop.PreviousAsync(context.CancellationToken) };
+
+        public override async Task<Grpc_SetWallpaperResponse> SetWallpaperLoopRandom(Grpc_WallpaperLoopRandomRequest request, ServerCallContext context) =>
+            new() { IsFinished = GetLoopMode(request.MonitorId) is { } loop && await loop.SetRandomAsync(request.Enabled, context.CancellationToken) };
 
         public override Task<Grpc_SetWallpaperResponse> SetWallpaperLoopPaused(Grpc_WallpaperLoopPauseRequest request, ServerCallContext context) {
             context.CancellationToken.ThrowIfCancellationRequested();

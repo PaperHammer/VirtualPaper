@@ -9,6 +9,7 @@ namespace VirtualPaper.PlayerWeb.Utils {
     public sealed partial class WebViewScriptExecutor : IDisposable {
         public WebViewScriptExecutor(WebView2 webView) {
             _webView = webView ?? throw new ArgumentNullException(nameof(webView));
+            _stopToken = _cts.Token;
             StartLoops();
         }
 
@@ -40,7 +41,7 @@ namespace VirtualPaper.PlayerWeb.Utils {
         private void RunStateLoop() {
             Task.Run(async () => {
                 try {
-                    while (!_cts.IsCancellationRequested) {
+                    while (!_stopToken.IsCancellationRequested) {
                         if (!_stateScripts.IsEmpty) {
                             foreach (var kv in _stateScripts) {
                                 Dispatch(kv.Value);
@@ -48,7 +49,7 @@ namespace VirtualPaper.PlayerWeb.Utils {
                             _stateScripts.Clear();
                         }
 
-                        await Task.Delay(StateInterval, _cts.Token);
+                        await Task.Delay(StateInterval, _stopToken);
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -58,12 +59,12 @@ namespace VirtualPaper.PlayerWeb.Utils {
         private void RunEventLoop() {
             Task.Run(async () => {
                 try {
-                    while (!_cts.IsCancellationRequested) {
+                    while (!_stopToken.IsCancellationRequested) {
                         if (_eventQueue.TryDequeue(out var script)) {
                             await DispatchAsync(script);  // 等待执行完再处理下一条
                         }
                         else {
-                            await Task.Delay(EventIdleDelay, _cts.Token);
+                            await Task.Delay(EventIdleDelay, _stopToken);
                         }
                     }
                 }
@@ -147,6 +148,7 @@ namespace VirtualPaper.PlayerWeb.Utils {
         private readonly ConcurrentQueue<string> _eventQueue = new();
 
         private readonly CancellationTokenSource _cts = new();
+        private readonly CancellationToken _stopToken;
 
         private readonly WebView2 _webView;
         private bool _coreReady;

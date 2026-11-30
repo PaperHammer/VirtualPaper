@@ -17,7 +17,8 @@ namespace VirtualPaper.Grpc.Client {
             _client = new Grpc_CommandsService.Grpc_CommandsServiceClient(channel);
 
             _ctsUIRecievedCmd = new CancellationTokenSource();
-            _uiRecievedCmdTask = Task.Run(() => SubscribeUIRecievedCmdTaskStream(_ctsUIRecievedCmd.Token));
+            var uiRecievedCmdToken = _ctsUIRecievedCmd.Token;
+            _uiRecievedCmdTask = Task.Run(() => SubscribeUIRecievedCmdTaskStream(uiRecievedCmdToken));
         }
 
         public async Task ShowUIAsync() {
@@ -95,17 +96,18 @@ namespace VirtualPaper.Grpc.Client {
                     UIRecieveCmd = null;
                     try {
                         _ctsUIRecievedCmd?.Cancel();
-                        
-                        _uiRecievedCmdTask?.ContinueWith(t => {
-                            if (t.Exception != null)
-                                ArcLog.GetLogger<CommandsClient>().Error(t.Exception);
-                        }, TaskContinuationOptions.NotOnFaulted);
                     }
                     catch (AggregateException ex) { ArcLog.GetLogger<CommandsClient>().Error("Task cancelled during Dispose", ex); }
                     catch (OperationCanceledException) { }
 
+                    // 订阅任务的 finally 仍可能归还信号量，等待退出后再释放
+                    _ = _uiRecievedCmdTask.ContinueWith(t => {
+                        if (t.Exception != null)
+                            ArcLog.GetLogger<CommandsClient>().Error(t.Exception);
+                        _recieveCmdLock.Dispose();
+                    }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
                     _ctsUIRecievedCmd?.Dispose();
-                    _recieveCmdLock?.Dispose();
                 }
 
                 _isDisposed = true;

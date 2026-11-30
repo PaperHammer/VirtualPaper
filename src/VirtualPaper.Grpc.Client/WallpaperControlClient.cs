@@ -34,10 +34,12 @@ namespace VirtualPaper.Grpc.Client {
             }).Wait();
 
             _ctsWallpaperChanged = new CancellationTokenSource();
-            _wallpaperChangedTask = Task.Run(() => SubscribeWallpaperChangedStream(_ctsWallpaperChanged.Token));
+            var wallpaperChangedToken = _ctsWallpaperChanged.Token;
+            _wallpaperChangedTask = Task.Run(() => SubscribeWallpaperChangedStream(wallpaperChangedToken));
 
             _ctsWallpaperError = new CancellationTokenSource();
-            _wallpaperErrorTask = Task.Run(() => SubscribeWallpaperErrorStream(_ctsWallpaperError.Token));
+            var wallpaperErrorToken = _ctsWallpaperError.Token;
+            _wallpaperErrorTask = Task.Run(() => SubscribeWallpaperErrorStream(wallpaperErrorToken));
 
             _ctsPlayModeChanged = new();
             var playModeChangedToken = _ctsPlayModeChanged.Token;
@@ -284,26 +286,24 @@ namespace VirtualPaper.Grpc.Client {
                     _ctsWallpaperChanged?.Cancel();
                     _ctsWallpaperError?.Cancel();
                     _ctsPlayModeChanged.Cancel();
-                    _ = _playModeChangedTask.ContinueWith(task => ArcLog.GetLogger<WallpaperControlClient>().Error(task.Exception),
-                        TaskContinuationOptions.OnlyOnFaulted);
-
-                    _wallpaperChangedTask?.ContinueWith(t => {
-                        if (t.Exception != null)
-                            ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
-                    }, TaskContinuationOptions.OnlyOnFaulted);
-
-                    _wallpaperErrorTask?.ContinueWith(t => {
-                        if (t.Exception != null)
-                            ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
-                    }, TaskContinuationOptions.OnlyOnFaulted);
                 }
                 catch (AggregateException ex) { ArcLog.GetLogger<WallpaperControlClient>().Error("Task cancelled during Dispose", ex); }
                 catch (OperationCanceledException) { }
 
+                _ = _playModeChangedTask.ContinueWith(task => ArcLog.GetLogger<WallpaperControlClient>().Error(task.Exception),
+                    TaskContinuationOptions.OnlyOnFaulted);
+                _ = _wallpaperErrorTask.ContinueWith(t => ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception),
+                    TaskContinuationOptions.OnlyOnFaulted);
+                // 订阅任务的 finally 仍可能归还信号量，等待退出后再释放
+                _ = _wallpaperChangedTask.ContinueWith(t => {
+                    if (t.Exception != null)
+                        ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
+                    _wallpaperChangedLock.Dispose();
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
                 _ctsWallpaperChanged?.Dispose();
                 _ctsWallpaperError?.Dispose();
                 _ctsPlayModeChanged.Dispose();
-                _wallpaperChangedLock.Dispose();
             }
 
             _disposed = true;

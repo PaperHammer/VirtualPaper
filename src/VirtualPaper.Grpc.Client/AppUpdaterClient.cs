@@ -21,15 +21,18 @@ namespace VirtualPaper.Grpc.Client {
         //public Uri LastCheckShaUri { get; private set; }
         public ReleaseInfo Release { get; private set; } = new ReleaseInfo();
 
-        public AppUpdaterClient() {
-            _client = new Grpc_UpdateService.Grpc_UpdateServiceClient(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName));
+        public AppUpdaterClient() : this(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName)) { }
+
+        internal AppUpdaterClient(NamedPipeChannel channel) {
+            _client = new Grpc_UpdateService.Grpc_UpdateServiceClient(channel);
 
             Task.Run(() => {
                 UpdateStatusRefresh().ConfigureAwait(false);
             }).Wait();
 
             _cancellationTokenUpdateChecked = new CancellationTokenSource();
-            _updateCheckedChangedTask = Task.Run(() => SubscribeUpdateCheckedStream(_cancellationTokenUpdateChecked.Token));
+            var updateCheckedToken = _cancellationTokenUpdateChecked.Token;
+            _updateCheckedChangedTask = Task.Run(() => SubscribeUpdateCheckedStream(updateCheckedToken));
         }
 
         public async Task CheckUpdateAsync() {
@@ -92,18 +95,18 @@ namespace VirtualPaper.Grpc.Client {
                     UpdateChecked = null;
                     try {
                         _cancellationTokenUpdateChecked?.Cancel();
-
-                        // 不等待任务完成，仅记录异常
-                        _updateCheckedChangedTask?.ContinueWith(t => {
-                            if (t.Exception != null)
-                                ArcLog.GetLogger<AppUpdaterClient>().Error(t.Exception);
-                        }, TaskContinuationOptions.OnlyOnFaulted);
                     }
                     catch (AggregateException ex) { ArcLog.GetLogger<AppUpdaterClient>().Error("Task cancelled during Dispose", ex); }
                     catch (OperationCanceledException) { }
 
+                    // 订阅任务的 finally 仍可能归还信号量，等待退出后再释放
+                    _ = _updateCheckedChangedTask.ContinueWith(t => {
+                        if (t.Exception != null)
+                            ArcLog.GetLogger<AppUpdaterClient>().Error(t.Exception);
+                        _updateCheckedLock.Dispose();
+                    }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
                     _cancellationTokenUpdateChecked?.Dispose();
-                    _updateCheckedLock.Dispose();
                 }
                 _isDisposed = true;
             }

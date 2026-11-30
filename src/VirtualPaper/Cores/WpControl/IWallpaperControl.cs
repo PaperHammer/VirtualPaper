@@ -3,6 +3,7 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.Files.Models;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.WpControl.PlayModes;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -27,6 +28,11 @@ namespace VirtualPaper.Cores.WpControl {
         public event EventHandler? WallpaperReset;
 
         /// <summary>
+        /// Playback mode changed for a monitor.
+        /// </summary>
+        public event EventHandler? PlayModeChanged;
+
+        /// <summary>
         /// 桌面窗口句柄
         /// </summary>
         IntPtr DesktopWorkerW { get; }
@@ -38,6 +44,9 @@ namespace VirtualPaper.Cores.WpControl {
 
         /// <summary>查询显示器当前所属的播放模式，未绑定时返回 null</summary>
         PlaybackMode? GetPlayMode(IMonitor? monitor);
+
+        /// <summary>获取显示器当前的播放模式，未绑定或不匹配 TMode 时返回 null</summary>
+        TMode? GetPlayMode<TMode>(IMonitor? monitor) where TMode : class, IWallpaperPlayMode;
 
         /// <summary>将播放策略的判断结果应用到当前播放器</summary>
         void ApplyPlaybackStates(IReadOnlyList<WallpaperPlaybackState> states);

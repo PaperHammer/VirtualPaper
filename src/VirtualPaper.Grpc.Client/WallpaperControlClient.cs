@@ -16,6 +16,7 @@ namespace VirtualPaper.Grpc.Client {
     public partial class WallpaperControlClient : IWallpaperControlClient {
         public event EventHandler? WallpaperChanged;
         public event EventHandler<Exception>? WallpaperError;
+        public event EventHandler? PlayModeChanged;
 
         public Version AssemblyVersion { get; private set; }
         public string BaseDirectory { get; private set; } = string.Empty;
@@ -37,6 +38,10 @@ namespace VirtualPaper.Grpc.Client {
 
             _ctsWallpaperError = new CancellationTokenSource();
             _wallpaperErrorTask = Task.Run(() => SubscribeWallpaperErrorStream(_ctsWallpaperError.Token));
+
+            _ctsPlayModeChanged = new();
+            var playModeChangedToken = _ctsPlayModeChanged.Token;
+            _playModeChangedTask = Task.Run(() => SubscribePlayModeChangedStream(playModeChangedToken));
         }
 
         #region wallpaper actions
@@ -273,10 +278,14 @@ namespace VirtualPaper.Grpc.Client {
             if (disposing) {
                 WallpaperChanged = null;
                 WallpaperError = null;
+                PlayModeChanged = null;
 
                 try {
                     _ctsWallpaperChanged?.Cancel();
                     _ctsWallpaperError?.Cancel();
+                    _ctsPlayModeChanged.Cancel();
+                    _ = _playModeChangedTask.ContinueWith(task => ArcLog.GetLogger<WallpaperControlClient>().Error(task.Exception),
+                        TaskContinuationOptions.OnlyOnFaulted);
 
                     _wallpaperChangedTask?.ContinueWith(t => {
                         if (t.Exception != null)
@@ -293,6 +302,7 @@ namespace VirtualPaper.Grpc.Client {
 
                 _ctsWallpaperChanged?.Dispose();
                 _ctsWallpaperError?.Dispose();
+                _ctsPlayModeChanged.Dispose();
                 _wallpaperChangedLock.Dispose();
             }
 
@@ -311,5 +321,7 @@ namespace VirtualPaper.Grpc.Client {
         private readonly SemaphoreSlim _wallpaperChangedLock = new(1, 1);
         private readonly CancellationTokenSource _ctsWallpaperChanged, _ctsWallpaperError;
         private readonly Task _wallpaperChangedTask, _wallpaperErrorTask;
+        private readonly CancellationTokenSource _ctsPlayModeChanged;
+        private readonly Task _playModeChangedTask;
     }
 }

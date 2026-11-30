@@ -7,6 +7,8 @@ using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Cores.WpControl {
     public partial class WallpaperControl {
+        public event EventHandler? PlayModeChanged;
+
         public PlaybackMode? GetPlayMode(IMonitor? monitor) {
             if (monitor == null || string.IsNullOrWhiteSpace(monitor.DeviceId)) return null;
             if (!_monitorManager.Monitors.Any(display => display.DeviceId == monitor.DeviceId)) return null;
@@ -72,7 +74,9 @@ namespace VirtualPaper.Cores.WpControl {
 
             PlayModeSession? session = null;
             List<PlayModeSession> previous = [];
-            bool keep = false;
+            bool hasAppliedPlayers = false;
+            WallpaperModeApplyResult initial = new(false, string.Empty);
+
             try {
                 if (_isDisposed || pending.Target.Arrangement != _userSettings.Settings.WallpaperArrangement)
                     return new() { IsFinished = false };
@@ -91,8 +95,9 @@ namespace VirtualPaper.Cores.WpControl {
                 cancellation.Token.ThrowIfCancellationRequested();
                 var response = await ApplyWallpaperCoreAsync(request.Data, monitor, target.Arrangement, request.IsFromPreview, cancellation.Token);
                 // 复制布局可能部分成功，仍需保留实际已生效内容的模式归属
-                keep = _wallpapers.Any(player => !player.IsExited && target.Contains(player)
+                hasAppliedPlayers = _wallpapers.Any(player => !player.IsExited && target.Contains(player)
                     && (response.IsFinished || ReferenceEquals(player.Data, request.Data)));
+                if (hasAppliedPlayers) initial = new(response.IsFinished, request.Data.WallpaperUid);
                 return response;
             }
             catch (Exception ex) {
@@ -101,24 +106,35 @@ namespace VirtualPaper.Cores.WpControl {
                 return new() { IsFinished = false };
             }
             finally {
-                if (session == null) StopAndDisposeMode(mode);
-                else FinishPlayMode(session, previous, keep);
-                _semaphoreSlimWallpaperLoadingLock.Release();
+                try {
+                    if (session == null) StopAndDisposeMode(mode);
+                    else {
+                        FinishPlayMode(session, previous, hasAppliedPlayers);
+                        // 模式至少有一个播放器生效且会话仍有效时，才启动模式提供的后台任务
+                        if (hasAppliedPlayers && IsCurrentPlayMode(session) && mode is IWallpaperPlayModeRunner runner) {
+                            session.Context = new PlayModeContext(this, session);
+                            runner.Initialize(session.Context, initial);
+                            session.BackgroundTask = Task.Run(() => RunPlayModeAsync(mode, runner));
+                        }
+                        NotifyPlayModeChanged();
+                    }
+                }
+                finally { _semaphoreSlimWallpaperLoadingLock.Release(); }
             }
         }
 
-        private void FinishPlayMode(PlayModeSession session, IReadOnlyList<PlayModeSession> previous, bool keep) {
+        private void FinishPlayMode(PlayModeSession session, IReadOnlyList<PlayModeSession> previous, bool hasAppliedPlayers) {
             var players = _wallpapers.ToArray();
             List<IWallpaperPlayMode> release;
             lock (_playModesLock) {
-                release = CompletePlayModeBindings(session, previous, keep, players);
+                release = CompletePlayModeBindings(session, previous, hasAppliedPlayers, players);
             }
             // 停止模式可能触发取消回调，统一放到锁外执行
             foreach (var mode in release) StopAndDisposeMode(mode);
         }
 
         private List<IWallpaperPlayMode> CompletePlayModeBindings(
-            PlayModeSession session, IReadOnlyList<PlayModeSession> previous, bool hasActivePlayers, IWpPlayer[] players) {
+            PlayModeSession session, IReadOnlyList<PlayModeSession> previous, bool hasAppliedPlayers, IWpPlayer[] players) {
             session.IsStarting = false;
 
             // 目标已关闭或被接管：回收本次及旧模式，不再恢复旧绑定
@@ -126,7 +142,7 @@ namespace VirtualPaper.Cores.WpControl {
                 return [session.Mode, .. previous.Select(item => item.Mode)];
 
             // 新模式已有内容生效且未取消：保留新绑定，只回收旧模式对象
-            if (hasActivePlayers && !session.Mode.StoppingToken.IsCancellationRequested)
+            if (hasAppliedPlayers && !session.Mode.StoppingToken.IsCancellationRequested)
                 return [.. previous.Select(item => item.Mode)];
 
             // 新模式未保留：移除本次绑定，尝试恢复仍有存活播放器的旧模式
@@ -162,6 +178,7 @@ namespace VirtualPaper.Cores.WpControl {
             }
             foreach (var item in pending) item.Cancel();
             foreach (var item in stopped) StopAndDisposeMode(item.Mode);
+            if (stopped.Count > 0) NotifyPlayModeChanged();
             return stopped.Any(item => item.Target.IsShared);
         }
 
@@ -223,6 +240,8 @@ namespace VirtualPaper.Cores.WpControl {
             internal WallpaperModeTargetScope Target { get; } = target;
             internal IWallpaperPlayMode Mode { get; } = mode;
             internal bool IsStarting { get; set; } = true;
+            internal Task? BackgroundTask { get; set; }
+            internal PlayModeContext? Context { get; set; }
         }
 
         private sealed class PendingPlayRequest : IDisposable {

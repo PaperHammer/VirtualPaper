@@ -21,6 +21,8 @@ using VirtualPaper.Services.Interfaces;
 using VirtualPaper.UIComponent.Utils.Adapter.Interfaces;
 using VirtualPaper.WpSettingsPanel.Utils;
 using VirtualPaper.WpSettingsPanel.ViewModels;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
+using VirtualPaper.Services;
 
 namespace VirtualPaper.Core.Test.Infrastructure;
 
@@ -33,12 +35,14 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
     public Mock<IGlobalDialogService> Dialog { get; } = new();
     public List<Mock<IWpPlayer>> Players { get; } = [];
     public bool FailPlayerStart { get; set; }
+    public WallpaperLoopStore LoopStore { get; }
     public DialogResult DialogResult { get; set; } = DialogResult.Primary;
     public IMonitor Monitor => Environment.Monitors.Object.PrimaryMonitor;
     public string SourcePath { get; }
     public byte[] SourceHash { get; }
 
     public WallpaperWorkflowEnvironment() {
+        LoopStore = new(Path.Combine(Environment.Root, "wallpaper_loops.json"));
         CrossThreadInvoker.Initialize(new InlineContext());
         Environment.StartSettingsServer(server => {
             Environment.Settings.Settings.WallpaperDir = Path.Combine(Environment.Root, "library");
@@ -64,7 +68,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     Players.Add(player);
                     return player.Object;
                 });
-            Control = new WallpaperControl(MockFactory.CreatePlayModeFactory(), Environment.Settings, Environment.Monitors.Object, factory.Object,
+            Control = new WallpaperControl(MockFactory.CreatePlayModeFactory(new LoopModeFactory(new WallpaperLibraryResolver(Environment.Settings), LoopStore)), Environment.Settings, Environment.Monitors.Object, factory.Object,
                 MockFactory.CreateDesktopService(workerWValid: false).Object, Mock.Of<IJobService>());
             Grpc_WallpaperControlService.BindService(server.ServiceBinder,
                 new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings));

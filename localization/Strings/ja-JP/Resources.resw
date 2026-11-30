@@ -2243,4 +2243,12 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>壁紙の切り替え操作は現在利用できません。</value></data>
   <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>保存していない変更を破棄して閉じますか？</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>破棄して閉じる</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>スライドショーを一時停止</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>スライドショーを再開</value></data>
+  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>切り替え間隔（秒）</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>スライドショーの操作を完了できませんでした。もう一度お試しください。</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>次の壁紙を適用できなかったため、一時停止しました。</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>スライドショーは一時停止中</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>スライドショーを再生中</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>グループを選択してスライドショーを開始してください。</value></data>
 </root>

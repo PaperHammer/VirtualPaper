@@ -124,4 +124,39 @@ public class WallpaperPlayModeFactoryTests {
     }
 
     private sealed record UnsupportedRequest : WallpaperModeRequest;
+
+    [TestMethod]
+    [DataRow(1)]
+    [DataRow(300)]
+    [DataRow(86400)]
+    public async Task UnifiedFactory_ConfiguresOnlyTheRequestedLoopsRuntimeInterval(int seconds) {
+        var normal = new Mock<IWallpaperPlayModeFactory<WallpaperPlayRequest>>(MockBehavior.Strict);
+        var loops = new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict);
+        var mode = new Mock<IWallpaperLoopMode>(MockBehavior.Strict);
+        using var cancellation = new CancellationTokenSource();
+        mode.Setup(item => item.SetInterval(seconds));
+        loops.Setup(item => item.CreateAsync("group", cancellation.Token)).ReturnsAsync(mode.Object);
+        var factory = new WallpaperPlayModeFactory(normal.Object, loops.Object);
+
+        Assert.AreSame(mode.Object, await factory.CreateAsync(new WallpaperModeRequest.Loop("group", seconds), cancellation.Token));
+
+        mode.Verify(item => item.SetInterval(seconds), Times.Once);
+        mode.VerifyNoOtherCalls();
+        loops.Verify(item => item.CreateAsync("group", cancellation.Token), Times.Once);
+        loops.VerifyNoOtherCalls();
+        normal.VerifyNoOtherCalls();
+    }
+
+    [TestMethod]
+    [DataRow(-1)]
+    [DataRow(0)]
+    [DataRow(86401)]
+    public async Task UnifiedFactory_RejectsInvalidIntervalsBeforeCreatingAMode(int seconds) {
+        var normal = new Mock<IWallpaperPlayModeFactory<WallpaperPlayRequest>>(MockBehavior.Strict);
+        var loops = new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict);
+        var factory = new WallpaperPlayModeFactory(normal.Object, loops.Object);
+        await Assert.ThrowsExactlyAsync<ArgumentOutOfRangeException>(() => factory.CreateAsync(new WallpaperModeRequest.Loop("group", seconds)));
+        normal.VerifyNoOtherCalls();
+        loops.VerifyNoOtherCalls();
+    }
 }

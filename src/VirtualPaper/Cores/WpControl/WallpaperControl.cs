@@ -220,6 +220,8 @@ namespace VirtualPaper.Cores.WpControl {
                     lock (_playModesLock) {
                         foreach (var session in restoring) session.IsStarting = false;
                     }
+                    // 按会话发布恢复完成通知，回调在模式锁外执行
+                    foreach (var session in restoring) session.Context?.NotifyPlayerRestoreCompleted();
                     StopPlayModes(PlayModeStopScope.InvalidOnly);
                     if (changed) WallpaperChanged?.Invoke(this, EventArgs.Empty);
                 }

@@ -1,0 +1,114 @@
+using VirtualPaper.Common.Logging;
+using VirtualPaper.Cores.WpControl.PlayModes;
+using VirtualPaper.Factories.Interfaces;
+using VirtualPaper.Models.Cores.Interfaces;
+
+namespace VirtualPaper.Cores.WpControl;
+
+public partial class WallpaperControl {
+    public TMode? GetPlayMode<TMode>(IMonitor? monitor) where TMode : class, IWallpaperPlayMode {
+        if (monitor == null || string.IsNullOrWhiteSpace(monitor.DeviceId)) return null;
+        lock (_playModesLock) {
+            if (_isDisposed || !_monitorManager.Monitors.Any(item => item.DeviceId == monitor.DeviceId)) return null;
+            return _playModes.FirstOrDefault(item => item.Target.IsShared || item.Target.MonitorDeviceId == monitor.DeviceId)?.Mode as TMode;
+        }
+    }
+
+    private static async Task RunPlayModeAsync(IWallpaperPlayMode mode, IWallpaperPlayModeRunner runner) {
+        try { await runner.RunAsync(); }
+        catch (OperationCanceledException) when (mode.StoppingToken.IsCancellationRequested) { }
+        catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+    }
+
+    private async Task<WallpaperModeApplyResult?> UpdatePlayModeAsync(PlayModeSession session,
+        Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) {
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, session.Mode.StoppingToken);
+        await _semaphoreSlimWallpaperLoadingLock.WaitAsync(cancellation.Token);
+
+        try {
+            if (!IsCurrentPlayMode(session) || session.Target.Arrangement != _userSettings.Settings.WallpaperArrangement) return null;
+
+            session.IsStarting = true;
+            var request = await prepare(cancellation.Token).WaitAsync(cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            if (request == null) return null;
+
+            var monitor = session.Target.IsShared ? _monitorManager.PrimaryMonitor
+                : _monitorManager.Monitors.FirstOrDefault(item => item.DeviceId == session.Target.MonitorDeviceId);
+            if (monitor == null || !IsCurrentPlayMode(session)) return null;
+
+            var response = await ApplyWallpaperCoreAsync(request.Value.Data, monitor, session.Target.Arrangement,
+                request.Value.IsFromPreview, cancellation.Token);
+            string uid = _wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item))?.Data.WallpaperUid ?? string.Empty;
+
+            return new(response.IsFinished, uid);
+        }
+        finally {
+            session.IsStarting = false;
+            _semaphoreSlimWallpaperLoadingLock.Release();
+        }
+    }
+
+    private async Task<bool> CompletePlayModeAsync(PlayModeSession session, CancellationToken token) {
+        await _semaphoreSlimWallpaperLoadingLock.WaitAsync(token);
+        IWallpaperPlayMode? replacement = null;
+
+        try {
+            List<PendingPlayRequest> pending;
+            lock (_playModesLock) {
+                if (!_playModes.Contains(session)) return false;
+                pending = RemovePendingPlayRequests(item => item.Target.Overlaps(session.Target));
+            }
+            foreach (var item in pending) item.Cancel();
+            var player = _wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item));
+            if (player != null)
+                replacement = await _playModeFactory.CreateAsync(new WallpaperModeRequest.Normal(player.Data), token);
+            token.ThrowIfCancellationRequested();
+
+            lock (_playModesLock) {
+                if (!_playModes.Remove(session)) return false;
+                // 只转换模式归属，保留当前播放器和全部特效，不重复启动复制布局的播放器
+                if (replacement != null) {
+                    _playModes.Add(new(session.Target, replacement) { IsStarting = false });
+                    replacement = null;
+                }
+            }
+            StopAndDisposeMode(session.Mode);
+            NotifyPlayModeChanged();
+
+            return true;
+        }
+        finally {
+            if (replacement != null) StopAndDisposeMode(replacement);
+            _semaphoreSlimWallpaperLoadingLock.Release();
+        }
+    }
+
+    private void NotifyPlayModeChanged() {
+        try { PlayModeChanged?.Invoke(this, EventArgs.Empty); }
+        catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+    }
+
+    private sealed class PlayModeContext(WallpaperControl owner, PlayModeSession session) : IWallpaperPlayModeContext {
+        public event EventHandler? PlayerRestoreCompleted;
+
+        internal void NotifyPlayerRestoreCompleted() {
+            var handlers = PlayerRestoreCompleted;
+            if (handlers == null || !owner.IsCurrentPlayMode(session)) return;
+            foreach (EventHandler handler in handlers.GetInvocationList()) {
+                try { handler(this, EventArgs.Empty); }
+                catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+            }
+        }
+
+        public Task<WallpaperModeApplyResult?> ApplyAsync(Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) =>
+            owner.UpdatePlayModeAsync(session, prepare, token);
+        public Task<bool> CompleteAsync(CancellationToken token) => owner.CompletePlayModeAsync(session, token);
+        public void NotifyChanged(Exception? error = null) {
+            if (!owner.IsCurrentPlayMode(session)) return;
+            try { if (error != null) owner.WallpaperError?.Invoke(owner, error); }
+            catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+            finally { owner.NotifyPlayModeChanged(); }
+        }
+    }
+}

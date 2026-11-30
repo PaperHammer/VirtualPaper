@@ -20,6 +20,25 @@ public class DownloadTransferTests {
     public void Cleanup() => Directory.Delete(_root, recursive: true);
 
     [TestMethod]
+    public async Task CompletionGate_HoldsThePayload_WithoutBlockingTheRangeProbe() {
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new DownloadTestServer(_ => new(Payload, CompletionGate: completion.Task));
+        using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+        try {
+            using var probe = new HttpRequestMessage(HttpMethod.Get, server.Address);
+            probe.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(0, 0);
+            using var response = await client.SendAsync(probe);
+            CollectionAssert.AreEqual(Payload[..1], await response.Content.ReadAsByteArrayAsync());
+            using var payload = await client.GetAsync(server.Address, HttpCompletionOption.ResponseHeadersRead);
+            var content = payload.Content.ReadAsByteArrayAsync();
+            Assert.IsFalse(content.IsCompleted, "The payload must remain active until the fixture releases it.");
+            completion.TrySetResult();
+            CollectionAssert.AreEqual(Payload, await content.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { completion.TrySetResult(); }
+    }
+
+    [TestMethod]
     public async Task SingleDownload_ReportsProgressAndWritesExactBytes_ThenCanDownloadAgain() {
         await using var server = new DownloadTestServer(_ => new(Payload));
         using var service = new MultiDownloadService();
@@ -75,7 +94,9 @@ public class DownloadTransferTests {
     [DataRow(false, true)]
     [DataRow(true, true)]
     public async Task CancelActiveTransfer_TerminatesAndAllowsAnotherDownload(bool multiple, bool useServiceCancel) {
-        await using var server = new DownloadTestServer(path => new(Payload, DelayPerChunk: path == "/slow" ? 8 : 0));
+        // 保留最后一块响应，避免进度通知或线程调度延迟使下载在取消前已经完成
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        await using var server = new DownloadTestServer(path => new(Payload, CompletionGate: path == "/slow" ? completion.Task : null));
         using var service = new MultiDownloadService();
         using var cancel = new CancellationTokenSource();
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -85,15 +106,20 @@ public class DownloadTransferTests {
                 (new Uri(server.Address, "slow"), Path.Combine(_root, "cancelled-2.bin"))], cancel.Token)
             : service.DownloadAsync(new Uri(server.Address, "slow"), path, cancel.Token);
         var operation = CollectAsync(stream, progress => { if (progress.ReceivedBytes > 0) started.TrySetResult(); });
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        if (useServiceCancel) await service.CancelAsync();
-        else cancel.Cancel();
-        var error = await Assert.ThrowsAsync<Exception>(() => operation);
-        Assert.IsNotInstanceOfType<TimeoutException>(error, "Cancellation must stop the iterator.");
-        Assert.IsInstanceOfType<OperationCanceledException>(error);
-        string retry = Path.Combine(_root, "retry.bin");
-        await CollectAsync(service.DownloadAsync(new Uri(server.Address, "payload"), retry, default));
-        CollectionAssert.AreEqual(Payload, File.ReadAllBytes(retry));
+        try {
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.IsFalse(operation.IsCompleted, "The server must keep the transfer active until cancellation.");
+            // Dispose 在依赖内部同步等待；超时也应释放夹具，不能让整个测试宿主挂起
+            if (useServiceCancel) await Task.Run(service.CancelAsync).WaitAsync(TimeSpan.FromSeconds(5));
+            else cancel.Cancel();
+            var error = await Assert.ThrowsAsync<Exception>(() => operation.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.IsNotInstanceOfType<TimeoutException>(error, "Cancellation must stop the iterator.");
+            Assert.IsInstanceOfType<OperationCanceledException>(error);
+            string retry = Path.Combine(_root, "retry.bin");
+            await CollectAsync(service.DownloadAsync(new Uri(server.Address, "payload"), retry, default));
+            CollectionAssert.AreEqual(Payload, File.ReadAllBytes(retry));
+        }
+        finally { completion.TrySetResult(); }
     }
 
     [TestMethod]

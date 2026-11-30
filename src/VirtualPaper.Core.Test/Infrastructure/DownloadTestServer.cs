@@ -7,7 +7,7 @@ namespace VirtualPaper.Core.Test.Infrastructure;
 
 // Real loopback HTTP, with no URL reservation, external network or shared port.
 internal sealed class DownloadTestServer : IAsyncDisposable {
-    internal sealed record Response(byte[] Bytes, int Status = 200, int DelayPerChunk = 0);
+    internal sealed record Response(byte[] Bytes, int Status = 200, int DelayPerChunk = 0, Task? CompletionGate = null);
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
     private readonly CancellationTokenSource _stop = new();
     private readonly ConcurrentBag<Task> _connections = [];
@@ -62,6 +62,9 @@ internal sealed class DownloadTestServer : IAsyncDisposable {
                 await stream.WriteAsync(Encoding.ASCII.GetBytes(headers + "\r\n"), _stop.Token);
                 if (request[0] == "HEAD") return;
                 for (int offset = start; offset <= end; offset += 4096) {
+                    // 下载器用单字节 Range 请求探测响应；只阻塞实际文件内容的末块
+                    if (response.CompletionGate != null && count > 4096 && end - offset < 4096)
+                        await response.CompletionGate.WaitAsync(_stop.Token);
                     await stream.WriteAsync(response.Bytes.AsMemory(offset, Math.Min(4096, end - offset + 1)), _stop.Token);
                     if (response.DelayPerChunk > 0) await Task.Delay(response.DelayPerChunk, _stop.Token);
                 }

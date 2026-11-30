@@ -1,0 +1,121 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Windows.Automation;
+using Google.Protobuf.WellKnownTypes;
+using GrpcDotNetNamedPipes;
+using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
+using VirtualPaper.Grpc.Service.CommonModels;
+using VirtualPaper.Grpc.Service.MonitorManager;
+using VirtualPaper.Grpc.Service.WallpaperControl;
+using VirtualPaper.UIOperationTest.Infrastructure;
+using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
+
+namespace VirtualPaper.UIOperationTest.Cases;
+
+internal static class WallpaperLoopControlTests {
+    public static async Task RunAsync(UiTestContext context) {
+        string firstPath = Path.Combine(context.Root, "loop-first.png");
+        string secondPath = Path.Combine(context.Root, "loop-second.png");
+        WallpaperLibraryTests.WriteImage(firstPath);
+        WallpaperLibraryTests.WriteImage(secondPath, 192, 128);
+        await using var session = new AppProcessSession();
+        await session.StartAsync();
+        var first = await WallpaperFixture.ImportAsync(session, firstPath);
+        var channel = new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName);
+        var control = new Grpc_WallpaperControlService.Grpc_WallpaperControlServiceClient(channel);
+        var second = await control.CreateMetadataBasicAsync(new() { FilePath = secondPath, FType = (Grpc_FileType)FileType.FImage });
+        var monitors = await new Grpc_MonitorManagerService.Grpc_MonitorManagerServiceClient(channel).GetMonitorsAsync(new Empty());
+        var store = new WallpaperLoopStore();
+        var original = await store.LoadAsync();
+        var group = new WallpaperLoopGroup { Name = "UI loop control fixture", WallpaperUids = [first.Data.WallpaperUid, second.WallpaperUid] };
+        await store.SaveAsync([.. original, group]);
+        byte[] storedHash = SHA256.HashData(await File.ReadAllBytesAsync(Constants.CommonPaths.WallpaperLoopsPath));
+        var ui = first.Ui;
+        var root = first.Root;
+        string targetId = string.Empty;
+        try {
+            await OpenControlsAsync();
+            await Task.Run(() => {
+                ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "Library.LoopGroup"), original.Count, original.Count + 1);
+                ApplicationUi.SetText(ApplicationUi.Find(root, "Library.LoopInterval"), "1");
+                ApplicationUi.Find(root, "Library.LoopPlay").SetFocus();
+                ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.LoopPlay"));
+            });
+            Grpc_WallpaperLoopState? started = null;
+            await AppProcessSession.WaitAsync(async () => {
+                foreach (var monitor in monitors.Monitors) {
+                    var state = await control.GetWallpaperLoopStateAsync(new() { MonitorId = monitor.DeviceId });
+                    if (state.IsActive && state.GroupId == group.Id) { targetId = monitor.DeviceId; started = state; return true; }
+                }
+                return false;
+            }, "Loop started through the production float");
+            Check(started!.IntervalSeconds == 1, "The float did not commit its selected switching interval");
+            await WaitStateAsync(state => state.WallpaperUid != started.WallpaperUid, "Timed sequential switch");
+            await InvokeAsync("Library.LoopPlay");
+            var paused = await WaitStateAsync(state => state.IsPaused, "Pause loop through the float");
+            var quiet = Stopwatch.StartNew();
+            while (quiet.Elapsed < TimeSpan.FromMilliseconds(2200)) {
+                var state = await ReadStateAsync();
+                Check(state.IsPaused && state.WallpaperUid == paused.WallpaperUid, "Paused loop changed its wallpaper");
+                await Task.Delay(100);
+            }
+            await InvokeAsync("Library.LoopNext");
+            var next = await WaitStateAsync(state => state.IsPaused && state.WallpaperUid != paused.WallpaperUid, "Manual next while paused");
+            Check(group.WallpaperUids.Contains(next.WallpaperUid), "Manual next selected a wallpaper outside the group");
+            await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
+            await session.CloseUiAsync();
+            ui = await session.OpenUiAsync();
+            root = await Task.Run(() => {
+                var window = AutomationElement.FromHandle(ui.MainWindowHandle);
+                ApplicationUi.Select(ApplicationUi.Find(window, "App.Navigation.Library"));
+                return window;
+            });
+            await OpenControlsAsync();
+            Check((await ReadStateAsync()).IsPaused, "Reopening UI resumed the paused loop");
+            await Task.Run(() => Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Library.LoopGroup")) == group.Name,
+                "Reopened float did not select the running group"));
+            await InvokeAsync("Library.LoopPlay");
+            await WaitStateAsync(state => !state.IsPaused && state.WallpaperUid != next.WallpaperUid, "Resume and switch again");
+            // Freeze before comparing the retained player/layout, independently of a due timer.
+            await InvokeAsync("Library.LoopPlay");
+            var retained = await WaitStateAsync(state => state.IsPaused, "Pause before retaining the current wallpaper");
+            using var player = session.FindChild("VirtualPaper.PlayerWeb.exe") ?? throw new InvalidOperationException("Loop did not start its owned wallpaper player");
+            int playerId = player.Id;
+            await InvokeAsync("Library.LoopStop");
+            await WaitStateAsync(state => !state.IsActive, "Stop loop while retaining the wallpaper");
+            Check(!player.HasExited, "Stopping the loop restarted or closed the current player");
+            using var retainedPlayer = session.FindChild("VirtualPaper.PlayerWeb.exe");
+            Check(retainedPlayer?.Id == playerId, "Stopping the loop replaced the current player");
+            string retainedFolder = retained.WallpaperUid == first.Data.WallpaperUid ? first.Data.FolderPath : second.FolderPath;
+            await AppProcessSession.WaitForJsonAsync(Constants.CommonPaths.WallpaperLayoutPath,
+                json => json.AsArray().Count == 1 && json[0]?["FolderPath"]?.GetValue<string>() == retainedFolder);
+            Check(Enumerable.SequenceEqual(storedHash, SHA256.HashData(await File.ReadAllBytesAsync(Constants.CommonPaths.WallpaperLoopsPath))),
+                "Playback commands changed the saved group catalog");
+            await InvokeAsync("Library.CloseWallpaper");
+            await AppProcessSession.WaitForJsonAsync(Constants.CommonPaths.WallpaperLayoutPath, json => json.AsArray().Count == 0);
+            await session.StopAsync();
+            session.RecordEvidence(context);
+            context.Evidence["SequentialTimerPauseNextResumeStopAndUIReopenVerified"] = true;
+            context.Evidence["LoopTargetMonitorId"] = targetId;
+            context.Evidence["RetainedPlayerProcessId"] = playerId;
+        }
+        finally { await store.SaveAsync(original); }
+
+        async Task OpenControlsAsync() {
+            await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.DisplayControls")));
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, "Library.LoopGroup").Current.IsEnabled), "Load loop float");
+        }
+        async Task InvokeAsync(string id) {
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, id).Current.IsEnabled), "Enable " + id);
+            await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, id)));
+        }
+        async Task<Grpc_WallpaperLoopState> ReadStateAsync() =>
+            await control.GetWallpaperLoopStateAsync(new() { MonitorId = targetId }, deadline: DateTime.UtcNow.AddSeconds(5));
+        async Task<Grpc_WallpaperLoopState> WaitStateAsync(Func<Grpc_WallpaperLoopState, bool> predicate, string stage) {
+            Grpc_WallpaperLoopState? state = null;
+            await AppProcessSession.WaitAsync(async () => predicate(state = await ReadStateAsync()), stage);
+            return state!;
+        }
+    }
+}

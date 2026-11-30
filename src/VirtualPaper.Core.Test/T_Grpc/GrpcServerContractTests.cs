@@ -23,6 +23,23 @@ namespace VirtualPaper.Core.Test.T_Grpc;
 [DoNotParallelize]
 public class GrpcServerContractTests {
     [TestMethod]
+    public async Task PlayModeSubscription_AlwaysRemovesItsHandlerOnCancellation() {
+        var control = new Mock<IWallpaperControl>();
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var writer = new RecordingStreamWriter<Empty>();
+        using var cancellation = new CancellationTokenSource();
+        var subscription = server.SubscribePlayModeChanged(new Empty(), writer, new TestServerCallContext(cancellation.Token));
+        control.VerifyAdd(item => item.PlayModeChanged += It.IsAny<EventHandler>(), Times.Once);
+        control.Raise(item => item.PlayModeChanged += null, EventArgs.Empty);
+        cancellation.Cancel();
+        await subscription.WaitAsync(TimeSpan.FromSeconds(5));
+        control.VerifyRemove(item => item.PlayModeChanged -= It.IsAny<EventHandler>(), Times.Once);
+        int completed = writer.Items.Count;
+        control.Raise(item => item.PlayModeChanged += null, EventArgs.Empty);
+        Assert.HasCount(completed, writer.Items);
+    }
+
+    [TestMethod]
     [DataRow(false, false)]
     [DataRow(false, true)]
     [DataRow(true, false)]

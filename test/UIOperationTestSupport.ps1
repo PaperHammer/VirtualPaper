@@ -163,6 +163,7 @@ function Get-RequiredExtendedUICases {
         'Application.WallpaperLibrary.ImportMultipleFormatsAndReopen'
         'Application.WallpaperLibrary.BuiltInsApplyRenderAndClose'
         'Application.WallpaperLibrary.OrganizeAndReopen'
+        'Application.WallpaperLoop.FloatStartPauseNextResumeStopAndReopen'
         'Application.EffectPresetManager.CreateCopyDeleteAndReopen'
         'Application.ScreenSaver.SettingsAndWhitelist'
         'Application.ScreenFit.PreviewCancelApplyAndReopen'

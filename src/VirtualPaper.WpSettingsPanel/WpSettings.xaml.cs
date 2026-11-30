@@ -66,10 +66,13 @@ namespace VirtualPaper.WpSettingsPanel {
 
         private void Flyout_Opening(object sender, object e) {
             _viewModel.InitFlyoutData();
-            LoopControls.Open();
+            LoopControls.Open(_viewModel.Monitors.ElementAtOrDefault(_viewModel.SelectedMonitorIndex));
         }
 
         private void ScreenControls_Closed(object sender, object e) => LoopControls.Close();
+
+        private void ScreenMonitor_SelectionChanged(object sender, SelectionChangedEventArgs e) =>
+            LoopControls?.SetTarget(((GridView)sender).SelectedItem as VirtualPaper.Models.Cores.Interfaces.IMonitor);
 
         private void ScreenControls_Opened(object sender, object e) {
             // Translation is a composition property, so it cannot be assigned through a Style setter.

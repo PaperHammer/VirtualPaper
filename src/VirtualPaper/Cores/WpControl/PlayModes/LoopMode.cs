@@ -8,13 +8,16 @@ using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Cores.WpControl.PlayModes {
     /// <summary>轮播模式按组内顺序提供启用的壁纸，不持有播放器或显示器</summary>
-    public sealed class LoopMode : IWallpaperPlayMode {
+    public sealed partial class LoopMode : IWallpaperLoopMode, IWallpaperPlayModeRunner {
         public PlaybackMode Mode => PlaybackMode.Loop;
         public CancellationToken StoppingToken { get; }
 
-        public LoopMode(WallpaperLoopGroup group, Func<string, CancellationToken, Task<IWpPlayerData?>> resolveWallpaper) {
+        public LoopMode(WallpaperLoopGroup group, Func<string, CancellationToken, Task<IWpPlayerData?>> resolveWallpaper, TimeProvider? timeProvider = null) {
             ArgumentNullException.ThrowIfNull(group);
             ArgumentNullException.ThrowIfNull(resolveWallpaper);
+            GroupId = group.Id;
+            _timeProvider = timeProvider ?? TimeProvider.System;
+            _nextSwitchAt = _timeProvider.GetUtcNow().AddSeconds(_intervalSeconds);
             var disabled = group.DisabledWallpaperUids.ToHashSet(StringComparer.OrdinalIgnoreCase);
             _wallpaperUids = group.WallpaperUids.Where(uid => !disabled.Contains(uid)).ToArray();
             _resolveWallpaper = resolveWallpaper;
@@ -52,7 +55,7 @@ namespace VirtualPaper.Cores.WpControl.PlayModes {
 
         public void Stop() {
             lock (_lifecycleLock) {
-                if (!_disposed) _stop.Cancel();
+                if (!_disposed) { DetachContext(); _stop.Cancel(); }
             }
         }
 
@@ -60,6 +63,7 @@ namespace VirtualPaper.Cores.WpControl.PlayModes {
             lock (_lifecycleLock) {
                 if (_disposed) return;
                 _disposed = true;
+                DetachContext();
                 _stop.Cancel();
                 _stop.Dispose();
             }

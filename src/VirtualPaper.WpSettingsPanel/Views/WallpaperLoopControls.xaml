@@ -12,9 +12,12 @@
                 Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="Ui_WallpaperLoop_ControlsTitle"/>
             <HyperlinkButton Grid.Column="1" Padding="0" Click="Manage_Click" l:Uids.Uid="Ui_WallpaperLoop_ManageGroups"/>
         </Grid>
-        <ComboBox x:Name="GroupPicker" HorizontalAlignment="Stretch" DisplayMemberPath="Name"
+        <ComboBox x:Name="GroupPicker" HorizontalAlignment="Stretch" DisplayMemberPath="Name" SelectionChanged="Group_Changed"
             l:Uids.Uid="Ui_WallpaperLoop_GroupPicker"
             AutomationProperties.AutomationId="Library.LoopGroup"/>
+        <NumberBox x:Name="IntervalBox" Minimum="1" Maximum="86400" Value="300" SmallChange="30" LargeChange="60"
+            SpinButtonPlacementMode="Compact" ValueChanged="Interval_Changed" l:Uids.Uid="Ui_WallpaperLoop_IntervalSeconds"
+            AutomationProperties.AutomationId="Library.LoopInterval"/>
         <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="StateText" FontSize="12" TextWrapping="Wrap"
@@ -23,24 +26,23 @@
         </Grid>
         <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button x:Name="PreviousButton" l:Uids.Uid="Ui_WallpaperLoop_Previous" IsEnabled="False"
-                AutomationProperties.AutomationId="Library.LoopPrevious">
-                <FontIcon Glyph="&#xE892;" FontSize="16"/>
-            </Button>
-            <Button x:Name="PlayButton" Grid.Column="1" HorizontalAlignment="Stretch" IsEnabled="False"
+            <Button x:Name="PlayButton" HorizontalAlignment="Stretch" IsEnabled="False"
+                Click="Play_Click"
                 Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="Library.LoopPlay">
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                     <FontIcon x:Name="PlayIcon" Glyph="&#xE768;" FontSize="16"/>
                     <TextBlock x:Name="PlayText"/>
                 </StackPanel>
             </Button>
-            <Button x:Name="NextButton" Grid.Column="2" l:Uids.Uid="Ui_WallpaperLoop_Next" IsEnabled="False"
+            <Button x:Name="NextButton" Grid.Column="1" l:Uids.Uid="Ui_WallpaperLoop_Next" IsEnabled="False"
+                Click="Next_Click"
                 AutomationProperties.AutomationId="Library.LoopNext">
                 <FontIcon Glyph="&#xE893;" FontSize="16"/>
             </Button>
-            <Button x:Name="StopButton" Grid.Column="3" l:Uids.Uid="Ui_WallpaperLoop_Stop" IsEnabled="False"
+            <Button x:Name="StopButton" Grid.Column="2" l:Uids.Uid="Ui_WallpaperLoop_Stop" IsEnabled="False"
+                Click="Stop_Click"
                 AutomationProperties.AutomationId="Library.LoopStop">
                 <FontIcon Glyph="&#xE71A;" FontSize="16"/>
             </Button>

@@ -414,6 +414,7 @@
                                         <GridView
                                             HorizontalAlignment="Center"
                                             ItemsSource="{x:Bind _viewModel.Monitors}"
+                                            SelectionChanged="ScreenMonitor_SelectionChanged"
                                             SelectedIndex="{x:Bind _viewModel.SelectedMonitorIndex, Mode=TwoWay}">
                                             <GridView.ItemTemplate>
                                                 <DataTemplate x:DataType="models:Monitor">

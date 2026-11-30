@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Threading.Channels;
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using VirtualPaper.Common;
@@ -6,6 +7,7 @@ using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.DataAssistor;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Grpc.Service.WallpaperControl;
 using VirtualPaper.Models.Cores;
@@ -85,6 +87,46 @@ namespace VirtualPaper.GrpcServers {
         #endregion
 
         #region data
+        public override Task<Grpc_SetWallpaperResponse> StartWallpaperLoop(Grpc_StartWallpaperLoopRequest request, ServerCallContext context) {
+            int interval = request.IntervalSeconds == 0 ? WallpaperLoopState.DefaultIntervalSeconds : request.IntervalSeconds;
+            if (string.IsNullOrWhiteSpace(request.GroupId) || interval is < 1 or > WallpaperLoopState.MaximumIntervalSeconds)
+                throw new RpcException(new Status(StatusCode.InvalidArgument, "A group and a valid switching interval are required."));
+            return _wpControl.SetWallpaperAsync(new WallpaperModeRequest.Loop(request.GroupId, interval),
+                GetLoopMonitor(request.MonitorId), context.CancellationToken);
+        }
+
+        public override async Task<Grpc_SetWallpaperResponse> NextWallpaperLoop(Grpc_WallpaperLoopTarget request, ServerCallContext context) =>
+            new() { IsFinished = GetLoopMode(request.MonitorId) is { } loop && await loop.NextAsync(context.CancellationToken) };
+
+        public override Task<Grpc_SetWallpaperResponse> SetWallpaperLoopPaused(Grpc_WallpaperLoopPauseRequest request, ServerCallContext context) {
+            context.CancellationToken.ThrowIfCancellationRequested();
+            return Task.FromResult(new Grpc_SetWallpaperResponse { IsFinished = GetLoopMode(request.MonitorId)?.SetPaused(request.Paused) == true });
+        }
+
+        public override async Task<Grpc_SetWallpaperResponse> StopWallpaperLoop(Grpc_WallpaperLoopTarget request, ServerCallContext context) =>
+            new() { IsFinished = GetLoopMode(request.MonitorId) is { } loop && await loop.StopLoopAsync(context.CancellationToken) };
+
+        public override Task<Grpc_WallpaperLoopState> GetWallpaperLoopState(Grpc_WallpaperLoopTarget request, ServerCallContext context) =>
+            Task.FromResult(DataAssist.LoopStateToGrpc(GetLoopMode(request.MonitorId)?.State ?? new()));
+
+        private IWallpaperLoopMode? GetLoopMode(string monitorId) => _wpControl.GetPlayMode<IWallpaperLoopMode>(GetLoopMonitor(monitorId));
+
+        private IMonitor GetLoopMonitor(string id) => _monitorManager.Monitors.FirstOrDefault(item => item.DeviceId == id)
+            ?? throw new RpcException(new Status(StatusCode.NotFound, "The target display is unavailable."));
+
+        public override async Task SubscribePlayModeChanged(Empty request, IServerStreamWriter<Empty> responseStream, ServerCallContext context) {
+            var changes = System.Threading.Channels.Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { SingleReader = true, FullMode = BoundedChannelFullMode.DropOldest });
+            void Changed(object? sender, EventArgs args) => changes.Writer.TryWrite(true);
+            _wpControl.PlayModeChanged += Changed;
+            try {
+                changes.Writer.TryWrite(true);
+                await foreach (var _ in changes.Reader.ReadAllAsync(context.CancellationToken))
+                    await responseStream.WriteAsync(new Empty());
+            }
+            catch (OperationCanceledException) when (context.CancellationToken.IsCancellationRequested) { }
+            finally { _wpControl.PlayModeChanged -= Changed; changes.Writer.TryComplete(); }
+        }
+
         public override async Task<Grpc_WpBasicData> CreateMetadataBasic(Grpc_CreateMetadataBasicRequest request, ServerCallContext context) {
             var data = _wpControl.CreateBasicData(request.FilePath, (FileType)request.FType, token: context.CancellationToken);
 

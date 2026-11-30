@@ -2243,4 +2243,12 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>현재 배경 화면 순환 제어를 사용할 수 없습니다.</value></data>
   <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>저장하지 않은 변경 사항을 버리고 닫을까요?</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>버리고 닫기</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>슬라이드 쇼 일시 중지</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>슬라이드 쇼 다시 시작</value></data>
+  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>전환 간격(초)</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>슬라이드 쇼 작업을 완료하지 못했습니다. 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>다음 배경 화면을 적용할 수 없어 일시 중지했습니다.</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>슬라이드 쇼 일시 중지됨</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>슬라이드 쇼 실행 중</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>그룹을 선택하여 슬라이드 쇼를 시작하세요.</value></data>
 </root>

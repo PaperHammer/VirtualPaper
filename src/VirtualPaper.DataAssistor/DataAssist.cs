@@ -127,6 +127,16 @@ namespace VirtualPaper.DataAssistor {
             return basicData;
         }
 
+        public static Grpc_WallpaperLoopState LoopStateToGrpc(WallpaperLoopState state) => new() {
+            IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid
+        };
+
+        public static WallpaperLoopState GrpcToLoopState(Grpc_WallpaperLoopState state) => new() {
+            IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid
+        };
+
         public static WpPlayerData GrpcToPlayerData(Grpc_WpPlayerData grpc_data) {
             WpPlayerData playerData = new() {
                 WallpaperUid = grpc_data.WallpaperUid,

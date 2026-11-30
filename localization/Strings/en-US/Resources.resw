@@ -2256,4 +2256,12 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Slideshow controls are currently unavailable.</value></data>
   <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Discard your unsaved changes and close?</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Pause slideshow</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Resume slideshow</value></data>
+  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>Interval (seconds)</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Unable to complete the slideshow action. Try again.</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Slideshow paused: the next wallpaper could not be applied.</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Slideshow paused</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Slideshow running</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Select a group to start a slideshow.</value></data>
 </root>

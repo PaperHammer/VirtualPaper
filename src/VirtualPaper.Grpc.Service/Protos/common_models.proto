@@ -423,3 +423,22 @@ enum Grpc_ScreensaverState {
 	preview = 2;
 	configure = 3;
 }
+
+message Grpc_StartWallpaperLoopRequest {
+    string monitor_id = 1;
+    string group_id = 2;
+    int32 interval_seconds = 3;
+}
+message Grpc_WallpaperLoopTarget { string monitor_id = 1; }
+message Grpc_WallpaperLoopPauseRequest {
+    string monitor_id = 1;
+    bool paused = 2;
+}
+message Grpc_WallpaperLoopState {
+    bool is_active = 1;
+    string group_id = 2;
+    bool is_paused = 3;
+    bool has_error = 4;
+    int32 interval_seconds = 5;
+    string wallpaper_uid = 6;
+}

@@ -489,5 +489,7 @@
   <Resource Name="Ui_WallpaperLoop_Stop.ToolTipService.ToolTip" Source="WallpaperLoop_Stop" />
   <Resource Name="Ui_WallpaperLoop_Stop.AutomationProperties.Name" Source="WallpaperLoop_Stop" />
   <Resource Name="Ui_WallpaperLoop_ControlsUnavailable.Text" Source="WallpaperLoop_ControlsUnavailable" />
+  <Resource Name="Ui_WallpaperLoop_IntervalSeconds.Header" Source="WallpaperLoop_IntervalSeconds" />
+  <Resource Name="Ui_WallpaperLoop_IntervalSeconds.AutomationProperties.Name" Source="WallpaperLoop_IntervalSeconds" />
   <Resource Name="Ui_WallpaperLoop_Start.Text" Source="WallpaperLoop_Start" />
 </Resources>

@@ -2256,4 +2256,12 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>轮播控制暂不可用。</value></data>
   <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>放弃尚未保存的更改并关闭？</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>放弃并关闭</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>暂停轮播</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>继续轮播</value></data>
+  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>切换间隔（秒）</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>轮播操作未完成，请重试。</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>轮播已暂停：无法应用下一项壁纸。</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>轮播已暂停</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>正在轮播</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>选择分组并开始轮播。</value></data>
 </root>

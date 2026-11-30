@@ -131,8 +131,8 @@ namespace VirtualPaper.Cores.WpControl {
             lock (_playModesLock) closeShared = _playModes.Any(item => item.Target.IsShared);
             closeShared |= _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
             if (clearSavedMode) ClearSavedMode(closeShared || _userSettings.Settings.WallpaperArrangement != WallpaperArrangement.Per ? null : monitor.DeviceId);
-            bool shared = StopPlayModes(PlayModeStopScope.Target, monitor);
-            if (shared || closeShared) CloseAllWallpaperPlayers();
+            bool isShared = StopPlayModes(PlayModeStopScope.Target, monitor);
+            if (isShared || closeShared) CloseAllWallpaperPlayers();
             else CloseWallpaperPlayers(monitor);
             SaveWallpaperLayout();
         }
@@ -243,30 +243,27 @@ namespace VirtualPaper.Cores.WpControl {
             // Wait for any pending plugin update to complete
             await UpdateLock.WaitAllAsync();
 
+            WallpaperArrangement? sourceArrangement;
+            lock (_playModesLock) sourceArrangement = _playModes.FirstOrDefault()?.Target.Arrangement;
+            LayoutRestoreRequest request;
             lock (_layoutWriteLock) {
                 _layoutRestoreDepth++;
+                _layoutRestoreVersion = unchecked(_layoutRestoreVersion + 1);
+                request = new(_layoutRestoreVersion, _userSettings.Settings.WallpaperArrangement);
                 // 恢复输入可能已由设置服务更新，本轮结束后重新提交实际结果
                 _savedLayoutJson = null;
             }
             try {
                 ArcLog.GetLogger<WallpaperControl>().Info("Restore wallpapers...");
                 var wallpaperLayouts = _userSettings.WallpaperLayouts.ToList().AsReadOnly();
-                if (_userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand ||
-                    _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Duplicate) {
-                    if (wallpaperLayouts.Count > 0) {
-                        var monitor = _monitorManager.PrimaryMonitor;
-                        if (monitor == null) {
-                            ArcLog.GetLogger<WallpaperControl>().Warn("No primary display is available for wallpaper restoration.");
-                            return response;
-                        }
-                        var layout = wallpaperLayouts.FirstOrDefault(item => item.MonitorDeviceId == monitor.DeviceId)
-                            ?? wallpaperLayouts[0];
-                        response.IsFinished = await RestoreLayoutAsync(layout, monitor);
-                    }
-                    else response.IsFinished = true;
-                }
-                else {
-                    response.IsFinished = await RestoreAsync(wallpaperLayouts);
+                response.IsFinished = await TryRestoreSavedLayoutsAsync(wallpaperLayouts, request);
+                if (!response.IsFinished && sourceArrangement is { } original && original != request.Arrangement && IsLayoutRestoreRequestValid(request)) {
+                    // 转换失败时以切换前的记录重建原模式，结果仍向调用方报告失败
+                    _userSettings.Settings.WallpaperArrangement = original;
+                    try { _userSettings.Save<ISettings>(); }
+                    catch (Exception save) { ArcLog.GetLogger<WallpaperControl>().Error(save); }
+                    if (!await TryRestoreSavedLayoutsAsync(wallpaperLayouts, request with { Arrangement = original }))
+                        ArcLog.GetLogger<WallpaperControl>().Warn("Could not fully restore the previous wallpaper arrangement after a failed change.");
                 }
             }
             catch (Exception e) {
@@ -863,7 +860,7 @@ namespace VirtualPaper.Cores.WpControl {
             DesktopUtil.RefreshDesktop();
         }
 
-        private async Task<bool> RestoreAsync(ReadOnlyCollection<IWallpaperLayout> wallpaperLayouts) {
+        private async Task<bool> RestoreAsync(ReadOnlyCollection<IWallpaperLayout> wallpaperLayouts, LayoutRestoreRequest request) {
             //CloseAllWallpapers();
             bool success = true;
             for (int i = 0; i < wallpaperLayouts.Count; i++) {
@@ -875,7 +872,7 @@ namespace VirtualPaper.Cores.WpControl {
                     }
                     else {
                         ArcLog.GetLogger<WallpaperControl>().Info($"Restoring data: {layout.FolderPath}");
-                        if (!await RestoreLayoutAsync(layout, monitor)) success = false;
+                        if (!await RestoreLayoutAsync(layout, monitor, request)) success = false;
                     }
                 }
                 catch (Exception e) {

@@ -33,6 +33,9 @@ namespace VirtualPaper.Cores.WpControl {
                 WallpaperError?.Invoke(this, ex);
                 return new() { IsFinished = false };
             }
+            // 恢复请求的布局与当前目标不一致时，拒绝按旧布局恢复，避免覆盖用户的新选择
+            if (request is WallpaperModeRequest.Restore restore && restore.Target.Arrangement != target.Arrangement)
+                return new() { IsFinished = false };
 
             using var pending = new PendingPlayRequest(target, token);
             List<PendingPlayRequest> superseded;

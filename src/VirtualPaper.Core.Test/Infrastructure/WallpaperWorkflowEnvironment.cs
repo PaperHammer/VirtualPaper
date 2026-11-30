@@ -36,6 +36,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
     public Mock<IGlobalDialogService> Dialog { get; } = new();
     public List<Mock<IWpPlayer>> Players { get; } = [];
     public bool FailPlayerStart { get; set; }
+    public Func<IMonitor, bool>? FailPlayerStartForMonitor { get; set; }
     public Func<WallpaperModeRequest, CancellationToken, Task>? BeforeCreateMode { get; set; }
     public WallpaperLoopStore LoopStore { get; }
     public DialogResult DialogResult { get; set; } = DialogResult.Primary;
@@ -68,7 +69,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     player.Setup(p => p.Update(It.IsAny<IWpPlayerData>())).Callback<IWpPlayerData>(data => current = data);
                     player.Setup(p => p.ShowAsync(It.IsAny<CancellationToken>())).Returns<CancellationToken>(ct => {
                         ct.ThrowIfCancellationRequested();
-                        return Task.FromResult(!FailPlayerStart);
+                        return Task.FromResult(!FailPlayerStart && FailPlayerStartForMonitor?.Invoke(monitor) != true);
                     });
                     Players.Add(player);
                     return player.Object;

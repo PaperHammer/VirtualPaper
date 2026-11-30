@@ -20,13 +20,19 @@ public partial class WallpaperControl {
         catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
     }
 
+    // 应用壁纸前既要确认会话仍归主控管理，也要确认目标布局与当前配置一致
+    // 布局切换期间旧会话可能尚未被替换，仍可接收状态通知，但不能继续按旧布局应用壁纸
+    // 异步读取素材期间配置可能改变，因此读取前和应用前都需检查
+    private bool CanUpdatePlayMode(PlayModeSession session) => IsCurrentPlayMode(session)
+        && session.Target.Arrangement == _userSettings.Settings.WallpaperArrangement;
+
     private async Task<WallpaperModeApplyResult?> UpdatePlayModeAsync(PlayModeSession session,
         Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, session.Mode.StoppingToken);
         await _semaphoreSlimWallpaperLoadingLock.WaitAsync(cancellation.Token);
 
         try {
-            if (!IsCurrentPlayMode(session) || session.Target.Arrangement != _userSettings.Settings.WallpaperArrangement) return null;
+            if (!CanUpdatePlayMode(session)) return null;
 
             session.IsStarting = true;
             var request = await prepare(cancellation.Token).WaitAsync(cancellation.Token);
@@ -35,7 +41,7 @@ public partial class WallpaperControl {
 
             var monitor = session.Target.IsShared ? _monitorManager.PrimaryMonitor
                 : _monitorManager.Monitors.FirstOrDefault(item => item.DeviceId == session.Target.MonitorDeviceId);
-            if (monitor == null || !IsCurrentPlayMode(session)) return null;
+            if (monitor == null || !CanUpdatePlayMode(session)) return null;
 
             var response = await ApplyWallpaperCoreAsync(request.Value.Data, monitor, session.Target.Arrangement,
                 request.Value.IsFromPreview, cancellation.Token);

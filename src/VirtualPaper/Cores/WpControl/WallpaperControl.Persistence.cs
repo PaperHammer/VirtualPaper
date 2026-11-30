@@ -1,4 +1,6 @@
+using System.Collections.ObjectModel;
 using System.Text.Json;
+using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
@@ -74,9 +76,28 @@ public partial class WallpaperControl {
         }
     }
 
-    private async Task<bool> RestoreLayoutAsync(IWallpaperLayout layout, IMonitor monitor) {
-        if (!IsRestoreRecordCurrent(layout)) return false;
-        var target = new WallpaperModeRestoreContext(monitor.Content, _userSettings.Settings.WallpaperArrangement);
+    private async Task<bool> TryRestoreSavedLayoutsAsync(ReadOnlyCollection<IWallpaperLayout> layouts, LayoutRestoreRequest request) {
+        try {
+            if (!IsLayoutRestoreRequestValid(request)) return false;
+            if (request.Arrangement == WallpaperArrangement.Per) return await RestoreAsync(layouts, request);
+            if (layouts.Count == 0) return true;
+            var monitor = _monitorManager.PrimaryMonitor;
+            if (monitor == null) {
+                ArcLog.GetLogger<WallpaperControl>().Warn("No primary display is available for wallpaper restoration.");
+                return false;
+            }
+            var layout = layouts.FirstOrDefault(item => item.MonitorDeviceId == monitor.DeviceId) ?? layouts[0];
+            return await RestoreLayoutAsync(layout, monitor, request);
+        }
+        catch (Exception ex) {
+            ArcLog.GetLogger<WallpaperControl>().Error($"Failed to restore wallpaper arrangement: {ex}");
+            return false;
+        }
+    }
+
+    private async Task<bool> RestoreLayoutAsync(IWallpaperLayout layout, IMonitor monitor, LayoutRestoreRequest request) {
+        if (!IsRestoreRecordCurrent(layout, request)) return false;
+        var target = new WallpaperModeRestoreContext(monitor.Content, request.Arrangement);
         if (layout.PlayMode != null) {
             try {
                 var previous = GetPlayMode<IWallpaperPlayMode>(monitor);
@@ -89,7 +110,7 @@ public partial class WallpaperControl {
         }
 
         // 用户在恢复期间关闭目标后，不再回退或重新启动该目标
-        if (!IsRestoreRecordCurrent(layout)) return false;
+        if (!IsRestoreRecordCurrent(layout, request)) return false;
         try {
             return (await SetWallpaperAsync(new WallpaperModeRequest.Restore(layout, target, UseSavedMode: false), monitor)).IsFinished;
         }
@@ -100,11 +121,21 @@ public partial class WallpaperControl {
         }
     }
 
-    private bool IsRestoreRecordCurrent(IWallpaperLayout layout) {
-        lock (_layoutWriteLock) return !_isDisposed && _userSettings.WallpaperLayouts.Contains(layout);
+    private bool IsLayoutRestoreRequestValid(LayoutRestoreRequest request) {
+        // 新一轮恢复或布局变更后，旧任务不能继续回退并覆盖当前目标
+        lock (_layoutWriteLock) return !_isDisposed && request.Version == _layoutRestoreVersion
+            && request.Arrangement == _userSettings.Settings.WallpaperArrangement;
+    }
+
+    // 开始恢复并读取布局记录 → 异步加载模式或素材 → 用户关闭该屏壁纸并移除恢复记录
+    // 若加载失败后准备回退到普通壁纸，需再次检查记录是否仍存在，避免重新打开用户刚关闭的壁纸
+    private bool IsRestoreRecordCurrent(IWallpaperLayout layout, LayoutRestoreRequest request) {
+        lock (_layoutWriteLock) return IsLayoutRestoreRequestValid(request) && _userSettings.WallpaperLayouts.Contains(layout);
     }
 
     private readonly object _layoutWriteLock = new();
     private int _layoutRestoreDepth;
+    private long _layoutRestoreVersion;
     private string? _savedLayoutJson;
+    private readonly record struct LayoutRestoreRequest(long Version, WallpaperArrangement Arrangement);
 }

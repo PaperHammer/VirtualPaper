@@ -17,8 +17,11 @@ public sealed partial class LoopMode {
                 IntervalSeconds = _intervalSeconds,
                 WallpaperUid = _wallpaperUid,
                 IsRandom = _isRandom,
+                // 随机上一张通常要求游标前还有历史；游标不指向当前壁纸时，也可返回游标所在项
+                // 例如当前显示 B，选片刷新时从历史 [A, B, C] 移除 B，游标回退到 A（位置 0）
+                // 整理历史不会切换播放器，此时仍显示 B，因此允许“上一张”选择 A
                 CanGoPrevious = _context != null && !StoppingToken.IsCancellationRequested
-                    && (_isRandom ? _historyPosition >= 0 && (_historyPosition > 0 || string.IsNullOrEmpty(_wallpaperUid)) : _wallpaperUids.Length > 1)
+                    && (_isRandom ? _historyPosition >= 0 && (_historyPosition > 0 || !IsHistoryCursorOnCurrentWallpaper()) : _wallpaperUids.Length > 1)
             };
         }
     }
@@ -124,9 +127,7 @@ public sealed partial class LoopMode {
             entered = true;
             var result = await context.ApplyAsync(async prepareToken => {
                 if (previous) {
-                    return State.CanGoPrevious
-                        ? await SelectWallpaperAsync(previous: true, prepareToken)
-                        : null;
+                    return await SelectWallpaperAsync(previous: true, prepareToken);
                 }
                 if (version is long scheduleVersion) {
                     // 计时已到，但可能仍在等待播放器锁；暂停或手动切换后旧结果不再有效

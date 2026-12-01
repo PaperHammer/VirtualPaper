@@ -15,6 +15,43 @@ public sealed class WallpaperLoopStore {
         finally { Gate.Release(); }
     }
 
+    // 运行中的模式只读缓存；已发布的分组引用作为版本标记，调用方不得修改快照
+    public async Task<WallpaperLoopGroup?> GetGroupAsync(string id, CancellationToken token = default) {
+        token.ThrowIfCancellationRequested();
+        var groups = Volatile.Read(ref _cachedGroups);
+        if (groups == null) {
+            await Gate.WaitAsync(token);
+            try {
+                groups = _cachedGroups;
+                if (groups == null) {
+                    var catalog = await ReadCatalogAsync(token);
+                    token.ThrowIfCancellationRequested();
+                    groups = Publish(catalog.Groups);
+                }
+            }
+            finally { Gate.Release(); }
+        }
+        return groups.GetValueOrDefault(id);
+    }
+
+    // UI 保存通知及重新连接时调用，读完整后再一次性发布，不修改正在使用的旧快照
+    public async Task RefreshAsync(CancellationToken token = default) {
+        await Gate.WaitAsync(token);
+        try {
+            var catalog = await ReadCatalogAsync(token);
+            token.ThrowIfCancellationRequested();
+            Publish(catalog.Groups);
+        }
+        catch { Volatile.Write(ref _cachedGroups, null); throw; }
+        finally { Gate.Release(); }
+    }
+
+    private IReadOnlyDictionary<string, WallpaperLoopGroup> Publish(IEnumerable<WallpaperLoopGroup> groups) {
+        var snapshot = groups.ToDictionary(group => group.Id, StringComparer.OrdinalIgnoreCase);
+        Volatile.Write(ref _cachedGroups, snapshot);
+        return snapshot;
+    }
+
     public async Task SaveAsync(IEnumerable<WallpaperLoopGroup> groups, CancellationToken token = default) {
         // Capture arrays before the first await; editing while a save is pending cannot change this write.
         var snapshot = Snapshot(groups);
@@ -28,6 +65,7 @@ public sealed class WallpaperLoopStore {
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
             // Once publication begins, finish it before returning; cancellation cannot report an undone save.
             await FileUtil.WriteAllTextAsync(_path, json, new UTF8Encoding(false), useFileReplace: true);
+            Publish(snapshot);
         }
         finally { Gate.Release(); }
     }
@@ -64,6 +102,7 @@ public sealed class WallpaperLoopStore {
             try {
                 File.WriteAllText(temporary, JsonSerializer.Serialize(catalog, WallpaperLoopContext.Default.WallpaperLoopCatalog), new UTF8Encoding(false));
                 FileUtil.ReplaceFileWithBackup(temporary, _path);
+                Publish(catalog.Groups);
             }
             finally { File.Delete(temporary); }
             return true;
@@ -121,5 +160,6 @@ public sealed class WallpaperLoopStore {
     }
 
     private readonly string _path;
+    private IReadOnlyDictionary<string, WallpaperLoopGroup>? _cachedGroups;
     private static readonly SemaphoreSlim Gate = new(1, 1);
 }

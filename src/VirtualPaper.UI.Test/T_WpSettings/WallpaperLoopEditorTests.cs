@@ -40,6 +40,70 @@ public class WallpaperLoopEditorTests {
     }
 
     [TestMethod]
+    public async Task Save_NotifiesOnlyAfterPublication_AndCanRetryAFailedNotification() {
+        int notifications = 0;
+        using var cancellation = new CancellationTokenSource();
+        _editor = new(_store, async token => {
+            Assert.IsFalse(token.CanBeCanceled, "An already published save must notify even if the dialog closes.");
+            var saved = (await new WallpaperLoopStore(_path).LoadAsync()).Single();
+            Assert.AreEqual("Changed", saved.Name);
+            cancellation.Cancel();
+            if (++notifications == 1) throw new IOException("Core is temporarily unavailable.");
+        });
+        await _editor.LoadAsync();
+        var group = _editor.NewGroup("Changed");
+        await Assert.ThrowsExactlyAsync<IOException>(() => _editor.SaveAsync(cancellation.Token));
+        Assert.IsTrue(_editor.IsDirty);
+        Assert.IsTrue(_editor.CanSave);
+        Assert.AreEqual(group.Id, (await _store.LoadAsync()).Single().Id);
+        await _editor.SaveAsync();
+        Assert.AreEqual(2, notifications);
+        Assert.IsFalse(_editor.IsDirty);
+    }
+
+    [TestMethod]
+    public async Task FailedOrCancelledSave_DoesNotNotifyCore() {
+        int notifications = 0;
+        _editor = new(_store, _ => { notifications++; return Task.CompletedTask; });
+        await _editor.LoadAsync();
+        _editor.NewGroup("New");
+        using var canceled = new CancellationTokenSource();
+        canceled.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _editor.SaveAsync(canceled.Token));
+        Assert.AreEqual(0, notifications);
+        await File.WriteAllTextAsync(_path, "{");
+        await Assert.ThrowsExactlyAsync<System.Text.Json.JsonException>(() => _editor.SaveAsync());
+        Assert.AreEqual(0, notifications);
+        Assert.IsTrue(_editor.IsDirty);
+    }
+
+    [TestMethod]
+    public async Task FailedNotification_UsesTheCommittedFileAsBaseline_WhenTheDraftIsChangedBack() {
+        bool fail = false;
+        _editor = new(_store, _ => fail ? Task.FromException(new IOException("Core is unavailable.")) : Task.CompletedTask);
+        await _editor.LoadAsync();
+        _editor.NewGroup("Original");
+        await _editor.SaveAsync();
+        _editor.Update("Changed");
+        fail = true;
+        await Assert.ThrowsExactlyAsync<IOException>(() => _editor.SaveAsync());
+        Assert.AreEqual("Changed", (await _store.LoadAsync()).Single().Name);
+
+        _editor.Update("Original");
+
+        Assert.IsTrue(_editor.IsDirty, "The draft differs from the file that was already committed.");
+        Assert.IsTrue(_editor.CanSave);
+        fail = false;
+        await _editor.SaveAsync();
+        Assert.AreEqual("Original", (await _store.LoadAsync()).Single().Name);
+        Assert.IsFalse(_editor.IsDirty);
+        _editor.Update("Changed");
+        Assert.IsTrue(_editor.IsDirty);
+        _editor.Update("Original");
+        Assert.IsFalse(_editor.IsDirty);
+    }
+
+    [TestMethod]
     public async Task Membership_AddDeduplicatesAndRemoveDoesNotAffectOtherGroups() {
         await _editor.LoadAsync();
         var first = _editor.NewGroup("Nature");

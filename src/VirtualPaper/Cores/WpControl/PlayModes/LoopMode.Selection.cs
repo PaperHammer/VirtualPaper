@@ -11,6 +11,12 @@ public sealed partial class LoopMode {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
         await _selectionLock.WaitAsync(cancellation.Token);
         try {
+            if (_readGroup != null) {
+                var group = await _readGroup(cancellation.Token).WaitAsync(cancellation.Token);
+                cancellation.Token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(group, _loadedGroup)) RefreshGroup(group, cancellation.Token);
+            }
+            if (previous && !State.CanGoPrevious) return null;
             // 仅在素材不可用后记录已尝试项，本次不重复读取，下次选片仍会重新检查
             HashSet<int>? unavailable = null;
             foreach (var candidate in EnumerateSelectionCandidates(previous)) {
@@ -53,9 +59,9 @@ public sealed partial class LoopMode {
         int[] history = [], recent = [];
         lock (_lifecycleLock) {
             restoreIndex = _restoreIndex;
-            // 已绑定主控但没有当前 UID，表示切换失败等原因导致当前播放器丢失
-            bool currentWasLost = _context != null && string.IsNullOrEmpty(_wallpaperUid);
-            curAppliedIndex = currentWasLost ? -1 : _historyPosition >= 0 ? _history[_historyPosition] : _currentCandidateIndex;
+            // 当前播放器丢失，或正在显示的项已被移出/禁用时，不把历史中的其他项误当作当前项
+            bool currentNotSelectable = _context != null && !IsHistoryCursorOnCurrentWallpaper();
+            curAppliedIndex = currentNotSelectable ? -1 : _historyPosition >= 0 ? _history[_historyPosition] : _currentCandidateIndex;
             cursor = previous && curAppliedIndex >= 0 ? curAppliedIndex : _currentCandidateIndex;
             random = _isRandom;
             if (random) {
@@ -67,8 +73,8 @@ public sealed partial class LoopMode {
                     // 上一张回放当前位置之前的历史
                     historyStart = 0;
                     historyEnd = _historyPosition;
-                    // 当前播放器丢失时，也包含最后一次生效的项，优先尝试恢复
-                    if (currentWasLost) historyEnd++;
+                    // 当前项不再可选时，也包含历史游标所在项，允许回到最后一个仍有效的项
+                    if (currentNotSelectable) historyEnd++;
                 }
                 else {
                     // 下一张先回放当前位置之后的历史

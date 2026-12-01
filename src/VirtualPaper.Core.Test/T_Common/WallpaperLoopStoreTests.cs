@@ -166,6 +166,64 @@ public class WallpaperLoopStoreTests {
         Assert.AreEqual(next.Id, (await _store.LoadAsync()).Single().Id);
     }
 
+    [TestMethod]
+    public async Task CachedGroup_DoesNotReadTheFileAgainUntilRefreshed() {
+        var original = New("Original");
+        await _store.SaveAsync([original]);
+        var cached = await _store.GetGroupAsync(original.Id);
+        using (var locked = new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) {
+            Assert.AreSame(cached, await _store.GetGroupAsync(original.Id.ToUpperInvariant()));
+            Assert.IsNull(await _store.GetGroupAsync(Guid.NewGuid().ToString("N")));
+        }
+        await new WallpaperLoopStore(_path).SaveAsync([original with { Name = "Updated", WallpaperUids = ["third"] }]);
+        Assert.AreSame(cached, await _store.GetGroupAsync(original.Id));
+        await _store.RefreshAsync();
+        var updated = await _store.GetGroupAsync(original.Id);
+        Assert.AreNotSame(cached, updated);
+        Assert.AreEqual("Updated", updated!.Name);
+        CollectionAssert.AreEqual(new[] { "third" }, updated.WallpaperUids);
+        CollectionAssert.AreEqual(original.WallpaperUids, cached!.WallpaperUids);
+    }
+
+    [TestMethod]
+    public async Task CachedGroup_LoadsOnceFromDisk_AndSaveAndRemovalPublishNewSnapshots() {
+        var original = New("Original");
+        await _store.SaveAsync([original]);
+        var reader = new WallpaperLoopStore(_path);
+        var first = await reader.GetGroupAsync(original.Id);
+        using (var locked = new FileStream(_path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            Assert.AreSame(first, await reader.GetGroupAsync(original.Id));
+        var updated = original with { Name = "Changed" };
+        await reader.SaveAsync([updated]);
+        Assert.AreNotSame(first, await reader.GetGroupAsync(original.Id));
+        await reader.SaveAsync([]);
+        Assert.IsNull(await reader.GetGroupAsync(original.Id));
+        Assert.IsNull(await new WallpaperLoopStore(Path.Combine(_root, "missing", "groups.json")).GetGroupAsync(original.Id));
+        Assert.IsFalse(Directory.Exists(Path.Combine(_root, "missing")));
+    }
+
+    [TestMethod]
+    public async Task FailedRefresh_DoesNotPublishOldDataAsANewSnapshot_AndCanRecover() {
+        var original = New("Original");
+        await _store.SaveAsync([original]);
+        var cached = await _store.GetGroupAsync(original.Id);
+        string valid = await File.ReadAllTextAsync(_path);
+        using (var canceled = new CancellationTokenSource()) {
+            canceled.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => _store.RefreshAsync(canceled.Token));
+            await Assert.ThrowsAsync<OperationCanceledException>(() => _store.GetGroupAsync(original.Id, canceled.Token));
+        }
+        Assert.AreSame(cached, await _store.GetGroupAsync(original.Id));
+        await File.WriteAllTextAsync(_path, "{");
+        await Assert.ThrowsExactlyAsync<JsonException>(() => _store.RefreshAsync());
+        await Assert.ThrowsExactlyAsync<JsonException>(() => _store.GetGroupAsync(original.Id));
+        Assert.AreEqual("{", await File.ReadAllTextAsync(_path));
+        await File.WriteAllTextAsync(_path, valid);
+        await _store.RefreshAsync();
+        Assert.AreEqual(original.Name, (await _store.GetGroupAsync(original.Id))!.Name);
+        Assert.AreNotSame(cached, await _store.GetGroupAsync(original.Id));
+    }
+
     private static WallpaperLoopGroup New(string name) => new() { Name = name, WallpaperUids = ["first", "second"] };
     private string _root = null!, _path = null!;
     private WallpaperLoopStore _store = null!;

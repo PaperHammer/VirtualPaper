@@ -100,7 +100,8 @@ namespace VirtualPaper.WpSettingsPanel {
 
         private async void ManageWallpaperLoop_Click(object sender, RoutedEventArgs e) {
             try {
-                var dialog = new WallpaperLoopManagerDialog(AppServiceLocator.Services.GetRequiredService<Utils.Interfaces.IWallpaperIndexService>()) {
+                var dialog = new WallpaperLoopManagerDialog(AppServiceLocator.Services.GetRequiredService<Utils.Interfaces.IWallpaperIndexService>(),
+                    AppServiceLocator.Services.GetRequiredService<IWallpaperControlClient>().RefreshWallpaperLoopGroupsAsync) {
                     XamlRoot = XamlRoot,
                     RequestedTheme = ActualTheme
                 };

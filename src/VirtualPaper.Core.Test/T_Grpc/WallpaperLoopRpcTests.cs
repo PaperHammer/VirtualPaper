@@ -2,6 +2,7 @@ using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using Moq;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.WpControl;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
@@ -26,7 +27,7 @@ public class WallpaperLoopRpcTests {
         using var cancellation = new CancellationTokenSource();
         var response = new Grpc_SetWallpaperResponse { IsFinished = false };
         control.Setup(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected, random), target, cancellation.Token)).ReturnsAsync(response);
-        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         Assert.AreSame(response, await server.StartWallpaperLoop(new() { GroupId = "group", MonitorId = target.DeviceId, IntervalSeconds = seconds, Random = random },
             new TestServerCallContext(cancellation.Token)));
         control.Verify(item => item.SetWallpaperAsync(new WallpaperModeRequest.Loop("group", expected, random), target, cancellation.Token), Times.Once);
@@ -40,7 +41,7 @@ public class WallpaperLoopRpcTests {
     [DataRow("group", 86401)]
     public async Task InvalidStart_DoesNotReachTheModeFactory(string group, int seconds) {
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
-        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var error = await Assert.ThrowsExactlyAsync<RpcException>(() => server.StartWallpaperLoop(new() {
             GroupId = group, MonitorId = "unused", IntervalSeconds = seconds
         }, new TestServerCallContext(CancellationToken.None)));
@@ -64,7 +65,7 @@ public class WallpaperLoopRpcTests {
         loop.Setup(mode => mode.SetPaused(false)).Returns(true);
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
         control.Setup(item => item.GetPlayMode<IWallpaperLoopMode>(target)).Returns(loop.Object);
-        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var context = new TestServerCallContext(cancellation.Token);
 
         Assert.IsTrue((await server.NextWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
@@ -91,7 +92,7 @@ public class WallpaperLoopRpcTests {
         var target = monitors.Object.PrimaryMonitor;
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
         control.Setup(item => item.GetPlayMode<IWallpaperLoopMode>(target)).Returns((IWallpaperLoopMode?)null);
-        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var context = new TestServerCallContext(CancellationToken.None);
         Assert.IsFalse((await server.NextWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
         Assert.IsFalse((await server.PreviousWallpaperLoop(new() { MonitorId = target.DeviceId }, context)).IsFinished);
@@ -113,7 +114,7 @@ public class WallpaperLoopRpcTests {
     [DataRow("state")]
     public async Task MissingTarget_IsNotRedirectedToThePrimaryDisplay(string command) {
         var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
-        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var context = new TestServerCallContext(CancellationToken.None);
         var error = await Assert.ThrowsExactlyAsync<RpcException>(async () => {
             switch (command) {
@@ -132,7 +133,7 @@ public class WallpaperLoopRpcTests {
     [TestMethod]
     public async Task FailedStreamWrite_UnsubscribesTheHandler_AndDoesNotRetainTheClient() {
         var control = new Mock<IWallpaperControl>();
-        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var writer = new FailingStreamWriter<Empty>(0);
         await Assert.ThrowsExactlyAsync<IOException>(() => server.SubscribePlayModeChanged(new(), writer, new TestServerCallContext(CancellationToken.None)));
         control.VerifyRemove(item => item.PlayModeChanged -= It.IsAny<EventHandler>(), Times.Once);
@@ -143,7 +144,7 @@ public class WallpaperLoopRpcTests {
     [TestMethod]
     public async Task SlowSubscriber_CoalescesStateInvalidations_WithoutBlockingTheProducer() {
         var control = new Mock<IWallpaperControl>();
-        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         using var cancellation = new CancellationTokenSource();
         var writer = new BlockedFirstWriter();
         var subscribed = server.SubscribePlayModeChanged(new(), writer, new TestServerCallContext(cancellation.Token));
@@ -157,6 +158,55 @@ public class WallpaperLoopRpcTests {
         }
         finally { writer.Release.TrySetResult(); cancellation.Cancel(); await subscribed.WaitAsync(TimeSpan.FromSeconds(5)); }
         control.VerifyRemove(item => item.PlayModeChanged -= It.IsAny<EventHandler>(), Times.Once);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public async Task GroupNotificationOrUiConnection_RefreshesTheSharedStoreWithoutChangingPlayback(bool connecting, bool corrupt) {
+        string root = Path.Combine(Path.GetTempPath(), "VirtualPaper.LoopNotify", Guid.NewGuid().ToString("N"));
+        try {
+            string path = Path.Combine(root, "groups.json");
+            var store = new WallpaperLoopStore(path);
+            var original = new WallpaperLoopGroup { Name = "Original", WallpaperUids = ["first"] };
+            await store.SaveAsync([original]);
+            var cached = await store.GetGroupAsync(original.Id);
+            await new WallpaperLoopStore(path).SaveAsync([original with { Name = "Changed", WallpaperUids = ["second"] }]);
+            Assert.AreSame(cached, await store.GetGroupAsync(original.Id));
+            string valid = await File.ReadAllTextAsync(path);
+            if (corrupt) await File.WriteAllTextAsync(path, "{");
+            var control = new Mock<IWallpaperControl>();
+            var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object,
+                MockFactory.CreateUserSettings().Object, store);
+            if (connecting) {
+                using var cancellation = new CancellationTokenSource();
+                var writer = new BlockedFirstWriter();
+                var subscription = server.SubscribePlayModeChanged(new(), writer, new TestServerCallContext(cancellation.Token));
+                try {
+                    await writer.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                    if (corrupt) {
+                        await File.WriteAllTextAsync(path, valid);
+                        await server.RefreshWallpaperLoopGroups(new(), new TestServerCallContext(CancellationToken.None));
+                    }
+                }
+                finally {
+                    writer.Release.TrySetResult(); cancellation.Cancel();
+                    await subscription.WaitAsync(TimeSpan.FromSeconds(5));
+                }
+            }
+            else await server.RefreshWallpaperLoopGroups(new(), new TestServerCallContext(CancellationToken.None));
+            var updated = await store.GetGroupAsync(original.Id);
+            Assert.AreNotSame(cached, updated);
+            Assert.AreEqual("Changed", updated!.Name);
+            CollectionAssert.AreEqual(new[] { "second" }, updated.WallpaperUids);
+            if (connecting) {
+                control.VerifyAdd(item => item.PlayModeChanged += It.IsAny<EventHandler>(), Times.Once);
+                control.VerifyRemove(item => item.PlayModeChanged -= It.IsAny<EventHandler>(), Times.Once);
+            }
+            control.VerifyNoOtherCalls();
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
     }
 
     private sealed class BlockedFirstWriter : IServerStreamWriter<Empty> {

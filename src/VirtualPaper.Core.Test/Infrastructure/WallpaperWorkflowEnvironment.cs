@@ -87,7 +87,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
             Control = new WallpaperControl(modeFactory.Object, Environment.Settings, Environment.Monitors.Object, factory.Object,
                 Native.Object, Mock.Of<IJobService>());
             Grpc_WallpaperControlService.BindService(server.ServiceBinder,
-                new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings));
+                new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings, LoopStore));
         });
         _startCore();
         Client = new WallpaperControlClient(Environment.CreateChannel());

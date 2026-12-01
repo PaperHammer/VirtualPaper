@@ -19,6 +19,7 @@ service Grpc_WallpaperControlService {
     rpc SetWallpaperLoopPaused(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopPauseRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc StopWallpaperLoop(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_SetWallpaperResponse);
     rpc GetWallpaperLoopState(VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopTarget) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_WallpaperLoopState);
+    rpc RefreshWallpaperLoopGroups(google.protobuf.Empty) returns (google.protobuf.Empty);
     rpc SubscribePlayModeChanged(google.protobuf.Empty) returns (stream google.protobuf.Empty);
 	rpc CreateMetadataBasic(VirtualPaper.Grpc.Service.CommonModels.Grpc_CreateMetadataBasicRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_WpBasicData);
 	rpc CreateMetadataBasicInMem(VirtualPaper.Grpc.Service.CommonModels.Grpc_CreateMetadataBasicRequest) returns (VirtualPaper.Grpc.Service.CommonModels.Grpc_WpBasicData);

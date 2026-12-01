@@ -34,6 +34,7 @@ namespace VirtualPaper.Grpc.Client.Interfaces {
         Task<Grpc_SetWallpaperResponse> SetWallpaperLoopPausedAsync(IMonitor monitor, bool paused, CancellationToken token);
         Task<Grpc_SetWallpaperResponse> StopWallpaperLoopAsync(IMonitor monitor, CancellationToken token);
         Task<WallpaperLoopState> GetWallpaperLoopStateAsync(IMonitor monitor, CancellationToken token);
+        Task RefreshWallpaperLoopGroupsAsync(CancellationToken token);
         #endregion
 
         #region data

@@ -25,11 +25,11 @@ public class GrpcServerContractTests {
     [TestMethod]
     public async Task PlayModeSubscription_AlwaysRemovesItsHandlerOnCancellation() {
         var control = new Mock<IWallpaperControl>();
-        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var writer = new RecordingStreamWriter<Empty>();
         using var cancellation = new CancellationTokenSource();
         var subscription = server.SubscribePlayModeChanged(new Empty(), writer, new TestServerCallContext(cancellation.Token));
-        control.VerifyAdd(item => item.PlayModeChanged += It.IsAny<EventHandler>(), Times.Once);
+        await WaitUntilAsync(() => control.VerifyAdd(item => item.PlayModeChanged += It.IsAny<EventHandler>(), Times.Once));
         control.Raise(item => item.PlayModeChanged += null, EventArgs.Empty);
         cancellation.Cancel();
         await subscription.WaitAsync(TimeSpan.FromSeconds(5));
@@ -55,7 +55,7 @@ public class GrpcServerContractTests {
             .Callback<WallpaperModeRequest, IMonitor, CancellationToken>(
                 (request, _, _) => forwarded = request)
             .ReturnsAsync(expectedResponse);
-        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object);
+        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
         var request = new Grpc_SetWallpaperRequest {
             MonitorId = fallbackToPrimary ? "missing-display" : target.DeviceId,
             IsFromPreview = preview,

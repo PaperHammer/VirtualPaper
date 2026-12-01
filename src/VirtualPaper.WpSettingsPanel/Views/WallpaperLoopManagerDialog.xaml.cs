@@ -19,11 +19,12 @@ using VirtualPaper.WpSettingsPanel.Utils.Interfaces;
 namespace VirtualPaper.WpSettingsPanel.Views;
 
 public sealed partial class WallpaperLoopManagerDialog : ArcContentDialog {
-    public WallpaperLoopManagerDialog(IWallpaperIndexService index) : this(index, new WallpaperLoopStore()) { }
+    public WallpaperLoopManagerDialog(IWallpaperIndexService index, Func<CancellationToken, Task>? groupsChanged = null)
+        : this(index, new WallpaperLoopStore(), groupsChanged) { }
 
-    internal WallpaperLoopManagerDialog(IWallpaperIndexService index, WallpaperLoopStore store) {
+    internal WallpaperLoopManagerDialog(IWallpaperIndexService index, WallpaperLoopStore store, Func<CancellationToken, Task>? groupsChanged = null) {
         _index = index;
-        _editor = new(store);
+        _editor = new(store, groupsChanged);
         InitializeComponent();
         _searchTimer = DispatcherQueue.CreateTimer();
         _searchTimer.Interval = TimeSpan.FromMilliseconds(150);

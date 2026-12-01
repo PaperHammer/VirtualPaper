@@ -14,6 +14,42 @@ public class WallpaperLoopWorkflowTests {
     [DataRow(WallpaperArrangement.Per)]
     [DataRow(WallpaperArrangement.Duplicate)]
     [DataRow(WallpaperArrangement.Expand)]
+    public async Task SavedGroupEdit_TakesEffectOnNextRpcSelection_WithoutReplacingTheMode(WallpaperArrangement arrangement) {
+        using var environment = new WallpaperWorkflowEnvironment();
+        environment.Environment.Settings.Settings.WallpaperArrangement = arrangement;
+        var first = await environment.ImportAsync();
+        var second = await environment.ImportAsync();
+        var group = new WallpaperLoopGroup { Name = "Editable", WallpaperUids = [first.WallpaperUid, second.WallpaperUid] };
+        await environment.LoopStore.SaveAsync([group]);
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var client = environment.Client;
+        var monitor = environment.Monitor;
+        Assert.IsTrue((await client.StartWallpaperLoopAsync(monitor, group.Id, 3600, timeout.Token)).IsFinished);
+        Assert.IsTrue((await client.SetWallpaperLoopPausedAsync(monitor, true, timeout.Token)).IsFinished);
+        var mode = environment.Control.GetPlayMode<VirtualPaper.Factories.Interfaces.IWallpaperLoopMode>(monitor);
+        var players = environment.Control.Wallpapers.ToArray();
+        var added = await environment.ImportAsync();
+        await new WallpaperLoopStore(Constants.CommonPaths.WallpaperLoopsPath)
+            .SaveAsync([group with { WallpaperUids = [first.WallpaperUid, added.WallpaperUid] }]);
+        await client.RefreshWallpaperLoopGroupsAsync(timeout.Token);
+        byte[] catalog = File.ReadAllBytes(Constants.CommonPaths.WallpaperLoopsPath);
+        CollectionAssert.AreEqual(players, environment.Control.Wallpapers.ToArray());
+        Assert.AreEqual(first.WallpaperUid, (await client.GetWallpaperLoopStateAsync(monitor, timeout.Token)).WallpaperUid);
+
+        Assert.IsTrue((await client.NextWallpaperLoopAsync(monitor, timeout.Token)).IsFinished);
+
+        var state = await client.GetWallpaperLoopStateAsync(monitor, timeout.Token);
+        Assert.AreEqual(added.WallpaperUid, state.WallpaperUid);
+        Assert.AreSame(mode, environment.Control.GetPlayMode<VirtualPaper.Factories.Interfaces.IWallpaperLoopMode>(monitor));
+        Assert.IsTrue(state.IsPaused);
+        Assert.AreEqual(3600, state.IntervalSeconds);
+        CollectionAssert.AreEqual(catalog, File.ReadAllBytes(Constants.CommonPaths.WallpaperLoopsPath));
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per)]
+    [DataRow(WallpaperArrangement.Duplicate)]
+    [DataRow(WallpaperArrangement.Expand)]
     public async Task NamedPipe_RandomStartPreviousAndOrderChanges_PreservePauseAndGroupFiles(WallpaperArrangement arrangement) {
         using var environment = new WallpaperWorkflowEnvironment();
         environment.Environment.Settings.Settings.WallpaperArrangement = arrangement;

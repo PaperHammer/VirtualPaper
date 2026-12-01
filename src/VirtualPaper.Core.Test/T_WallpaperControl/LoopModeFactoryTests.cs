@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
@@ -230,6 +231,75 @@ public class LoopModeFactoryTests {
         CollectionAssert.AreEqual(original, await File.ReadAllBytesAsync(catalog));
         Assert.AreEqual("wallpaper-bytes", await File.ReadAllTextAsync(disabled.FilePath));
         Assert.AreEqual("wallpaper-bytes", await File.ReadAllTextAsync(enabled.FilePath));
+    }
+
+    [TestMethod]
+    [DataRow("reorder", "third")]
+    [DataRow("disable", "third")]
+    [DataRow("add", "added")]
+    [DataRow("remove-current", "second")]
+    [DataRow("rename", "second")]
+    public async Task SavedGroupChanges_AffectTheNextSelectionWithoutRecreatingTheMode(string change, string expected) {
+        foreach (string uid in new[] { "first", "second", "third" })
+            await AddWallpaperAsync(_user, uid, uid);
+        var group = await SaveGroupAsync("first", "second", "third");
+        using var mode = await _factory.CreateAsync(group.Id);
+        Assert.AreEqual("first", (await mode.GetWallpaperAsync()).Data.WallpaperUid);
+        var updated = change switch {
+            "reorder" => group with { WallpaperUids = ["first", "third", "second"] },
+            "disable" => group with { DisabledWallpaperUids = ["second"] },
+            "add" => group with { WallpaperUids = ["first", "added"] },
+            "remove-current" => group with { WallpaperUids = ["second", "third"] },
+            _ => group with { Name = "Renamed" }
+        };
+        if (change == "add") await AddWallpaperAsync(_builtIn, "new-member", "added");
+        await _store.SaveAsync([updated]);
+        byte[] catalog = await File.ReadAllBytesAsync(Path.Combine(_root, "wallpaper_loops.json"));
+
+        Assert.AreEqual(expected, (await mode.GetWallpaperAsync()).Data.WallpaperUid);
+        if (change == "remove-current") {
+            Assert.AreEqual("third", (await mode.GetWallpaperAsync()).Data.WallpaperUid);
+            Assert.AreEqual("second", (await mode.GetWallpaperAsync()).Data.WallpaperUid);
+        }
+
+        CollectionAssert.AreEqual(catalog, await File.ReadAllBytesAsync(Path.Combine(_root, "wallpaper_loops.json")));
+    }
+
+    [TestMethod]
+    [DataRow("empty")]
+    [DataRow("disabled")]
+    [DataRow("deleted")]
+    [DataRow("corrupt")]
+    public async Task UnusableSavedGroup_DoesNotContinueTheOldMembershipOrOverwriteTheCatalog(string change) {
+        await AddWallpaperAsync(_user, "first", "first");
+        var group = await SaveGroupAsync("first");
+        using var mode = await _factory.CreateAsync(group.Id);
+        Assert.AreEqual("first", (await mode.GetWallpaperAsync()).Data.WallpaperUid);
+        string path = Path.Combine(_root, "wallpaper_loops.json");
+        if (change == "corrupt") await File.WriteAllTextAsync(path, "{");
+        else await _store.SaveAsync(change switch {
+            "empty" => [group with { WallpaperUids = [] }],
+            "disabled" => [group with { DisabledWallpaperUids = ["first"] }],
+            _ => []
+        });
+        byte[] catalog = await File.ReadAllBytesAsync(path);
+
+        if (change == "corrupt") {
+            await Assert.ThrowsExactlyAsync<JsonException>(() => _store.RefreshAsync());
+            await Assert.ThrowsExactlyAsync<JsonException>(() => mode.GetWallpaperAsync());
+        }
+        else await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => mode.GetWallpaperAsync());
+        CollectionAssert.AreEqual(catalog, await File.ReadAllBytesAsync(path));
+    }
+
+    [TestMethod]
+    public async Task UnchangedGroup_SelectionUsesTheCacheWhileTheCatalogIsLocked() {
+        await AddWallpaperAsync(_user, "first", "first");
+        var group = await SaveGroupAsync("first");
+        using var mode = await _factory.CreateAsync(group.Id);
+        using var locked = new FileStream(Path.Combine(_root, "wallpaper_loops.json"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        for (int i = 0; i < 3; i++)
+            Assert.AreEqual("first", (await mode.GetWallpaperAsync()).Data.WallpaperUid);
     }
 
     private async Task<WallpaperLoopGroup> SaveGroupAsync(params string[] uids) {

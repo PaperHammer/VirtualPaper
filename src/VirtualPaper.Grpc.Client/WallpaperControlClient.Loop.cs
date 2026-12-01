@@ -9,6 +9,9 @@ using VirtualPaper.Models.Cores.Interfaces;
 namespace VirtualPaper.Grpc.Client;
 
 public partial class WallpaperControlClient {
+    public async Task RefreshWallpaperLoopGroupsAsync(CancellationToken token) =>
+        await _client.RefreshWallpaperLoopGroupsAsync(new Empty(), deadline: DateTime.UtcNow.AddSeconds(10), cancellationToken: token);
+
     public Task<Grpc_SetWallpaperResponse> StartWallpaperLoopAsync(IMonitor monitor, string groupId, int intervalSeconds, CancellationToken token) =>
         StartWallpaperLoopAsync(monitor, groupId, intervalSeconds, false, token);
 

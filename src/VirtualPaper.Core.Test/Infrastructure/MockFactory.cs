@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Drawing;
 using Moq;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories;
@@ -12,6 +13,9 @@ using VirtualPaper.Utils.Interfcaes;
 
 namespace VirtualPaper.Core.Test.Infrastructure {
     internal static class MockFactory {
+        public static WallpaperLoopStore CreateWallpaperLoopStore() => new(Path.Combine(Path.GetTempPath(),
+            "VirtualPaper.LoopRpc", Guid.NewGuid().ToString("N"), "wallpaper_loops.json"));
+
         public static IWallpaperPlayModeFactory CreatePlayModeFactory(IWallpaperPlayModeFactory<string>? loopFactory = null) =>
             new WallpaperPlayModeFactory(new NormalModeFactory(),
                 loopFactory ?? new Mock<IWallpaperPlayModeFactory<string>>(MockBehavior.Strict).Object);

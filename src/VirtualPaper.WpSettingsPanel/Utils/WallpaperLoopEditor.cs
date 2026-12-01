@@ -9,10 +9,12 @@ namespace VirtualPaper.WpSettingsPanel.Utils;
 
 /// <summary>Dialog-local drafts. Selecting/filtering is read-only; only Save writes the catalog.</summary>
 internal sealed class WallpaperLoopEditor {
-    internal WallpaperLoopEditor(WallpaperLoopStore store) { _store = store; }
+    internal WallpaperLoopEditor(WallpaperLoopStore store, Func<CancellationToken, Task>? groupsChanged = null) {
+        _store = store; _groupsChanged = groupsChanged;
+    }
     internal IReadOnlyList<WallpaperLoopGroup> Groups => _groups;
     internal WallpaperLoopGroup? Selected => _groups.FirstOrDefault(group => group.Id == _selectedId);
-    internal bool IsDirty => _changes.HasChanges;
+    internal bool IsDirty => _changes.HasChanges || _notificationPending;
     internal bool CanSave => IsDirty && _groups.All(group => !string.IsNullOrWhiteSpace(group.Name) && group.Name.Trim().Length <= 80)
         && _groups.Select(group => group.Name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).Count() == _groups.Count;
 
@@ -124,6 +126,13 @@ internal sealed class WallpaperLoopEditor {
         }
         // The completed write becomes the baseline even if edits arrived while it was pending.
         SetSavedGroups(normalized);
+        // 基线跟随已写入的文件；通知失败时仍保留未保存标记，允许用户重试
+        _notificationPending = _groupsChanged != null;
+        if (_groupsChanged != null) {
+            // 文件已经发布，通知不随弹窗关闭而取消
+            await _groupsChanged(CancellationToken.None);
+            _notificationPending = false;
+        }
     }
 
     private void Replace(WallpaperLoopGroup group) {
@@ -149,8 +158,10 @@ internal sealed class WallpaperLoopEditor {
     private static WallpaperLoopGroup Copy(WallpaperLoopGroup group) => group with {
         WallpaperUids = [.. group.WallpaperUids], DisabledWallpaperUids = [.. group.DisabledWallpaperUids] };
     private readonly WallpaperLoopStore _store;
+    private readonly Func<CancellationToken, Task>? _groupsChanged;
     private List<WallpaperLoopGroup> _groups = [];
     private readonly EditChangeTracker<string, WallpaperLoopGroup> _changes = new();
     private string? _selectedId;
     private int _revision;
+    private bool _notificationPending;
 }

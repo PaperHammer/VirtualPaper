@@ -285,7 +285,13 @@ public partial class WallpaperControl_ModeTests {
             Assert.IsNull(_sut.GetPlayMode(removed));
             Assert.AreEqual(PlaybackMode.Normal, _sut.GetPlayMode(remaining));
             Assert.HasCount(1, Modes());
-            Assert.AreEqual(remaining.DeviceId, _settings.Object.WallpaperLayouts.Single().MonitorDeviceId);
+            if (arrangement == WallpaperArrangement.Per) {
+                // 断开的屏幕不登记播放器，但需保留其普通模式记录供重连恢复
+                Assert.HasCount(2, _settings.Object.WallpaperLayouts);
+                Assert.IsTrue(_settings.Object.WallpaperLayouts.Any(layout => layout.MonitorDeviceId == removed.DeviceId));
+            }
+            else Assert.HasCount(1, _settings.Object.WallpaperLayouts);
+            Assert.IsTrue(_settings.Object.WallpaperLayouts.Any(layout => layout.MonitorDeviceId == remaining.DeviceId));
         }
         finally {
             foreach (var completion in pending.Completions) completion.TrySetResult(true);

@@ -24,6 +24,7 @@ using VirtualPaper.WpSettingsPanel.Utils;
 using VirtualPaper.WpSettingsPanel.ViewModels;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Services;
+using VirtualPaper.Utils.Interfcaes;
 
 namespace VirtualPaper.Core.Test.Infrastructure;
 
@@ -34,6 +35,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
     public UserSettingsClient SettingsClient { get; }
     public Mock<IMonitorManagerClient> MonitorClient { get; } = new();
     public Mock<IGlobalDialogService> Dialog { get; } = new();
+    public Mock<INativeService> Native { get; } = MockFactory.CreateDesktopService(workerWValid: false);
     public List<Mock<IWpPlayer>> Players { get; } = [];
     public bool FailPlayerStart { get; set; }
     public Func<IMonitor, bool>? FailPlayerStartForMonitor { get; set; }
@@ -64,6 +66,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                 .Returns((IWpPlayerData initial, IMonitor monitor, bool preview) => {
                     var current = initial;
                     var player = TestDataBuilder.CreateWpPlayer(initial, monitor);
+                    player.SetupProperty(p => p.Monitor, monitor);
                     player.SetupGet(p => p.Data).Returns(() => current);
                     player.SetupGet(p => p.StartArgs).Returns(() => arguments.CreatePlayerStartArgs(current, preview)!);
                     player.Setup(p => p.Update(It.IsAny<IWpPlayerData>())).Callback<IWpPlayerData>(data => current = data);
@@ -82,7 +85,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     return await modes.CreateAsync(request, token);
                 });
             Control = new WallpaperControl(modeFactory.Object, Environment.Settings, Environment.Monitors.Object, factory.Object,
-                MockFactory.CreateDesktopService(workerWValid: false).Object, Mock.Of<IJobService>());
+                Native.Object, Mock.Of<IJobService>());
             Grpc_WallpaperControlService.BindService(server.ServiceBinder,
                 new WallpaperControlServer(Control, Environment.Monitors.Object, Environment.Settings));
         });

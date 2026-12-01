@@ -56,13 +56,14 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private bool PreparePlayerStarts(List<PlayerStart> starts, IWpPlayerData data, IMonitor? monitor,
-            WallpaperArrangement arrangement, CancellationToken token) {
+            WallpaperArrangement arrangement, CancellationToken token, IReadOnlyCollection<IMonitor>? targetMonitors = null) {
             IMonitor[] monitors;
             try {
                 token.ThrowIfCancellationRequested();
                 if (monitor == null || !CanStartWallpaper(data, monitor, notifyMissingFile: false)) return false;
                 data.Arrangement = arrangement;
-                monitors = arrangement == WallpaperArrangement.Duplicate ? _monitorManager.Monitors.ToArray() : [monitor];
+                monitors = targetMonitors?.ToArray()
+                    ?? (arrangement == WallpaperArrangement.Duplicate ? _monitorManager.Monitors.ToArray() : [monitor]);
             }
             catch (Exception ex) {
                 ReportPlayerStartupError(ex);

@@ -48,6 +48,7 @@ namespace VirtualPaper.Cores.WpControl {
             this._wallpaperFactory = wallpaperFactory;
             this._nativeService = nativeService;
             this._jobService = jobService;
+            this._connectedMonitorIds = monitorManager.Monitors.Select(monitor => monitor.DeviceId).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
             if (SystemParameters.HighContrast)
                 ArcLog.GetLogger<WallpaperControl>().Warn("Highcontrast mode detected, some functionalities may not work properly.");
@@ -762,104 +763,6 @@ namespace VirtualPaper.Cores.WpControl {
         #endregion
 
         #region private utils
-        private readonly object _monitorSettingsChangedLock = new();
-        private void MonitorSettingsChanged_Hwnd(object? sender, EventArgs e) {
-            lock (_monitorSettingsChangedLock) {
-                ArcLog.GetLogger<WallpaperControl>().Info("Monitor settings changed, _monitor(s):");
-                _monitorManager.Monitors.ToList().ForEach(x => ArcLog.GetLogger<WallpaperControl>().Info(x.DeviceId + " " + x.Bounds));
-
-                RefreshWallpaper();
-            }
-        }
-
-        private void RefreshWallpaper() {
-            try {
-                //Wallpapers still running on disconnected screens.
-                var allScreens = _monitorManager.Monitors.ToList();//ScreenHelper.GetScreen();
-                var orphanWallpapers = _wallpapers.FindAll(
-                    wallpaper => allScreens.Find(
-                        monitor => wallpaper.Monitor.Equals(monitor)) == null);
-
-                //Updating user selected _monitor to primary if disconnected.
-                _userSettings.Settings.SelectedMonitor =
-                    allScreens.Find(x => _userSettings.Settings.SelectedMonitor.Equals(x)) ??
-                    _monitorManager.PrimaryMonitor;
-                _userSettings.Save<ISettings>();
-
-                switch (_userSettings.Settings.WallpaperArrangement) {
-                    case WallpaperArrangement.Per:
-                        //No screens running _data needs to be removed.
-                        if (orphanWallpapers.Count != 0) {
-                            orphanWallpapers.ForEach(x => {
-                                ArcLog.GetLogger<WallpaperControl>().Info($"Disconnected Screen: {x.Monitor.DeviceId} {x.Monitor.Bounds}");
-                                x.Close();
-                            });
-
-                            _wallpapers.RemoveAll(orphanWallpapers.Contains);
-                        }
-                        break;
-                    case WallpaperArrangement.Duplicate:
-                        if (orphanWallpapers.Count != 0) {
-                            orphanWallpapers.ForEach(x => {
-                                ArcLog.GetLogger<WallpaperControl>().Info($"Disconnected Screen: {x.Monitor.DeviceId} {x.Monitor.Bounds}");
-                                x.Close();
-                            });
-                            _wallpapers.RemoveAll(orphanWallpapers.Contains);
-                        }
-                        break;
-                    case WallpaperArrangement.Expand:
-                        //Only update _data rect.
-                        break;
-                }
-                //Desktop size change when _monitor is added/removed/fileProperty changed.
-                UpdateWallpaperRect();
-            }
-            catch (Exception ex) {
-                ArcLog.GetLogger<WallpaperControl>().Error(ex.ToString());
-            }
-            finally {
-                //Notifying display/_data change.
-                StopPlayModes(PlayModeStopScope.InvalidOnly);
-                WallpaperChanged?.Invoke(this, EventArgs.Empty);
-            }
-        }
-
-        private void UpdateWallpaperRect() {
-            if (_monitorManager.IsMultiScreen() && _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand) {
-                if (_wallpapers.Count != 0) {
-                    //Wallpapers[0].Play();
-                    var screenArea = _monitorManager.VirtualScreenBounds;
-                    ArcLog.GetLogger<WallpaperControl>().Info($"Updating _data rect(Expand): ({screenArea.Width}, {screenArea.Height}).");
-                    //For Play/Pause, setting the new metadata.
-                    Wallpapers[0].Monitor = _monitorManager.PrimaryMonitor;
-                    _nativeService.SetWindowPos(Wallpapers[0].RealPlayerWindowHandle, 1, 0, 0, screenArea.Width, screenArea.Height, (int)Native.SWP_NOACTIVATE);
-                }
-            }
-            else {
-                int i;
-                foreach (var screen in _monitorManager.Monitors.ToList()) {
-                    if ((i = _wallpapers.FindIndex(x => x.Monitor.Equals(screen))) != -1) {
-                        //Wallpapers[i].Play();
-                        ArcLog.GetLogger<WallpaperControl>().Info($"Updating _data rect(Screen): {Wallpapers[i].Monitor.Bounds} -> {screen.Bounds}.");
-                        //For Play/Pause, setting the new metadata.
-                        Wallpapers[i].Monitor = screen;
-
-                        var screenArea = _monitorManager.VirtualScreenBounds;
-                        if (!_nativeService.SetWindowPos(Wallpapers[i].RealPlayerWindowHandle,
-                            1,
-                            screen.Bounds.X - screenArea.Location.X,
-                            screen.Bounds.Y - screenArea.Location.Y,
-                            screen.Bounds.Width,
-                            screen.Bounds.Height,
-                            (int)Native.SWP_NOACTIVATE)) {
-                            //LogUtil.LogWin32Error("Failed to update _data rect");
-                        }
-                    }
-                }
-            }
-            DesktopUtil.RefreshDesktop();
-        }
-
         private async Task<bool> RestoreAsync(ReadOnlyCollection<IWallpaperLayout> wallpaperLayouts, LayoutRestoreRequest request) {
             //CloseAllWallpapers();
             bool success = true;
@@ -1027,6 +930,7 @@ namespace VirtualPaper.Cores.WpControl {
                 _isDisposed = true;
             }
             if (disposing) {
+                _monitorManager.MonitorUpdated -= MonitorSettingsChanged_Hwnd;
                 WallpaperChanged -= SetupDesktop_WallpaperChanged;
                 // 启动任务可能尚未返回，仍需释放加载锁；该锁未创建 WaitHandle，由 GC 回收即可
                 try {

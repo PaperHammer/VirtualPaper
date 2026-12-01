@@ -33,6 +33,7 @@ public partial class WallpaperControl {
                         _ => wallpaper.Monitor.Content
                     };
                     var layout = new WallpaperLayout(wallpaper.Data.FolderPath, wallpaper.Monitor.DeviceId, content, wallpaper.Data.RType.ToString());
+                    _monitorRecoveryTargets.Remove(wallpaper.Monitor.DeviceId);
                     var session = sessions.FirstOrDefault(item => item.Target.Contains(wallpaper));
                     if (session != null && snapshots.TryGetValue(session.Target, out var snapshot)) layout.PlayMode = snapshot;
                     layouts.Add(layout);
@@ -49,13 +50,19 @@ public partial class WallpaperControl {
                         session.Target.IsShared ? session.Target.Arrangement.ToString() : monitor.Content, string.Empty) { PlayMode = snapshot });
                 }
 
-                // 某个目标暂时无法恢复时，不让其他正常目标的保存抹掉它的模式记录
-                // 模式也没恢复成功，只剩旧配置
+                // 保留模式快照，以及因断线或重连尚未恢复的目标，不改变其他播放器重建失败的保存规则
                 if (!sessions.Any(item => item.Target.IsShared)) {
                     foreach (var saved in _userSettings.WallpaperLayouts) {
-                        if (saved.PlayMode != null && !layouts.Any(item => item.MonitorDeviceId == saved.MonitorDeviceId)) layouts.Add(saved);
+                        // PlayMode != null：保留尚未恢复的模式快照，例如暂时无法播放的轮播
+                        // _monitorRecoveryTargets.Contains：目标已重连，但尚未恢复成功，保留记录供重试
+                        // !Monitors.Any：目标显示器仍未连接，保留其记录供后续重连恢复
+                        // !layouts.Any：本轮尚未生成该显示器的新记录，避免旧记录与新记录重复
+                        if ((saved.PlayMode != null || _monitorRecoveryTargets.Contains(saved.MonitorDeviceId)
+                                || !_monitorManager.Monitors.Any(monitor => monitor.DeviceId == saved.MonitorDeviceId))
+                            && !layouts.Any(item => item.MonitorDeviceId == saved.MonitorDeviceId)) layouts.Add(saved);
                     }
                 }
+                else _monitorRecoveryTargets.Clear();
 
                 string json = JsonSerializer.Serialize(layouts, WallpaperLayoutContext.Default.ListIWallpaperLayout);
                 // 策略暂停、重复通知不改变持久化参数，避免为它们反复写盘
@@ -73,6 +80,8 @@ public partial class WallpaperControl {
         lock (_layoutWriteLock) {
             if (_isDisposed) return;
             _userSettings.WallpaperLayouts.RemoveAll(item => monitorId == null || item.MonitorDeviceId == monitorId);
+            if (monitorId == null) _monitorRecoveryTargets.Clear();
+            else _monitorRecoveryTargets.Remove(monitorId);
         }
     }
 
@@ -111,6 +120,11 @@ public partial class WallpaperControl {
 
         // 用户在恢复期间关闭目标后，不再回退或重新启动该目标
         if (!IsRestoreRecordCurrent(layout, request)) return false;
+        lock (_playModesLock) {
+            // 用户的新启动请求可能仍在创建模式，旧恢复不能以普通回退将它取消
+            if (_pendingPlayRequests.Any(item => item.Target.IsShared || request.Arrangement != WallpaperArrangement.Per
+                || item.Target.MonitorDeviceId == monitor.DeviceId)) return false;
+        }
         try {
             return (await SetWallpaperAsync(new WallpaperModeRequest.Restore(layout, target, UseSavedMode: false), monitor)).IsFinished;
         }
@@ -122,7 +136,7 @@ public partial class WallpaperControl {
     }
 
     private bool IsLayoutRestoreRequestValid(LayoutRestoreRequest request) {
-        // 新一轮恢复或布局变更后，旧任务不能继续回退并覆盖当前目标
+        // 新一轮恢复、布局或显示器连接变更后，旧任务不能继续回退并覆盖当前目标
         lock (_layoutWriteLock) return !_isDisposed && request.Version == _layoutRestoreVersion
             && request.Arrangement == _userSettings.Settings.WallpaperArrangement;
     }
@@ -134,6 +148,8 @@ public partial class WallpaperControl {
     }
 
     private readonly object _layoutWriteLock = new();
+    // 记录因重连尚未恢复的目标，不区分模式；成功恢复、显式关闭或转为共享布局后清除
+    private readonly HashSet<string> _monitorRecoveryTargets = new(StringComparer.OrdinalIgnoreCase);
     private int _layoutRestoreDepth;
     private long _layoutRestoreVersion;
     private string? _savedLayoutJson;

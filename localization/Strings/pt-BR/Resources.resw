@@ -2213,27 +2213,27 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Grupos</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Novo grupo</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Excluir grupo</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Excluir este grupo? Os papéis de parede permanecerão na biblioteca.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Excluir o grupo? Os fundos serão mantidos.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} papéis de parede</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Nenhum papel de parede correspondente</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Crie um grupo e adicione papéis de parede da biblioteca.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Crie um grupo para adicionar fundos.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Indisponível na biblioteca</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Remover do grupo</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Mover para cima</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Mover para baixo</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Desmarque para desativar. Remover do grupo mantém o arquivo na biblioteca. Salve as alterações.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Para transições mais suaves, use papéis de parede do mesmo tipo em cada grupo.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Os nomes dos grupos devem ser únicos e ter de 1 a 80 caracteres.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Não foi possível carregar os grupos. Os dados salvos não foram alterados. Feche esta janela e tente novamente.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Não foi possível salvar os grupos. Suas alterações permanecem nesta janela. Verifique o acesso à pasta de configurações e tente novamente.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Fundos desativados são ignorados. Removê-los não exclui os arquivos.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Dica: o mesmo tipo pode tornar a troca mais suave.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Nomes de grupo únicos, de 1 a 80 caracteres.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Não foi possível carregar os grupos. Dados salvos intactos; reabra a janela.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Não foi possível salvar os grupos. As edições continuam aqui; confira o acesso à pasta e tente novamente.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Ativado</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Desativado</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Adicionar</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} ativados · {1} no grupo</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Incluir este papel de parede na rotação</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Não foi possível atualizar a lista de papéis de parede. Suas alterações foram mantidas. Altere a pesquisa para tentar novamente.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Não foi possível atualizar a lista. As edições continuam aqui; altere a busca e tente novamente.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Adicionar papéis de parede</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Este grupo está vazio. Selecione Adicionar papéis de parede para escolher na biblioteca.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Adicione fundos da biblioteca.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gerenciar grupos</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Selecionar um grupo de papéis de parede</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Carregando grupos…</value></data>

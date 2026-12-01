@@ -2213,27 +2213,27 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>グループ</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新しいグループ</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>グループを削除</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>このグループを削除しますか？壁紙はライブラリに残ります。</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>グループを削除しますか？壁紙は残ります。</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>壁紙 {0} 件</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>一致する壁紙はありません</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>グループを作成し、ライブラリから壁紙を追加してください。</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>グループを作成して壁紙を追加。</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>ライブラリで利用できません</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>グループから削除</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上へ移動</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下へ移動</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>チェックを外すと無効になります。グループから削除してもライブラリのファイルは残ります。変更は保存してください。</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>よりスムーズに切り替えるには、グループ内の壁紙を同じ種類に揃えることをおすすめします。</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>グループ名は重複しない1～80文字にしてください。</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>グループを読み込めませんでした。保存済みデータは変更されていません。閉じてから再試行してください。</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>グループを保存できませんでした。編集中の内容は保持されています。設定フォルダーへのアクセス権を確認して再試行してください。</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>無効な壁紙はスキップします。グループから外してもファイルは残ります。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>おすすめ：同じ種類でまとめると切り替えがスムーズに。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>グループ名は重複せず、1～80文字で入力。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>グループを読み込めません。保存済みデータは変更されていません。開き直して再試行してください。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>グループを保存できません。編集内容はこの画面に残っています。保存先のアクセス権を確認して再試行してください。</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>有効</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>無効</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>追加</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>有効 {0} 件 · グループ内 {1} 件</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>この壁紙をローテーションに含める</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>壁紙一覧を更新できません。編集内容は保持されています。検索条件を変更して再試行してください。</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>一覧を更新できません。編集内容はこの画面に残っています。検索条件を変えて再試行してください。</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>壁紙を追加</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>このグループに壁紙はありません。「壁紙を追加」からライブラリの壁紙を選択してください。</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>ライブラリから壁紙を追加。</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>グループを管理</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>壁紙グループを選択</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>グループを読み込み中…</value></data>

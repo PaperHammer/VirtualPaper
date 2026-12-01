@@ -2213,27 +2213,27 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>그룹</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>새 그룹</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>그룹 삭제</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>이 그룹을 삭제할까요? 배경화면은 라이브러리에 남습니다.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>그룹을 삭제할까요? 배경화면은 유지됩니다.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>배경화면 {0}개</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>일치하는 배경화면이 없습니다</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>그룹을 만든 다음 라이브러리에서 배경화면을 추가하세요.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>그룹을 만들고 배경화면을 추가하세요.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>라이브러리에서 사용할 수 없음</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>그룹에서 제거</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>위로 이동</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>아래로 이동</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>선택을 해제하면 비활성화됩니다. 그룹에서 제거해도 라이브러리 파일은 유지됩니다. 변경 사항을 저장하세요.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>더 부드럽게 전환하려면 각 그룹에 같은 유형의 배경 화면을 사용하는 것이 좋습니다.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>그룹 이름은 중복되지 않는 1~80자여야 합니다.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>배경화면 그룹을 불러올 수 없습니다. 저장된 데이터는 변경되지 않았습니다. 대화 상자를 닫고 다시 시도하세요.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>그룹을 저장할 수 없습니다. 편집 내용은 이 창에 남아 있습니다. 설정 폴더의 접근 권한을 확인하고 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>비활성 배경화면은 건너뜁니다. 그룹에서 제거해도 파일은 유지됩니다.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>팁: 같은 유형끼리 묶으면 더 부드럽게 전환할 수 있습니다.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>그룹 이름은 중복 없이 1~80자로 입력하세요.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>그룹을 불러오지 못했습니다. 저장된 데이터는 그대로입니다. 창을 다시 열어 재시도하세요.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>그룹을 저장하지 못했습니다. 편집 내용은 이 창에 남아 있습니다. 폴더 권한을 확인하고 재시도하세요.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>사용</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>사용 안 함</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>추가</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>사용 {0}개 · 그룹 내 {1}개</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>이 배경 화면을 순환에 포함</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>배경 화면 목록을 새로 고칠 수 없습니다. 편집 내용은 유지됩니다. 검색 조건을 변경한 후 다시 시도하세요.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>목록을 새로 고치지 못했습니다. 편집 내용은 이 창에 남아 있습니다. 검색 조건을 바꿔 재시도하세요.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>배경화면 추가</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>이 그룹에는 배경화면이 없습니다. 배경화면 추가를 눌러 라이브러리에서 선택하세요.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>라이브러리에서 배경화면을 추가하세요.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>그룹 관리</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>배경 화면 그룹 선택</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>그룹 불러오는 중…</value></data>

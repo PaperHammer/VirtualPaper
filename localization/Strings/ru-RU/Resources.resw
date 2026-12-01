@@ -2213,27 +2213,27 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Группы</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Новая группа</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Удалить группу</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Удалить эту группу? Обои останутся в библиотеке.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Удалить группу? Обои останутся.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>Обои: {0}</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Подходящих обоев нет</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Создайте группу и добавьте обои из библиотеки.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Создайте группу и добавьте обои.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Недоступно в библиотеке</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Убрать из группы</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Переместить вверх</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Переместить вниз</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Снимите флажок, чтобы отключить. При удалении из группы файл останется в библиотеке. Сохраните изменения.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Для более плавного переключения рекомендуем использовать в каждой группе обои одного типа.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Имена групп должны быть уникальными и содержать от 1 до 80 символов.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Не удалось загрузить группы. Сохранённые данные не изменены. Закройте окно и повторите попытку.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Не удалось сохранить группы. Изменения остаются в этом окне. Проверьте доступ к папке настроек и повторите попытку.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Отключённые обои пропускаются. Удаление из группы не удаляет файлы.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Совет: обои одного типа могут сменяться плавнее.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Имена групп: уникальные, от 1 до 80 символов.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Группы не загружены. Сохранённые данные не изменены; откройте окно заново.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Группы не сохранены. Правки остаются здесь; проверьте доступ к папке и повторите.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Включено</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Отключено</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Добавить</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>Включено: {0} · В группе: {1}</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Включить эти обои в ротацию</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Не удалось обновить список обоев. Изменения сохранены в окне. Измените условия поиска и повторите попытку.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Список не обновлён. Правки остаются здесь; измените поиск и повторите.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Добавить обои</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Эта группа пуста. Нажмите «Добавить обои», чтобы выбрать их из библиотеки.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Добавьте обои из библиотеки.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Управление группами</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Выберите группу обоев</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Загрузка групп…</value></data>

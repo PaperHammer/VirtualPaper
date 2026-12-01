@@ -2226,27 +2226,27 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Groups</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>New group</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Delete group</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Delete this group? Its wallpapers will remain in your library.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Delete this group? Wallpapers are kept.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} wallpapers</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>No matching wallpapers</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Create a group, then add wallpapers from your library.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Create a group to add wallpapers.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Unavailable in library</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Remove from group</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Move down</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Uncheck to disable. Removing from a group keeps the library file. Save to keep changes.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>For smoother switching, use one wallpaper type per group.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Group names must be unique and contain 1–80 characters.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Unable to load wallpaper groups. Your saved data has not been changed. Close this dialog and try again.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Unable to save the groups. Your edits are still available here. Check access to the settings folder and try again.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Disabled wallpapers are skipped. Removing them keeps your files.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Tip: matching types can switch more smoothly.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Use unique group names (1–80 characters).</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Couldn’t load groups. Saved data is unchanged; reopen to retry.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Couldn’t save groups. Edits remain here; check folder access and retry.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Enabled</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Disabled</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Add</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} enabled · {1} in group</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Include this wallpaper in the slideshow</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Unable to refresh the wallpaper list. Your edits are still available. Change the search to try again.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Couldn’t refresh the list. Edits remain here; change the search to retry.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Add wallpapers</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>This group is empty. Select Add wallpapers to choose from your library.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Add wallpapers from your library.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Manage groups</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Select a wallpaper group</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Loading wallpaper groups…</value></data>

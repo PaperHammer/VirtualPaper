@@ -2213,27 +2213,27 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Gruppen</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Neue Gruppe</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Gruppe löschen</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Diese Gruppe löschen? Die Hintergrundbilder bleiben in der Bibliothek.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Gruppe löschen? Hintergründe bleiben.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} Hintergrundbilder</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Keine passenden Hintergrundbilder</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Erstellen Sie eine Gruppe und fügen Sie Hintergrundbilder aus der Bibliothek hinzu.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Gruppe erstellen und Hintergründe hinzufügen.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>In der Bibliothek nicht verfügbar</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Aus Gruppe entfernen</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Zum Deaktivieren das Häkchen entfernen. Beim Entfernen aus der Gruppe bleibt die Bibliotheksdatei erhalten. Änderungen speichern.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Für flüssigere Wechsel empfehlen wir, pro Gruppe Hintergrundbilder desselben Typs zu verwenden.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Gruppennamen müssen eindeutig sein und 1–80 Zeichen enthalten.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Die Gruppen konnten nicht geladen werden. Gespeicherte Daten wurden nicht verändert. Schließen Sie den Dialog und versuchen Sie es erneut.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Die Gruppen konnten nicht gespeichert werden. Ihre Änderungen bleiben im Dialog erhalten. Prüfen Sie den Zugriff auf den Einstellungsordner und versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Deaktivierte Hintergründe werden übersprungen. Entfernen löscht keine Dateien.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Tipp: Gleiche Typen können flüssiger wechseln.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Eindeutige Gruppennamen verwenden (1–80 Zeichen).</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Gruppen nicht geladen. Gespeicherte Daten sind unverändert; Dialog erneut öffnen.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Gruppen nicht gespeichert. Änderungen bleiben hier; Ordnerzugriff prüfen und erneut versuchen.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Aktiviert</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Hinzufügen</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} aktiviert · {1} in der Gruppe</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Dieses Hintergrundbild in die Rotation aufnehmen</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Die Hintergrundbildliste konnte nicht aktualisiert werden. Ihre Änderungen bleiben erhalten. Ändern Sie die Suche und versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Liste nicht aktualisiert. Änderungen bleiben hier; Suche ändern und erneut versuchen.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Hintergründe hinzufügen</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Diese Gruppe ist leer. Wählen Sie „Hintergründe hinzufügen“, um Bilder aus Ihrer Bibliothek auszuwählen.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Hintergründe aus der Bibliothek hinzufügen.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gruppen verwalten</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Hintergrundgruppe auswählen</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Gruppen werden geladen…</value></data>

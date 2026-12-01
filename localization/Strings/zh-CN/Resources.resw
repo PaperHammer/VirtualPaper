@@ -2226,27 +2226,27 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>轮播组</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新建轮播组</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>删除组</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>删除这个轮播组？壁纸仍保留在库中。</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>删除此组？壁纸仍会保留。</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} 项壁纸</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>没有匹配的壁纸</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>先创建轮播组，再从壁纸库添加内容。</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>新建分组，添加壁纸。</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>壁纸在库中不可用</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>从组中移除</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下移</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>取消勾选可禁用，移除不会删除库文件。更改需保存。</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建议每组使用同一类型的壁纸，让切换更流畅。</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>组名不能为空或重复，最多 80 个字符。</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>无法加载轮播组，已保存的数据未被修改。请关闭弹窗后重试。</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>无法保存轮播组，当前编辑仍保留在弹窗中。请检查配置目录的访问权限后重试。</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>禁用的壁纸会跳过；移出分组不会删除文件。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建议同类壁纸成组，切换更流畅。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>组名需唯一，长度为 1–80 个字符。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>分组加载失败，已保存数据不受影响。请重新打开后重试。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>分组保存失败，修改仍保留在此。请检查配置目录权限后重试。</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>已启用</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>已禁用</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>添加</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>已启用 {0} 项 · 组内 {1} 项</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>让这张壁纸参与轮播</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>无法刷新壁纸列表，当前修改仍保留。请调整搜索条件后重试。</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>列表刷新失败，修改仍保留在此。请调整搜索条件后重试。</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>添加壁纸</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>此组暂无壁纸，点击“添加壁纸”从壁纸库中选择。</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>从壁纸库添加壁纸。</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>管理分组</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>选择轮播组</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>正在加载轮播组…</value></data>

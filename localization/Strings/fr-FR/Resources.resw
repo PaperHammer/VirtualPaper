@@ -2213,27 +2213,27 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Groupes</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Nouveau groupe</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Supprimer le groupe</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Supprimer ce groupe ? Ses fonds d’écran resteront dans la bibliothèque.</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Supprimer le groupe ? Fonds conservés.</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} fonds d’écran</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Aucun fond correspondant</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Créez un groupe, puis ajoutez des fonds depuis la bibliothèque.</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Créez un groupe pour ajouter des fonds.</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Indisponible dans la bibliothèque</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Retirer du groupe</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Monter</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Descendre</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Décochez pour désactiver. Retirer du groupe conserve le fichier dans la bibliothèque. Enregistrez les modifications.</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Pour des transitions plus fluides, privilégiez des fonds d’écran du même type dans chaque groupe.</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Les noms des groupes doivent être uniques et comporter de 1 à 80 caractères.</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Impossible de charger les groupes. Les données enregistrées n’ont pas été modifiées. Fermez cette fenêtre et réessayez.</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Impossible d’enregistrer les groupes. Vos modifications sont conservées dans cette fenêtre. Vérifiez l’accès au dossier des paramètres et réessayez.</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Les fonds désactivés sont ignorés. Les retirer ne supprime aucun fichier.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Conseil : un même type pour des transitions fluides.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Noms de groupe uniques, de 1 à 80 caractères.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Chargement impossible. Données enregistrées inchangées ; rouvrez la fenêtre.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Enregistrement impossible. Modifications gardées ici ; vérifiez l’accès au dossier et réessayez.</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Activé</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Désactivé</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Ajouter</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} activés · {1} dans le groupe</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Inclure ce fond d’écran dans la rotation</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Impossible d’actualiser la liste des fonds d’écran. Vos modifications sont conservées. Modifiez la recherche pour réessayer.</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Actualisation impossible. Modifications gardées ici ; modifiez la recherche et réessayez.</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Ajouter des fonds d’écran</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Ce groupe est vide. Sélectionnez « Ajouter des fonds d’écran » pour choisir dans votre bibliothèque.</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Ajoutez des fonds depuis la bibliothèque.</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gérer les groupes</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Choisir un groupe de fonds</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Chargement des groupes…</value></data>

@@ -2232,27 +2232,27 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="WallpaperLoop_Groups" xml:space="preserve"><value>輪播群組</value></data>
   <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新增輪播群組</value></data>
   <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>刪除群組</value></data>
-  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>刪除這個輪播群組？桌布仍會保留在媒體庫中。</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>刪除此群組？桌布仍會保留。</value></data>
   <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} 個桌布</value></data>
   <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>沒有符合的桌布</value></data>
-  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>先建立輪播群組，再從媒體庫新增內容。</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>建立群組，新增桌布。</value></data>
   <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>媒體庫中的桌布無法使用</value></data>
   <data name="WallpaperLoop_Remove" xml:space="preserve"><value>從群組移除</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下移</value></data>
-  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>取消勾選可停用，移除不會刪除媒體庫檔案。變更需儲存。</value></data>
-  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建議每組使用相同類型的桌布，讓切換更流暢。</value></data>
-  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>群組名稱不得空白或重複，最多 80 個字元。</value></data>
-  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>無法載入輪播群組，已儲存的資料未變更。請關閉對話方塊後重試。</value></data>
-  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>無法儲存輪播群組，目前的編輯仍保留在對話方塊中。請檢查設定目錄的存取權限後重試。</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>停用的桌布會略過；移出群組不會刪除檔案。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建議同類桌布成組，切換更流暢。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>群組名稱須唯一，長度為 1–80 個字元。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>群組載入失敗，已儲存資料不受影響。請重新開啟後再試。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>群組儲存失敗，編輯內容仍留在此處。請檢查設定目錄權限後再試。</value></data>
   <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>已啟用</value></data>
   <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>已停用</value></data>
   <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>新增</value></data>
   <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>已啟用 {0} 項 · 群組內 {1} 項</value></data>
   <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>讓這張桌布參與輪播</value></data>
-  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>無法重新整理桌布清單，目前的變更仍保留。請調整搜尋條件後重試。</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>清單更新失敗，編輯內容仍留在此處。請調整搜尋條件後再試。</value></data>
   <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>新增桌布</value></data>
-  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>此群組尚無桌布，點選「新增桌布」從桌布庫中選取。</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>從桌布庫新增桌布。</value></data>
   <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>管理群組</value></data>
   <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>選擇輪播群組</value></data>
   <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>正在載入輪播群組…</value></data>

@@ -121,7 +121,7 @@ internal static class WallpaperLoopDialogTests {
                 "Filtering dropped the selected wallpapers");
             ((ToggleButton)picker.FindName("Favorites")).IsChecked = false;
             await context.WaitAsync(() => cards.Items.Count >= 30 && cards.SelectedItems.Count == 2, "Restore selected cards after filtering");
-            Invoke(FeedbackTestWindow.Descendants<Button>(dialog).Single(button => button.Name == "CloseButton"));
+            Invoke(DialogButton("CloseButton"));
             await WaitForManagerAsync();
             Check(((TextBox)dialog.FindName("GroupName")).Text == "Unsaved group name", "Canceling the picker discarded the group draft");
             byte[] afterCancel = await File.ReadAllBytesAsync(Path.Combine(context.Root, "wallpaper_loops.json"));
@@ -139,7 +139,7 @@ internal static class WallpaperLoopDialogTests {
             await context.WaitAsync(() => cards.Items.Count > 30, "Load another picker page");
             cards.SelectedItems.Add(cards.Items[30]);
             string[] added = cards.SelectedItems.Cast<WallpaperIndexEntry>().Select(entry => entry.Uid).ToArray();
-            Invoke(FeedbackTestWindow.Descendants<Button>(dialog).Single(button => button.Name == "PrimaryButton"));
+            Invoke(DialogButton("PrimaryButton"));
             await WaitForManagerAsync();
             Check(((TextBox)dialog.FindName("GroupName")).Text == "Unsaved group name", "Adding wallpapers replaced the group draft");
             byte[] afterPicking = await File.ReadAllBytesAsync(Path.Combine(context.Root, "wallpaper_loops.json"));
@@ -156,7 +156,7 @@ internal static class WallpaperLoopDialogTests {
             // Cancel a picker while its asynchronous filter/page work is pending.
             picker = await OpenPickerAsync();
             ((ToggleButton)picker.FindName("Favorites")).IsChecked = true;
-            Invoke(FeedbackTestWindow.Descendants<Button>(dialog).Single(button => button.Name == "CloseButton"));
+            Invoke(DialogButton("CloseButton"));
             await WaitForManagerAsync();
             Check((await store.LoadAsync()).Single().WallpaperUids.SequenceEqual(saved.WallpaperUids),
                 "Canceling a loading picker changed saved membership");
@@ -174,7 +174,7 @@ internal static class WallpaperLoopDialogTests {
             async Task SaveAsync() {
                 await context.WaitAsync(() => dialog.IsPrimaryButtonEnabled, "Enable save for changed groups");
                 watchEdits = false;
-                Invoke(FeedbackTestWindow.Descendants<Button>(dialog).Single(button => button.Name == "PrimaryButton"));
+                Invoke(DialogButton("PrimaryButton"));
                 await context.WaitAsync(() => !dialog.IsPrimaryButtonEnabled && !((ProgressRing)dialog.FindName("LoadProgress")).IsActive,
                     "Save the rotation draft");
                 watchEdits = true;
@@ -213,6 +213,11 @@ internal static class WallpaperLoopDialogTests {
                 Check(closedCount == 0, "The manager closed while switching picker layers");
                 await context.WaitForLayoutAsync();
             }
+
+            Button DialogButton(string name) => FeedbackTestWindow.Descendants<Button>(dialog)
+                // AutoSuggestBox also has a CloseButton; invoke only the dialog's native commands.
+                .Except(FeedbackTestWindow.Descendants<Button>((DependencyObject)dialog.Content))
+                .Single(button => button.Name == name);
         }
         finally {
             if (enabledToken != 0) list.UnregisterPropertyChangedCallback(Control.IsEnabledProperty, enabledToken);

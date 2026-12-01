@@ -53,9 +53,9 @@ public partial class LoopModeRuntimeTests {
         Assert.IsNotNull(captured);
         _clock.Advance(TimeSpan.FromSeconds(4));
         var replacement = new Mock<IWallpaperPlayModeContext>();
-        replacement.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                var request = await prepare(token);
+        replacement.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                var request = await selection.PrepareAsync(token);
                 return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
             });
         _loop.Initialize(replacement.Object, new(true, "first"));

@@ -1,3 +1,4 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Core.Test.Infrastructure;
@@ -16,7 +17,7 @@ public partial class WallpaperControl_ModeTests {
         await ApplyAsync("existing", 0);
         await ApplyAsync("other-display", 1);
         var data = Data("late-loop");
-        using var loop = new LoopMode(new() { WallpaperUids = ["late-loop"] },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["late-loop"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = loop.StoppingToken.Register(() => stopped.TrySetResult());
@@ -55,7 +56,7 @@ public partial class WallpaperControl_ModeTests {
         WallpaperArrangement arrangement, int laterDisplay, bool overlaps) {
         _arrangement = arrangement;
         var data = Data("late-loop");
-        using var loop = new LoopMode(new() { WallpaperUids = ["late-loop"] },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["late-loop"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = loop.StoppingToken.Register(() => stopped.TrySetResult());
@@ -117,7 +118,7 @@ public partial class WallpaperControl_ModeTests {
     public async Task TargetChangesDuringCreation_DoesNotApplyAnObsoleteRequest(string change) {
         var monitor = Display(0);
         var data = Data("obsolete");
-        using var loop = new LoopMode(new() { WallpaperUids = ["obsolete"] },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["obsolete"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = loop.StoppingToken.Register(() => stopped.TrySetResult());
@@ -156,7 +157,7 @@ public partial class WallpaperControl_ModeTests {
         var modes = Modes();
         _arrangement = arrangement;
         var data = Data("late-shared");
-        using var loop = new LoopMode(new() { WallpaperUids = ["late-shared"] },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["late-shared"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
         var stopped = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         using var registration = loop.StoppingToken.Register(() => stopped.TrySetResult());

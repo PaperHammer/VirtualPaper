@@ -2235,6 +2235,7 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Move up</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Move down</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Uncheck to disable. Removing from a group keeps the library file. Save to keep changes.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>For smoother switching, use one wallpaper type per group.</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Group names must be unique and contain 1–80 characters.</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Unable to load wallpaper groups. Your saved data has not been changed. Close this dialog and try again.</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Unable to save the groups. Your edits are still available here. Check access to the settings folder and try again.</value></data>

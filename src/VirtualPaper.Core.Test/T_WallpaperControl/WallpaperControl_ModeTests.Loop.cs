@@ -1,3 +1,4 @@
+using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -13,7 +14,7 @@ public partial class WallpaperControl_ModeTests {
     public async Task Loop_UsesTheSharedPlayerPipeline_AndNormalReplacementStopsIt(WallpaperArrangement arrangement) {
         _arrangement = arrangement;
         var data = Data("loop-member");
-        var mode = new LoopMode(new() { WallpaperUids = ["loop-member"] },
+        var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["loop-member"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(data));
 
         Assert.IsTrue((await ApplyLoopAsync(mode, Display(0))).IsFinished);
@@ -38,7 +39,7 @@ public partial class WallpaperControl_ModeTests {
         var modes = Modes();
         var players = _sut.Wallpapers.ToArray();
         _arrangement = WallpaperArrangement.Duplicate;
-        var loop = new LoopMode(new() { WallpaperUids = ["missing"] }, (_, _) => Task.FromResult<IWpPlayerData?>(null));
+        var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["missing"] }, (_, _) => Task.FromResult<IWpPlayerData?>(null));
 
         Assert.IsFalse((await ApplyLoopAsync(loop, Display(0))).IsFinished);
 
@@ -52,7 +53,7 @@ public partial class WallpaperControl_ModeTests {
     public async Task Loop_ClosingDuringSelection_CancelsResolutionAndCannotStartALatePlayer() {
         var pending = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var data = Data("pending-loop");
-        var loop = new LoopMode(new() { WallpaperUids = ["pending-loop"] }, (_, _) => pending.Task);
+        var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["pending-loop"] }, (_, _) => pending.Task);
         var starting = ApplyLoopAsync(loop, Display(0));
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         try {

@@ -1,3 +1,5 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
+using VirtualPaper.Core.Test.Infrastructure;
 using System.Collections.Concurrent;
 using Moq;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -21,9 +23,9 @@ public partial class LoopModeRuntimeTests {
             notifications.Enqueue((error, _loop.State));
             notified.TrySetResult();
         });
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                await prepare(token);
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                if (await selection.PrepareAsync(token) == null) return null;
                 if (throws) throw failure;
                 return new WallpaperModeApplyResult(false, "surviving-player");
             });
@@ -50,7 +52,7 @@ public partial class LoopModeRuntimeTests {
     [TestMethod]
     public async Task FailureOutsideAdvance_StillPublishesOnePausedStateAndError() {
         var failure = new InvalidOperationException("Timer unavailable");
-        using var loop = new LoopMode(new() { WallpaperUids = ["first"] },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first"] },
             (_, _) => Task.FromResult<IWpPlayerData?>(_items[0]), new FailingTimerProvider(failure));
         var initial = await loop.GetWallpaperAsync();
         loop.Initialize(_context.Object, new(true, initial.Data.WallpaperUid));

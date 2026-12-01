@@ -15,11 +15,16 @@ public partial class WallpaperControl_ModeTests {
         _arrangement = WallpaperArrangement.Duplicate;
         var clock = new ManualTimeProvider();
         var data = Data("partial");
+        var spare = Data("spare");
+        var resolved = new List<string>();
         var failed = TestDataBuilder.CreateWpPlayer(data, Display(1));
         failed.Setup(player => player.ShowAsync(It.IsAny<CancellationToken>())).ReturnsAsync(false);
         _factory.Setup(factory => factory.CreatePlayer(data, Display(1), false)).Returns(failed.Object);
-        using var loop = new LoopMode(new() { Id = "partial", WallpaperUids = [data.WallpaperUid] },
-            (_, _) => Task.FromResult<IWpPlayerData?>(data), clock);
+        using var loop = MockFactory.CreateLoopMode(new() { Id = "partial", WallpaperUids = [data.WallpaperUid, spare.WallpaperUid] },
+            (uid, _) => {
+                resolved.Add(uid);
+                return Task.FromResult<IWpPlayerData?>(uid == data.WallpaperUid ? data : spare);
+            }, clock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("partial", It.IsAny<CancellationToken>())).ReturnsAsync(loop);
 
         Assert.IsFalse((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("partial", 10), Display(0))).IsFinished);
@@ -29,6 +34,7 @@ public partial class WallpaperControl_ModeTests {
         Assert.IsTrue(loop.State.IsPaused);
         Assert.IsTrue(loop.State.HasError);
         Assert.AreEqual(data.WallpaperUid, loop.State.WallpaperUid);
+        CollectionAssert.AreEqual(new[] { data.WallpaperUid }, resolved, "Partial success must retain the healthy player without selecting another member.");
         Assert.AreEqual(Display(0).DeviceId, _sut.Wallpapers.Single().Monitor!.DeviceId);
         failed.Verify(player => player.Close(), Times.Once);
         clock.Advance(TimeSpan.FromDays(1));
@@ -67,7 +73,7 @@ public partial class WallpaperControl_ModeTests {
         var secondMonitor = Display(1);
         var secondClock = new ManualTimeProvider();
         var items = new[] { Data("other-first"), Data("other-second") };
-        using var second = new LoopMode(new() { Id = "other", WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
+        using var second = MockFactory.CreateLoopMode(new() { Id = "other", WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult(items.FirstOrDefault(item => item.WallpaperUid == uid)), secondClock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("other", It.IsAny<CancellationToken>())).ReturnsAsync(second);
         Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("other", 20), secondMonitor)).IsFinished);
@@ -104,7 +110,7 @@ public partial class WallpaperControl_ModeTests {
         var second = Data("second");
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var late = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var loop = new LoopMode(new() { Id = "closing", WallpaperUids = ["first", "second"] },
+        using var loop = MockFactory.CreateLoopMode(new() { Id = "closing", WallpaperUids = ["first", "second"] },
             (uid, _) => uid == "first" ? Task.FromResult<IWpPlayerData?>(first) : Delayed(), clock);
         Task<IWpPlayerData?> Delayed() { entered.TrySetResult(); return late.Task; }
         _loopModeFactory.Setup(factory => factory.CreateAsync("closing", It.IsAny<CancellationToken>())).ReturnsAsync(loop);

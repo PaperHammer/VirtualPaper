@@ -27,7 +27,7 @@ public partial class WallpaperControl {
         && session.Target.Arrangement == _userSettings.Settings.WallpaperArrangement;
 
     private async Task<WallpaperModeApplyResult?> UpdatePlayModeAsync(PlayModeSession session,
-        Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) {
+        IWallpaperSelection selection, CancellationToken token) {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, session.Mode.StoppingToken);
         await _semaphoreSlimWallpaperLoadingLock.WaitAsync(cancellation.Token);
 
@@ -35,7 +35,7 @@ public partial class WallpaperControl {
             if (!CanUpdatePlayMode(session)) return null;
 
             session.IsStarting = true;
-            var request = await prepare(cancellation.Token).WaitAsync(cancellation.Token);
+            var request = await selection.PrepareAsync(cancellation.Token).WaitAsync(cancellation.Token);
             cancellation.Token.ThrowIfCancellationRequested();
             if (request == null) return null;
 
@@ -115,8 +115,8 @@ public partial class WallpaperControl {
             }
         }
 
-        public Task<WallpaperModeApplyResult?> ApplyAsync(Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) =>
-            owner.UpdatePlayModeAsync(session, prepare, token);
+        public Task<WallpaperModeApplyResult?> ApplyNextCandidateAsync(IWallpaperSelection selection, CancellationToken token) =>
+            owner.UpdatePlayModeAsync(session, selection, token);
         public Task<bool> CompleteAsync(CancellationToken token) => owner.CompletePlayModeAsync(session, token);
         public void NotifyChanged(Exception? error = null) {
             if (!owner.IsCurrentPlayMode(session)) return;

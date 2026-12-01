@@ -1,3 +1,5 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
+using VirtualPaper.Core.Test.Infrastructure;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -66,9 +68,10 @@ public partial class LoopModeRuntimeTests {
         for (int turn = 1; turn <= 4; turn++) Assert.IsTrue(await loop.NextAsync());
         await loop.SetRandomAsync(true);
         string attempted = string.Empty;
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                attempted = (await prepare(token))!.Value.Data.WallpaperUid;
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                string uid = (await selection.PrepareAsync(token))!.Value.Data.WallpaperUid;
+                if (attempted.Length == 0) attempted = uid;
                 return new WallpaperModeApplyResult(false, "pool-4");
             });
         Assert.IsFalse(await loop.NextAsync());
@@ -120,7 +123,7 @@ public partial class LoopModeRuntimeTests {
             File.WriteAllBytes(PoolPath(index), [1]);
             return new WpPlayerData { WallpaperUid = "pool-" + index, RType = RuntimeType.RImage, FilePath = PoolPath(index) };
         }).ToArray();
-        var loop = new LoopMode(new() { Id = "random-window", WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
+        var loop = MockFactory.CreateLoopMode(new() { Id = "random-window", WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult<IWpPlayerData?>(items.Single(item => item.WallpaperUid == uid)), _clock);
         try {
             var first = await loop.GetWallpaperAsync();

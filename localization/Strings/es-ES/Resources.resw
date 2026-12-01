@@ -2222,6 +2222,7 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Subir</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Bajar</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Desmarca para desactivar. Al quitar del grupo, el archivo permanece en la biblioteca. Guarda los cambios.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Para lograr transiciones más fluidas, usa fondos del mismo tipo en cada grupo.</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Los nombres deben ser únicos y tener entre 1 y 80 caracteres.</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>No se pudieron cargar los grupos. Los datos guardados no han cambiado. Cierra este diálogo e inténtalo de nuevo.</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>No se pudieron guardar los grupos. Los cambios siguen en esta ventana. Comprueba el acceso a la carpeta de configuración e inténtalo de nuevo.</value></data>

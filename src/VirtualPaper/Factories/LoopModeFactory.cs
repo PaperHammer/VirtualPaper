@@ -26,65 +26,84 @@ namespace VirtualPaper.Factories {
             ArgumentException.ThrowIfNullOrWhiteSpace(groupId);
             var group = await store.GetGroupAsync(groupId, token)
                 ?? throw new KeyNotFoundException("The wallpaper group was not found.");
-            var disabled = group.DisabledWallpaperUids.ToHashSet(StringComparer.OrdinalIgnoreCase);
-            var members = group.WallpaperUids.Where(uid => !disabled.Contains(uid)).ToHashSet(StringComparer.OrdinalIgnoreCase);
             token.ThrowIfCancellationRequested();
-            var locations = new GroupLocations(members);
-            var locationsLock = new Lock();
-            WallpaperLoopGroup? loadedGroup = group;
             // LoopMode 串行取片；首次查找也放在模式生命周期内，关闭目标时可以取消扫描
-            return new LoopMode(group, async (uid, ct) => {
+            return new LoopMode(group, new LoopWallpaperSource(library, store, group));
+        }
+
+        // 每个模式持有自己的分组版本和位置缓存，不注册常驻事件或建立全局缓存
+        private sealed class LoopWallpaperSource : IWallpaperLoopSource {
+            internal LoopWallpaperSource(WallpaperLibraryResolver library, WallpaperLoopStore store, WallpaperLoopGroup group) {
+                _library = library;
+                _store = store;
+                _groupId = group.Id;
+                _loadedGroup = group;
+                _locations = new GroupLocations(GetEnabledMembers(group));
+            }
+
+            public async Task<IWpPlayerData?> ResolveAsync(string uid, CancellationToken token) {
                 // 取消后的旧扫描只能补全自己的缓存，不能覆盖新分组的位置缓存
-                var current = locations;
+                var current = _locations;
                 if (current.Items == null) {
-                    var found = await library.FindLocationsAsync(current.Members, ct);
-                    ct.ThrowIfCancellationRequested();
+                    var found = await _library.FindLocationsAsync(current.Members, token);
+                    token.ThrowIfCancellationRequested();
                     current.Items = found;
                 }
-                return await ResolveWallpaperAsync(current.Items, uid, ct);
-            }, readGroup: async ct => {
-                var latest = await store.GetGroupAsync(groupId, ct);
-                ct.ThrowIfCancellationRequested();
-                if (ReferenceEquals(latest, loadedGroup)) return latest;
-                var latestMembers = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if (latest != null) {
-                    var latestDisabled = latest.DisabledWallpaperUids.ToHashSet(StringComparer.OrdinalIgnoreCase);
-                    latestMembers.UnionWith(latest.WallpaperUids.Where(uid => !latestDisabled.Contains(uid)));
-                }
+                return await ResolveWallpaperAsync(current.Items, uid, token);
+            }
+
+            public async Task<WallpaperLoopGroup?> GetGroupAsync(CancellationToken token) {
+                var latest = await _store.GetGroupAsync(_groupId, token);
+                token.ThrowIfCancellationRequested();
+                if (ReferenceEquals(latest, _loadedGroup)) return latest;
+                var latestMembers = GetEnabledMembers(latest);
                 // 顺序或名称变化不重新扫描库，只有实际启用成员变化才重建当前模式的位置缓存
-                lock (locationsLock) {
+                lock (_locationsLock) {
                     // 取消后的旧读取不能在新一轮刷新之后发布旧缓存
-                    ct.ThrowIfCancellationRequested();
-                    if (!locations.Members.SetEquals(latestMembers)) locations = new GroupLocations(latestMembers);
-                    loadedGroup = latest;
+                    token.ThrowIfCancellationRequested();
+                    if (!_locations.Members.SetEquals(latestMembers)) _locations = new GroupLocations(latestMembers);
+                    _loadedGroup = latest;
                 }
                 return latest;
-            });
-        }
+            }
 
-        private sealed class GroupLocations(HashSet<string> members) {
-            internal HashSet<string> Members { get; } = members;
-            internal IReadOnlyDictionary<string, WallpaperLocation>? Items { get; set; }
-        }
+            private static HashSet<string> GetEnabledMembers(WallpaperLoopGroup? group) {
+                if (group == null) return new(StringComparer.OrdinalIgnoreCase);
+                var disabled = group.DisabledWallpaperUids.ToHashSet(StringComparer.OrdinalIgnoreCase);
+                return group.WallpaperUids.Where(uid => !disabled.Contains(uid)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            }
 
-        private async Task<IWpPlayerData?> ResolveWallpaperAsync(
-            IReadOnlyDictionary<string, WallpaperLocation> locations, string uid, CancellationToken token) {
-            token.ThrowIfCancellationRequested();
-            if (!locations.TryGetValue(uid, out var location)) return null;
-            var basic = await library.LoadAsync(location, uid, token);
-            if (basic == null) return null;
-            var type = basic.FType switch {
-                FileType.FImage or FileType.FGif => RuntimeType.RImage,
-                FileType.FVideo => RuntimeType.RVideo,
-                FileType.FWebZip => RuntimeType.RWeb,
-                _ => RuntimeType.RUnknown,
-            };
-            if (type == RuntimeType.RUnknown || !File.Exists(basic.FilePath)) return null;
-            // 运行配置由主控根据实际播放目标加载或创建，分组不绑定显示器或布局
-            return new WpPlayerData {
-                WallpaperUid = basic.WallpaperUid, RType = type, FilePath = basic.FilePath,
-                FolderPath = basic.FolderPath, ThumbnailPath = basic.ThumbnailPath
-            };
+            private sealed class GroupLocations(HashSet<string> members) {
+                internal HashSet<string> Members { get; } = members;
+                internal IReadOnlyDictionary<string, WallpaperLocation>? Items { get; set; }
+            }
+
+            private async Task<IWpPlayerData?> ResolveWallpaperAsync(
+                IReadOnlyDictionary<string, WallpaperLocation> locations, string uid, CancellationToken token) {
+                token.ThrowIfCancellationRequested();
+                if (!locations.TryGetValue(uid, out var location)) return null;
+                var basic = await _library.LoadAsync(location, uid, token);
+                if (basic == null) return null;
+                var type = basic.FType switch {
+                    FileType.FImage or FileType.FGif => RuntimeType.RImage,
+                    FileType.FVideo => RuntimeType.RVideo,
+                    FileType.FWebZip => RuntimeType.RWeb,
+                    _ => RuntimeType.RUnknown,
+                };
+                if (type == RuntimeType.RUnknown || !File.Exists(basic.FilePath)) return null;
+                // 运行配置由主控根据实际播放目标加载或创建，分组不绑定显示器或布局
+                return new WpPlayerData {
+                    WallpaperUid = basic.WallpaperUid, RType = type, FilePath = basic.FilePath,
+                    FolderPath = basic.FolderPath, ThumbnailPath = basic.ThumbnailPath
+                };
+            }
+
+            private readonly WallpaperLibraryResolver _library;
+            private readonly WallpaperLoopStore _store;
+            private readonly string _groupId;
+            private readonly Lock _locationsLock = new();
+            private GroupLocations _locations;
+            private WallpaperLoopGroup? _loadedGroup;
         }
     }
 }

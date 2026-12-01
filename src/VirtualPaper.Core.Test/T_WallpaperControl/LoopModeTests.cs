@@ -19,7 +19,7 @@ public partial class LoopModeTests {
         var first = Data("first");
         var last = Data("last");
         var resolved = new List<string>();
-        using var mode = new LoopMode(new() {
+        using var mode = MockFactory.CreateLoopMode(new() {
             WallpaperUids = ["first", "disabled", "last"], DisabledWallpaperUids = ["DISABLED"]
         }, (uid, _) => {
             resolved.Add(uid);
@@ -38,7 +38,7 @@ public partial class LoopModeTests {
         var group = new WallpaperLoopGroup { WallpaperUids = ["first", "second"], DisabledWallpaperUids = ["second"] };
         var resolved = new List<string>();
         var data = Data("first");
-        using var mode = new LoopMode(group, (uid, _) => {
+        using var mode = MockFactory.CreateLoopMode(group, (uid, _) => {
             resolved.Add(uid);
             return Task.FromResult<IWpPlayerData?>(data);
         });
@@ -64,7 +64,7 @@ public partial class LoopModeTests {
         if (failure == "unknown-runtime") invalid.RType = RuntimeType.RUnknown;
         var valid = Data("valid");
         var resolved = new List<string>();
-        using var mode = new LoopMode(new() { WallpaperUids = ["invalid", "valid"] }, (uid, _) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["invalid", "valid"] }, (uid, _) => {
             resolved.Add(uid);
             if (uid == "valid") return Task.FromResult<IWpPlayerData?>(valid);
             return failure switch {
@@ -91,7 +91,7 @@ public partial class LoopModeTests {
             DisabledWallpaperUids = scenario == "disabled" ? ["first", "second"] : []
         };
         int reads = 0;
-        using var mode = new LoopMode(group, (_, _) => {
+        using var mode = MockFactory.CreateLoopMode(group, (_, _) => {
             reads++;
             return Task.FromResult<IWpPlayerData?>(null);
         });
@@ -106,7 +106,7 @@ public partial class LoopModeTests {
         var first = Data("first");
         var second = Data("second");
         bool available = true;
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second"] },
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second"] },
             (uid, _) => Task.FromResult<IWpPlayerData?>(available ? uid == "first" ? first : second : null));
         Assert.AreSame(first, (await mode.GetWallpaperAsync()).Data);
         available = false;
@@ -120,7 +120,7 @@ public partial class LoopModeTests {
     public async Task UnexpectedResolverFailure_IsReportedWithoutSkippingToAnotherMember() {
         var error = new InvalidOperationException("Unexpected resolver failure");
         int reads = 0;
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second"] }, (_, _) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second"] }, (_, _) => {
             reads++;
             return Task.FromException<IWpPlayerData?>(error);
         });
@@ -135,7 +135,7 @@ public partial class LoopModeTests {
         var data = Data("first");
         var pending = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var resolved = new List<string>();
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second"] }, (uid, _) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second"] }, (uid, _) => {
             resolved.Add(uid);
             return resolved.Count == 1 ? pending.Task : Task.FromResult<IWpPlayerData?>(data);
         });
@@ -158,7 +158,7 @@ public partial class LoopModeTests {
     public async Task StopOrDispose_CancelsPendingResolution_AndCannotBeRestarted(bool dispose) {
         var pending = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
         CancellationToken received = default;
-        using var mode = new LoopMode(new() { WallpaperUids = ["first"] }, (_, token) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first"] }, (_, token) => {
             received = token;
             return pending.Task;
         });
@@ -181,7 +181,7 @@ public partial class LoopModeTests {
         var second = Data("second");
         var pending = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var resolved = new List<string>();
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second"] }, (uid, _) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second"] }, (uid, _) => {
             resolved.Add(uid);
             return uid == "first" ? pending.Task : Task.FromResult<IWpPlayerData?>(second);
         });

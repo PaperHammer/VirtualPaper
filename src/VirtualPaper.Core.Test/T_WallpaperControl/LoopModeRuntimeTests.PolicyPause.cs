@@ -88,11 +88,11 @@ public partial class LoopModeRuntimeTests {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var settled = new TaskCompletionSource<WallpaperPlayRequest?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
                 entered.TrySetResult();
                 await release.Task.WaitAsync(token);
-                var request = await prepare(token);
+                var request = await selection.PrepareAsync(token);
                 settled.TrySetResult(request);
                 return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
             });
@@ -121,9 +121,9 @@ public partial class LoopModeRuntimeTests {
         var settled = new TaskCompletionSource<WallpaperPlayRequest?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var resolve = _resolve;
         _resolve = (_, _) => { entered.TrySetResult(); return release.Task; };
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                var request = await prepare(token);
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                var request = await selection.PrepareAsync(token);
                 settled.TrySetResult(request);
                 return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
             });

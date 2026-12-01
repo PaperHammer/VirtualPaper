@@ -1,3 +1,4 @@
+using VirtualPaper.Core.Test.Infrastructure;
 using System.IO;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -135,7 +136,7 @@ public partial class LoopModeRuntimeTests {
     private void UseEditableGroup() {
         _loop.Dispose();
         _latestGroup = new() { Id = "group", Name = "Editable", WallpaperUids = _items.Select(item => item.WallpaperUid).ToArray() };
-        _loop = new(_latestGroup, (uid, token) => _resolve(uid, token), _clock,
+        _loop = MockFactory.CreateLoopMode(_latestGroup, (uid, token) => _resolve(uid, token), _clock,
             token => _readEditableGroup?.Invoke(token) ?? Task.FromResult<WallpaperLoopGroup?>(_latestGroup));
         _loop.SetInterval(10);
     }

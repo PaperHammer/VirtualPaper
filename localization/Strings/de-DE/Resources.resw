@@ -2222,6 +2222,7 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Zum Deaktivieren das Häkchen entfernen. Beim Entfernen aus der Gruppe bleibt die Bibliotheksdatei erhalten. Änderungen speichern.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Für flüssigere Wechsel empfehlen wir, pro Gruppe Hintergrundbilder desselben Typs zu verwenden.</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Gruppennamen müssen eindeutig sein und 1–80 Zeichen enthalten.</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Die Gruppen konnten nicht geladen werden. Gespeicherte Daten wurden nicht verändert. Schließen Sie den Dialog und versuchen Sie es erneut.</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Die Gruppen konnten nicht gespeichert werden. Ihre Änderungen bleiben im Dialog erhalten. Prüfen Sie den Zugriff auf den Einstellungsordner und versuchen Sie es erneut.</value></data>

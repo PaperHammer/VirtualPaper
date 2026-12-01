@@ -14,6 +14,57 @@ public class WallpaperLoopWorkflowTests {
     [DataRow(WallpaperArrangement.Per)]
     [DataRow(WallpaperArrangement.Duplicate)]
     [DataRow(WallpaperArrangement.Expand)]
+    public async Task AllStartupPlayersFail_StopsAfterOnePass_AndCanBeStartedAgain(WallpaperArrangement arrangement) {
+        using var environment = new WallpaperWorkflowEnvironment();
+        environment.Environment.Settings.Settings.WallpaperArrangement = arrangement;
+        var first = await environment.ImportAsync();
+        var second = await environment.ImportAsync();
+        var group = new WallpaperLoopGroup { Name = "Failed startup", WallpaperUids = [first.WallpaperUid, second.WallpaperUid] };
+        await environment.LoopStore.SaveAsync([group]);
+        environment.FailPlayerStart = true;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+
+        Assert.IsFalse((await environment.Client.StartWallpaperLoopAsync(environment.Monitor, group.Id, 3600, timeout.Token)).IsFinished);
+
+        Assert.HasCount(2, environment.Players);
+        Assert.IsEmpty(environment.Control.Wallpapers);
+        Assert.IsFalse(environment.Control.HasPlayModes);
+        environment.FailPlayerStart = false;
+        Assert.IsTrue((await environment.Client.StartWallpaperLoopAsync(environment.Monitor, group.Id, 3600, timeout.Token)).IsFinished);
+        Assert.AreEqual(first.WallpaperUid, environment.Control.Wallpapers.Single().Data.WallpaperUid);
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per)]
+    [DataRow(WallpaperArrangement.Duplicate)]
+    [DataRow(WallpaperArrangement.Expand)]
+    public async Task StartupFailure_TriesTheNextGroupMember_ThroughTheSharedControlEntry(WallpaperArrangement arrangement) {
+        using var environment = new WallpaperWorkflowEnvironment();
+        environment.Environment.Settings.Settings.WallpaperArrangement = arrangement;
+        var first = await environment.ImportAsync();
+        var second = await environment.ImportAsync();
+        var group = new WallpaperLoopGroup { Name = "Startup fallback", WallpaperUids = [first.WallpaperUid, second.WallpaperUid] };
+        await environment.LoopStore.SaveAsync([group]);
+        byte[] catalog = File.ReadAllBytes(Constants.CommonPaths.WallpaperLoopsPath);
+        environment.FailPlayerStartForMonitor = _ => environment.Players.Last().Object.Data.WallpaperUid == first.WallpaperUid;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+
+        Assert.IsTrue((await environment.Client.StartWallpaperLoopAsync(environment.Monitor, group.Id, 3600, timeout.Token)).IsFinished);
+
+        var state = await environment.Client.GetWallpaperLoopStateAsync(environment.Monitor, timeout.Token);
+        Assert.AreEqual(second.WallpaperUid, state.WallpaperUid);
+        Assert.IsTrue(state.IsActive);
+        Assert.IsFalse(state.IsPaused);
+        Assert.IsFalse(state.HasError);
+        Assert.HasCount(2, environment.Players);
+        Assert.AreEqual(second.WallpaperUid, environment.Control.Wallpapers.Single().Data.WallpaperUid);
+        CollectionAssert.AreEqual(catalog, File.ReadAllBytes(Constants.CommonPaths.WallpaperLoopsPath));
+    }
+
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per)]
+    [DataRow(WallpaperArrangement.Duplicate)]
+    [DataRow(WallpaperArrangement.Expand)]
     public async Task SavedGroupEdit_TakesEffectOnNextRpcSelection_WithoutReplacingTheMode(WallpaperArrangement arrangement) {
         using var environment = new WallpaperWorkflowEnvironment();
         environment.Environment.Settings.Settings.WallpaperArrangement = arrangement;

@@ -1,3 +1,4 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Core.Test.Infrastructure;
@@ -114,7 +115,7 @@ public partial class WallpaperControl_ModeTests {
         var clock = new ManualTimeProvider();
         var data = Data("first");
         int reads = 0;
-        using var loop = new LoopMode(new() { WallpaperUids = [data.WallpaperUid] }, (_, _) => {
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = [data.WallpaperUid] }, (_, _) => {
             Interlocked.Increment(ref reads);
             return Task.FromResult<IWpPlayerData?>(data);
         }, clock);
@@ -122,11 +123,11 @@ public partial class WallpaperControl_ModeTests {
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var settled = new TaskCompletionSource<WallpaperPlayRequest?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var context = new Mock<IWallpaperPlayModeContext>();
-        context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
+        context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
                 queued.TrySetResult();
                 await release.Task.WaitAsync(token);
-                var request = await prepare(token);
+                var request = await selection.PrepareAsync(token);
                 settled.TrySetResult(request);
                 return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
             });
@@ -155,7 +156,7 @@ public partial class WallpaperControl_ModeTests {
         var clock = new ManualTimeProvider();
         using var original = await StartScheduledLoopAsync(clock);
         var resolve = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var replacement = new LoopMode(new() { WallpaperUids = ["missing"] }, (_, _) => resolve.Task);
+        using var replacement = MockFactory.CreateLoopMode(new() { WallpaperUids = ["missing"] }, (_, _) => resolve.Task);
         _loopModeFactory.Setup(factory => factory.CreateAsync("replacement", It.IsAny<CancellationToken>())).ReturnsAsync(replacement);
         var changing = _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("replacement"), Display(0));
         try {
@@ -176,16 +177,16 @@ public partial class WallpaperControl_ModeTests {
     public async Task LoopMode_SerializesScheduledAndManualNext_ThroughResultAndIntervalUpdates() {
         var clock = new ManualTimeProvider();
         var items = new[] { Data("first"), Data("second"), Data("third") };
-        using var loop = new LoopMode(new() { WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = items.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult<IWpPlayerData?>(items.Single(item => item.WallpaperUid == uid)), clock);
         var queued = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var context = new Mock<IWallpaperPlayModeContext>();
         int calls = 0;
-        context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
+        context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
                 int call = Interlocked.Increment(ref calls);
-                var request = await prepare(token);
+                var request = await selection.PrepareAsync(token);
                 if (call == 1) { queued.TrySetResult(); await release.Task.WaitAsync(token); }
                 return new WallpaperModeApplyResult(true, request!.Value.Data.WallpaperUid);
             });
@@ -252,7 +253,7 @@ public partial class WallpaperControl_ModeTests {
 
     private async Task<LoopMode> StartScheduledLoopAsync(ManualTimeProvider clock, IWpPlayerData[]? data = null) {
         data ??= [Data("first"), Data("second")];
-        var loop = new LoopMode(new() { Id = "scheduled", WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
+        var loop = MockFactory.CreateLoopMode(new() { Id = "scheduled", WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult(data.FirstOrDefault(item => item.WallpaperUid == uid)), clock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("scheduled", It.IsAny<CancellationToken>())).ReturnsAsync(loop);
         Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("scheduled", 10), Display(0))).IsFinished);

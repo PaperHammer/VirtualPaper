@@ -2235,6 +2235,7 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上移</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下移</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>取消勾选可禁用，移除不会删除库文件。更改需保存。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建议每组使用同一类型的壁纸，让切换更流畅。</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>组名不能为空或重复，最多 80 个字符。</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>无法加载轮播组，已保存的数据未被修改。请关闭弹窗后重试。</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>无法保存轮播组，当前编辑仍保留在弹窗中。请检查配置目录的访问权限后重试。</value></data>

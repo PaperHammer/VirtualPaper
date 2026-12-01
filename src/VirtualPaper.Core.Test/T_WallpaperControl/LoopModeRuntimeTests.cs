@@ -1,3 +1,4 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 using System.Reflection;
 using Moq;
 using VirtualPaper.Common;
@@ -21,7 +22,7 @@ public partial class LoopModeRuntimeTests {
             return new WpPlayerData { WallpaperUid = uid, RType = RuntimeType.RImage, FilePath = path };
         }).ToArray();
         _resolve = (uid, _) => Task.FromResult<IWpPlayerData?>(_items.Single(item => item.WallpaperUid == uid));
-        _loop = new(new() { Id = "group", WallpaperUids = _items.Select(item => item.WallpaperUid).ToArray() },
+        _loop = MockFactory.CreateLoopMode(new() { Id = "group", WallpaperUids = _items.Select(item => item.WallpaperUid).ToArray() },
             (uid, token) => _resolve(uid, token), _clock);
         _loop.SetInterval(10);
         UseSuccessfulApply();
@@ -82,11 +83,11 @@ public partial class LoopModeRuntimeTests {
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var staleRequest = new TaskCompletionSource<WallpaperPlayRequest?>(TaskCreationOptions.RunContinuationsAsynchronously);
         int applies = 0;
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
                 bool first = Interlocked.Increment(ref applies) == 1;
                 if (first) { entered.TrySetResult(); await release.Task.WaitAsync(token); }
-                var request = await prepare(token);
+                var request = await selection.PrepareAsync(token);
                 if (first) staleRequest.TrySetResult(request);
                 return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
             });
@@ -121,7 +122,7 @@ public partial class LoopModeRuntimeTests {
         Assert.AreEqual("first", _loop.State.WallpaperUid);
         _clock.Advance(TimeSpan.FromSeconds(19));
         await UntilAsync(() => _loop.State.WallpaperUid == "second");
-        _context.Verify(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _context.Verify(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [TestMethod]
@@ -145,12 +146,15 @@ public partial class LoopModeRuntimeTests {
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
-    public async Task FailedScheduledApply_PausesWithoutRetrying_AndManualRecoveryRetainsPause(bool throws) {
+    public async Task AllScheduledAppliesFail_PausesAfterOnePass_AndManualRecoveryRetainsPause(bool throws) {
         int attempts = 0;
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                var request = await prepare(token);
-                if (++attempts == 1) {
+        bool fail = true;
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                var request = await selection.PrepareAsync(token);
+                if (request == null) return null;
+                attempts++;
+                if (fail) {
                     if (throws) throw new IOException("Player update failed");
                     return new WallpaperModeApplyResult(false, "surviving-player");
                 }
@@ -162,9 +166,10 @@ public partial class LoopModeRuntimeTests {
         Assert.IsTrue(_loop.State.IsPaused);
         Assert.AreEqual(throws ? "first" : "surviving-player", _loop.State.WallpaperUid);
         _clock.Advance(TimeSpan.FromDays(1));
-        Assert.AreEqual(1, attempts);
+        Assert.AreEqual(3, attempts);
+        fail = false;
         Assert.IsTrue(await _loop.NextAsync());
-        Assert.AreEqual("third", _loop.State.WallpaperUid);
+        Assert.AreEqual("second", _loop.State.WallpaperUid);
         Assert.IsTrue(_loop.State.IsPaused);
         Assert.IsFalse(_loop.State.HasError);
         _context.Verify(host => host.NotifyChanged(It.Is<Exception>(error => error != null)), throws ? Times.Once() : Times.Never());
@@ -175,9 +180,9 @@ public partial class LoopModeRuntimeTests {
         await StartAsync();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                var request = await prepare(token);
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                var request = await selection.PrepareAsync(token);
                 entered.TrySetResult();
                 await release.Task.WaitAsync(token);
                 return new WallpaperModeApplyResult(true, request!.Value.Data.WallpaperUid);
@@ -228,9 +233,9 @@ public partial class LoopModeRuntimeTests {
         await StartAsync();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-            .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-                var request = await prepare(token);
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+            .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+                var request = await selection.PrepareAsync(token);
                 entered.TrySetResult();
                 await release.Task.WaitAsync(token);
                 return new WallpaperModeApplyResult(true, request!.Value.Data.WallpaperUid);
@@ -252,7 +257,7 @@ public partial class LoopModeRuntimeTests {
     public async Task DisposeDuringAnUncooperativeApply_DoesNotPublishItsLateSuccess() {
         await StartAsync();
         var late = new TaskCompletionSource<WallpaperModeApplyResult?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _context.Setup(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>())).Returns(late.Task);
+        _context.Setup(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>())).Returns(late.Task);
         var next = _loop.NextAsync();
         _loop.Dispose();
         late.SetResult(new(true, "too-late"));
@@ -279,7 +284,7 @@ public partial class LoopModeRuntimeTests {
         Assert.IsFalse(_loop.SetPaused(false));
         _clock.Advance(TimeSpan.FromDays(1));
         Assert.AreEqual("first", _loop.State.WallpaperUid);
-        _context.Verify(host => host.ApplyAsync(It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()), Times.Never);
+        _context.Verify(host => host.ApplyNextCandidateAsync(It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private async Task StartAsync(bool initialSuccess = true) {
@@ -289,10 +294,10 @@ public partial class LoopModeRuntimeTests {
         if (initialSuccess) await UntilAsync(() => _clock.ActiveTimers == 1);
     }
 
-    private void UseSuccessfulApply() => _context.Setup(host => host.ApplyAsync(
-        It.IsAny<Func<CancellationToken, Task<WallpaperPlayRequest?>>>(), It.IsAny<CancellationToken>()))
-        .Returns(async (Func<CancellationToken, Task<WallpaperPlayRequest?>> prepare, CancellationToken token) => {
-            var request = await prepare(token);
+    private void UseSuccessfulApply() => _context.Setup(host => host.ApplyNextCandidateAsync(
+        It.IsAny<IWallpaperSelection>(), It.IsAny<CancellationToken>()))
+        .Returns(async (IWallpaperSelection selection, CancellationToken token) => {
+            var request = await selection.PrepareAsync(token);
             return request.HasValue ? new WallpaperModeApplyResult(true, request.Value.Data.WallpaperUid) : (WallpaperModeApplyResult?)null;
         });
 

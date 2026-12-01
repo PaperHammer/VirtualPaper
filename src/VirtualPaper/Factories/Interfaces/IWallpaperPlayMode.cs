@@ -8,4 +8,9 @@ namespace VirtualPaper.Factories.Interfaces {
         Task<WallpaperPlayRequest> GetWallpaperAsync(CancellationToken token = default);
         void Stop();
     }
+
+    /// <summary>模式按需定义首次应用策略，播放器的创建与释放仍由主控负责</summary>
+    public interface IWallpaperPlayModeApplier {
+        Task<WallpaperModeApplyResult> ApplyFirstWallpaperAsync(IWallpaperApplyContext applyContext, CancellationToken token);
+    }
 }

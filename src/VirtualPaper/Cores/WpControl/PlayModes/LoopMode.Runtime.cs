@@ -125,19 +125,7 @@ public sealed partial class LoopMode {
             // 手动与定时切换共享一次完整操作，结果和下一次计时不能互相覆盖
             await _advanceLock.WaitAsync(cancellation.Token);
             entered = true;
-            var result = await context.ApplyAsync(async prepareToken => {
-                if (previous) {
-                    return await SelectWallpaperAsync(previous: true, prepareToken);
-                }
-                if (version is long scheduleVersion) {
-                    // 计时已到，但可能仍在等待播放器锁；暂停或手动切换后旧结果不再有效
-                    var request = await SelectWallpaperAsync(previous: false, prepareToken, () => CanAdvance(scheduleVersion));
-                    if (request == null && CanAdvance(scheduleVersion))
-                        throw new InvalidOperationException("The wallpaper group has no available wallpapers.");
-                    return request;
-                }
-                return await GetWallpaperAsync(prepareToken).WaitAsync(prepareToken);
-            }, cancellation.Token);
+            var result = await ApplyCandidatesAsync(context, previous, version, cancellation.Token);
             if (result == null) {
                 // 布局切换等临时状态不应让已到期的计时反复立即唤醒
                 if (!previous && (!version.HasValue || CanAdvance(version.Value))) SetInterval(IntervalSeconds);

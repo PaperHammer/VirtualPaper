@@ -1,3 +1,5 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
+using VirtualPaper.Core.Test.Infrastructure;
 using System.Runtime.CompilerServices;
 using Moq;
 using VirtualPaper.Common;
@@ -17,7 +19,7 @@ public partial class LoopModeTests {
     public async Task FirstAvailableSelection_DoesNotAllocateACompleteGroupPerSwitch(bool random) {
         string path = Data("allocation-probe").FilePath;
         int reads = 0;
-        LoopMode CreateMode(int count) => new(new() {
+        LoopMode CreateMode(int count) => MockFactory.CreateLoopMode(new() {
             WallpaperUids = Enumerable.Range(0, count).Select(index => "member-" + index).ToArray()
         }, (uid, _) => {
             reads++;
@@ -47,7 +49,7 @@ public partial class LoopModeTests {
     public async Task RandomExhaustion_ResolvesEveryEnabledMemberExactlyOnce(int count) {
         string[] uids = Enumerable.Range(0, count).Select(index => "member-" + index).ToArray();
         var resolved = new List<string>();
-        using var mode = new LoopMode(new() {
+        using var mode = MockFactory.CreateLoopMode(new() {
             WallpaperUids = [.. uids, "disabled"], DisabledWallpaperUids = ["disabled"]
         }, (uid, _) => {
             resolved.Add(uid);
@@ -67,7 +69,7 @@ public partial class LoopModeTests {
         using var caller = new CancellationTokenSource();
         var resolved = new List<string>();
         bool recovering = false;
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second", "third"] }, (uid, _) => {
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second", "third"] }, (uid, _) => {
             resolved.Add(uid);
             if (recovering) return Task.FromResult<IWpPlayerData?>(new WpPlayerData {
                 WallpaperUid = uid, FilePath = path, RType = RuntimeType.RImage
@@ -121,7 +123,7 @@ public partial class LoopModeTests {
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static WeakReference CreateReleasedMode(string path, bool random, IWallpaperPlayModeContext context) {
-        using var mode = new LoopMode(new() { WallpaperUids = ["first", "second"] },
+        using var mode = MockFactory.CreateLoopMode(new() { WallpaperUids = ["first", "second"] },
             (uid, _) => Task.FromResult<IWpPlayerData?>(new WpPlayerData {
                 WallpaperUid = uid, FilePath = path, RType = RuntimeType.RImage
             }));

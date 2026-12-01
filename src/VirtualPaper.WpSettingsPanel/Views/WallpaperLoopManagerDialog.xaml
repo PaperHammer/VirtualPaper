@@ -134,6 +134,8 @@
                     <StackPanel Spacing="10">
                         <TextBox x:Name="GroupName" MaxLength="80" l:Uids.Uid="Ui_WallpaperLoop_Name" TextChanged="Settings_Changed"
                             AutomationProperties.AutomationId="WallpaperLoop.GroupName"/>
+                        <TextBlock l:Uids.Uid="Ui_WallpaperLoop_SameTypeHint" FontSize="12" TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </StackPanel>
                     <Grid Grid.Row="1" ColumnSpacing="8">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

@@ -1,3 +1,5 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
+using VirtualPaper.Core.Test.Infrastructure;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Cores.WpControl.PlayModes;
@@ -34,7 +36,7 @@ public partial class WallpaperControl_ModeTests {
         var second = Data("second");
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<IWpPlayerData?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        using var loop = new LoopMode(new() { WallpaperUids = [first.WallpaperUid, second.WallpaperUid] }, (uid, _) => {
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = [first.WallpaperUid, second.WallpaperUid] }, (uid, _) => {
             if (uid == first.WallpaperUid) return Task.FromResult<IWpPlayerData?>(first);
             entered.TrySetResult();
             return release.Task;

@@ -2222,6 +2222,7 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Monter</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Descendre</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Décochez pour désactiver. Retirer du groupe conserve le fichier dans la bibliothèque. Enregistrez les modifications.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Pour des transitions plus fluides, privilégiez des fonds d’écran du même type dans chaque groupe.</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Les noms des groupes doivent être uniques et comporter de 1 à 80 caractères.</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Impossible de charger les groupes. Les données enregistrées n’ont pas été modifiées. Fermez cette fenêtre et réessayez.</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Impossible d’enregistrer les groupes. Vos modifications sont conservées dans cette fenêtre. Vérifiez l’accès au dossier des paramètres et réessayez.</value></data>

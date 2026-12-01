@@ -464,6 +464,7 @@
   <Resource Name="Ui_WallpaperLoop_DeleteConfirm.Text" Source="WallpaperLoop_DeleteConfirm" />
   <Resource Name="Ui_WallpaperLoop_DeleteConfirmButton.Content" Source="Text_Delete" />
   <Resource Name="Ui_WallpaperLoop_Name.Header" Source="Text_Name" />
+  <Resource Name="Ui_WallpaperLoop_SameTypeHint.Text" Source="WallpaperLoop_SameTypeHint" />
   <Resource Name="Ui_WallpaperLoop_AddWallpapers.Content" Source="WallpaperLoop_AddWallpapers" />
   <Resource Name="Ui_WallpaperLoop_Enable.ToolTipService.ToolTip" Source="WallpaperLoop_EnableHint" />
   <Resource Name="Ui_WallpaperLoop_Favorites.ToolTipService.ToolTip" Source="WpLib_Favorites" />

@@ -30,6 +30,8 @@ internal static class WallpaperLoopControlTests {
         var original = await store.LoadAsync();
         var group = new WallpaperLoopGroup { Name = "UI loop control fixture", WallpaperUids = [first.Data.WallpaperUid, second.WallpaperUid] };
         await store.SaveAsync([.. original, group]);
+        // Fixture writes occur outside the manager; use the same save notification as production UI.
+        await control.RefreshWallpaperLoopGroupsAsync(new Empty(), deadline: DateTime.UtcNow.AddSeconds(10));
         byte[] storedHash = SHA256.HashData(await File.ReadAllBytesAsync(Constants.CommonPaths.WallpaperLoopsPath));
         var ui = first.Ui;
         var root = first.Root;
@@ -75,6 +77,27 @@ internal static class WallpaperLoopControlTests {
             await InvokeAsync("Library.LoopNext");
             await WaitStateAsync(state => state.IsRandom && state.IsPaused && state.WallpaperUid == next.WallpaperUid, "Random next replays forward history");
             await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
+
+            string disabledUid = group.WallpaperUids.Single(uid => uid != next.WallpaperUid);
+            await SetMemberEnabledAsync(disabledUid, false);
+            Check((await ReadStateAsync()).WallpaperUid == next.WallpaperUid, "Saving group edits changed the current wallpaper");
+            await OpenControlsAsync();
+            await InvokeAsync("Library.LoopNext");
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, "Library.LoopNext").Current.IsEnabled),
+                "Complete selection with one enabled member");
+            var unchanged = await ReadStateAsync();
+            Check(unchanged.IsPaused && unchanged.IsRandom && unchanged.WallpaperUid == next.WallpaperUid,
+                "The next selection ignored the manager's saved disabled member or changed playback options");
+            await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
+            await SetMemberEnabledAsync(disabledUid, true);
+            await OpenControlsAsync();
+            await InvokeAsync("Library.LoopNext");
+            next = await WaitStateAsync(state => state.IsPaused && state.IsRandom && state.WallpaperUid == disabledUid,
+                "Re-enabled member becomes selectable without recreating the loop");
+            Check(Enumerable.SequenceEqual(storedHash, SHA256.HashData(await File.ReadAllBytesAsync(Constants.CommonPaths.WallpaperLoopsPath))),
+                "Restoring the enabled state did not restore the saved group content");
+            context.Evidence["LiveGroupEditThroughManagerVerified"] = true;
+            await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
             await session.CloseUiAsync();
             ui = await session.OpenUiAsync();
             root = await Task.Run(() => {
@@ -88,17 +111,35 @@ internal static class WallpaperLoopControlTests {
                 .Current.ToggleState == ToggleState.On, "Reopened float did not reflect the running random order"));
             await Task.Run(() => Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Library.LoopGroup")) == group.Name,
                 "Reopened float did not select the running group"));
+
+            var beforeRestart = await ReadStateAsync();
+            await Task.Run(() => ApplicationUi.DismissFlyout(ui.MainWindowHandle));
+            await session.StopAsync();
+            await using var restartedSession = new AppProcessSession();
+            await restartedSession.StartAsync(preserveProfile: true);
+            ui = await restartedSession.OpenUiAsync();
+            root = await Task.Run(() => {
+                var window = AutomationElement.FromHandle(ui.MainWindowHandle);
+                ApplicationUi.Select(ApplicationUi.Find(window, "App.Navigation.Library"));
+                return window;
+            });
+            await OpenControlsAsync();
+            var restored = await WaitStateAsync(state => state.IsActive && state.GroupId == group.Id
+                && state.WallpaperUid == beforeRestart.WallpaperUid, "Restore the loop after a complete Core restart");
+            Check(restored.IsPaused && restored.IsRandom && restored.IntervalSeconds == beforeRestart.IntervalSeconds,
+                "Core restart lost loop pause, order or interval");
+            context.Evidence["CoreRestartRestoredLoopState"] = true;
             await InvokeAsync("Library.LoopPlay");
             await WaitStateAsync(state => !state.IsPaused && state.WallpaperUid != next.WallpaperUid, "Resume and switch again");
             // Freeze before comparing the retained player/layout, independently of a due timer.
             await InvokeAsync("Library.LoopPlay");
             var retained = await WaitStateAsync(state => state.IsPaused, "Pause before retaining the current wallpaper");
-            using var player = session.FindChild("VirtualPaper.PlayerWeb.exe") ?? throw new InvalidOperationException("Loop did not start its owned wallpaper player");
+            using var player = restartedSession.FindChild("VirtualPaper.PlayerWeb.exe") ?? throw new InvalidOperationException("Loop did not start its owned wallpaper player");
             int playerId = player.Id;
             await InvokeAsync("Library.LoopStop");
             await WaitStateAsync(state => !state.IsActive, "Stop loop while retaining the wallpaper");
             Check(!player.HasExited, "Stopping the loop restarted or closed the current player");
-            using var retainedPlayer = session.FindChild("VirtualPaper.PlayerWeb.exe");
+            using var retainedPlayer = restartedSession.FindChild("VirtualPaper.PlayerWeb.exe");
             Check(retainedPlayer?.Id == playerId, "Stopping the loop replaced the current player");
             string retainedFolder = retained.WallpaperUid == first.Data.WallpaperUid ? first.Data.FolderPath : second.FolderPath;
             await AppProcessSession.WaitForJsonAsync(Constants.CommonPaths.WallpaperLayoutPath,
@@ -107,8 +148,11 @@ internal static class WallpaperLoopControlTests {
                 "Playback commands changed the saved group catalog");
             await InvokeAsync("Library.CloseWallpaper");
             await AppProcessSession.WaitForJsonAsync(Constants.CommonPaths.WallpaperLayoutPath, json => json.AsArray().Count == 0);
-            await session.StopAsync();
+            await restartedSession.StopAsync();
+            restartedSession.RecordEvidence(context);
             session.RecordEvidence(context);
+            context.Evidence["RestartedCoreProcessId"] = restartedSession.CoreId;
+            context.Evidence["RestartedUiProcessIds"] = restartedSession.UiIds.ToArray();
             context.Evidence["SequentialTimerPauseNextResumeStopAndUIReopenVerified"] = true;
             context.Evidence["PreviousAndRandomHistoryVerified"] = true;
             context.Evidence["LoopTargetMonitorId"] = targetId;
@@ -119,6 +163,34 @@ internal static class WallpaperLoopControlTests {
         async Task OpenControlsAsync() {
             await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.DisplayControls")));
             await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, "Library.LoopGroup").Current.IsEnabled), "Load loop float");
+        }
+        async Task SetMemberEnabledAsync(string uid, bool enabled) {
+            await Task.Run(() => {
+                ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.More"));
+                ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.WallpaperLoop", visible: true));
+                var groups = ApplicationUi.Find(root, "WallpaperLoop.Groups");
+                var items = groups.FindAll(TreeScope.Children, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
+                Check(items.Count == original.Count + 1, "The group manager did not load the saved catalog");
+                ApplicationUi.Select(items[original.Count]);
+            });
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ((ValuePattern)ApplicationUi.Find(root, "WallpaperLoop.GroupName")
+                .GetCurrentPattern(ValuePattern.Pattern)).Current.Value == group.Name), "Select the running group in the manager");
+            await Task.Run(() => {
+                var list = ApplicationUi.Find(root, "WallpaperLoop.Wallpapers");
+                var toggles = list.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>()
+                    .Where(item => !item.Current.IsOffscreen && item.TryGetCurrentPattern(TogglePattern.Pattern, out _)).ToArray();
+                Check(toggles.Length == group.WallpaperUids.Length, "The manager did not realize both group members");
+                var toggle = (TogglePattern)toggles[Array.IndexOf(group.WallpaperUids, uid)].GetCurrentPattern(TogglePattern.Pattern);
+                Check((toggle.Current.ToggleState == ToggleState.On) != enabled, "The fixture member was already in the requested state");
+                toggle.Toggle();
+                ApplicationUi.Invoke(ApplicationUi.Find(root, "PrimaryButton", visible: true));
+            });
+            await AppProcessSession.WaitAsync(async () => (await store.LoadAsync()).Single(item => item.Id == group.Id)
+                .DisabledWallpaperUids.Contains(uid, StringComparer.OrdinalIgnoreCase) != enabled, "Save member state through the manager");
+            // Save is complete only after its Core notification finishes; file publication alone is insufficient.
+            await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, "WallpaperLoop.GroupName", enabled: false).Current.IsEnabled
+                && !ApplicationUi.Find(root, "PrimaryButton", visible: true, enabled: false).Current.IsEnabled), "Complete group save notification");
+            await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "CloseButton", visible: true)));
         }
         async Task InvokeAsync(string id) {
             await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root, id).Current.IsEnabled), "Enable " + id);

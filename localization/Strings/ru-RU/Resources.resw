@@ -2222,6 +2222,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Переместить вверх</value></data>
   <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Переместить вниз</value></data>
   <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Снимите флажок, чтобы отключить. При удалении из группы файл останется в библиотеке. Сохраните изменения.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Для более плавного переключения рекомендуем использовать в каждой группе обои одного типа.</value></data>
   <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Имена групп должны быть уникальными и содержать от 1 до 80 символов.</value></data>
   <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Не удалось загрузить группы. Сохранённые данные не изменены. Закройте окно и повторите попытку.</value></data>
   <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Не удалось сохранить группы. Изменения остаются в этом окне. Проверьте доступ к папке настроек и повторите попытку.</value></data>

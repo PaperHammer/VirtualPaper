@@ -79,8 +79,7 @@ namespace VirtualPaper.Cores.WpControl {
 
             PlayModeSession? session = null;
             List<PlayModeSession> previous = [];
-            bool hasAppliedPlayers = false;
-            WallpaperModeApplyResult initial = new(false, string.Empty);
+            WallpaperApplyContext? applyContext = null;
 
             try {
                 if (_isDisposed || pending.Target.Arrangement != _userSettings.Settings.WallpaperArrangement)
@@ -96,14 +95,11 @@ namespace VirtualPaper.Cores.WpControl {
                 }
 
                 using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, mode.StoppingToken);
-                var request = await mode.GetWallpaperAsync(cancellation.Token).WaitAsync(cancellation.Token);
-                cancellation.Token.ThrowIfCancellationRequested();
-                var response = await ApplyWallpaperCoreAsync(request.Data, monitor, target.Arrangement, request.IsFromPreview, cancellation.Token);
-                // 复制布局可能部分成功，仍需保留实际已生效内容的模式归属
-                hasAppliedPlayers = _wallpapers.Any(player => !player.IsExited && target.Contains(player)
-                    && (response.IsFinished || ReferenceEquals(player.Data, request.Data)));
-                if (hasAppliedPlayers) initial = new(response.IsFinished, request.Data.WallpaperUid);
-                return response;
+                applyContext = new WallpaperApplyContext(this, target, monitor);
+                if (mode is IWallpaperPlayModeApplier modeApplier)
+                    await modeApplier.ApplyFirstWallpaperAsync(applyContext, cancellation.Token).WaitAsync(cancellation.Token);
+                else await applyContext.ApplyNextCandidateAsync(new ModeWallpaperSelection(mode), cancellation.Token);
+                return applyContext.Response;
             }
             catch (Exception ex) {
                 ArcLog.GetLogger<WallpaperControl>().Error(ex);
@@ -114,18 +110,44 @@ namespace VirtualPaper.Cores.WpControl {
                 try {
                     if (session == null) StopAndDisposeMode(mode);
                     else {
+                        bool hasAppliedPlayers = applyContext?.HasAppliedPlayers == true;
                         FinishPlayMode(session, previous, hasAppliedPlayers);
                         // 模式至少有一个播放器生效且会话仍有效时，才启动模式提供的后台任务
                         if (hasAppliedPlayers && IsCurrentPlayMode(session) && mode is IWallpaperPlayModeRunner runner) {
                             // 同一把锁内读取暂停快照并登记上下文，避免漏掉并发的策略更新
                             lock (_playModesLock) session.Context = new PlayModeContext(this, session);
-                            runner.Initialize(session.Context, initial);
+                            runner.Initialize(session.Context, applyContext!.ModeResult);
                             session.BackgroundTask = Task.Run(() => RunPlayModeAsync(mode, runner));
                         }
                         NotifyPlayModeChanged();
                     }
                 }
                 finally { _semaphoreSlimWallpaperLoadingLock.Release(); }
+            }
+        }
+
+        // 普通单次应用复用模式的取片入口，不将延迟执行逻辑作为委托跨层传递
+        private sealed class ModeWallpaperSelection(IWallpaperPlayMode mode) : IWallpaperSelection {
+            public async Task<WallpaperPlayRequest?> PrepareAsync(CancellationToken token) => await mode.GetWallpaperAsync(token);
+        }
+
+        // 外层已持有播放器锁；首次应用只准备和应用一次，重试由模式决定
+        private sealed class WallpaperApplyContext(WallpaperControl owner, WallpaperModeTargetScope target, IMonitor monitor) : IWallpaperApplyContext {
+            internal Grpc_SetWallpaperResponse Response { get; private set; } = new() { IsFinished = false };
+            internal WallpaperModeApplyResult ModeResult { get; private set; } = new(false, string.Empty);
+            internal bool HasAppliedPlayers { get; private set; }
+
+            public async Task<WallpaperModeApplyResult?> ApplyNextCandidateAsync(IWallpaperSelection selection, CancellationToken token) {
+                var request = await selection.PrepareAsync(token).WaitAsync(token);
+                token.ThrowIfCancellationRequested();
+                if (request == null) return null;
+                var data = request.Value.Data;
+                Response = await owner.ApplyWallpaperCoreAsync(data, monitor, target.Arrangement, request.Value.IsFromPreview, token);
+                // 复制布局可能部分成功，仍需保留实际已生效内容的模式归属
+                HasAppliedPlayers = owner._wallpapers.Any(player => !player.IsExited && target.Contains(player)
+                    && (Response.IsFinished || ReferenceEquals(player.Data, data)));
+                ModeResult = new(Response.IsFinished, HasAppliedPlayers ? data.WallpaperUid : string.Empty);
+                return ModeResult;
             }
         }
 

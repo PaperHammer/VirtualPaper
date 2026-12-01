@@ -1,3 +1,4 @@
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Core.Test.Infrastructure;
@@ -36,7 +37,7 @@ public partial class WallpaperControl_ModeTests {
         var clock = new ManualTimeProvider();
         using var first = await StartScheduledLoopAsync(clock);
         var data = new[] { Data("other-first"), Data("other-second") };
-        using var other = new LoopMode(new() { Id = "other", WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
+        using var other = MockFactory.CreateLoopMode(new() { Id = "other", WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult(data.FirstOrDefault(item => item.WallpaperUid == uid)), clock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("other", It.IsAny<CancellationToken>())).ReturnsAsync(other);
         Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("other", 10), Display(1))).IsFinished);
@@ -112,7 +113,7 @@ public partial class WallpaperControl_ModeTests {
         var clock = new ManualTimeProvider();
         _sut.ApplyPlaybackStates([new(null, IsPaused: true)]);
         var data = new[] { Data("first"), Data("second") };
-        using var loop = new LoopMode(new() { WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult(data.FirstOrDefault(item => item.WallpaperUid == uid)), clock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("initially-paused", It.IsAny<CancellationToken>())).ReturnsAsync(loop);
         Assert.IsTrue((await _sut.SetWallpaperAsync(new WallpaperModeRequest.Loop("initially-paused", 10), Display(0))).IsFinished);
@@ -179,7 +180,7 @@ public partial class WallpaperControl_ModeTests {
         _monitors.Object.Monitors.Add(added);
         var clock = new ManualTimeProvider();
         var data = new[] { Data("first"), Data("second") };
-        using var loop = new LoopMode(new() { WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
+        using var loop = MockFactory.CreateLoopMode(new() { WallpaperUids = data.Select(item => item.WallpaperUid).ToArray() },
             (uid, _) => Task.FromResult(data.FirstOrDefault(item => item.WallpaperUid == uid)), clock);
         _loopModeFactory.Setup(factory => factory.CreateAsync("new-monitor-group", It.IsAny<CancellationToken>())).ReturnsAsync(loop);
 

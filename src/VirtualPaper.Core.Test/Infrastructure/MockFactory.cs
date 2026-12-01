@@ -13,6 +13,17 @@ using VirtualPaper.Utils.Interfcaes;
 
 namespace VirtualPaper.Core.Test.Infrastructure {
     internal static class MockFactory {
+        // 仅测试夹具使用回调注入延迟、故障及分组变化，产品模式只依赖来源接口
+        public static LoopMode CreateLoopMode(WallpaperLoopGroup group,
+            Func<string, CancellationToken, Task<IWpPlayerData?>> resolveWallpaper,
+            TimeProvider? timeProvider = null, Func<CancellationToken, Task<WallpaperLoopGroup?>>? readGroup = null) {
+            var source = new Mock<IWallpaperLoopSource>(MockBehavior.Strict);
+            source.Setup(item => item.ResolveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>())).Returns(resolveWallpaper);
+            source.Setup(item => item.GetGroupAsync(It.IsAny<CancellationToken>()))
+                .Returns(readGroup ?? (_ => Task.FromResult<WallpaperLoopGroup?>(group)));
+            return new LoopMode(group, source.Object, timeProvider);
+        }
+
         public static WallpaperLoopStore CreateWallpaperLoopStore() => new(Path.Combine(Path.GetTempPath(),
             "VirtualPaper.LoopRpc", Guid.NewGuid().ToString("N"), "wallpaper_loops.json"));
 

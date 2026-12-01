@@ -29,7 +29,7 @@ public partial class WallpaperControl_ModeTests {
             });
         runner.Setup(item => item.RunAsync()).Returns(async () => {
             try {
-                updated.SetResult(await context!.ApplyAsync(_ => Task.FromResult<WallpaperPlayRequest?>(new(second)), stopping.Token));
+                updated.SetResult(await context!.ApplyNextCandidateAsync(Selection(new(second)), stopping.Token));
                 await Task.Delay(Timeout.Infinite, stopping.Token);
             }
             finally { exited.TrySetResult(); }
@@ -54,8 +54,8 @@ public partial class WallpaperControl_ModeTests {
         mode.Verify(item => item.Stop(), Times.Once);
         mode.Verify(item => item.Dispose(), Times.Once);
         Assert.IsNull(_sut.GetPlayMode<IWallpaperPlayMode>(Display(0)));
-        await Assert.ThrowsAsync<OperationCanceledException>(() => context!.ApplyAsync(
-            _ => Task.FromResult<WallpaperPlayRequest?>(new(second)), CancellationToken.None));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => context!.ApplyNextCandidateAsync(
+            Selection(new(second)), CancellationToken.None));
     }
 
     [TestMethod]
@@ -135,11 +135,11 @@ public partial class WallpaperControl_ModeTests {
         var before = _sut.Wallpapers.Single();
         int changes = 0;
         _sut.WallpaperChanged += (_, _) => changes++;
-        Assert.IsNull(await context!.ApplyAsync(_ => Task.FromResult<WallpaperPlayRequest?>(null), CancellationToken.None));
+        Assert.IsNull(await context!.ApplyNextCandidateAsync(Selection(null), CancellationToken.None));
         Assert.AreSame(before, _sut.Wallpapers.Single());
         Assert.AreEqual(0, changes);
         var next = Data("after-skip");
-        var result = await context.ApplyAsync(_ => Task.FromResult<WallpaperPlayRequest?>(new(next)), CancellationToken.None);
+        var result = await context.ApplyNextCandidateAsync(Selection(new(next)), CancellationToken.None);
         Assert.IsTrue(result!.Value.IsFinished);
         Assert.AreSame(before, _sut.Wallpapers.Single());
         Assert.AreSame(next, before.Data);
@@ -148,6 +148,12 @@ public partial class WallpaperControl_ModeTests {
         var background = BackgroundTaskOf(mode.Object);
         _sut.CloseAllWallpapers();
         await background.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    private static IWallpaperSelection Selection(WallpaperPlayRequest? request) {
+        var selection = new Mock<IWallpaperSelection>(MockBehavior.Strict);
+        selection.Setup(item => item.PrepareAsync(It.IsAny<CancellationToken>())).ReturnsAsync(request);
+        return selection.Object;
     }
 
     private Task BackgroundTaskOf(IWallpaperPlayMode mode) {

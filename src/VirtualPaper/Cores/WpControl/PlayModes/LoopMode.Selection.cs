@@ -2,49 +2,53 @@ using System.IO;
 using System.Text.Json;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Cores.WpControl.PlayModes;
 
 public sealed partial class LoopMode {
-    private async Task<WallpaperPlayRequest?> SelectWallpaperAsync(bool previous, CancellationToken token, Func<bool>? canSelect = null) {
+    private async Task<WallpaperPlayRequest?> SelectWallpaperAsync(SelectionAttempt attempt, CancellationToken token) {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token, StoppingToken);
         await _selectionLock.WaitAsync(cancellation.Token);
         try {
-            if (_readGroup != null) {
-                var group = await _readGroup(cancellation.Token).WaitAsync(cancellation.Token);
+            if (attempt.Candidates == null) {
+                var group = await _source.GetGroupAsync(cancellation.Token).WaitAsync(cancellation.Token);
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(group, _loadedGroup)) RefreshGroup(group, cancellation.Token);
+                if (attempt.Previous && !State.CanGoPrevious) return null;
+                attempt.Candidates = EnumerateSelectionCandidates(attempt.Previous).GetEnumerator();
             }
-            if (previous && !State.CanGoPrevious) return null;
-            // 仅在素材不可用后记录已尝试项，本次不重复读取，下次选片仍会重新检查
-            HashSet<int>? unavailable = null;
-            foreach (var candidate in EnumerateSelectionCandidates(previous)) {
+            // 选片和启动失败共用本轮枚举及去重记录，重试不重新读组或枚举已经尝试的候选
+            while (attempt.Candidates.MoveNext()) {
+                var candidate = attempt.Candidates.Current;
                 cancellation.Token.ThrowIfCancellationRequested();
-                if (canSelect?.Invoke() == false) return null;
-                if (unavailable?.Contains(candidate.WallpaperIndex) == true) continue;
+                if (!attempt.CanSelect) return null;
+                if (attempt.Unavailable?.Contains(candidate.WallpaperIndex) == true) continue;
                 string uid = _wallpaperUids[candidate.WallpaperIndex];
                 IWpPlayerData? data = null;
-                try { data = await _resolveWallpaper(uid, cancellation.Token).WaitAsync(cancellation.Token); }
+                try { data = await _source.ResolveAsync(uid, cancellation.Token).WaitAsync(cancellation.Token); }
                 catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException) {
                     cancellation.Token.ThrowIfCancellationRequested();
                     ArcLog.GetLogger<LoopMode>().Warn($"Skipping unavailable wallpaper: {uid} | {ex.Message}");
                 }
                 cancellation.Token.ThrowIfCancellationRequested();
                 if (data == null || data.RType == RuntimeType.RUnknown || !File.Exists(data.FilePath)) {
-                    (unavailable ??= []).Add(candidate.WallpaperIndex);
+                    (attempt.Unavailable ??= []).Add(candidate.WallpaperIndex);
                     continue;
                 }
                 lock (_lifecycleLock) {
                     // 定时选片在异步解析后再次校验轮次，不消费已过期的候选
-                    if (canSelect?.Invoke() == false) return null;
+                    if (!attempt.CanSelect) return null;
                     _currentCandidateIndex = candidate.WallpaperIndex;
                     _restoreIndex = -1;
                     _preparedSelection = candidate;
                 }
+                attempt.SelectedUid = uid;
                 return new(data);
             }
             cancellation.Token.ThrowIfCancellationRequested();
+            attempt.Exhausted = true;
             return null;
         }
         finally { _selectionLock.Release(); }
@@ -64,6 +68,9 @@ public sealed partial class LoopMode {
             curAppliedIndex = currentNotSelectable ? -1 : _historyPosition >= 0 ? _history[_historyPosition] : _currentCandidateIndex;
             cursor = previous && curAppliedIndex >= 0 ? curAppliedIndex : _currentCandidateIndex;
             random = _isRandom;
+            // 连续失败可能已尝试一整轮；播放器丢失后的上一张仍优先恢复最后实际播放项
+            if (previous && currentNotSelectable && !random && _historyPosition >= 0)
+                restoreIndex = cursor = _history[_historyPosition];
             if (random) {
                 // 只复制本次可能回放的历史与近期记录，分别最多 256 项和 5 项
                 // 不在锁内枚举整个分组，也不跨素材读取持锁
@@ -191,4 +198,17 @@ public sealed partial class LoopMode {
     private SelectionCandidate? _preparedSelection;
     private bool _isRandom;
     private readonly record struct SelectionCandidate(int WallpaperIndex, int HistoryPosition);
+
+    // 仅存活于一次应用操作；失败后从原枚举继续，历史及随机候选中的重复项不会再次尝试
+    private sealed class SelectionAttempt(LoopMode owner, bool previous, long? scheduleVersion = null) : IWallpaperSelection, IDisposable {
+        internal bool Previous => previous;
+        internal bool CanSelect => !scheduleVersion.HasValue || owner.CanAdvance(scheduleVersion.Value);
+        public Task<WallpaperPlayRequest?> PrepareAsync(CancellationToken token) => owner.SelectWallpaperAsync(this, token);
+        internal IEnumerator<SelectionCandidate>? Candidates;
+        internal HashSet<int>? Unavailable;
+        internal string? SelectedUid;
+        internal bool Exhausted;
+
+        public void Dispose() => Candidates?.Dispose();
+    }
 }

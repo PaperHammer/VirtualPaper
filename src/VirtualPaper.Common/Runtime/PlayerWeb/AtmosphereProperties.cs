@@ -22,7 +22,7 @@ namespace VirtualPaper.Common.Runtime.PlayerWeb {
             // Refresh our dropdown metadata so saved configs can select newly added effects.
             var defaults = JsonSerializer.SerializeToNode(new AtmospherePreset(), AtmospherePropertiesContext.Default.AtmospherePreset)!;
             properties[nameof(UniverseCostumise.Atmosphere)]!["Items"] = defaults["Items"]!.DeepClone();
-            properties[nameof(UniverseCostumise.Atmosphere)]!["Max"] = (int)AtmosphereEffect.Bokeh;
+            properties[nameof(UniverseCostumise.Atmosphere)]!["Max"] = (int)AtmosphereEffect.LightShafts;
             UpdateStyleItems(properties);
         }
 

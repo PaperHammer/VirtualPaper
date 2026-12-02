@@ -4,15 +4,23 @@ using NLog;
 using Windows.ApplicationModel.Core;
 
 /*
- * AI 生成壁纸	接入 Stable Diffusion / ComfyUI
  *
- * 壁纸轮播
- *   支持分组/播放列表管理、顺序与随机播放、切换间隔、上一张/下一张、暂停/继续。
- *   支持多屏独立列表及复制/扩展布局，明确每个列表的显示目标。
- *   手动应用壁纸时暂停对应目标的轮播；每张壁纸沿用自身效果设置。
- *   与全屏、节能等播放规则联动，暂停时停止计时；唤醒后不补执行错过的切换。
- *   缺失或播放失败的条目可跳过并反馈，全部不可用时暂停，避免无限重试。
- *   保存列表、目标、播放方式和进度；处理重启、壁纸删除、目录迁移及显示器变化。
+ * https://github.com/topics/style-transfer 优化
+ *
+ * https://github.com/topics/super-resolution 优化
+    1. 视频超分
+    2. 硬件加速下-提高分辨率，如 8x
+ *
+ * https://github.com/topics/image-to-image 文本生成图像
+    1. AI 生成壁纸	接入 Stable Diffusion / ComfyUI
+ *
+ * https://github.com/topics/webview2
+ *
+ * https://github.com/topics/win2d
+ *
+ * https://github.com/topics/screensaver 优化
+ *
+ * readme 更新相关内容及添加时间感知介绍
  *
  * 后续需求：
  *

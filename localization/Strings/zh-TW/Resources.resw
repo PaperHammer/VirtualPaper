@@ -2316,4 +2316,10 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
     <value>平緩結束</value>
   </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>薄霧</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>光束</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>輕霧</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>冷霧</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>晨光</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>月光</value></data>
 </root>

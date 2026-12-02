@@ -68,6 +68,7 @@ internal static class GeneralEffectTests {
         }
 
         await VerifyPresetTrialAsync(context, page, effects, args);
+        await VerifyNewAtmosphereChoicesAsync(context, atmosphere, effects);
 
         var edited = await OpenIntensityAsync(context, atmosphere);
         Pattern<IRangeValueProvider>(edited, PatternInterface.RangeValue).SetValue(71);
@@ -87,11 +88,37 @@ internal static class GeneralEffectTests {
         var reopenedGroup = reopenedPanel.Children.OfType<DropDownButton>().Single(group => group.Name == "AtmosphereOptions");
         var restored = await OpenIntensityAsync(context, reopenedGroup);
         Check(restored.Value == 71, "Reopened UI did not load the saved intensity");
+        Check(reopened.GetPresetParameters()["Atmosphere"]!["Value"]!.GetValue<int>() == (int)AtmosphereEffect.LightShafts
+            && reopened.GetPresetParameters()["AtmosphereStyle"]!["Value"]!.GetValue<int>() == 1,
+            "Reopened UI did not retain the new atmosphere effect and style");
         reopenedGroup.Flyout.Hide();
         await context.WaitAsync(() => !restored.IsLoaded);
     }
 
     private static int GroupCount(DropDownButton group) => ((StackPanel)((Flyout)group.Flyout).Content).Children.Count;
+
+    private static async Task VerifyNewAtmosphereChoicesAsync(UiTestContext context, DropDownButton group, RecordingEffects effects) {
+        var intensity = await OpenIntensityAsync(context, group);
+        var controls = ((StackPanel)((Flyout)group.Flyout).Content).Children;
+        var selector = controls.OfType<ComboBox>().Single(item => item.Name == "Atmosphere");
+        var styles = controls.OfType<ComboBox>().Single(item => item.Name == "AtmosphereStyle");
+        Check(selector.Items.Count == 10, "Atmosphere list must retain the original choices and append both new effects");
+        foreach (var (effect, name, secondStyle) in new[] {
+            (AtmosphereEffect.Fog, "Atmosphere_Fog", "AtmosphereStyle_CoolMist"),
+            (AtmosphereEffect.LightShafts, "Atmosphere_LightShafts", "AtmosphereStyle_Moonlight"),
+        }) {
+            Check(selector.Items[(int)effect]?.ToString() == LanguageUtil.GetI18n(name), "New effect label is not localized");
+            selector.SelectedIndex = (int)effect;
+            await context.WaitAsync(() => effects.Atmosphere == (int)effect && styles.Items.Count == 2);
+            Check(styles.Items[1]?.ToString() == LanguageUtil.GetI18n(secondStyle), "New effect styles did not follow the selected effect");
+            styles.SelectedIndex = 0;
+            styles.SelectedIndex = 1;
+            await context.WaitAsync(() => effects.AtmosphereStyle == 1);
+        }
+        group.Flyout.Hide();
+        await context.WaitAsync(() => !intensity.IsLoaded);
+        context.Evidence["FogAndLightShaftChoicesVerified"] = true;
+    }
 
     private static async Task VerifyPresetTrialAsync(UiTestContext context, GeneralEffect page, RecordingEffects effects, StartArgsWeb args) {
         var selector = (ComboBox)page.FindName("PresetSelector");
@@ -216,9 +243,13 @@ internal static class GeneralEffectTests {
     }
 
     private sealed class RecordingEffects : IEffectService {
+        public int? Atmosphere { get; private set; }
+        public int? AtmosphereStyle { get; private set; }
         public double? Intensity { get; private set; }
         public double? Saturation { get; private set; }
         public void UpdateEffectValue<T>(EffectValueChanged<T> value) {
+            if (value.PropertyName == "Atmosphere") Atmosphere = Convert.ToInt32(value.Value);
+            if (value.PropertyName == "AtmosphereStyle") AtmosphereStyle = Convert.ToInt32(value.Value);
             if (value.PropertyName == "AtmosphereIntensity") Intensity = Convert.ToDouble(value.Value);
             if (value.PropertyName == nameof(UniverseCostumise.Saturation)) Saturation = Convert.ToDouble(value.Value);
         }

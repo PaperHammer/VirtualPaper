@@ -204,7 +204,7 @@ public class EffectPresetTests {
     [DataRow(nameof(UniverseCostumise.Brightness), "{}")]
     [DataRow(nameof(UniverseCostumise.Brightness), "1e400")]
     [DataRow(nameof(UniverseCostumise.Atmosphere), "-1")]
-    [DataRow(nameof(UniverseCostumise.Atmosphere), "8")]
+    [DataRow(nameof(UniverseCostumise.Atmosphere), "10")]
     [DataRow(nameof(UniverseCostumise.Atmosphere), "0.5")]
     [DataRow(nameof(PictureAndGifCostumise.Scaling), "-1")]
     [DataRow(nameof(PictureAndGifCostumise.Scaling), "5")]
@@ -257,6 +257,8 @@ public class EffectPresetTests {
     [DataRow(AtmosphereEffect.Rain, 1)]
     [DataRow(AtmosphereEffect.Petals, 1)]
     [DataRow(AtmosphereEffect.Bokeh, 1)]
+    [DataRow(AtmosphereEffect.Fog, 1)]
+    [DataRow(AtmosphereEffect.LightShafts, 1)]
     public void AtmosphereStyles_UseTheSelectedEffectsChoicesRegardlessOfParameterOrder(AtmosphereEffect effect, int style) {
         var preset = new EffectPreset {
             Name = "Atmosphere", RuntimeType = RuntimeType.RUnknown,

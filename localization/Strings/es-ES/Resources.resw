@@ -2297,4 +2297,10 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
     <value>Final suave</value>
   </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>Niebla suave</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>Rayos de luz</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>Neblina</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Niebla fría</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Luz de la mañana</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Luz de luna</value></data>
 </root>

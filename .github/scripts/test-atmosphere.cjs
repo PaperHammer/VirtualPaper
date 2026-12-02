@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.resolve(__dirname, '../../src/VirtualPaper.PlayerWeb.Core/PLAYER_Web');
+const presetIds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 function browser() {
     const frames = new Map(), listeners = new Map(), canvases = [];
@@ -14,15 +15,24 @@ function browser() {
             removeEventListener(name) { listeners.delete(`${target}:${name}`); },
         };
     }
-    const calls = [];
+    const calls = [], gradients = [];
     function finiteCoordinates(...values) {
         values.forEach(value => assert.ok(Number.isFinite(value), 'drawing coordinates must stay finite'));
+    }
+    function gradient(...coordinates) {
+        finiteCoordinates(...coordinates);
+        const stops = [];
+        gradients.push(stops);
+        return { addColorStop(offset, color) {
+            assert.ok(Number.isFinite(offset) && offset >= 0 && offset <= 1);
+            stops.push([offset, color]);
+        } };
     }
     const context2d = {
         setTransform(...args) { this.transform = args; },
         clearRect() { calls.push('clear'); },
-        createRadialGradient: () => ({ addColorStop() {} }),
-        createLinearGradient: () => ({ addColorStop() {} }),
+        createRadialGradient: gradient,
+        createLinearGradient: gradient,
         fillRect() {}, beginPath() {}, closePath() {}, save() {}, restore() {},
         translate: finiteCoordinates, rotate: finiteCoordinates, scale: finiteCoordinates,
         moveTo: finiteCoordinates, lineTo: finiteCoordinates, bezierCurveTo: finiteCoordinates,
@@ -56,7 +66,7 @@ function browser() {
     for (const [, script] of scripts) {
         vm.runInContext(fs.readFileSync(path.join(root, script), 'utf8'), sandbox);
     }
-    return { window, document, body, frames, canvases, calls, context2d, listeners, sandbox,
+    return { window, document, body, frames, canvases, calls, gradients, context2d, listeners, sandbox,
         emit(target, name) { listeners.get(`${target}:${name}`)?.(); },
         tick(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(handler => handler(now)); },
     };
@@ -107,7 +117,7 @@ api.setIntensity(0);
 assert.equal(b.frames.size, 0);
 assert.equal(b.body.children.length, 0, 'zero intensity releases canvas');
 api.setIntensity(100);
-for (const preset of [1, 2, 3, 4, 5, 6, 7]) {
+for (const preset of presetIds) {
   for (const style of [0, 1]) {
     api.setStyle(style);
     api.setPreset(preset);
@@ -140,7 +150,7 @@ longRun.window.vpAtmosphere.setIntensity(100);
 for (const [width, height] of [[1920, 1080], [704, 960]]) {
     Object.assign(longRun.window, { innerWidth: width, innerHeight: height });
     longRun.emit('window', 'resize');
-    for (const preset of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const preset of presetIds) {
       for (const style of [0, 1]) {
         longRun.window.vpAtmosphere.setStyle(style);
         longRun.window.vpAtmosphere.setPreset(preset);
@@ -169,7 +179,36 @@ for (const html of ['default.html', '3d_depth_map.html']) {
         .map(match => match[1]);
     assert.deepEqual(scripts, ['js/effects/common.js', 'js/effects/stardust.js', 'js/effects/snow.js',
         'js/effects/fireflies.js', 'js/effects/meteor.js', 'js/effects/rain.js', 'js/effects/petals.js',
-        'js/effects/bokeh.js', 'js/atmosphere.js'], `${html}: load helpers and effects before the player`);
+        'js/effects/bokeh.js', 'js/effects/fog.js', 'js/effects/light-shafts.js', 'js/atmosphere.js'], `${html}: load helpers and effects before the player`);
+}
+
+// Broad atmosphere layers cache their gradients and sprites; frame count must not grow GPU/canvas resources.
+for (const preset of [8, 9]) {
+    let previousColors;
+    for (const style of [0, 1]) {
+        const scene = browser(), controls = scene.window.vpAtmosphere;
+        controls.setStyle(style); controls.setPreset(preset); controls.setIntensity(100);
+        const colors = JSON.stringify(scene.gradients);
+        if (previousColors) assert.notEqual(colors, previousColors, 'the two styles must have distinct palettes');
+        previousColors = colors;
+        const canvasCount = scene.canvases.length, gradientCount = scene.gradients.length;
+        for (let frame = 0; frame < 100; frame++) scene.tick(frame * 40);
+        assert.equal(scene.canvases.length, canvasCount, 'drawing must reuse its cached sprite');
+        assert.equal(scene.gradients.length, gradientCount, 'drawing must not build gradients per frame');
+        const effect = scene.window.vpAtmosphereEffects.presets[preset];
+        for (const intensity of [1, 50, 100])
+            assert.ok(effect.createParticles(intensity, style).length <= 8, 'large translucent layers must stay bounded');
+        controls.setPaused(true);
+        assert.equal(scene.frames.size, 0);
+        controls.setStyle(1 - style);
+        assert.equal(scene.frames.size, 0, 'new effect styles cannot override host pause');
+        controls.setPaused(false);
+        controls.setIntensity(0);
+        assert.equal(scene.body.children.length, 0); assert.equal(scene.frames.size, 0);
+        controls.setIntensity(100);
+        scene.emit('window', 'pagehide');
+        assert.equal(scene.body.children.length, 0); assert.equal(scene.frames.size, 0); assert.equal(scene.listeners.size, 0);
+    }
 }
 console.log('Atmosphere: defaults, presets, config dispatch, pause/visibility, resize/DPI, frame limit and disposal passed.');
 require('./test-player-content.cjs')().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2297,4 +2297,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
     <value>끝을 부드럽게</value>
   </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>옅은 안개</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>빛줄기</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>가벼운 안개</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>차가운 안개</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>아침 햇살</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>달빛</value></data>
 </root>

@@ -2297,4 +2297,10 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
     <value>Fim suave</value>
   </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>Névoa</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>Feixes de luz</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>Névoa suave</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Névoa fria</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Luz da manhã</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Luar</value></data>
 </root>

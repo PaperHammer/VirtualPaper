@@ -200,6 +200,8 @@ namespace VirtualPaper.Common {
         Rain = 5,
         Petals = 6,
         Bokeh = 7,
+        Fog = 8,
+        LightShafts = 9,
     }
 
     public class UniverseCostumise {
@@ -474,13 +476,13 @@ namespace VirtualPaper.Common {
         public string Type { get; init; } = "Dropdown";
         public string Text { get; init; } = "Atmosphere";
         public int Min => (int)AtmosphereEffect.None;
-        public int Max => (int)AtmosphereEffect.Bokeh;
+        public int Max => (int)AtmosphereEffect.LightShafts;
         private int _value;
         public int Value {
             get => _value;
             set => _value = Enum.IsDefined(typeof(AtmosphereEffect), value) ? value : Min;
         }
-        public List<string> Items { get; init; } = ["None", "Stardust", "Snow", "Fireflies", "Meteor", "Rain", "Petals", "Bokeh"];
+        public List<string> Items { get; init; } = ["None", "Stardust", "Snow", "Fireflies", "Meteor", "Rain", "Petals", "Bokeh", "Fog", "LightShafts"];
     }
 
     public class AtmosphereStyleProperty {
@@ -504,6 +506,8 @@ namespace VirtualPaper.Common {
             AtmosphereEffect.Rain => ["Drizzle", "Downpour"],
             AtmosphereEffect.Petals => ["CherryBlossoms", "RosePetals"],
             AtmosphereEffect.Bokeh => ["SoftLights", "Bubbles"],
+            AtmosphereEffect.Fog => ["LightMist", "CoolMist"],
+            AtmosphereEffect.LightShafts => ["MorningLight", "Moonlight"],
             _ => [],
         };
     }

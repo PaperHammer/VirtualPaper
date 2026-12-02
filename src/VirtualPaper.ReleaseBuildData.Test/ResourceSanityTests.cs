@@ -199,6 +199,26 @@ namespace VirtualPaper.ReleaseBuildData.Test {
                 "PLAYER_Web directory");
         }
 
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        [DataRow("UI")]
+        [DataRow("PlayerWeb")]
+        public void AtmosphereLayers_AreShippedForPreviewAndPlayback(string plugin) {
+            string folder = Path.Combine(PluginsDir, plugin, "PLAYER_Web");
+            foreach (string html in new[] { "default.html", "3d_depth_map.html" }) {
+                string contents = File.ReadAllText(Path.Combine(folder, html));
+                int owner = contents.IndexOf("src=\"js/atmosphere.js\"", StringComparison.Ordinal);
+                Assert.IsGreaterThanOrEqualTo(0, owner, $"{plugin}/{html}: atmosphere owner is missing");
+                foreach (string script in new[] { "fog.js", "light-shafts.js" }) {
+                    string deployed = Path.Combine(folder, "js", "effects", script);
+                    Assert.IsTrue(File.Exists(deployed), $"Missing deployed effect: {deployed}");
+                    Assert.IsGreaterThan(0L, new FileInfo(deployed).Length);
+                    int definition = contents.IndexOf($"src=\"js/effects/{script}\"", StringComparison.Ordinal);
+                    Assert.IsTrue(definition >= 0 && definition < owner, $"{plugin}/{html}: {script} must load before its owner");
+                }
+            }
+        }
+
         // ── Shader 资源 ───────────────────────────────────────────────────────
 
         [TestMethod]

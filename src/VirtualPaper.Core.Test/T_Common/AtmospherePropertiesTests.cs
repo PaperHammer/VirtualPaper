@@ -34,8 +34,8 @@ namespace VirtualPaper.Core.Test.T_Common {
             var properties = JsonNode.Parse("""{"Atmosphere":{"Type":"Dropdown","Value":2,"Max":4,"Items":["None","Stardust","Snow","Fireflies","Meteor"]}}""")!.AsObject();
             AtmosphereProperties.EnsureAtmosphereProperties(properties);
             Assert.AreEqual(2, properties["Atmosphere"]!["Value"]!.GetValue<int>());
-            Assert.AreEqual(7, properties["Atmosphere"]!["Max"]!.GetValue<int>());
-            Assert.AreEqual(8, properties["Atmosphere"]!["Items"]!.AsArray().Count);
+            Assert.AreEqual(9, properties["Atmosphere"]!["Max"]!.GetValue<int>());
+            Assert.AreEqual(10, properties["Atmosphere"]!["Items"]!.AsArray().Count);
             Assert.AreEqual("Snowflakes", properties["AtmosphereStyle"]!["Items"]![1]!.GetValue<string>());
             properties["AtmosphereStyle"]!["Value"] = 1;
             properties["Atmosphere"]!["Value"] = (int)AtmosphereEffect.Petals;
@@ -65,6 +65,49 @@ namespace VirtualPaper.Core.Test.T_Common {
                 Assert.Throws<ArgumentOutOfRangeException>(() => properties.ModifyPropertyValue("Atmosphere", 999));
                 Assert.Throws<ArgumentOutOfRangeException>(() => properties.ModifyPropertyValue("AtmosphereStyle", 2));
                 Assert.Throws<ArgumentOutOfRangeException>(() => properties.ModifyPropertyValue("AtmosphereIntensity", 101));
+            }
+        }
+
+        [TestMethod]
+        [DataRow(0, "None")]
+        [DataRow(1, "Stardust")]
+        [DataRow(2, "Snow")]
+        [DataRow(3, "Fireflies")]
+        [DataRow(4, "Meteor")]
+        [DataRow(5, "Rain")]
+        [DataRow(6, "Petals")]
+        [DataRow(7, "Bokeh")]
+        public void NewDropdownChoices_PreserveEveryExistingEffectIndex(int value, string name) {
+            var properties = JsonNode.Parse("""{"Atmosphere":{"Value":0,"Max":7,"Items":["old"]},"AtmosphereStyle":{"Value":1},"AtmosphereIntensity":{"Value":72}}""")!.AsObject();
+            properties["Atmosphere"]!["Value"] = value;
+            AtmosphereProperties.EnsureAtmosphereProperties(properties);
+            Assert.AreEqual(value, properties["Atmosphere"]!["Value"]!.GetValue<int>());
+            Assert.AreEqual(name, properties["Atmosphere"]!["Items"]![value]!.GetValue<string>());
+            Assert.AreEqual(name, ((AtmosphereEffect)value).ToString());
+            Assert.AreEqual(1, properties["AtmosphereStyle"]!["Value"]!.GetValue<int>());
+            Assert.AreEqual(72, properties["AtmosphereIntensity"]!["Value"]!.GetValue<int>());
+        }
+
+        [TestMethod]
+        [DataRow(AtmosphereEffect.Fog, 8, "LightMist", "CoolMist")]
+        [DataRow(AtmosphereEffect.LightShafts, 9, "MorningLight", "Moonlight")]
+        public void NewEffects_SurviveConfigAndPresetRoundTripsForEveryRuntime(AtmosphereEffect effect, int value, string firstStyle, string secondStyle) {
+            foreach (var runtime in new[] { RuntimeType.RImage, RuntimeType.RVideo, RuntimeType.RWeb, RuntimeType.RImage3D }) {
+                foreach (int style in new[] { 0, 1 }) {
+                    var properties = EffectPresets.Defaults(runtime);
+                    properties["Atmosphere"]!["Value"] = value;
+                    properties["AtmosphereStyle"]!["Value"] = style;
+                    properties["AtmosphereIntensity"]!["Value"] = 37;
+                    var saved = JsonNode.Parse(properties.ToJsonString())!.AsObject();
+                    AtmosphereProperties.EnsureAtmosphereProperties(saved);
+                    CollectionAssert.AreEqual(new[] { firstStyle, secondStyle },
+                        saved["AtmosphereStyle"]!["Items"]!.AsArray().Select(item => item!.GetValue<string>()).ToArray());
+                    var preset = EffectPresets.Capture("New atmosphere", runtime, saved);
+                    var restored = EffectPresets.Apply(EffectPresets.Defaults(runtime), preset, runtime);
+                    Assert.AreEqual((int)effect, restored["Atmosphere"]!["Value"]!.GetValue<int>());
+                    Assert.AreEqual(style, restored["AtmosphereStyle"]!["Value"]!.GetValue<int>());
+                    Assert.AreEqual(37, restored["AtmosphereIntensity"]!["Value"]!.GetValue<int>());
+                }
             }
         }
     }

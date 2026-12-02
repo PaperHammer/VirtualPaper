@@ -2322,4 +2322,11 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>指定壁纸</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>轮播组</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>选择壁纸</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>屏保显示</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>所有显示器</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>指定显示器</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>主显示器</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>已断开的显示器</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>显示器 {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>其他显示器显示黑屏；所选显示器断开时临时使用主屏。</value></data>
 </root>

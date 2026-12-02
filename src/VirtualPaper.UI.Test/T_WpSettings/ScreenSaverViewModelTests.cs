@@ -462,6 +462,45 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             _scrCommandsClient.Verify(item => item.Start(), Times.Never);
         }
 
+        [TestMethod]
+        public void DisplaySelection_PreservesDisconnectedIdAndRestoresChoiceAfterReconnectWithoutSaving() {
+            _settings.SetupProperty(item => item.ScreenSaverDisplay, new VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions());
+            var monitor = new VirtualPaper.Models.Cores.Monitor { DeviceId = "side", Content = "2" };
+            _vm.UpdateDisplayMonitors([monitor]);
+            _vm.DisplayModeIndex = 1;
+            _vm.SelectedDisplay = _vm.DisplayChoices.Single(choice => choice.DeviceId == "side");
+            Assert.AreEqual("side", _settings.Object.ScreenSaverDisplay.MonitorDeviceId);
+            _userSettingsClient.Invocations.Clear();
+            _vm.UpdateDisplayMonitors([]);
+            Assert.AreEqual("side", _vm.SelectedDisplay!.DeviceId);
+            Assert.AreEqual(LanguageUtil.GetI18n("ScreenSaver_DisplayUnavailable"), _vm.SelectedDisplay.Name);
+            _vm.UpdateDisplayMonitors([monitor]);
+            Assert.AreEqual("side", _vm.SelectedDisplay!.DeviceId);
+            Assert.AreEqual(string.Format(LanguageUtil.GetI18n("ScreenSaver_DisplayMonitorFormat"), "2"), _vm.SelectedDisplay.Name);
+            _userSettingsClient.Verify(item => item.SaveAsync<ISettings>(), Times.Never);
+            _scrCommandsClient.Verify(item => item.Start(), Times.Never);
+            _scrCommandsClient.Verify(item => item.Stop(), Times.Never);
+        }
+
+        [TestMethod]
+        public void DisplayLanguageRefresh_DoesNotResetTargetOrMode() {
+            var options = new VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions {
+                Mode = VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.Selected, MonitorDeviceId = "side",
+            };
+            _settings.SetupProperty(item => item.ScreenSaverDisplay, options);
+            _vm.UpdateDisplayMonitors([new VirtualPaper.Models.Cores.Monitor { DeviceId = "side", Content = "2" }]);
+            _userSettingsClient.Invocations.Clear();
+            _vm.PropertyChanged += (_, args) => {
+                if (args.PropertyName == nameof(_vm.DisplayModes)) _vm.DisplayModeIndex = 0;
+            };
+            typeof(ScreenSaverViewModel).GetMethod("OnLanguageUpdated",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(_vm, [null, EventArgs.Empty]);
+            Assert.AreEqual(options, _settings.Object.ScreenSaverDisplay);
+            Assert.AreEqual("side", _vm.SelectedDisplay!.DeviceId);
+            _userSettingsClient.Verify(item => item.SaveAsync<ISettings>(), Times.Never);
+        }
+
         // ── Effects 集合初始化 ─────────────────────────────────────────
 
         [TestMethod]

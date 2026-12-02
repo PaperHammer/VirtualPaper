@@ -2309,4 +2309,11 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Papel da biblioteca</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Grupo de papéis de parede</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Selecionar papel de parede</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Telas</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Todas as telas</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Tela selecionada</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Tela principal</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Tela desconectada</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Tela {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>As outras telas ficam pretas. Se esta tela for desconectada, a tela principal será usada temporariamente.</value></data>
 </root>

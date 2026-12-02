@@ -104,6 +104,22 @@
                 </StackPanel>
             </Border>
 
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_DisplayTitle" FontWeight="SemiBold"/>
+                    <ComboBox l:Uids.Uid="Ui_ScreenSaver_DisplayMode" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="ScreenSaver.DisplayMode"
+                        ItemsSource="{x:Bind _viewModel.DisplayModes, Mode=OneWay}" SelectedIndex="{x:Bind _viewModel.DisplayModeIndex, Mode=TwoWay}"/>
+                    <StackPanel Spacing="8" Visibility="{x:Bind _viewModel.IsSelectedDisplay, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=True}">
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_DisplayTarget" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="ScreenSaver.DisplayTarget" DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind _viewModel.DisplayChoices}" SelectedItem="{x:Bind _viewModel.SelectedDisplay, Mode=TwoWay}"/>
+                        <TextBlock l:Uids.Uid="Ui_ScreenSaver_DisplayFallback" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="WhiteList" Padding="20" CornerRadius="12"
                 Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">

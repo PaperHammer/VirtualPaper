@@ -70,6 +70,11 @@ namespace VirtualPaper.Models.Cores {
             set => _screenSaverSource = (value ?? new()).Normalize();
         }
         private Common.Runtime.ScreenSaver.ScreenSaverSourceOptions _screenSaverSource = new();
+        public Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions ScreenSaverDisplay {
+            get => _screenSaverDisplay;
+            set => _screenSaverDisplay = (value ?? new()).Normalize();
+        }
+        private Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions _screenSaverDisplay = new();
         public bool IsScreenSaverOn { get; set; }
         public bool IsRunningLock { get; set; }
         public int WaitingTime { get; set; }

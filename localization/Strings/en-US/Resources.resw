@@ -2322,4 +2322,11 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Library wallpaper</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Wallpaper group</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Select a wallpaper</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Displays</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>All displays</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Selected display</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Primary display</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Disconnected display</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Other displays stay black. If this display disconnects, the primary display is used temporarily.</value></data>
 </root>

@@ -138,6 +138,30 @@ public class ScreenSaverSourceTests {
     }
 
     [TestMethod]
+    public async Task SelectedScreen_ReadsItsSavedEffects_AndTemporarilyFallsBackOnDisconnect() {
+        var basic = await AddAsync("screen-effects");
+        _settings.WallpaperArrangement = WallpaperArrangement.Per;
+        _settings.ScreenSaverDisplay = new() { Mode = VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.Selected, MonitorDeviceId = "side" };
+        var primary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "main", Content = "1", IsPrimary = true };
+        var side = new VirtualPaper.Models.Cores.Monitor { DeviceId = "side", Content = "2" };
+        var connected = new System.Collections.ObjectModel.ObservableCollection<VirtualPaper.Models.Cores.Monitor> { primary, side };
+        _monitors.SetupGet(item => item.Monitors).Returns(connected);
+        _monitors.SetupGet(item => item.PrimaryMonitor).Returns(primary);
+        foreach (var monitor in connected) {
+            string effect = Path.Combine(basic.FolderPath, monitor.DeviceId + ".json");
+            await File.WriteAllTextAsync(effect, "{}");
+            new WpRuntimeData { FolderPath = basic.FolderPath, MonitorContent = monitor.Content, RType = RuntimeType.RImage, WpEffectFilePathUsing = effect }.Save();
+        }
+        var candidate = new WpPlayerData { FolderPath = basic.FolderPath, RType = RuntimeType.RImage };
+        Assert.EndsWith("side.json", (await _factory.LoadPlaybackDataAsync(candidate, default)).WpEffectFilePathUsing);
+        connected.Remove(side);
+        Assert.EndsWith("main.json", (await _factory.LoadPlaybackDataAsync(candidate, default)).WpEffectFilePathUsing);
+        Assert.AreEqual("side", _settings.ScreenSaverDisplay.MonitorDeviceId);
+        connected.Add(side);
+        Assert.EndsWith("side.json", (await _factory.LoadPlaybackDataAsync(candidate, default)).WpEffectFilePathUsing);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public async Task PlaybackData_InvalidRuntimeUsesDefaults_AndCancellationIsNotSwallowed(bool mismatchedType) {
@@ -258,7 +282,7 @@ public class ScreenSaverSourceTests {
                 new VirtualPaperMessageWallpaperLoaded { RequestId = update.RequestId, Success = true }, IpcMessageContext.Default.IpcMessage)));
         });
         using var controller = new ScrControl(_settingsService.Object, new Mock<IRawInputMsg>().Object, timer.Object,
-            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory);
+            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object);
         await controller.StartAsync();
         tick?.Invoke(timer.Object, EventArgs.Empty);
         try {

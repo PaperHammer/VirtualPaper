@@ -2309,4 +2309,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>ライブラリの壁紙</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>壁紙グループ</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>壁紙を選択</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>表示画面</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>すべての画面</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>指定した画面</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>メイン画面</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>未接続の画面</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>画面 {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>他の画面は黒く表示します。選択した画面が切断された場合は、一時的にメイン画面を使用します。</value></data>
 </root>

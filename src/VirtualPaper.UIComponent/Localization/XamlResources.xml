@@ -512,4 +512,8 @@
   <Resource Name="Ui_ScreenSaver_SourceKind.AutomationProperties.Name" Source="ScreenSaver_SourceTitle" />
   <Resource Name="Ui_ScreenSaver_IntervalUnit.AutomationProperties.Name" Source="WallpaperLoop_IntervalUnit" />
   <Resource Name="Ui_ScreenSaver_Group.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_ScreenSaver_DisplayTitle.Text" Source="ScreenSaver_DisplayTitle" />
+  <Resource Name="Ui_ScreenSaver_DisplayMode.AutomationProperties.Name" Source="ScreenSaver_DisplayTitle" />
+  <Resource Name="Ui_ScreenSaver_DisplayTarget.AutomationProperties.Name" Source="ScreenSaver_DisplaySelected" />
+  <Resource Name="Ui_ScreenSaver_DisplayFallback.Text" Source="ScreenSaver_DisplayFallback" />
 </Resources>

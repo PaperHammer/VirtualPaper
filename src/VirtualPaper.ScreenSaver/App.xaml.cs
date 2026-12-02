@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows;
 using VirtualPaper.Common.Utils.IPC;
+using VirtualPaper.ScreenSaver.Runtime;
 
 namespace VirtualPaper.ScreenSaver {
     /// <summary>
@@ -10,13 +11,16 @@ namespace VirtualPaper.ScreenSaver {
         public App() {
         }
 
-        private void Application_Startup(object sender, StartupEventArgs e) {
+        private async void Application_Startup(object sender, StartupEventArgs e) {
             SetupUnhandledExceptionLogging();
 
             try {
-                MainWindow wnd = new(e.Args);
-                wnd.Show();
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                _host = new ScreenSaverHost();
+                Exit += (_, _) => _host.Dispose();
+                await _host.StartAsync(e.Args);
             }
+            catch (OperationCanceledException) when (_host?.IsStopping == true) { }
             catch (Exception ex) {
                 LogUnhandledException(ex, "Startup");
                 WriteToParent(new VirtualPaperMessageWallpaperLoaded { Success = false });
@@ -52,5 +56,7 @@ namespace VirtualPaper.ScreenSaver {
             // 输入线程不阻塞等待 UI，窗口关闭时不再递归调用 Shutdown
             _ = application.Dispatcher.BeginInvoke(() => application.Shutdown(exitCode));
         }
+
+        private ScreenSaverHost? _host;
     }
 }

@@ -32,6 +32,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         private Mock<INativeService> _native = null!;
         private Mock<IProcessLauncher> _launcher = null!;
         private Mock<IJobService> _jobService = null!;
+        private Mock<VirtualPaper.Cores.Monitor.IMonitorManager> _monitors = null!;
 
         private EventHandler? _capturedTick;
         private ManualTimeProvider _time = null!;
@@ -45,6 +46,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _native = new Mock<INativeService>();
             _launcher = new Mock<IProcessLauncher>();
             _jobService = new Mock<IJobService>();
+            _monitors = new Mock<VirtualPaper.Cores.Monitor.IMonitorManager>();
 
             _timer = new Mock<IDispatcherTimer>();
             _timer
@@ -86,7 +88,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _timer.Object, _native.Object, _launcher.Object, _jobService.Object,
             new ScreenSaverPlaybackFactory(_settings.Object, _wpControl.Object, new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object),
                 modes ?? new VirtualPaper.Factories.WallpaperPlayModeFactory(new VirtualPaper.Factories.NormalModeFactory(),
-                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), new Mock<VirtualPaper.Cores.Monitor.IMonitorManager>().Object), _time);
+                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), _monitors.Object), _monitors.Object, _time);
 
         [TestCleanup]
         public void Cleanup() => _sut.Dispose();
@@ -692,6 +694,64 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _launcher.Verify(item => item.Launch(It.IsAny<ProcessStartInfo>()), Times.Never);
             Assert.IsFalse(_sut.IsRunning);
             Assert.AreEqual(0, _time.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task DisplayChanges_UpdateOnlyTheLayout_WithoutRestartingPlayerOrIdleTimer() {
+            var connected = new ObservableCollection<VirtualPaper.Models.Cores.Monitor> {
+                new() { DeviceId = "primary", Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080), IsPrimary = true },
+            };
+            _monitors.SetupGet(item => item.Monitors).Returns(connected);
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            _timer.Invocations.Clear();
+            _launcher.Invocations.Clear();
+            connected.Add(new() { DeviceId = "side", Bounds = new System.Drawing.Rectangle(-2560, 0, 2560, 1440) });
+
+            _monitors.Raise(item => item.MonitorUpdated += null, EventArgs.Empty);
+            _monitors.Raise(item => item.MonitorUpdated += null, EventArgs.Empty);
+
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            string json = (string)_launcher.Invocations.Single(item => item.Method.Name == nameof(IProcessLauncher.WriteStdin)).Arguments[0];
+            var command = JsonSerializer.Deserialize(json, IpcMessageContext.Default.IpcMessage) as VirtualPaperScreenSaverDisplaysCmd;
+            Assert.IsNotNull(command);
+            Assert.HasCount(2, command.Layout.Displays);
+            Assert.IsTrue(_sut.IsRunning);
+            _launcher.Verify(item => item.Launch(It.IsAny<ProcessStartInfo>()), Times.Never);
+            _timer.Verify(item => item.Start(), Times.Never);
+            _sut.Dispose();
+            _launcher.Invocations.Clear();
+            _monitors.Raise(item => item.MonitorUpdated += null, EventArgs.Empty);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task DisplayChange_SendFailure_ClosesWithoutLocking_AndCleansUp(bool closeAlsoFails) {
+            var connected = new ObservableCollection<VirtualPaper.Models.Cores.Monitor> {
+                new() { DeviceId = "main", Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080), IsPrimary = true },
+            };
+            _monitors.SetupGet(item => item.Monitors).Returns(connected);
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            _launcher.Setup(item => item.WriteStdin(It.IsAny<string>())).Callback<string>(json => {
+                var command = JsonSerializer.Deserialize(json, IpcMessageContext.Default.IpcMessage);
+                if (command is VirtualPaperScreenSaverDisplaysCmd || closeAlsoFails && command is VirtualPaperCloseCmd)
+                    throw new IOException("Screen saver pipe is unavailable.");
+            });
+            connected.Add(new() { DeviceId = "side", Bounds = new System.Drawing.Rectangle(1920, 0, 1920, 1080) });
+
+            _monitors.Raise(item => item.MonitorUpdated += null, EventArgs.Empty);
+            if (!closeAlsoFails) SimulateProcessExited();
+
+            Assert.IsFalse(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _launcher.Verify(item => item.Kill(), Times.Once);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+            _native.Verify(item => item.LockWorkStation(), Times.Never);
         }
 
         // ----------------------------------------------------------------

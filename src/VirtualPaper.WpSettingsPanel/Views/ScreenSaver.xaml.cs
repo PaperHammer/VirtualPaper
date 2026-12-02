@@ -9,6 +9,8 @@ using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.UIComponent.Dialogs;
 using VirtualPaper.WpSettingsPanel.Utils;
 using VirtualPaper.WpSettingsPanel.Utils.Interfaces;
+using VirtualPaper.Grpc.Client.Interfaces;
+using VirtualPaper.Common.Utils.ThreadContext;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -44,6 +46,10 @@ namespace VirtualPaper.WpSettingsPanel.Views {
             _sourcesLifetime?.Cancel();
             _sourcesLifetime?.Dispose();
             _sourcesLifetime = new CancellationTokenSource();
+            if (_displayMonitors != null) _displayMonitors.MonitorChanged -= DisplayMonitors_Changed;
+            _displayMonitors = AppServiceLocator.Services.GetRequiredService<IMonitorManagerClient>();
+            _displayMonitors.MonitorChanged += DisplayMonitors_Changed;
+            _viewModel.UpdateDisplayMonitors(_displayMonitors.Monitors);
             _ = RefreshSourcesAsync(_sourcesLifetime.Token);
             _viewModel.ProcsFiltered.CollectionChanged += WhiteList_CollectionChanged;
             UpdateWhiteListEmptyState();
@@ -54,6 +60,8 @@ namespace VirtualPaper.WpSettingsPanel.Views {
             _sourcesLifetime?.Cancel();
             _sourcesLifetime?.Dispose();
             _sourcesLifetime = null;
+            if (_displayMonitors != null) _displayMonitors.MonitorChanged -= DisplayMonitors_Changed;
+            _displayMonitors = null;
             _viewModel.ProcsFiltered.CollectionChanged -= WhiteList_CollectionChanged;
             _viewModel.StopListenForClients();
         }
@@ -190,6 +198,10 @@ namespace VirtualPaper.WpSettingsPanel.Views {
         }
 
         private CancellationTokenSource? _sourcesLifetime;
+        private void DisplayMonitors_Changed(object? sender, EventArgs args) => CrossThreadInvoker.InvokeOnUIThread(() => {
+            if (_sourcesLifetime != null && _displayMonitors != null) _viewModel.UpdateDisplayMonitors(_displayMonitors.Monitors);
+        });
+        private IMonitorManagerClient? _displayMonitors;
         private bool _choosing;
         private readonly ScreenSaverViewModel _viewModel;
     }

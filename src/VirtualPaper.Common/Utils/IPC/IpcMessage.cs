@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 
 namespace VirtualPaper.Common.Utils.IPC {
     [JsonSerializable(typeof(IpcMessage))]
@@ -31,6 +32,7 @@ namespace VirtualPaper.Common.Utils.IPC {
     [JsonDerivedType(typeof(VirtualPaperColorPicker), "vp_cpicker")]
     [JsonDerivedType(typeof(VirtualPaperButton), "vp_button")]
     [JsonDerivedType(typeof(VirtualPaperGeneralEffect), "vp_general_effect")]
+    [JsonDerivedType(typeof(VirtualPaperScreenSaverDisplaysCmd), "cmd_screensaver_displays")]
     public abstract class IpcMessage(MessageType type) {
         public MessageType Type { get; } = type;
     }
@@ -64,6 +66,7 @@ namespace VirtualPaper.Common.Utils.IPC {
         vp_chekbox,
         vp_general_effect,
         cmd_open_projects,
+        cmd_screensaver_displays,
     }
 
     public enum ConsoleMessageType {
@@ -77,6 +80,11 @@ namespace VirtualPaper.Common.Utils.IPC {
         png,
         webp,
         bmp
+    }
+
+    [Serializable]
+    public sealed class VirtualPaperScreenSaverDisplaysCmd() : IpcMessage(MessageType.cmd_screensaver_displays) {
+        public ScreenSaverDisplayLayout Layout { get; set; } = new();
     }
 
     [Serializable]

@@ -2309,4 +2309,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>라이브러리 배경</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>배경 그룹</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>배경 선택</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>표시 화면</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>모든 화면</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>지정한 화면</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>기본 화면</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>연결이 끊긴 화면</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>화면 {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>다른 화면은 검게 표시됩니다. 선택한 화면의 연결이 끊기면 기본 화면을 임시로 사용합니다.</value></data>
 </root>

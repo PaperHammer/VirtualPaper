@@ -2309,4 +2309,11 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Fond de la bibliothèque</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Groupe de fonds</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Choisir un fond</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Écrans</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Tous les écrans</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Écran choisi</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Écran principal</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Écran déconnecté</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Écran {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Les autres écrans restent noirs. Si cet écran est déconnecté, l’écran principal est utilisé temporairement.</value></data>
 </root>

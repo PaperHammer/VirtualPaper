@@ -154,6 +154,12 @@ message Grpc_SettingsData {
     optional int32 ai_use_notice_version = 35;
     Grpc_WallpaperTransition wallpaper_transition = 36;
     Grpc_ScreenSaverSource screen_saver_source = 37;
+    Grpc_ScreenSaverDisplay screen_saver_display = 38;
+}
+
+message Grpc_ScreenSaverDisplay {
+    int32 mode = 1;
+    string monitor_device_id = 2;
 }
 
 message Grpc_ScreenSaverSource {

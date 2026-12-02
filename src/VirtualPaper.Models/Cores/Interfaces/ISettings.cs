@@ -73,6 +73,7 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         #region screen saver
         bool IsScreenSaverOn { get; set; }
         ScreenSaverSourceOptions ScreenSaverSource { get; set; }
+        ScreenSaverDisplayOptions ScreenSaverDisplay { get; set; }
         bool IsRunningLock { get; set; }
         int WaitingTime { get; set; }
         ScrEffect ScreenSaverEffect { get; set; }

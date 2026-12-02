@@ -14,6 +14,8 @@ using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
 using VirtualPaper.Views.WindowsMsg;
+using VirtualPaper.Common.Runtime.ScreenSaver;
+using VirtualPaper.Cores.Monitor;
 
 namespace VirtualPaper.Cores.ScreenSaver {
     public partial class ScrControl : IScrControl {
@@ -21,13 +23,15 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         public ScrControl(IUserSettingsService userSettings,
             IRawInputMsg msgWindow, IDispatcherTimer dispatcherTimer, INativeService nativeService,
-            IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, TimeProvider? timeProvider = null) {
+            IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, IMonitorManager monitors, TimeProvider? timeProvider = null) {
             _userSettings = userSettings;
             _msgWindow = msgWindow;
             _nativeService = nativeService;
             _processLauncher = processLauncher;
             _jobService = jobService;
             _playbackFactory = playbackFactory;
+            _monitors = monitors;
+            _monitors.MonitorUpdated += Monitors_Updated;
             _dispatcherTimer = dispatcherTimer;
             _timeProvider = timeProvider ?? TimeProvider.System;
             _msgWindow.MouseMoveRaw += MsgWindow_MouseMoveRaw;
@@ -177,7 +181,8 @@ namespace VirtualPaper.Cores.ScreenSaver {
         }
 
         private void LaunchProc(ProcessSession session, IWpPlayerData data) {
-            var startInfo = BuildStartInfo(data);
+            session.DisplayLayout = JsonSerializer.Serialize(_playbackFactory.GetDisplayLayout(), ScreenSaverDisplayContext.Default.ScreenSaverDisplayLayout);
+            var startInfo = BuildStartInfo(data, session.DisplayLayout);
             if (session.KeepOnContentFailure) startInfo.ArgumentList.Add("--keep-on-load-failure");
             session.Exited = (_, _) => Proc_Exited(session);
             session.Output = (_, e) => Proc_OutputDataReceived(session, e);
@@ -275,7 +280,24 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void MsgWindow_MouseDownRaw(object? sender, MouseClickRawArgs e) => ResetTimer();
         private void MsgWindow_MouseMoveRaw(object? sender, MouseRawArgs e) => ResetTimer();
 
-        private ProcessStartInfo BuildStartInfo(IWpPlayerData data) {
+        private void Monitors_Updated(object? sender, EventArgs args) {
+            lock (_lifecycleLock) {
+                if (_isDisposed || _session is not { Launched: true, IsStopping: false } session) return;
+                var layout = _playbackFactory.GetDisplayLayout();
+                string json = JsonSerializer.Serialize(layout, ScreenSaverDisplayContext.Default.ScreenSaverDisplayLayout);
+                if (json == session.DisplayLayout) return;
+                try {
+                    _processLauncher.WriteStdin(JsonSerializer.Serialize(new VirtualPaperScreenSaverDisplaysCmd { Layout = layout }, IpcMessageContext.Default.IpcMessage));
+                    session.DisplayLayout = json;
+                }
+                catch (Exception ex) {
+                    ArcLog.GetLogger<ScrControl>().Error(ex);
+                    StopProc(session, lockWorkstation: false);
+                }
+            }
+        }
+
+        private ProcessStartInfo BuildStartInfo(IWpPlayerData data, string displays) {
             string workingDir = Path.Combine(AppContext.BaseDirectory, Constants.WorkingDir.ScrSaver);
             var info = new ProcessStartInfo {
                 FileName = Path.Combine(workingDir, Constants.ModuleName.ScrSaver),
@@ -285,7 +307,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             // ArgumentList 负责逐项转义，路径和 JSON 不需要手工拼接引号
             foreach (string argument in new[] { "--file-path", data.FilePath, "--wallpaper-type", data.RType.ToString(),
                 "--effect", _userSettings.Settings.ScreenSaverEffect.ToString(), "--startup-data",
-                new PlayerWebSrartArgs(data, IsPreview: false, Settings: _userSettings.Settings).ToJson() }) info.ArgumentList.Add(argument);
+                new PlayerWebSrartArgs(data, IsPreview: false, Settings: _userSettings.Settings).ToJson(), "--displays", displays }) info.ArgumentList.Add(argument);
             return info;
         }
 
@@ -293,6 +315,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             lock (_lifecycleLock) {
                 if (_isDisposed) return;
                 _isDisposed = true;
+                _monitors.MonitorUpdated -= Monitors_Updated;
                 _enabled = false;
                 _startRequest?.Cancel();
                 _startRequest = null;
@@ -315,6 +338,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             public TaskCompletionSource<bool> InitialReady { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
             public WallpaperUpdateRequest? Update;
             public bool Launched;
+            public string? DisplayLayout;
             public bool KeepOnContentFailure, PlaybackFinished, Cleaned;
             public Task<bool> ShowAsync(IWpPlayerData data, CancellationToken token) => _owner.ShowContentAsync(this, data, token);
             public void Close() { lock (_owner._lifecycleLock) { if (ReferenceEquals(_owner._session, this)) _owner.StopProc(this, lockWorkstation: false); } }
@@ -330,6 +354,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private readonly IProcessLauncher _processLauncher;
         private readonly IJobService _jobService;
         private readonly ScreenSaverPlaybackFactory _playbackFactory;
+        private readonly IMonitorManager _monitors;
         private readonly IUserSettingsService _userSettings;
         private readonly IRawInputMsg _msgWindow;
         private readonly INativeService _nativeService;

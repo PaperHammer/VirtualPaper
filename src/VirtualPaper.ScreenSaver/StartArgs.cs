@@ -25,6 +25,9 @@ namespace VirtualPaper.ScreenSaver {
         [Option("startup-data", HelpText = "Wallpaper metadata and playback options.")]
         public string? StartupData { get; set; }
 
+        [Option("displays", HelpText = "Connected displays and screen saver display options.")]
+        public string? Displays { get; set; }
+
         [Option("preview", HelpText = "Run without screen saver activation or locking.")]
         public bool IsPreview { get; set; }
 

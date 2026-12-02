@@ -69,6 +69,7 @@ public partial class ScreenSaverViewModel {
         SourceIntervalUnits = [LanguageUtil.GetI18n("WallpaperLoop_Seconds"), LanguageUtil.GetI18n("WallpaperLoop_Minutes"), LanguageUtil.GetI18n("WallpaperLoop_Hours")];
         OnPropertyChanged(nameof(SourceNames)); OnPropertyChanged(nameof(SourceIntervalUnits));
         RefreshSourceProperties();
+        InitDisplayText();
     }
     private void SetSourceOptions(ScreenSaverSourceOptions options) {
         options = options.Normalize();

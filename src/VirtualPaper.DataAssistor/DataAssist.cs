@@ -280,6 +280,10 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (Grpc_ScrEffectEnum)settings.ScreenSaverEffect,
+                ScreenSaverDisplay = new Grpc_ScreenSaverDisplay {
+                    Mode = (int)(settings.ScreenSaverDisplay?.Mode ?? Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.All),
+                    MonitorDeviceId = settings.ScreenSaverDisplay?.MonitorDeviceId ?? string.Empty,
+                },
                 ScreenSaverSource = new Grpc_ScreenSaverSource {
                     Source = (int)(settings.ScreenSaverSource?.Source ?? Common.Runtime.ScreenSaver.ScreenSaverSource.Desktop),
                     WallpaperUid = settings.ScreenSaverSource?.WallpaperUid ?? string.Empty,
@@ -362,6 +366,9 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (ScrEffect)settings.ScreenSaverEffect,
+                ScreenSaverDisplay = settings.ScreenSaverDisplay is { } display ? new Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions {
+                    Mode = (Common.Runtime.ScreenSaver.ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
+                }.Normalize() : new(),
                 ScreenSaverSource = settings.ScreenSaverSource is { } saver ? new Common.Runtime.ScreenSaver.ScreenSaverSourceOptions {
                     Source = (Common.Runtime.ScreenSaver.ScreenSaverSource)saver.Source,
                     WallpaperUid = saver.WallpaperUid, GroupId = saver.GroupId,

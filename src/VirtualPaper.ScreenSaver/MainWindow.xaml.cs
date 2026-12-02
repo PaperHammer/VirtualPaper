@@ -1,29 +1,53 @@
 ﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
-using System.Windows.Input;
-using CommandLine;
 using Microsoft.Web.WebView2.Core;
-using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.ScreenSaver.Effects;
 using VirtualPaper.ScreenSaver.Runtime;
-using VirtualPaper.ScreenSaver.Utils;
 
 namespace VirtualPaper.ScreenSaver {
-    public partial class MainWindow : Window {
-        public MainWindow(string[] args) {
+    public partial class MainWindow : Window, IScreenSaverContentView {
+        public MainWindow(Task<CoreWebView2Environment> environment, string effect) {
             _stopToken = _lifetime.Token;
-            _startArgs = Parser.Default.ParseArguments<StartArgs>(args)
-                .MapResult(value => value, _ => throw new ArgumentException("Invalid screen saver arguments."));
-            _startupData = _startArgs.GetPlaybackData();
-            Mouse.OverrideCursor = Cursors.None;
+            _environment = environment;
+            _effect = effect;
             InitializeComponent();
+        }
+
+        public StartArgsWeb? DisplayedData { get; private set; }
+        public bool IsPlaybackStarted { get; private set; }
+        public event EventHandler? PlayerFailed;
+
+        public async Task<bool> ShowContentAsync(StartArgsWeb data, CancellationToken token) {
+            if (ReferenceEquals(DisplayedData, data)) return true;
+            try {
+                await (_initialization ??= InitializeWebViewAsync()).WaitAsync(TimeSpan.FromSeconds(45), token);
+                return await LoadContentAsync(new ScreenSaverContent(data), token);
+            }
+            catch (OperationCanceledException) when (_stopToken.IsCancellationRequested) { return false; }
+            catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException) { LogError(ex.Message); return false; }
+        }
+
+        public async Task<double> GetVideoPositionAsync() {
+            if (DisplayedData?.RuntimeType != "RVideo") return 0;
+            string json = await ExecuteAsync("document.getElementById('videoEle')?.currentTime ?? 0");
+            return double.TryParse(json, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double position)
+                && double.IsFinite(position) && position >= 0 ? position : 0;
+        }
+
+        public async Task ResumeAsync(double position) {
+            if (DisplayedData?.RuntimeType == "RVideo")
+                await ExecuteAsync("(()=>{const v=document.getElementById('videoEle');if(v&&Number.isFinite(v.duration)&&v.duration>0)v.currentTime="
+                    + JsonSerializer.Serialize(position) + "%v.duration;})();");
+            await ExecuteAsync(ScreenSaverContent.Script("playbackChanged", false));
+            IsPlaybackStarted = true;
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e) {
             _lifetime.Cancel();
+            _shown.TrySetCanceled(_stopToken);
             _contentReady?.Fail();
             _bubble?.Dispose();
             if (Webview2.CoreWebView2 is { } core) {
@@ -34,43 +58,18 @@ namespace VirtualPaper.ScreenSaver {
         }
 
         protected override void OnClosed(EventArgs e) {
-            Mouse.OverrideCursor = null;
             _lifetime.Dispose();
             base.OnClosed(e);
         }
 
-        protected override async void OnContentRendered(EventArgs e) {
+        protected override void OnContentRendered(EventArgs e) {
             base.OnContentRendered(e);
-            _ = Task.Run(() => StdInListenerAsync(_stopToken));
-            if (!_startupData.IsPreview) _ = Task.Run(() => new TaskManagerListener().RunAsync(_stopToken));
-            try { await InitializeWebViewAsync().WaitAsync(TimeSpan.FromSeconds(45), _stopToken); }
-            catch (OperationCanceledException) when (_stopToken.IsCancellationRequested) { }
-            catch (Exception ex) { FailPlayer(ex); }
-        }
-
-        private async Task StdInListenerAsync(CancellationToken token) {
-            try {
-                while (!token.IsCancellationRequested) {
-                    string? message = await Console.In.ReadLineAsync(token).ConfigureAwait(false);
-                    if (message == null) break;
-                    if (string.IsNullOrWhiteSpace(message)) continue;
-                    try {
-                        var command = JsonSerializer.Deserialize(message, IpcMessageContext.Default.IpcMessage);
-                        if (command is VirtualPaperCloseCmd) break;
-                        if (command is VirtualPaperUpdateCmd update)
-                            await Dispatcher.InvokeAsync(() => { _ = UpdateContentAsync(update); });
-                    }
-                    catch (JsonException ex) { LogError($"Invalid screen saver command: {ex.Message}"); }
-                }
-            }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
-            catch (IOException ex) { LogError($"Screen saver input closed: {ex.Message}"); }
-            finally { App.ShutDown(); }
+            _shown.TrySetResult();
         }
 
         private async Task InitializeWebViewAsync() {
-            var environment = await CoreWebView2Environment.CreateAsync(null, Constants.CommonPaths.TempScrWebView2Dir,
-                new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--disk-cache-size=1 --autoplay-policy=no-user-gesture-required" });
+            await _shown.Task.WaitAsync(_stopToken);
+            var environment = await _environment.WaitAsync(_stopToken);
             _stopToken.ThrowIfCancellationRequested();
             await Webview2.EnsureCoreWebView2Async(environment);
             _stopToken.ThrowIfCancellationRequested();
@@ -83,31 +82,13 @@ namespace VirtualPaper.ScreenSaver {
             core.IsMuted = true;
             core.SetVirtualHostNameToFolderMapping("screensaver.localhost", Path.Combine(AppContext.BaseDirectory, "PLAYER_Web"),
                 CoreWebView2HostResourceAccessKind.DenyCors);
-            try { await LoadContentAsync(new ScreenSaverContent(_startupData), null); }
-            catch (Exception ex) when (_startArgs.KeepOnLoadFailure && ex is (IOException or InvalidDataException or ArgumentException)) {
-                LogError(ex.Message);
-                App.WriteToParent(new VirtualPaperMessageWallpaperLoaded { Success = false });
-            }
         }
 
-        private async Task UpdateContentAsync(VirtualPaperUpdateCmd update) {
-            if (_stopToken.IsCancellationRequested || update.RequestId == null) return;
+        private async Task<bool> LoadContentAsync(ScreenSaverContent content, CancellationToken token) {
+            await _updates.WaitAsync(token);
             try {
-                if (update.Cancel) { _contentReady?.Complete(_contentReady.Id, false); return; }
-                var data = JsonSerializer.Deserialize(update.Args ?? "", StartArgsWebContext.Default.StartArgsWeb)
-                    ?? throw new InvalidDataException("Screen saver update is empty.");
-                await LoadContentAsync(new ScreenSaverContent(data), update.RequestId);
-            }
-            catch (OperationCanceledException) when (_stopToken.IsCancellationRequested) { }
-            catch (Exception ex) {
-                LogError(ex.Message);
-                App.WriteToParent(new VirtualPaperMessageWallpaperLoaded { RequestId = update.RequestId, Success = false });
-            }
-        }
-
-        private async Task LoadContentAsync(ScreenSaverContent content, string? parentRequestId) {
-            await _updates.WaitAsync(_stopToken);
-            try {
+                DisplayedData = null;
+                IsPlaybackStarted = false;
                 _content = content;
                 var ready = new WallpaperUpdateRequest();
                 _contentReady = ready;
@@ -120,14 +101,14 @@ namespace VirtualPaper.ScreenSaver {
                 string page = $"https://screensaver.localhost/{content.PageName}";
                 if (_pageUrl == page) await LoadSourceAsync(content, ready.Id);
                 else { _pageUrl = page; core.Navigate(page); }
-                bool success = await ready.WaitAsync(_stopToken);
+                bool success = await ready.WaitAsync(token);
                 _stopToken.ThrowIfCancellationRequested();
-                App.WriteToParent(new VirtualPaperMessageWallpaperLoaded { RequestId = parentRequestId, Success = success });
-                if (!success && parentRequestId == null && !_startArgs.KeepOnLoadFailure) App.ShutDown(1);
-                if (success && _bubble == null && _startArgs.DynamicEffect == "Bubble") {
+                if (success) DisplayedData = content.Data;
+                if (success && _bubble == null && _effect == "Bubble") {
                     _bubble = new Bubble(this, canvas);
                     _bubble.Start();
                 }
+                return success;
             }
             finally { _contentReady = null; _updates.Release(); }
         }
@@ -145,7 +126,8 @@ namespace VirtualPaper.ScreenSaver {
             await ExecuteAsync(ScreenSaverContent.Script("stopParallax"));
             await ExecuteAsync(ScreenSaverContent.Script("propertyListener", "ParallaxAutoDrift", false));
             if (!content.DepthResource.HasValue) await ExecuteAsync(ScreenSaverContent.Script("audioMuteChanged", true));
-            await ExecuteAsync(ScreenSaverContent.Script("playbackChanged", false));
+            // 各屏先准备同一候选，宿主收到全部就绪后统一开始播放
+            await ExecuteAsync(ScreenSaverContent.Script("playbackChanged", true));
             string[] scripts;
             try { scripts = content.ReadEffectScripts().ToArray(); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException or FormatException) {
@@ -174,17 +156,18 @@ namespace VirtualPaper.ScreenSaver {
             _failed = true;
             LogError(exception.Message);
             _contentReady?.Fail();
-            App.WriteToParent(new VirtualPaperMessageWallpaperLoaded { Success = false });
-            App.ShutDown(1);
+            PlayerFailed?.Invoke(this, EventArgs.Empty);
         }
 
         private static void LogError(string message) => App.WriteToParent(new VirtualPaperMessageConsole {
             MsgType = ConsoleMessageType.Error, Message = message,
         });
 
-        private readonly StartArgs _startArgs;
         private ScreenSaverContent? _content;
-        private readonly StartArgsWeb _startupData;
+        private readonly Task<CoreWebView2Environment> _environment;
+        private readonly string _effect;
+        private Task? _initialization;
+        private readonly TaskCompletionSource _shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly CancellationTokenSource _lifetime = new();
         private readonly CancellationToken _stopToken;
         private WallpaperUpdateRequest? _contentReady;

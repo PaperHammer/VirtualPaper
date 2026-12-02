@@ -2309,4 +2309,11 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Aus der Bibliothek</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Hintergrundgruppe</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Hintergrund auswählen</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Bildschirme</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Alle Bildschirme</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Bestimmter Bildschirm</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Hauptbildschirm</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Getrennter Bildschirm</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Bildschirm {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Andere Bildschirme bleiben schwarz. Wird dieser Bildschirm getrennt, wird vorübergehend der Hauptbildschirm verwendet.</value></data>
 </root>

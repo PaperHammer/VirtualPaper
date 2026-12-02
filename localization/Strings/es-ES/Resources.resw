@@ -2309,4 +2309,11 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Fondo de la biblioteca</value></data>
   <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Grupo de fondos</value></data>
   <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Seleccionar un fondo</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Pantallas</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Todas las pantallas</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Pantalla seleccionada</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Pantalla principal</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Pantalla desconectada</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Pantalla {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Las demás pantallas permanecen en negro. Si esta pantalla se desconecta, se usa temporalmente la principal.</value></data>
 </root>

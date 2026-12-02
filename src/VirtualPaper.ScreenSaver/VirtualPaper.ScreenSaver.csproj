@@ -24,8 +24,9 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<None Update="Players\Web\default.html">
-			<CopyToOutputDirectory>Always</CopyToOutputDirectory>
+		<None Include="..\VirtualPaper.PlayerWeb.Core\PLAYER_Web\**\*" Link="PLAYER_Web\%(RecursiveDir)%(Filename)%(Extension)">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 		</None>
 	</ItemGroup>
 

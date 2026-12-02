@@ -85,7 +85,14 @@ try {
         if ($relative -eq 'README.md') { continue }
         Assert-PackageFile "Plugins/UI/Legal/$relative"
     }
-    Assert-PackageFile 'Plugins/ScrSaver/Players/Web/default.html'
+    foreach ($page in @('default.html', '3d_depth_map.html')) {
+        Assert-PackageFile "Plugins/ScrSaver/PLAYER_Web/$page"
+    }
+    # Screen saver shares the player's scripts and their module dependencies.
+    $playerWebRoot = 'Plugins/PlayerWeb/PLAYER_Web/'
+    foreach ($path in @($files.Keys | Where-Object { $_.StartsWith($playerWebRoot, [StringComparison]::Ordinal) })) {
+        Assert-PackageFile ('Plugins/ScrSaver/PLAYER_Web/' + $path.Substring($playerWebRoot.Length))
+    }
     foreach ($model in @('DepthEstimate/ai_models/depth_anything_v2_vits_dynamic.onnx',
         'StyleTransfer/ai_models/adain_style_transfer.onnx', 'SuperResolution/ai_models/realesrgan_x4plus_dynamic.onnx')) {
         Assert-PackageFile "Plugins/ML/$model"

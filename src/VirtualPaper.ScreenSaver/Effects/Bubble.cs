@@ -6,7 +6,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace VirtualPaper.ScreenSaver.Effects {
-    public class Bubble {
+    public class Bubble : IDisposable {
         public Bubble(Window window, Canvas canvas) {
             _window = window;
             _canvas = canvas;
@@ -21,6 +21,12 @@ namespace VirtualPaper.ScreenSaver.Effects {
 
         public void Start() {
             _dispatcherTimer.Start();
+        }
+
+        public void Dispose() {
+            _dispatcherTimer.Stop();
+            _dispatcherTimer.Tick -= DispatcherTimer_Tick;
+            _canvas.Children.Clear();
         }
 
         private void DispatcherTimer_Tick(object? sender, EventArgs e) {

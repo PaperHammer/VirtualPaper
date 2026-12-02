@@ -10,6 +10,8 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+		<Compile Include="..\VirtualPaper.ScreenSaver\StartArgs.cs" Link="ScreenSaver\StartArgs.cs" />
+		<Compile Include="..\VirtualPaper.ScreenSaver\Runtime\ScreenSaverContent.cs" Link="ScreenSaver\ScreenSaverContent.cs" />
 		<Compile Include="..\..\test\VirtualPaper.InstallerTest\InstallerWizardText.cs" Link="TestSupport\InstallerWizardText.cs" />
 		<Compile Include="..\..\test\VirtualPaper.InstallerTest\InstallerOptions.cs" Link="TestSupport\InstallerOptions.cs" />
 		<PackageReference Include="Moq" Version="4.20.72" />

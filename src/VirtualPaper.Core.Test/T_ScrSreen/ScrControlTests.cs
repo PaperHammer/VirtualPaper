@@ -10,6 +10,14 @@ using VirtualPaper.Models.Cores;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
 using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
+using VirtualPaper.Core.Test.Infrastructure;
+using VirtualPaper.Cores;
+using VirtualPaper.Models.Cores.Interfaces;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Views.WindowsMsg;
+using VirtualPaper.Cores.AppUpdate;
+using System.Collections.ObjectModel;
+using CommandLine;
 
 namespace VirtualPaper.Core.Test.T_ScrSreen {
     [TestClass]
@@ -25,9 +33,11 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         private Mock<IJobService> _jobService = null!;
 
         private EventHandler? _capturedTick;
+        private ManualTimeProvider _time = null!;
 
         [TestInitialize]
         public void Setup() {
+            _time = new ManualTimeProvider();
             _settings = MockFactory.CreateUserSettings();
             _wpControl = new Mock<IWallpaperControl>();
             _msgWindow = new Mock<IRawInputMsg>();
@@ -72,7 +82,10 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
 
         private ScrControl BuildSut() => new(
             _settings.Object, _wpControl.Object, _msgWindow.Object,
-            _timer.Object, _native.Object, _launcher.Object, _jobService.Object);
+            _timer.Object, _native.Object, _launcher.Object, _jobService.Object, _time);
+
+        [TestCleanup]
+        public void Cleanup() => _sut.Dispose();
 
         private void FireTick() =>
             _capturedTick?.Invoke(_timer.Object, EventArgs.Empty);
@@ -80,8 +93,8 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         /// <summary>
         /// 模拟屏保进程通过 OutputDataReceived 发出 WpLoaded 信号
         /// </summary>
-        private void SimulateWpLoaded() {
-            var msg = new VirtualPaperMessageWallpaperLoaded() { Success = true };
+        private void SimulateWpLoaded(bool success = true) {
+            var msg = new VirtualPaperMessageWallpaperLoaded() { Success = success };
             var json = JsonSerializer.Serialize(msg, IpcMessageContext.Default.IpcMessage);
             _launcher.Raise(
                 l => l.OutputDataReceived += null,
@@ -236,8 +249,8 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             FireTick();
 
             Assert.IsNotNull(capturedInfo);
-            Assert.Contains("C:\\wp\\test.mp4", capturedInfo.Arguments);
-            Assert.Contains(RuntimeType.RVideo.ToString(), capturedInfo.Arguments);
+            Assert.AreEqual("C:\\wp\\test.mp4", capturedInfo.ArgumentList[1]);
+            Assert.AreEqual(RuntimeType.RVideo.ToString(), capturedInfo.ArgumentList[3]);
         }
 
         [TestMethod]
@@ -419,6 +432,235 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _launcher.Verify(l => l.Dispose(), Times.Once);
         }
 
+        [TestMethod]
+        public async Task StartupArguments_PreserveUnicodePathsAndLiveDepthEffects() {
+            string folder = @"C:\wallpaper library\湖泊 #1";
+            var data = new WpPlayerData {
+                FilePath = Path.Combine(folder, "wall paper.png"), FolderPath = folder,
+                RType = RuntimeType.RImage3D, DepthFilePath = Path.Combine(folder, "depth.png"),
+                WpEffectFilePathUsing = Path.Combine(folder, "effect.json"),
+            };
+            var player = new Mock<IWpPlayer>();
+            var monitor = new Mock<IMonitor>();
+            monitor.SetupGet(item => item.IsPrimary).Returns(true);
+            player.SetupGet(item => item.Monitor).Returns(monitor.Object);
+            player.SetupGet(item => item.Data).Returns(data);
+            _wpControl.SetupGet(item => item.Wallpapers).Returns(new ReadOnlyCollection<IWpPlayer>([player.Object]));
+            _wpControl.Setup(item => item.GetPrimaryWpFilePathRType()).Returns((data.FilePath, data.RType));
+            ProcessStartInfo? info = null;
+            _launcher.Setup(item => item.Launch(It.IsAny<ProcessStartInfo>())).Callback<ProcessStartInfo>(value => info = value);
+
+            await _sut.StartAsync();
+            FireTick();
+
+            Assert.IsNotNull(info);
+            Assert.IsEmpty(info.Arguments);
+            var parsed = CommandLine.Parser.Default.ParseArguments<VirtualPaper.ScreenSaver.StartArgs>(info.ArgumentList)
+                .MapResult(value => value, _ => throw new AssertFailedException("Arguments could not be parsed."));
+            Assert.AreEqual(data.FilePath, parsed.FilePath);
+            var playback = parsed.GetPlaybackData();
+            Assert.AreEqual(data.DepthFilePath, playback.DepthFilePath);
+            Assert.AreEqual(data.WpEffectFilePathUsing, playback.WpEffectFilePathUsing);
+            Assert.AreEqual(Path.Combine(folder, Constants.Field.WpBasicDataFileName), playback.WpBasicDataFilePath);
+            Assert.IsFalse(playback.IsPreview);
+        }
+
+        [TestMethod]
+        public async Task FailedContentReceipt_DoesNotActivateOrLock_AndIgnoresLateSuccess() {
+            _settings.Object.Settings.IsRunningLock = true;
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded(success: false);
+            SimulateWpLoaded();
+
+            Assert.IsFalse(_sut.IsRunning);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            _native.Verify(item => item.LockWorkStation(), Times.Never);
+            SimulateProcessExited();
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task InputDuringStartup_CancelsWithoutLocking_AndDoesNotAcceptLateReceipt() {
+            _settings.Object.Settings.IsRunningLock = true;
+            await _sut.StartAsync();
+            FireTick();
+            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            SimulateWpLoaded();
+
+            Assert.IsFalse(_sut.IsRunning);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            _native.Verify(item => item.LockWorkStation(), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task InputAfterReady_RequestsCloseAndLocksOnlyOnce() {
+            _settings.Object.Settings.IsRunningLock = true;
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            _msgWindow.Raise(item => item.MouseMoveRaw += null, new MouseRawArgs(10, 20));
+            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+
+            _native.Verify(item => item.LockWorkStation(), Times.Once);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            Assert.IsTrue(_sut.IsRunning, "Playback remains paused until the visible screen saver actually exits.");
+            SimulateProcessExited();
+            Assert.IsFalse(_sut.IsRunning);
+        }
+
+        [TestMethod]
+        public async Task Stop_ClosesActiveProcessWithoutLockingOrRestarting() {
+            _settings.Object.Settings.IsRunningLock = true;
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            _sut.Stop();
+            SimulateProcessExited();
+            _msgWindow.Raise(item => item.MouseMoveRaw += null, new MouseRawArgs(10, 20));
+
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            _native.Verify(item => item.LockWorkStation(), Times.Never);
+            _timer.Verify(item => item.Start(), Times.Once);
+            Assert.AreEqual(0, _time.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task StartupTimeout_RequestsClose_ThenKillsAnUnresponsiveProcess() {
+            await _sut.StartAsync();
+            FireTick();
+            _time.Advance(TimeSpan.FromSeconds(50));
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
+            _launcher.Verify(item => item.Kill(), Times.Never);
+            _time.Advance(TimeSpan.FromSeconds(5));
+
+            _launcher.Verify(item => item.Kill(), Times.Once);
+            Assert.IsFalse(_sut.IsRunning);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _native.Verify(item => item.LockWorkStation(), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ReadyReceipt_CancelsStartupTimeout() {
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            _time.Advance(TimeSpan.FromMinutes(2));
+
+            Assert.IsTrue(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Never);
+            _launcher.Verify(item => item.Kill(), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task FailedLaunch_DetachesHandlersBeforeRetry() {
+            _launcher.SetupSequence(item => item.Launch(It.IsAny<ProcessStartInfo>()))
+                .Throws(new InvalidOperationException("Cannot start")).Pass();
+            await _sut.StartAsync();
+            FireTick();
+            _launcher.VerifyRemove(item => item.Exited -= It.IsAny<EventHandler>(), Times.Once);
+            _launcher.VerifyRemove(item => item.OutputDataReceived -= It.IsAny<EventHandler<ProcessOutputEventArgs>>(), Times.Once);
+            FireTick();
+            SimulateWpLoaded();
+            Assert.IsTrue(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+        }
+
+        [TestMethod]
+        public async Task Dispose_RemovesTimeoutsAndInputSubscriptions() {
+            await _sut.StartAsync();
+            FireTick();
+            _sut.Dispose();
+            await _sut.StartAsync();
+            _time.Advance(TimeSpan.FromMinutes(2));
+            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            SimulateWpLoaded();
+
+            Assert.IsFalse(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _timer.Verify(item => item.Start(), Times.Once);
+            _launcher.Verify(item => item.Dispose(), Times.Once);
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task LateCallbacks_FromThePreviousProcess_CannotStopTheNewSession() {
+            var outputs = new List<EventHandler<ProcessOutputEventArgs>>();
+            var exits = new List<EventHandler>();
+            _launcher.SetupAdd(item => item.OutputDataReceived += It.IsAny<EventHandler<ProcessOutputEventArgs>>())
+                .Callback<EventHandler<ProcessOutputEventArgs>>(outputs.Add);
+            _launcher.SetupAdd(item => item.Exited += It.IsAny<EventHandler>()).Callback<EventHandler>(exits.Add);
+            string Receipt(bool success) => JsonSerializer.Serialize(new VirtualPaperMessageWallpaperLoaded { Success = success }, IpcMessageContext.Default.IpcMessage);
+            await _sut.StartAsync();
+            FireTick();
+            outputs[0](_launcher.Object, new ProcessOutputEventArgs(Receipt(true)));
+            exits[0](_launcher.Object, EventArgs.Empty);
+            FireTick();
+            outputs[1](_launcher.Object, new ProcessOutputEventArgs(Receipt(true)));
+
+            outputs[0](_launcher.Object, new ProcessOutputEventArgs(Receipt(false)));
+            exits[0](_launcher.Object, EventArgs.Empty);
+
+            Assert.IsTrue(_sut.IsRunning);
+            _launcher.Verify(item => item.Kill(), Times.Once, "Only the first process should have been cleaned up.");
+            _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Never);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+            Assert.AreEqual(0, _time.ActiveTimers);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task CloseCommandFailure_CleansUpAndRestarts_AndLocksOnlyAfterReady(bool ready) {
+            _settings.Object.Settings.IsRunningLock = true;
+            await _sut.StartAsync();
+            FireTick();
+            if (ready) SimulateWpLoaded();
+            _launcher.Setup(item => item.WriteStdin(It.IsAny<string>())).Throws(new InvalidOperationException("Pipe is closed."));
+
+            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+
+            Assert.IsFalse(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _launcher.Verify(item => item.Kill(), Times.Once);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+            _native.Verify(item => item.LockWorkStation(), ready ? Times.Once() : Times.Never());
+        }
+
+        [TestMethod]
+        public async Task ExitDuringLaunch_DoesNotRegisterOrReadFromAnExpiredSession() {
+            _launcher.Setup(item => item.Launch(It.IsAny<ProcessStartInfo>()))
+                .Callback(() => _launcher.Raise(item => item.Exited += null, EventArgs.Empty));
+            await _sut.StartAsync();
+
+            FireTick();
+
+            Assert.IsFalse(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
+            _jobService.Verify(item => item.AddProcess(It.IsAny<int>(), PluginName.ScrSaver), Times.Never);
+            _launcher.Verify(item => item.BeginOutputReadLine(), Times.Never);
+            _timer.Verify(item => item.Start(), Times.Exactly(2));
+        }
+
+        [TestMethod]
+        [DoNotParallelize]
+        public async Task StopWhileWaitingForUpdates_DoesNotEnableAStaleStartRequest() {
+            UpdateLock.RegisterAll();
+            UpdateLock.ReleaseAll();
+            UpdateLock.Lock(PluginName.ScrSaver);
+            Task start = _sut.StartAsync();
+            try {
+                Assert.IsFalse(start.IsCompleted);
+                _sut.Stop();
+                await start.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally { UpdateLock.ReleaseAll(); }
+            _timer.Verify(item => item.Start(), Times.Never);
+        }
+
         // ----------------------------------------------------------------
         // 白名单管理
         // ----------------------------------------------------------------
@@ -481,7 +723,6 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         [Description("Tick should not launch screensaver when IsScreenSaverOn is false")]
         public void Tick_WhenScreenSaverOff_ShouldNotLaunch() {
             _settings.Object.Settings.IsScreenSaverOn = false;
-            _sut = BuildSut();
             _sut.StartAsync();
 
             FireTick();
@@ -491,15 +732,17 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         }
 
         [TestMethod]
-        [Description("Tick should not launch screensaver when IsScreenSaverOn is false even if all other conditions are met")]
-        public void Tick_WhenScreenSaverOff_AllOtherConditionsMet_ShouldNotLaunch() {
-            // All other conditions are met (from base Setup), just flip the switch
+        [Description("Disabling screensaver during countdown must stop the timer without launching or restarting it")]
+        public async Task Tick_WhenDisabledDuringCountdown_ShouldStopWithoutLaunchingOrRestarting() {
+            await _sut.StartAsync();
             _settings.Object.Settings.IsScreenSaverOn = false;
-            _sut = BuildSut();
-            _sut.StartAsync();
+            _timer.Invocations.Clear();
 
             FireTick();
 
+            Assert.IsNull(_capturedTick, "A disabled screen saver must not keep its idle timer subscribed.");
+            _timer.Verify(t => t.Stop(), Times.Once);
+            _timer.Verify(t => t.Start(), Times.Never);
             _launcher.Verify(l => l.Launch(It.IsAny<ProcessStartInfo>()), Times.Never);
         }
 

@@ -203,6 +203,7 @@ namespace VirtualPaper.ReleaseBuildData.Test {
         [TestCategory("ReleaseBuild")]
         [DataRow("UI")]
         [DataRow("PlayerWeb")]
+        [DataRow("ScrSaver")]
         public void AtmosphereLayers_AreShippedForPreviewAndPlayback(string plugin) {
             string folder = Path.Combine(PluginsDir, plugin, "PLAYER_Web");
             foreach (string html in new[] { "default.html", "3d_depth_map.html" }) {
@@ -216,6 +217,19 @@ namespace VirtualPaper.ReleaseBuildData.Test {
                     int definition = contents.IndexOf($"src=\"js/effects/{script}\"", StringComparison.Ordinal);
                     Assert.IsTrue(definition >= 0 && definition < owner, $"{plugin}/{html}: {script} must load before its owner");
                 }
+            }
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        public void ScreenSaver_UsesTheSamePlaybackResources() {
+            string player = Path.Combine(PluginsDir, "PlayerWeb", "PLAYER_Web");
+            string saver = Path.Combine(PluginsDir, "ScrSaver", "PLAYER_Web");
+            foreach (string source in Directory.EnumerateFiles(player, "*", SearchOption.AllDirectories)) {
+                string relative = Path.GetRelativePath(player, source);
+                string deployed = Path.Combine(saver, relative);
+                Assert.IsTrue(File.Exists(deployed), $"Missing screen saver player resource: {relative}");
+                CollectionAssert.AreEqual(File.ReadAllBytes(source), File.ReadAllBytes(deployed), $"Stale screen saver player resource: {relative}");
             }
         }
 

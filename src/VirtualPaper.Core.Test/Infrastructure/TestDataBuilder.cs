@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Moq;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -63,6 +64,9 @@ namespace VirtualPaper.Core.Test.Infrastructure {
             mock.Setup(p => p.Data).Returns(data);
             mock.Setup(p => p.Monitor).Returns(monitor);
             mock.Setup(p => p.IsExited).Returns(false);
+            mock.Setup(p => p.CanUpdate(It.IsAny<IWpPlayerData>()))
+                .Returns((IWpPlayerData next) => !mock.Object.IsExited && PlayerWebRuntime.CanReuse(mock.Object.Data.RType, next.RType));
+            mock.Setup(p => p.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
             mock.Setup(p => p.ProcWindowHandle).Returns(new nint(0xABCD));
             mock.Setup(p => p.ShowAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(startSuccess);

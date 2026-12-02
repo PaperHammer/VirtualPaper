@@ -320,12 +320,12 @@ namespace VirtualPaper.Cores.WpControl {
 
                 switch (arrangement) {
                     case WallpaperArrangement.Per: {
-                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.RType == data.RType && x.Data.Arrangement == WallpaperArrangement.Per);
+                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Per && x.CanUpdate(data));
                             bool replaceShared = _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
                             if (runningInstance != null) {
                                 data.Arrangement = WallpaperArrangement.Per;
-                                runningInstance.Update(data);
-                                _monitorManager.UpdateTargetMonitorThu(monitorIdx, data.ThumbnailPath);
+                                response.IsFinished = await runningInstance.UpdateAsync(data, token);
+                                _monitorManager.UpdateTargetMonitorThu(monitorIdx, runningInstance.Data.ThumbnailPath);
                                 break;
                             }
                             IWpPlayer instance = CreatePlayerForArrangement(data, monitor, WallpaperArrangement.Per);
@@ -345,11 +345,11 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         break;
                     case WallpaperArrangement.Expand: {
-                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.RType == data.RType && x.Data.Arrangement == WallpaperArrangement.Expand);
+                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Expand && x.CanUpdate(data));
                             if (runningInstance != null) {
                                 data.Arrangement = WallpaperArrangement.Expand;
-                                runningInstance.Update(data);
-                                _monitorManager.UpdateTargetMonitorThu(monitorIdx, data.ThumbnailPath);
+                                response.IsFinished = await runningInstance.UpdateAsync(data, token);
+                                _monitorManager.UpdateTargetMonitorThu(monitorIdx, runningInstance.Data.ThumbnailPath);
                                 break;
                             }
                             IWpPlayer instance = CreatePlayerForArrangement(data, monitor, WallpaperArrangement.Expand);
@@ -368,12 +368,9 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         break;
                     case WallpaperArrangement.Duplicate: {
-                            closedAnyPlayer = _wallpapers.Count > 0;
-                            CloseAllWallpaperPlayers(notify: false);
-                            var starts = new List<PlayerStart>();
-                            bool prepared = PreparePlayerStarts(starts, data, monitor, arrangement, token);
-                            bool started = await StartWallpaperPlayersAsync(starts);
-                            response.IsFinished = prepared && started;
+                            var previous = _wallpapers.ToArray();
+                            response.IsFinished = await ApplyDuplicateWallpaperAsync(data, monitor, token);
+                            closedAnyPlayer = previous.Any(old => !_wallpapers.Any(player => ReferenceEquals(player, old)));
                             startedAnyPlayer = _wallpapers.Count > 0;
                         }
                         break;

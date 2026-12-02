@@ -10,6 +10,8 @@ import * as THREE from './three.module.min.js';
 // current 保存当前场景及其纹理、网格、渲染器；frame 是唯一待执行的动画帧 ID。
 // 更换壁纸时先释放 current，因此任何时刻只允许一个场景占用 WebGL 资源。
 let current = null, frame = null;
+let pageClosed = false;
+const contentLoadTimeout = 30000;
 // 填充模式、鼠标视差开关和播放暂停相互独立；暂停不销毁已加载的场景。
 let currentFitMode = 'fill', parallaxEnabled = false, paused = false;
 const strengths = [0.016, 0.024, 0.036]; // gentle / standard / strong
@@ -56,6 +58,23 @@ function render(now) {
     else lastFrameTime = null;
 }
 
+function reportContentReady(requestId, success) {
+    window.chrome?.webview?.postMessage({ type: 'wallpaperUpdate', requestId, success });
+}
+
+function completeLoading(state, success) {
+    if (state.completed) return;
+    state.completed = true;
+    clearTimeout(state.timer);
+    reportContentReady(state.requestId, success);
+}
+
+function failLoading(state, error) {
+    if (current !== state) return;
+    console.error('Unable to prepare wallpaper content', error);
+    disposeCurrent();
+}
+
 function disposeCurrent() {
     // 更换壁纸或离开页面时取消排队帧；先清空 current，让旧纹理加载回调失效。
     if (frame !== null) cancelAnimationFrame(frame);
@@ -64,15 +83,16 @@ function disposeCurrent() {
     if (!current) return;
     const old = current;
     current = null;
+    completeLoading(old, false);
     // Three.js 的这些 GPU 对象不会因为 DOM 节点移除而自动释放。
     // 两张纹理、网格几何体、着色器材质和渲染器都要显式销毁。
-    old.texture.dispose();
-    old.depth.dispose();
-    old.mesh.geometry.dispose();
-    old.mesh.material.dispose();
-    old.renderer.dispose();
+    old.texture?.dispose();
+    old.depth?.dispose();
+    old.mesh?.geometry.dispose();
+    old.mesh?.material.dispose();
+    old.renderer?.dispose();
     // 主动释放 WebGL 上下文，避免频繁切换壁纸时达到浏览器上下文上限。
-    old.renderer.forceContextLoss();
+    old.renderer?.forceContextLoss();
     old.element.remove();
 }
 
@@ -81,7 +101,8 @@ function disposeCurrent() {
  * 两张纹理异步加载：每个回调都要检查 current === state，以防上一次加载
  * 晚于新壁纸完成后，把旧纹理或尺寸写入新场景。
  */
-function resourceLoad3D(imgFilePath, depthFilePath) {
+function resourceLoad3D(imgFilePath, depthFilePath, requestId = null) {
+    if (pageClosed) { reportContentReady(requestId, false); return 'page closed'; }
     disposeCurrent();
     mouse.set(0, 0);
     target.set(0, 0);
@@ -90,38 +111,47 @@ function resourceLoad3D(imgFilePath, depthFilePath) {
     document.getElementById('content')?.remove();
     const element = document.createElement('div');
     element.id = 'content';
-    element.className = 'source fade-in';
+    element.className = 'source';
     element.setAttribute('draggable', 'false');
     document.querySelector('.root').appendChild(element);
     const scene = new THREE.Scene();
     // 图片网格位于 z=0，相机在 z=4；resizeContent 据此计算可见平面尺寸。
     const camera = new THREE.PerspectiveCamera(100, 1, 0.1, 1000);
     camera.position.set(0, 0, 4);
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    // ready 表示纹理及首帧都已就绪，图片实际宽高用于各类填充模式
+    // 请求结束后清理加载计时；构造渲染器失败时也由同一状态完成失败回执和清理
+    const state = { scene, camera, element, requestId, completed: false, ready: false,
+        imageWidth: 1, imageHeight: 1, imageLoaded: false, depthLoaded: false };
+    current = state;
+    state.timer = setTimeout(() => failLoading(state, 'Texture loading timed out'), contentLoadTimeout);
+    const renderer = state.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setClearAlpha(0);
     renderer.setPixelRatio(window.devicePixelRatio);
     element.appendChild(renderer.domElement);
-    // ready 只表示原图和深度图都可用于绘制；各纹理分别记录加载状态。
-    // 图片实际宽高用于实现 fill/cover/contain/none/scale-down。
-    const state = { scene, camera, renderer, element, ready: false,
-        imageWidth: 1, imageHeight: 1, imageLoaded: false, depthLoaded: false };
-    current = state;
     const loaded = () => {
         if (current !== state) return;
-        // 加载任一纹理后都会重新计算尺寸；requestRender 会在 ready 前拒绝绘制。
-        state.ready = state.imageLoaded && state.depthLoaded;
+        // ready 前只计算尺寸，不排队动画；暂停时也必须绘制一次，才能确认新内容可用
         resizeContent();
+        if (!state.imageLoaded || !state.depthLoaded || state.completed) return;
+        try {
+            renderer.render(scene, camera);
+            state.ready = true;
+            element.className = 'source fade-in';
+            completeLoading(state, true);
+            if (autoDrift && !state.depthFailed) requestRender();
+        }
+        catch (error) { failLoading(state, error); }
     };
     const loader = new THREE.TextureLoader();
     // 图片尺寸必须从加载后的纹理读取，而不能假设传入文件的尺寸与屏幕相同。
-    // 原图失败时只记录错误，不把 imageLoaded 置为 true，因此不会绘制不完整场景。
+    // 原图不可用时完成失败回执，不能让主控把未完成的加载视为成功
     state.texture = loader.load(imgFilePath, tex => {
         if (current !== state) { tex.dispose(); return; }
         state.imageWidth = tex.image.naturalWidth || tex.image.width;
         state.imageHeight = tex.image.naturalHeight || tex.image.height;
         state.imageLoaded = true;
         loaded();
-    }, undefined, error => console.error('Unable to load wallpaper texture', error));
+    }, undefined, error => failLoading(state, error));
     // 深度图是与原图逐像素对齐的灰度纹理；R 通道供片元着色器采样。
     state.depth = loader.load(depthFilePath, tex => {
         if (current !== state) { tex.dispose(); return; }
@@ -230,7 +260,7 @@ function stopParallax() {
 }
 
 window.addEventListener('resize', resizeContent);
-window.addEventListener('pagehide', disposeCurrent);
+window.addEventListener('pagehide', () => { pageClosed = true; disposeCurrent(); });
 document.addEventListener('visibilitychange', () => {
     // 标签页隐藏后浏览器可能暂停 RAF；主动取消旧帧，可见时再按需绘制。
     if (document.hidden && frame !== null) {
@@ -250,7 +280,16 @@ document.addEventListener('mousemove', e => {
 document.addEventListener('mouseleave', () => { target.set(0, 0); requestRender(); });
 // 宿主通过 window 调用这些入口。updateDimensions 直接重读 window 尺寸，
 // updateFit3D 接收 base.js 转换后的填充模式；startParallax 只打开鼠标跟踪。
-window.resourceLoad = resourceLoad3D;
+window.resourceLoad = (image, depth, requestId = null) => {
+    try { return resourceLoad3D(image, depth, requestId); }
+    catch (error) {
+        if (current) failLoading(current, error);
+        else { reportContentReady(requestId, false); console.error('Unable to prepare wallpaper content', error); }
+    }
+};
+window.cancelResourceLoad = requestId => {
+    if (current && current.requestId === requestId && !current.completed) disposeCurrent();
+};
 window.updateDimensions = resizeContent;
 window.startParallax = () => { parallaxEnabled = true; };
 window.stopParallax = stopParallax;

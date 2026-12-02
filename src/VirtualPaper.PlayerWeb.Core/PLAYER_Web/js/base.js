@@ -60,8 +60,8 @@ function propertyListener(propertyType, val) {
 }
 
 function applyFilter() {
-    const element = document.querySelector('.source');
-    const contentDiv = document.getElementById('content');
+    const contentDiv = document.querySelector('.content-pending') || document.getElementById('content');
+    const element = contentDiv?.querySelector('.source');
 
     if (contentDiv && element) {
         const finalSaturate = clamp(saturate + tpSaturateOffset, 0.0, 3.0);
@@ -82,7 +82,7 @@ function applyFilter() {
         console.warn('applyFilter: .source or #content not found');
     }
 
-    if (element && curVideoElementId) {
+    if (element?.tagName === 'VIDEO') {
         element.volume = volume;
         element.playbackRate = speed;
         element.muted = muted;

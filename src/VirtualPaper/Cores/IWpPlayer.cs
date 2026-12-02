@@ -79,7 +79,9 @@ namespace VirtualPaper.Cores {
         /// <param name="pos">Range 0 - 100</param>
         void SetPlaybackPos(float pos, PlaybackPosType type);
 
-        void Update(IWpPlayerData data);
+        /// <summary>判断当前播放器能否直接承载新的播放数据</summary>
+        bool CanUpdate(IWpPlayerData data);
+        Task<bool> UpdateAsync(IWpPlayerData data, CancellationToken token = default);
 
         /// <summary>
         /// 截图保存当前壁纸（.jpg）

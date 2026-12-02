@@ -42,12 +42,17 @@
         perspective: 1000px;
     }
 
-    #content {
+    .content {
         width: 100%;
         height: 100%;
         position: absolute;
         transform-origin: center;
         transition: transform 0.1s ease-out;
+    }
+
+    .content-pending {
+        visibility: hidden;
+        pointer-events: none;
     }
 
     .source {

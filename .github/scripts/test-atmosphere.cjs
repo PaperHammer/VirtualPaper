@@ -172,3 +172,4 @@ for (const html of ['default.html', '3d_depth_map.html']) {
         'js/effects/bokeh.js', 'js/atmosphere.js'], `${html}: load helpers and effects before the player`);
 }
 console.log('Atmosphere: defaults, presets, config dispatch, pause/visibility, resize/DPI, frame limit and disposal passed.');
+require('./test-player-content.cjs')().catch(error => { console.error(error); process.exitCode = 1; });

@@ -81,6 +81,8 @@ namespace VirtualPaper.Common.Utils.IPC {
 
     [Serializable]
     public class VirtualPaperUpdateCmd : IpcMessage {
+        public string? RequestId { get; set; }
+        public bool Cancel { get; set; }
         //public string FilePath { get; set; } = string.Empty;
         //public string RType { get; set; } = string.Empty;
         //public string WpEffectFilePathTemplate { get; set; } = string.Empty;
@@ -124,6 +126,7 @@ namespace VirtualPaper.Common.Utils.IPC {
 
     [Serializable]
     public class VirtualPaperMessageWallpaperLoaded : IpcMessage {
+        public string? RequestId { get; set; }
         public bool Success { get; set; }
         public VirtualPaperMessageWallpaperLoaded() : base(MessageType.msg_wploaded) { }
     }

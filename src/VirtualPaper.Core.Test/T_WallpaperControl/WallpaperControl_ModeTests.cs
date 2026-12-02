@@ -29,7 +29,7 @@ public partial class WallpaperControl_ModeTests {
                 var player = TestDataBuilder.CreateWpPlayer(data, monitor);
                 IWpPlayerData current = data;
                 player.SetupGet(item => item.Data).Returns(() => current);
-                player.Setup(item => item.Update(It.IsAny<IWpPlayerData>())).Callback<IWpPlayerData>(value => current = value);
+                player.Setup(item => item.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>())).Callback<IWpPlayerData, CancellationToken>((value, _) => current = value).ReturnsAsync(true);
                 _players.Add(player);
                 return player.Object;
             });
@@ -299,7 +299,7 @@ public partial class WallpaperControl_ModeTests {
         await ApplyAsync("original", 0);
         var old = Modes().Single();
         var data = Data("different-runtime");
-        Mock.Get(data).SetupGet(item => item.RType).Returns(RuntimeType.RVideo);
+        Mock.Get(data).SetupGet(item => item.RType).Returns(RuntimeType.RImage3D);
         var failed = TestDataBuilder.CreateWpPlayer(data, Display(0), startSuccess: false);
         _factory.Setup(item => item.CreatePlayer(data, Display(0), false)).Returns(failed.Object);
 

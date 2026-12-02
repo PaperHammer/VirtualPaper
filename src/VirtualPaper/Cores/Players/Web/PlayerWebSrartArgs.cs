@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Cores.Players.Web {
@@ -14,6 +15,9 @@ namespace VirtualPaper.Cores.Players.Web {
         public string ToJson() {
             var settings = Settings ?? App.UserSettings.Settings;
             var args = new StartArgsWeb() {
+                // 提前注册壁纸库路径，让跨库切换也能平滑复用
+                WallpaperRoots = WallpaperLibraryDirectories.All.Select(directory => directory.GetPath(settings))
+                    .Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 IsPreview = this.IsPreview,
 
                 FilePath = Data.FilePath,

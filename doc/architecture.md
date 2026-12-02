@@ -51,6 +51,12 @@ IWallpaperControl.ApplyPlaybackStates ◄──┘
 
 ## 壁纸播放模式
 
+播放器是否可直接更新由 `IWpPlayer.CanUpdate` 决定。Web 播放器的图片（含 GIF）、视频及 Web 使用同一默认页面，可跨类型复用；3D 仅与 3D 复用，跨页面时重新创建播放器。独立和跨屏布局更新现有兼容播放器，复制布局按显示器保留兼容实例，只为缺失或不兼容的目标创建播放器。复制布局的更新回执与新播放器启动并行等待，最后统一保存和通知；部分失败保留其他已生效目标，轮播沿用暂停及错误状态，不为重试替换成功屏幕。
+
+`UpdateAsync` 通过已有标准输入/输出 IPC 发送带 `RequestId` 的命令，等待同 ID 的内容就绪回执后才发布新的播放数据。所有页面首次启动都在窗口句柄及内容就绪后完成，因此轮播不会按“已发送命令”提前开始下一轮计时。取消、进程退出及超时释放等待，迟到回执不能完成其他请求；首次加载消息不带 ID，兼容原有屏保消息。3D 保留原有页面导航更新方式，但与默认页面共用就绪协议：原图和深度图准备好并成功绘制首帧后才确认；深度图失败时保留可显示原图的降级逻辑。暂停和静音由播放器独立记录，更新素材不隐式恢复播放。
+
+默认脚本保留旧内容，等图片解码、视频当前帧或 iframe 文档加载后再启动 500ms 过渡；动画结束后释放旧视频解码资源和 iframe，另有有界计时清理。失败、取消和超时清理未采用的内容，最多保留当前、待加载及过渡退出三份内容。Web 使用 iframe 的 `load` 作为文档就绪信号，不保证用户网页的所有异步任务均成功完成（见 [iframe 事件说明](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#error_and_load_event_behavior)）。各库在首次页面导航前映射到不同虚拟域名，URL 按实际相对路径逐段转义；旧启动参数遇到未映射的库时只重载宿主页面，不重建进程。
+
 模式可按需实现 `IWallpaperPlayModeApplier.ApplyFirstWallpaperAsync`，由模式决定首次应用策略。主控通过 `IWallpaperApplyContext.ApplyNextCandidateAsync` 提供一个候选的准备与应用操作，运行上下文 `IWallpaperPlayModeContext` 继承此能力；重试方法直接接收上下文对象及具名的 `IWallpaperSelection` 选片对象，不跨层透传执行委托。选片对象保存本轮候选、失败记录和可选计时轮次；过期检查直接调用模式方法。首次上下文在外层已持锁时执行，运行上下文自行取得播放器锁，两者都在持锁后选片。Loop 首次启动、手动导航及定时切换共用有限候选重试：同一轮使用同一分组快照和候选枚举，素材不可用或应用失败的成员最多尝试一次，不记录失败播放历史；取消、策略暂停或失效请求终止重试。全部失败后暂停并保留错误状态；复制布局部分成功时保留成功播放器并暂停，不反复替换已经成功的屏幕。
 
 `WallpaperControl` 仍是播放入口和播放器的唯一管理者，只依赖非泛型 `IWallpaperPlayModeFactory` 统一创建入口。Core 统一通过 `SetWallpaperAsync` 接收 `WallpaperModeRequest.Normal` 或 `WallpaperModeRequest.Loop`，主控不再直接依赖 Normal 或 Loop 专属工厂。现有 RPC `SetWallpaper` 在服务端转换为 Normal 请求后进入同一条链路，客户端协议保持兼容。

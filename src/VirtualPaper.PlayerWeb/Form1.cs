@@ -105,6 +105,9 @@ namespace VirtualPaper.PlayerWeb {
             }
 
             _startArgs = args;
+            // 主控登记播放器后再下发策略，等待首帧期间先保持静音和暂停
+            // 预览和屏保仍按原来的方式自行播放
+            _isMuted = _isPaused = !args.IsPreview;
 
             InitializeWebView2Async().Await(() => {
                 _scriptExecutor = new WebViewScriptExecutor(_webView2);
@@ -145,11 +148,13 @@ namespace VirtualPaper.PlayerWeb {
                 DefaultBackgroundColor = Color.Transparent
             };
             _webView2.NavigationCompleted += WebView2_NavigationCompleted;
+            _webView2.NavigationStarting += (_, _) => _hasReadyContent = false;
 
             // WebView2 does not have in-memory mode, ref: https://github.com/MicrosoftEdge/WebView2Feedback/issues/3637
             // Custom user data folder, ref: https://docs.microsoft.com/en-us/microsoft-edge/webview2/concepts/user-data-folder
             var env = await CoreWebView2Environment.CreateAsync(null, Constants.CommonPaths.TempWebView2Dir, _environmentOptions);
             await _webView2.EnsureCoreWebView2Async(env);
+            _webView2.CoreWebView2.WebMessageReceived += Content_WebMessageReceived;
 
 #if DEBUG
             _webView2.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = true;
@@ -182,6 +187,8 @@ namespace VirtualPaper.PlayerWeb {
             await _webView2.CoreWebView2.CallDevToolsProtocolMethodAsync("Log.enable", "{}");
             #endregion
 
+            // 在首次导航前注册已知库，避免当前页面的资源加载器仍持有旧映射
+            foreach (string root in (_startArgs.WallpaperRoots ?? []).Append(GetWallpaperDirectory())) MapWallpaperRoot(root);
             string playingFile = GetPlayingFile();
             string fullPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, playingFile);
             _webView2.NavigateToLocalPath(new Uri(fullPath).LocalPath,
@@ -209,11 +216,12 @@ namespace VirtualPaper.PlayerWeb {
             e.Handled = true;
         }
 
-        private void WebView2_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e) {
+        private async void WebView2_NavigationCompleted(object? sender, CoreWebView2NavigationCompletedEventArgs e) {
             // Restore default.
             _webView2.DefaultBackgroundColor = Color.Gray;
 
             if (!e.IsSuccess) {
+                CompleteContentUpdate(_pendingContentUpdate?.RequestId, false);
                 Program.WriteToParent(new VirtualPaperMessageConsole() {
                     MsgType = ConsoleMessageType.Error,
                     Message = $"WebView navigation failed: {e.WebErrorStatus}"
@@ -221,11 +229,22 @@ namespace VirtualPaper.PlayerWeb {
                 return;
             }
 
-            Run();
-
-            Program.WriteToParent(new VirtualPaperMessageHwnd() {
-                Hwnd = _webView2.Handle.ToInt64(),
-            });
+            try {
+                string playback = $"{Fields.PlaybackChanged}({(_isPaused ? "true" : "false")});";
+                if (_startArgs.RuntimeType is "RImage" or "RVideo" or "RWeb")
+                    playback += $"{Fields.AudioMuteChanged}({(_isMuted ? "true" : "false")});";
+                await _webView2.ExecuteScriptAsync(playback);
+                Run();
+                Program.WriteToParent(new VirtualPaperMessageHwnd() {
+                    Hwnd = _webView2.Handle.ToInt64(),
+                });
+            }
+            catch (Exception ex) {
+                CompleteContentUpdate(_pendingContentUpdate?.RequestId, false);
+                Program.WriteToParent(new VirtualPaperMessageConsole {
+                    MsgType = ConsoleMessageType.Error, Message = $"Wallpaper initialization failed: {ex.Message}"
+                });
+            }
         }
 
         private string GetWallpaperDirectory() {
@@ -237,23 +256,19 @@ namespace VirtualPaper.PlayerWeb {
         string GetWallpaperVirtualPath(string? filePath) {
             if (string.IsNullOrEmpty(filePath))
                 throw new ArgumentNullException(nameof(filePath));
-
-            var fileName = Path.GetFileName(filePath);
-
-            return $"https://{CoreWebView2Extensions.WallpaperHost}/{Path.GetFileNameWithoutExtension(fileName)}/{fileName}";
+            var resource = WallpaperResourcePath.Create(GetWallpaperDirectory(), filePath);
+            return resource.Url;
         }
 
-        // RWeb: filePath = {wallpapers}/{wpId}/index.html
-        // WallpaperHost → {wallpapers}/
-        // 结果: https://wallpaper.localhost/{wpId}/index.html
-        // iframe 内部的相对引用（js/css/图片）会自动基于此 URL 解析，整个目录可访问
-        string GetWallpaperVirtualPathForWeb(string? filePath) {
-            if (string.IsNullOrEmpty(filePath))
-                throw new ArgumentNullException(nameof(filePath));
-
-            var wpFolder = Path.GetFileName(Path.GetDirectoryName(filePath));
-            var htmlFile = Path.GetFileName(filePath);
-            return $"https://{CoreWebView2Extensions.WallpaperHost}/{wpFolder}/{htmlFile}";
+        private bool MapWallpaperRoot(string root) {
+            if (string.IsNullOrWhiteSpace(root)) return false;
+            string host = WallpaperResourcePath.GetHostName(root);
+            // 缓存粒度是库根目录，不随轮播条目数增长；目录迁移会重建播放器
+            if (_mappedWallpaperHosts.Contains(host)) return false;
+            if (!Directory.Exists(root)) return false;
+            _webView2.CoreWebView2.SetVirtualHostNameToFolderMapping(host, root, CoreWebView2HostResourceAccessKind.DenyCors);
+            _mappedWallpaperHosts.Add(host);
+            return true;
         }
 
         string GetTextureVirtualPath(string? filePath) {
@@ -390,17 +405,18 @@ namespace VirtualPaper.PlayerWeb {
         }
 
         private void HandlePlaybackCommand(bool pause) {
-            CrossThreadInvoker.InvokeOnUIThread(() => _playbackTask = ChangePlaybackAsync(_playbackTask, pause));
+            CrossThreadInvoker.InvokeOnUIThread(() => {
+                _isPaused = pause;
+                _playbackTask = ChangePlaybackAsync(_playbackTask);
+            });
         }
 
-        private async Task ChangePlaybackAsync(Task previous, bool pause) {
+        private async Task ChangePlaybackAsync(Task previous) {
             await previous;
-            if (_isPaused == pause) return;
             try {
                 // The bundled runtime stops video, WebGL RAF and atmosphere through this hook.
                 // Never attach a debugger to Chromium's rendering process to pause playback.
-                await _webView2.ExecuteScriptAsync($"{Fields.PlaybackChanged}({(pause ? "true" : "false")});");
-                _isPaused = pause;
+                await _webView2.ExecuteScriptAsync($"{Fields.PlaybackChanged}({(_isPaused ? "true" : "false")});");
             }
             catch (Exception ex) {
                 Program.WriteToParent(new VirtualPaperMessageConsole {
@@ -436,21 +452,78 @@ namespace VirtualPaper.PlayerWeb {
         }
 
         private void HandleMuteCommand(VirtualPaperMutedCmd muted) {
-            _scriptExecutor?.EnqueueEvent(Fields.AudioMuteChanged, muted.IsMuted);
+            CrossThreadInvoker.InvokeOnUIThread(() => {
+                _isMuted = muted.IsMuted;
+                _scriptExecutor?.EnqueueEvent(Fields.AudioMuteChanged, muted.IsMuted);
+            });
         }
 
         private void HandleUpdateCommand(VirtualPaperUpdateCmd update) {
-            if (update.Args != null) {
-                var args = JsonSerializer.Deserialize<StartArgsWeb>(update.Args);
-                if (args != null && _startArgs.FilePath != args.FilePath) {
-                    _startArgs = args;
-                    if (_startArgs.RuntimeType == "RImage3D") {
-                        _webView2.NavigateToLocalPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, GetPlayingFile()),
-                            Path.GetDirectoryName(_startArgs.FilePath!), GetWallpaperDirectory());
-                    }
-                    else Run();
+            if (update.Cancel) {
+                if (_pendingContentUpdate is { } pending && pending.RequestId == update.RequestId) {
+                    _scriptExecutor?.EnqueueEvent("cancelResourceLoad", update.RequestId);
+                    CompleteContentUpdate(update.RequestId, false);
                 }
-            }            
+                return;
+            }
+            try { ApplyContentUpdate(update); }
+            catch (Exception ex) {
+                if (_pendingContentUpdate is { } pending && pending.RequestId == update.RequestId)
+                    CompleteContentUpdate(update.RequestId, false);
+                else Program.WriteToParent(new VirtualPaperMessageWallpaperLoaded { RequestId = update.RequestId, Success = false });
+                Program.WriteToParent(new VirtualPaperMessageConsole {
+                    MsgType = ConsoleMessageType.Error, Message = $"Wallpaper update failed: {ex.Message}"
+                });
+            }
+        }
+
+        private void ApplyContentUpdate(VirtualPaperUpdateCmd update) {
+            var args = JsonSerializer.Deserialize<StartArgsWeb>(update.Args ?? throw new InvalidDataException("Wallpaper update arguments are missing."))
+                ?? throw new InvalidDataException("Wallpaper update arguments are empty.");
+            if (!Enum.TryParse<RuntimeType>(_startArgs.RuntimeType, out var current) || !Enum.TryParse<RuntimeType>(args.RuntimeType, out var next)
+                || !PlayerWebRuntime.CanReuse(current, next))
+                throw new InvalidOperationException("The wallpaper requires a different player page.");
+            // 导航或加载失败后，即使路径相同也必须重试，不能把空页面确认为已就绪
+            bool resourceChanged = !_hasReadyContent || _startArgs.FilePath != args.FilePath || _startArgs.DepthFilePath != args.DepthFilePath || current != next;
+            if (_pendingContentUpdate != null) CompleteContentUpdate(_pendingContentUpdate.RequestId, false);
+            if (update.RequestId != null) _pendingContentUpdate = new(update.RequestId, _startArgs);
+            _startArgs = args;
+            if (!resourceChanged) { LoadWpEffect(_startArgs.WpEffectFilePathUsing); CompleteContentUpdate(update.RequestId, true); return; }
+            bool addedRoot = MapWallpaperRoot(GetWallpaperDirectory());
+            // 旧启动参数没有其他库映射时，仅重载宿主页面，不重建进程
+            if (next == RuntimeType.RImage3D || addedRoot) {
+                _webView2.NavigateToLocalPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, GetPlayingFile()),
+                    Path.GetDirectoryName(_startArgs.FilePath!), GetWallpaperDirectory());
+            }
+            else Run();
+        }
+
+        private void Content_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs args) {
+            // 只接受宿主页面的完成通知，Web 壁纸 iframe 无权伪造更新回执
+            if (!string.Equals(args.Source, _webView2.Source?.AbsoluteUri, StringComparison.Ordinal)) return;
+            JsonDocument message;
+            try { message = JsonDocument.Parse(args.WebMessageAsJson); }
+            catch (JsonException) { return; }
+            using (message) {
+                var root = message.RootElement;
+                if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "wallpaperUpdate"
+                    && root.TryGetProperty("requestId", out var id) && id.ValueKind is JsonValueKind.String or JsonValueKind.Null
+                    && root.TryGetProperty("success", out var success) && success.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    CompleteContentUpdate(id.GetString(), success.GetBoolean());
+            }
+        }
+
+        private void CompleteContentUpdate(string? id, bool success) {
+            if (id == null) {
+                _hasReadyContent = success;
+                Program.WriteToParent(new VirtualPaperMessageWallpaperLoaded { Success = success });
+                return;
+            }
+            if (_pendingContentUpdate is not { } pending || pending.RequestId != id) return;
+            _pendingContentUpdate = null;
+            if (success) _hasReadyContent = true;
+            if (!success) { _startArgs = pending.Previous; LoadWpEffect(_startArgs.WpEffectFilePathUsing); }
+            Program.WriteToParent(new VirtualPaperMessageWallpaperLoaded { RequestId = id, Success = success });
         }
         #endregion
 
@@ -460,23 +533,22 @@ namespace VirtualPaper.PlayerWeb {
                 case "RImage":
                 case "RVideo":
                     UpdateRectToWebview();
-                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath));
+                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId);
                     break;
                 case "RImage3D":
                     UpdateRectToWebview();
                     // Three.js requests CORS-enabled textures; expose only this wallpaper's folder.
                     // RWeb continues using the separate DenyCors wallpaper mapping.
-                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, GetTextureVirtualPath(_startArgs.FilePath), GetTextureVirtualPath(_startArgs.DepthFilePath));
+                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, GetTextureVirtualPath(_startArgs.FilePath), GetTextureVirtualPath(_startArgs.DepthFilePath), _pendingContentUpdate?.RequestId);
                     break;
                 case "RWeb":
                     UpdateRectToWebview();
-                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPathForWeb(_startArgs.FilePath));
+                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId);
                     break;
                 default:
                     break;
             }
             LoadWpEffect(_startArgs.WpEffectFilePathUsing);
-            _scriptExecutor?.EnqueueEvent(Fields.Play);
         }
 
         private string GetPlayingFile() {
@@ -634,6 +706,11 @@ namespace VirtualPaper.PlayerWeb {
         private WebView _webView2 = null!;
         private WebViewScriptExecutor? _scriptExecutor;
         private bool _isPaused = false;
+        private bool _isMuted;
+        private bool _hasReadyContent;
+        private readonly HashSet<string> _mappedWallpaperHosts = new(StringComparer.Ordinal);
+        private sealed record PendingContentUpdate(string RequestId, StartArgsWeb Previous);
+        private PendingContentUpdate? _pendingContentUpdate;
         private Native.RECT _windowRc;
         private Task _playbackTask = Task.CompletedTask;
         private int _isParallaxOnFromUser;      // 0=关闭, 1=开启（用户效果设置）

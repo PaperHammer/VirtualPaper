@@ -69,7 +69,7 @@ internal sealed class WallpaperWorkflowEnvironment : IDisposable {
                     player.SetupProperty(p => p.Monitor, monitor);
                     player.SetupGet(p => p.Data).Returns(() => current);
                     player.SetupGet(p => p.StartArgs).Returns(() => arguments.CreatePlayerStartArgs(current, preview)!);
-                    player.Setup(p => p.Update(It.IsAny<IWpPlayerData>())).Callback<IWpPlayerData>(data => current = data);
+                    player.Setup(p => p.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>())).Callback<IWpPlayerData, CancellationToken>((data, _) => current = data).ReturnsAsync(true);
                     player.Setup(p => p.ShowAsync(It.IsAny<CancellationToken>())).Returns<CancellationToken>(ct => {
                         ct.ThrowIfCancellationRequested();
                         return Task.FromResult(!FailPlayerStart && FailPlayerStartForMonitor?.Invoke(monitor) != true);

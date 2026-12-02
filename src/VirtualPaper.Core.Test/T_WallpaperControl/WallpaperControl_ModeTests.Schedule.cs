@@ -27,7 +27,11 @@ public partial class WallpaperControl_ModeTests {
 
         Assert.AreSame(loop, Modes().Single());
         Assert.IsTrue(_sut.Wallpapers.All(player => player.Data.WallpaperUid == "first" && player.Data.Arrangement == arrangement));
-        Assert.HasCount(arrangement == WallpaperArrangement.Duplicate ? 6 : 1, _players);
+        Assert.HasCount(arrangement == WallpaperArrangement.Duplicate ? 2 : 1, _players);
+        foreach (var player in _players) {
+            player.Verify(item => item.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>()), Times.Exactly(2));
+            player.Verify(item => item.Close(), Times.Never);
+        }
         _sut.CloseAllWallpapers();
         await UntilAsync(() => clock.ActiveTimers == 0);
     }
@@ -216,7 +220,7 @@ public partial class WallpaperControl_ModeTests {
         var player = TestDataBuilder.CreateWpPlayer(data, Display(0));
         IWpPlayerData current = data;
         player.SetupGet(item => item.Data).Returns(() => current);
-        player.Setup(item => item.Update(It.IsAny<IWpPlayerData>())).Callback<IWpPlayerData>(value => current = value);
+        player.Setup(item => item.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>())).Callback<IWpPlayerData, CancellationToken>((value, _) => current = value).ReturnsAsync(true);
         var shown = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         player.Setup(item => item.ShowAsync(It.IsAny<CancellationToken>())).Returns(() => { entered.TrySetResult(); return shown.Task; });

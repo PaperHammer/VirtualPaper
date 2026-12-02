@@ -113,7 +113,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             Assert.IsTrue(r2.IsFinished, "second step failed: data2 was not set successfully");
 
             // Assert
-            player.Verify(p => p.Update(data2), Times.Once, "Should call Update to refresh the wallpaper");
+            player.Verify(p => p.UpdateAsync(data2, It.IsAny<CancellationToken>()), Times.Once, "Should call Update to refresh the wallpaper");
             _factory.Verify(
                 f => f.CreatePlayer(It.IsAny<IWpPlayerData>(), monitor, false),
                 Times.Once, "Player should not be recreated");
@@ -168,40 +168,40 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
         }
 
         // -------------------------------------------------------
-        // RType guard: same monitor, different RType → new player
+        // RType guard: same monitor, incompatible runtime → new player
         // -------------------------------------------------------
 
         [TestMethod]
-        [Description("In Per mode, setting a wallpaper with a different RType on the same monitor should create a new player, not call Update")]
-        public async Task SetWallpaperAsync_PerMode_SameMonitor_DifferentRType_ShouldCreateNewPlayer() {
+        [Description("In Per mode, setting a wallpaper with an incompatible runtime on the same monitor should create a new player, not call Update")]
+        public async Task SetWallpaperAsync_PerMode_SameMonitor_IncompatibleRuntime_ShouldCreateNewPlayer() {
             // Arrange
             var monitor = _monitorMgr.Object.PrimaryMonitor;
             var data1 = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage, wpId: "wp_img").Object;
-            var data2 = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RVideo, wpId: "wp_vid").Object;
+            var data2 = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage3D, wpId: "wp_3d").Object;
 
             var player1 = TestDataBuilder.CreateWpPlayer(data1, monitor);
             var player2 = TestDataBuilder.CreateWpPlayer(data2, monitor);
 
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage), monitor, false))
                     .Returns(player1.Object);
-            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
+            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false))
                     .Returns(player2.Object);
 
             // Set Image wallpaper first
             var r1 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data1), monitor);
             Assert.IsTrue(r1.IsFinished, "First set (RImage) should succeed");
 
-            // Act: set Video wallpaper on same monitor
+            // Act: set 3D wallpaper on same monitor
             var r2 = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data2), monitor);
-            Assert.IsTrue(r2.IsFinished, "Second set (RVideo) should succeed");
+            Assert.IsTrue(r2.IsFinished, "Second set (RImage3D) should succeed");
 
-            // Assert: player1 should NOT have Update called (different RType → not reused)
-            player1.Verify(p => p.Update(It.IsAny<IWpPlayerData>()), Times.Never,
-                "Update should not be called on a different-RType player");
+            // Assert: player1 should NOT have Update called (incompatible runtime → not reused)
+            player1.Verify(p => p.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>()), Times.Never,
+                "Update should not be called on an incompatible-runtime player");
             // A new player (player2) should be created for the new RType
             _factory.Verify(
-                f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false),
-                Times.Once, "A new player should be created for the different RType");
+                f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false),
+                Times.Once, "A new player should be created for the incompatible runtime");
         }
 
         [TestMethod]
@@ -224,15 +224,15 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             Assert.IsTrue(r2.IsFinished, "Second set (same RType) should succeed");
 
             // Assert
-            player.Verify(p => p.Update(data2), Times.Once, "Update should be called for same-RType replacement");
+            player.Verify(p => p.UpdateAsync(data2, It.IsAny<CancellationToken>()), Times.Once, "Update should be called for same-RType replacement");
             _factory.Verify(
                 f => f.CreatePlayer(It.IsAny<IWpPlayerData>(), monitor, false),
                 Times.Once, "Player should not be recreated for same RType");
         }
 
         [TestMethod]
-        [Description("In Expand mode, setting a wallpaper with a different RType should not reuse the existing player")]
-        public async Task SetWallpaperAsync_ExpandMode_SameMonitor_DifferentRType_ShouldCreateNewPlayer() {
+        [Description("In Expand mode, setting a wallpaper with an incompatible runtime should not reuse the existing player")]
+        public async Task SetWallpaperAsync_ExpandMode_SameMonitor_IncompatibleRuntime_ShouldCreateNewPlayer() {
             // Arrange
             _settings = MockFactory.CreateUserSettings(WallpaperArrangement.Expand);
             _monitorMgr = MockFactory.CreateMonitorManager(1);
@@ -244,27 +244,27 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
 
             var monitor = _monitorMgr.Object.PrimaryMonitor;
             var dataImg = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage, wpId: "wp_img").Object;
-            var dataVid = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RVideo, wpId: "wp_vid").Object;
+            var data3D = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage3D, wpId: "wp_3d").Object;
 
             var playerImg = TestDataBuilder.CreateWpPlayer(dataImg, monitor);
-            var playerVid = TestDataBuilder.CreateWpPlayer(dataVid, monitor);
+            var player3D = TestDataBuilder.CreateWpPlayer(data3D, monitor);
 
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage), monitor, false))
                     .Returns(playerImg.Object);
-            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
-                    .Returns(playerVid.Object);
+            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false))
+                    .Returns(player3D.Object);
 
             await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
 
             // Act
-            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data3D), monitor);
 
             // Assert
-            playerImg.Verify(p => p.Update(It.IsAny<IWpPlayerData>()), Times.Never,
-                "Different RType: Update should NOT be called on the old player");
+            playerImg.Verify(p => p.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>()), Times.Never,
+                "Incompatible runtime: Update should NOT be called on the old player");
             _factory.Verify(
-                f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false),
-                Times.Once, "A new Expand player should be created for the different RType");
+                f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false),
+                Times.Once, "A new Expand player should be created for the incompatible runtime");
         }
 
         // -------------------------------------------------------
@@ -364,37 +364,37 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
         // -------------------------------------------------------
 
         [TestMethod]
-        [Description("Per mode: after switching to a different RType on the same monitor, the OLD player must be closed and wallpaper count must stay at 1")]
-        public async Task SetWallpaperAsync_PerMode_DifferentRType_OldPlayerMustBeClosedAndCountStaysOne() {
+        [Description("Per mode: after switching to an incompatible runtime on the same monitor, the OLD player must be closed and wallpaper count must stay at 1")]
+        public async Task SetWallpaperAsync_PerMode_IncompatibleRuntime_OldPlayerMustBeClosedAndCountStaysOne() {
             // Arrange
             var monitor = _monitorMgr.Object.PrimaryMonitor;
             var dataImg = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage, wpId: "wp_img").Object;
-            var dataVid = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RVideo, wpId: "wp_vid").Object;
+            var data3D = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage3D, wpId: "wp_3d").Object;
 
             var playerImg = TestDataBuilder.CreateWpPlayer(dataImg, monitor);
-            var playerVid = TestDataBuilder.CreateWpPlayer(dataVid, monitor);
+            var player3D = TestDataBuilder.CreateWpPlayer(data3D, monitor);
 
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage), monitor, false))
                     .Returns(playerImg.Object);
-            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
-                    .Returns(playerVid.Object);
+            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false))
+                    .Returns(player3D.Object);
 
             await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
             Assert.HasCount(1, _sut.Wallpapers, "Setup: should have 1 wallpaper after first set");
 
             // Act
-            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data3D), monitor);
 
             // Assert: old player should be closed, count must remain 1
             playerImg.Verify(p => p.Close(), Times.Once,
-                "Old RImage player MUST be closed when switching to a different RType");
+                "Old RImage player MUST be closed when switching to an incompatible runtime");
             Assert.HasCount(1, _sut.Wallpapers,
                 "After switching RType, wallpaper count must still be 1 — not orphan-leaked");
         }
 
         [TestMethod]
-        [Description("Expand mode: after switching to a different RType, the OLD player must be closed and count stays at 1")]
-        public async Task SetWallpaperAsync_ExpandMode_DifferentRType_OldPlayerMustBeClosedAndCountStaysOne() {
+        [Description("Expand mode: after switching to an incompatible runtime, the OLD player must be closed and count stays at 1")]
+        public async Task SetWallpaperAsync_ExpandMode_IncompatibleRuntime_OldPlayerMustBeClosedAndCountStaysOne() {
             // Arrange
             _settings = MockFactory.CreateUserSettings(WallpaperArrangement.Expand);
             _monitorMgr = MockFactory.CreateMonitorManager(1);
@@ -406,25 +406,25 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
 
             var monitor = _monitorMgr.Object.PrimaryMonitor;
             var dataImg = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage, wpId: "wp_img").Object;
-            var dataVid = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RVideo, wpId: "wp_vid").Object;
+            var data3D = TestDataBuilder.CreateValidPlayerData(_tempFiles, rtype: RuntimeType.RImage3D, wpId: "wp_3d").Object;
 
             var playerImg = TestDataBuilder.CreateWpPlayer(dataImg, monitor);
-            var playerVid = TestDataBuilder.CreateWpPlayer(dataVid, monitor);
+            var player3D = TestDataBuilder.CreateWpPlayer(data3D, monitor);
 
             _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage), monitor, false))
                     .Returns(playerImg.Object);
-            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RVideo), monitor, false))
-                    .Returns(playerVid.Object);
+            _factory.Setup(f => f.CreatePlayer(It.Is<IWpPlayerData>(d => d.RType == RuntimeType.RImage3D), monitor, false))
+                    .Returns(player3D.Object);
 
             await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataImg), monitor);
             Assert.HasCount(1, _sut.Wallpapers, "Setup: should have 1 wallpaper after first set");
 
             // Act
-            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(dataVid), monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data3D), monitor);
 
             // Assert
             playerImg.Verify(p => p.Close(), Times.Once,
-                "Old Expand player MUST be closed when switching to a different RType");
+                "Old Expand player MUST be closed when switching to an incompatible runtime");
             Assert.HasCount(1, _sut.Wallpapers,
                 "Wallpaper count must remain 1 after Expand mode RType switch");
         }

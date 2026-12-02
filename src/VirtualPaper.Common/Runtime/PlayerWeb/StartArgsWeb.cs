@@ -7,6 +7,9 @@ namespace VirtualPaper.Common.Runtime.PlayerWeb {
     public partial class StartArgsWebContext : JsonSerializerContext { }
 
     public class StartArgsWeb {
+        [JsonPropertyName("wallpaperRoots")]
+        public string[] WallpaperRoots { get; set; } = [];
+
         [JsonPropertyName("isPreview")]
         public bool IsPreview { get; set; }
 

@@ -253,9 +253,17 @@ internal static class BuiltInWallpaperTests {
         var rpc = new Grpc_WallpaperControlService.Grpc_WallpaperControlServiceClient(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName));
         var evidence = new List<object>();
         context.Evidence["BuiltInPlayback"] = evidence;
+        int? reusedPlayerId = null;
         foreach (var item in items) {
             await ApplyAndClose(item, depth: false);
         }
+        // 冷启动验证之外，再连续切换全部默认类型，确认没有通过重建进程完成切换
+        var reuseItems = items.Append(items[0]).ToArray();
+        for (int index = 0; index < reuseItems.Length; index++) {
+            await ApplyAndClose(reuseItems[index], depth: false,
+                closeAfterApply: index == reuseItems.Length - 1, verifyReuse: true);
+        }
+        context.Evidence["ReusedPlayerId"] = reusedPlayerId ?? throw new InvalidOperationException("No player was reused.");
         // A prepared cache must remain byte-for-byte intact when selected as 3D.
         var image = items.First(item => item.FType == FileType.FImage);
         var caches = Directory.GetFiles(image.FolderPath, "depth-*.png").ToDictionary(path => path, Hash);
@@ -269,7 +277,7 @@ internal static class BuiltInWallpaperTests {
         session.RecordEvidence(context);
         Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Built-in playback logged runtime errors.");
 
-        async Task ApplyAndClose(WpBasicData item, bool depth) {
+        async Task ApplyAndClose(WpBasicData item, bool depth, bool closeAfterApply = true, bool verifyReuse = false) {
             context.Evidence["CurrentWallpaper"] = item.Title + (depth ? " (3D)" : "");
             await new WallpaperFixture(ui, root, item).ApplyAsync(depth, usePointer: true);
             Process? player = null;
@@ -278,6 +286,10 @@ internal static class BuiltInWallpaperTests {
                 return Task.FromResult(player != null && !player.HasExited && DesktopPlayerWindow.Find(player.Id, out _) != 0);
             }, "Built-in player mounted on WorkerW: " + item.Title);
             using var owned = player!;
+            if (verifyReuse) {
+                reusedPlayerId ??= owned.Id;
+                Check(owned.Id == reusedPlayerId.Value, "Compatible wallpaper switching restarted the player: " + item.Title);
+            }
             var monitor = await rpc.GetRunMonitorByWallpaperAsync(new() { WpUid = item.WallpaperUid });
             string captures = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "built-ins");
             Directory.CreateDirectory(captures);
@@ -307,6 +319,11 @@ internal static class BuiltInWallpaperTests {
                     return (difference = RenderingTests.Difference(first, next)) > .001;
                 }, "Built-in animation advances: " + item.Title);
             }
+            if (!closeAfterApply) {
+                evidence.Add(new { item.Title, Type = item.FType.ToString(), Depth = depth,
+                    PixelDifference = difference, PlayerId = owned.Id, Reused = verifyReuse });
+                return;
+            }
             await Task.Run(() => {
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.DisplayControls"));
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.CloseWallpaper", visible: true));
@@ -318,7 +335,7 @@ internal static class BuiltInWallpaperTests {
             // Player.Close intentionally terminates its process. Unlike Core/UI
             // shutdown, a zero player exit code is not part of this contract.
             evidence.Add(new { item.Title, Type = item.FType.ToString(), Depth = depth, PixelDifference = difference,
-                PlayerId = owned.Id, PlayerExitCode = owned.ExitCode });
+                PlayerId = owned.Id, PlayerExitCode = owned.ExitCode, Reused = verifyReuse });
         }
     }
 

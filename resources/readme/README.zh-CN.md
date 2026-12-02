@@ -2,6 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+- [壁纸轮播素材](wallpaper-loop/README.md)包括真实分组管理、多选添加和运行中的播放浮窗。PNG 不包含光标，仅使用内置壁纸。
 - `hero.svg` 将产品名称、来自 `src/VirtualPaper.UI/Assets/icon-vp-512.png` 的官方透明应用图标，以及两张真实壁纸库截图组合在同一连续背景上。品牌区域的淡紫色逐渐过渡到深色窗口后的暮蓝色，下方配有柔和的浅青色高光。较大的亮色窗口位于深色窗口前方。透明度仅作用于背景，两张截图保持不透明，确保可读。所有图片均已嵌入，不依赖外部字体、图片或脚本。背景和排版为原创矢量设计，`download.svg` 和 `scene.svg` 也是如此。
 - `snow.gif`、`fireflies.gif`、`meteors.gif` 和 `petals.gif` 在 `scene.svg` 上运行 `src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/` 中的正式绘制逻辑。它们是效果演示，不是应用界面录屏，也不是 AI 图片动态化结果。
 - 每个氛围 GIF 为 480×270，包含 64 帧，每帧 80 毫秒（5.12 秒，12.5 fps），循环播放以便查看。预览循环不代表生成的视频具备无缝循环能力。

@@ -2259,7 +2259,11 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Pause slideshow</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Resume slideshow</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>Interval (seconds)</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>Interval</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>Interval unit</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>Hours</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Unable to complete the slideshow action. Try again.</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Slideshow paused: the next wallpaper could not be applied.</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Slideshow paused</value></data>

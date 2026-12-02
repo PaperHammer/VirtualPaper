@@ -15,9 +15,19 @@
         <ComboBox x:Name="GroupPicker" HorizontalAlignment="Stretch" DisplayMemberPath="Name" SelectionChanged="Group_Changed"
             l:Uids.Uid="Ui_WallpaperLoop_GroupPicker"
             AutomationProperties.AutomationId="Library.LoopGroup"/>
-        <NumberBox x:Name="IntervalBox" Minimum="1" Maximum="86400" Value="300" SmallChange="30" LargeChange="60"
-            SpinButtonPlacementMode="Compact" ValueChanged="Interval_Changed" l:Uids.Uid="Ui_WallpaperLoop_IntervalSeconds"
-            AutomationProperties.AutomationId="Library.LoopInterval"/>
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <NumberBox x:Name="IntervalBox" Minimum="1" Maximum="1440" Value="5" SmallChange="1" LargeChange="10"
+                SpinButtonPlacementMode="Compact" ValueChanged="Interval_Changed" l:Uids.Uid="Ui_WallpaperLoop_Interval"
+                AutomationProperties.AutomationId="Library.LoopInterval"/>
+            <ComboBox x:Name="IntervalUnitPicker" Grid.Column="1" Width="120" VerticalAlignment="Bottom"
+                SelectionChanged="IntervalUnit_Changed" l:Uids.Uid="Ui_WallpaperLoop_IntervalUnit"
+                AutomationProperties.AutomationId="Library.LoopIntervalUnit">
+                <ComboBoxItem Tag="1" l:Uids.Uid="Ui_WallpaperLoop_Seconds"/>
+                <ComboBoxItem Tag="60" l:Uids.Uid="Ui_WallpaperLoop_Minutes"/>
+                <ComboBoxItem Tag="3600" l:Uids.Uid="Ui_WallpaperLoop_Hours"/>
+            </ComboBox>
+        </Grid>
         <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <TextBlock x:Name="StateText" FontSize="12" TextWrapping="Wrap"

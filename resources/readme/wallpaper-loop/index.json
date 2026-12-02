@@ -1,0 +1,46 @@
+{
+  "CapturedOn": "2026-12-02",
+  "TimeZone": "Asia/Shanghai",
+  "SourceCommit": "e0a98adca0162f354298e240cfc2bf5e50a25534",
+  "WorkingChanges": [
+    "src/VirtualPaper.WpSettingsPanel/Views/WallpaperLoopControls.xaml.cs",
+    "src/VirtualPaper.WpSettingsPanel/Views/WallpaperLoopControls.xaml",
+    "src/VirtualPaper.WpSettingsPanel/Utils/WallpaperLoopControlModel.cs",
+    "src/VirtualPaper.UIComponent/Localization/XamlResources.xml",
+    "localization/Strings/*/Resources.resw"
+  ],
+  "Configuration": "Release",
+  "Locale": "en-US",
+  "Theme": "Light",
+  "CaptureTool": "resources/tools/Capture-StoreScreenshot.ps1",
+  "CursorIncluded": false,
+  "PointerFeedbackIncluded": false,
+  "PixelEdits": "Only the invisible resize frame is trimmed using DWM visible bounds.",
+  "WallpaperSource": "resources/BuiltInWallpapers",
+  "Images": [
+    {
+      "File": "add-wallpapers.png",
+      "Width": 1446,
+      "Height": 893,
+      "Sha256": "44560f639cf8e2d3776b8c01f09f15abc7d93094ab87952e3ecff785c75381f4",
+      "UiSha256": "b0b0235a9ba240b4c8bc99cdac5e6c4f33b4d08db8981baf54ed4cb6766baf2d",
+      "CoreSha256": "528545dd81c5d15b03283b2330a8510900f696a27a5ded1ff31026270e48dfce"
+    },
+    {
+      "File": "groups.png",
+      "Width": 1446,
+      "Height": 893,
+      "Sha256": "b85853cf02132012e46248bec6d1ab11efdf16bb7645b72d2981ddd17a8d1586",
+      "UiSha256": "b0b0235a9ba240b4c8bc99cdac5e6c4f33b4d08db8981baf54ed4cb6766baf2d",
+      "CoreSha256": "528545dd81c5d15b03283b2330a8510900f696a27a5ded1ff31026270e48dfce"
+    },
+    {
+      "File": "playback-controls.png",
+      "Width": 1446,
+      "Height": 893,
+      "Sha256": "46c6b0c33c957ea6b298bdf7376fa5f497af29a82236de94c23770c27d49a376",
+      "UiSha256": "86b8376dbc46268b0c71d04fb0e3681c42e5e1b59ef3ad4049e04f8ead9af7ef",
+      "CoreSha256": "e83a9fbbe7773bd342260da12f88cf1e381f4a2561ba547d85ff574e61d2dd50"
+    }
+  ]
+}

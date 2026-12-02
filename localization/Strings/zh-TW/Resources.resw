@@ -2265,7 +2265,11 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>捨棄並關閉</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>暫停輪播</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>繼續輪播</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>切換間隔（秒）</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>切換間隔</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>間隔單位</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>分鐘</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>小時</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>輪播操作未完成，請重試。</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>輪播已暫停：無法套用下一項桌布。</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>輪播已暫停</value></data>

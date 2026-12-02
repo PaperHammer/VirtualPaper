@@ -38,8 +38,27 @@ internal static class WallpaperLoopControlTests {
         string targetId = string.Empty;
         try {
             await OpenControlsAsync();
+            await AppProcessSession.WaitAsync(() => Task.Run(() => {
+                var numberBox = ApplicationUi.Find(root, "Library.LoopInterval");
+                // Compare the input surface, excluding the NumberBox's header.
+                // Native peers include different borders; both vertical centres must share the row.
+                var value = numberBox.FindFirst(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Edit)).Current.BoundingRectangle;
+                var unit = ApplicationUi.Find(root, "Library.LoopIntervalUnit").Current.BoundingRectangle;
+                context.Evidence["IntervalRowBounds"] = new { Value = value.ToString(), Unit = unit.ToString() };
+                double valueCenter = value.Top + value.Height / 2, unitCenter = unit.Top + unit.Height / 2;
+                return value.Width > 0 && unit.Width > 0 && unit.Left >= numberBox.Current.BoundingRectangle.Right
+                    && unit.Top <= valueCenter && valueCenter <= unit.Bottom
+                    && value.Top <= unitCenter && unitCenter <= value.Bottom;
+            }), "Lay out the interval value and unit on one row");
             await Task.Run(() => {
                 ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "Library.LoopGroup"), original.Count, original.Count + 1);
+                var unitPicker = ApplicationUi.Find(root, "Library.LoopIntervalUnit");
+                Check(ApplicationUi.SelectedLabel(unitPicker) == "Minutes", "The default interval did not display in minutes");
+                ApplicationUi.SelectComboIndex(unitPicker, 2, 3);
+                Check(ApplicationUi.SelectedLabel(unitPicker) == "Hours", "The hour unit could not be selected");
+                ApplicationUi.SelectComboIndex(unitPicker, 1, 3);
+                ApplicationUi.SelectComboIndex(unitPicker, 0, 3);
                 ApplicationUi.SetText(ApplicationUi.Find(root, "Library.LoopInterval"), "1");
                 ApplicationUi.Find(root, "Library.LoopPlay").SetFocus();
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Library.LoopPlay"));
@@ -53,6 +72,8 @@ internal static class WallpaperLoopControlTests {
                 return false;
             }, "Loop started through the production float");
             Check(started!.IntervalSeconds == 1, "The float did not commit its selected switching interval");
+            await Task.Run(() => Check(!ApplicationUi.Find(root, "Library.LoopIntervalUnit", enabled: false).Current.IsEnabled,
+                "A running slideshow left its interval unit editable"));
             await WaitStateAsync(state => state.WallpaperUid != started.WallpaperUid, "Timed sequential switch");
             await InvokeAsync("Library.LoopPlay");
             var paused = await WaitStateAsync(state => state.IsPaused, "Pause loop through the float");
@@ -157,6 +178,7 @@ internal static class WallpaperLoopControlTests {
             context.Evidence["PreviousAndRandomHistoryVerified"] = true;
             context.Evidence["LoopTargetMonitorId"] = targetId;
             context.Evidence["RetainedPlayerProcessId"] = playerId;
+            Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Loop controls logged runtime errors.");
         }
         finally { await store.SaveAsync(original); }
 

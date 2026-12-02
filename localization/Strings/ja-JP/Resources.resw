@@ -2246,7 +2246,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>破棄して閉じる</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>スライドショーを一時停止</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>スライドショーを再開</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>切り替え間隔（秒）</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>切り替え間隔</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>間隔の単位</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>分</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>時間</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>スライドショーの操作を完了できませんでした。もう一度お試しください。</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>次の壁紙を適用できなかったため、一時停止しました。</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>スライドショーは一時停止中</value></data>

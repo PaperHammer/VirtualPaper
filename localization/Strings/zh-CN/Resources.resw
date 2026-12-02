@@ -2259,7 +2259,11 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>放弃并关闭</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>暂停轮播</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>继续轮播</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>切换间隔（秒）</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>切换间隔</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>间隔单位</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>分钟</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>小时</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>轮播操作未完成，请重试。</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>轮播已暂停：无法应用下一项壁纸。</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>轮播已暂停</value></data>

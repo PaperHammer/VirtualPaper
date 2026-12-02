@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Grpc.Core;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -56,7 +57,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
     private async Task LoadAsync(WallpaperLoopControlModel model, IMonitor? monitor, CancellationTokenSource lifetime) {
         var token = lifetime.Token;
         try { await model.LoadAsync(monitor, token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (token.IsCancellationRequested && ex is OperationCanceledException or RpcException { StatusCode: StatusCode.Cancelled }) { }
         catch (Exception ex) {
             ArcLog.GetLogger<WallpaperLoopControls>().Error(ex);
             if (ReferenceEquals(_lifetime, lifetime)) _failed = true;
@@ -69,7 +70,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
     private async Task RefreshTargetAsync(WallpaperLoopControlModel model, IMonitor? monitor, CancellationTokenSource lifetime) {
         var token = lifetime.Token;
         try { await model.SetTargetAsync(monitor, token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex) when (token.IsCancellationRequested && ex is OperationCanceledException or RpcException { StatusCode: StatusCode.Cancelled }) { }
         catch (Exception ex) {
             ArcLog.GetLogger<WallpaperLoopControls>().Error(ex);
             if (ReferenceEquals(_lifetime, lifetime)) _actionFailed = true;
@@ -85,7 +86,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
             if (model == null || lifetime == null || _busy || _loading) return;
             var token = lifetime.Token;
             try { await model.RefreshAsync(token); }
-            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex) when (token.IsCancellationRequested && ex is OperationCanceledException or RpcException { StatusCode: StatusCode.Cancelled }) { }
             catch (Exception ex) { ArcLog.GetLogger<WallpaperLoopControls>().Error(ex); }
             finally { if (ReferenceEquals(_lifetime, lifetime)) Render(); }
         })) Interlocked.Exchange(ref _refreshQueued, 0);
@@ -118,7 +119,11 @@ public sealed partial class WallpaperLoopControls : UserControl {
         try {
             if (!ReferenceEquals(GroupPicker.ItemsSource, model?.Groups)) GroupPicker.ItemsSource = model?.Groups;
             GroupPicker.SelectedItem = model?.Groups.FirstOrDefault(group => group.Id == model.SelectedGroupId);
-            IntervalBox.Value = model?.IntervalSeconds ?? WallpaperLoopState.DefaultIntervalSeconds;
+            IntervalUnitPicker.SelectedItem = IntervalUnitPicker.Items.OfType<ComboBoxItem>()
+                .First(item => (string)item.Tag == (model?.IntervalUnitSeconds ?? 60).ToString(System.Globalization.CultureInfo.InvariantCulture));
+            IntervalBox.Maximum = model?.MaximumIntervalValue ?? 1440;
+            IntervalBox.LargeChange = model?.IntervalUnitSeconds == 3600 ? 1 : 10;
+            IntervalBox.Value = model?.IntervalValue ?? 5;
             if (!_busy) RandomButton.IsChecked = model?.IsRandom ?? false;
         }
         finally { _rendering = false; }
@@ -128,6 +133,7 @@ public sealed partial class WallpaperLoopControls : UserControl {
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PlayButton, PlayText.Text);
         GroupPicker.IsEnabled = ready;
         IntervalBox.IsEnabled = ready && !selectedActive;
+        IntervalUnitPicker.IsEnabled = ready && !selectedActive;
         PlayButton.IsEnabled = ready && GroupPicker.SelectedItem != null;
         NextButton.IsEnabled = ready && state.IsActive;
         PreviousButton.IsEnabled = ready && state.IsActive && state.CanGoPrevious;
@@ -157,10 +163,14 @@ public sealed partial class WallpaperLoopControls : UserControl {
     }
     private void Interval_Changed(NumberBox sender, NumberBoxValueChangedEventArgs args) {
         if (!_rendering && _model != null && double.IsFinite(args.NewValue)) {
-            int seconds = (int)Math.Clamp(Math.Round(args.NewValue), 1, WallpaperLoopState.MaximumIntervalSeconds);
-            _model.IntervalSeconds = seconds;
-            if (sender.Value != seconds) sender.Value = seconds;
+            _model.SetIntervalValue(args.NewValue);
+            if (sender.Value != _model.IntervalValue) sender.Value = _model.IntervalValue;
         }
+    }
+    private void IntervalUnit_Changed(object sender, SelectionChangedEventArgs args) {
+        if (_rendering || _model == null || IntervalUnitPicker.SelectedItem is not ComboBoxItem { Tag: string unit }) return;
+        _model.SetIntervalUnit(int.Parse(unit, System.Globalization.CultureInfo.InvariantCulture));
+        Render();
     }
     private async void Play_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.PlayAsync(token));
     private async void Next_Click(object sender, RoutedEventArgs args) => await ExecuteAsync((model, token) => model.NextAsync(token));

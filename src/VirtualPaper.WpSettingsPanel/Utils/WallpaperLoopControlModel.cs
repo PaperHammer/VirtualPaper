@@ -16,7 +16,31 @@ internal sealed class WallpaperLoopControlModel(IWallpaperControlClient client, 
     internal WallpaperLoopState State { get; private set; } = new();
     internal IMonitor? Target { get; private set; }
     internal string SelectedGroupId { get; set; } = string.Empty;
-    internal int IntervalSeconds { get; set; } = WallpaperLoopState.DefaultIntervalSeconds;
+    internal int IntervalSeconds {
+        get => _intervalSeconds;
+        set {
+            if (_intervalSeconds == value) return;
+            _intervalSeconds = value;
+            // 恢复时选用能准确表示原间隔的较大单位，不改变已保存的时长
+            IntervalUnitSeconds = value >= 3600 && value % 3600 == 0 ? 3600 : value >= 60 && value % 60 == 0 ? 60 : 1;
+        }
+    }
+    internal int IntervalUnitSeconds { get; private set; } = 60;
+    internal int IntervalValue => IntervalSeconds / IntervalUnitSeconds;
+    internal int MaximumIntervalValue => WallpaperLoopState.MaximumIntervalSeconds / IntervalUnitSeconds;
+
+    internal void SetIntervalValue(double value) {
+        if (double.IsFinite(value))
+            _intervalSeconds = (int)Math.Clamp(Math.Round(value), 1, MaximumIntervalValue) * IntervalUnitSeconds;
+    }
+
+    internal void SetIntervalUnit(int secondsPerUnit) {
+        if (secondsPerUnit is not (1 or 60 or 3600)) throw new ArgumentOutOfRangeException(nameof(secondsPerUnit));
+        int value = IntervalValue;
+        IntervalUnitSeconds = secondsPerUnit;
+        // 选择单位保留用户输入的数字，超出总时长上限时按新单位限制
+        SetIntervalValue(value);
+    }
     internal bool IsRandom { get; set; }
     internal bool IsBusy => _busy != 0;
 
@@ -88,5 +112,6 @@ internal sealed class WallpaperLoopControlModel(IWallpaperControlClient client, 
     }
 
     private int _busy;
+    private int _intervalSeconds = WallpaperLoopState.DefaultIntervalSeconds;
     private long _refreshVersion;
 }

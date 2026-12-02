@@ -2246,7 +2246,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>버리고 닫기</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>슬라이드 쇼 일시 중지</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>슬라이드 쇼 다시 시작</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>전환 간격(초)</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>전환 간격</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>간격 단위</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>초</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>분</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>시간</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>슬라이드 쇼 작업을 완료하지 못했습니다. 다시 시도하세요.</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>다음 배경 화면을 적용할 수 없어 일시 중지했습니다.</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>슬라이드 쇼 일시 중지됨</value></data>

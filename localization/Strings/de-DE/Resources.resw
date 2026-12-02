@@ -2246,7 +2246,11 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Text_DiscardAndClose" xml:space="preserve"><value>Verwerfen und schließen</value></data>
   <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Diashow pausieren</value></data>
   <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Diashow fortsetzen</value></data>
-  <data name="WallpaperLoop_IntervalSeconds" xml:space="preserve"><value>Intervall (Sekunden)</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>Intervall</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>Intervalleinheit</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>Sekunden</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>Minuten</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>Stunden</value></data>
   <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Die Diashow-Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.</value></data>
   <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Diashow pausiert: Das nächste Hintergrundbild konnte nicht angewendet werden.</value></data>
   <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Diashow pausiert</value></data>

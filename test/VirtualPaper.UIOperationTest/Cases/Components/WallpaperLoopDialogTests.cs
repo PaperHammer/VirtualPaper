@@ -136,8 +136,12 @@ internal static class WallpaperLoopDialogTests {
             cards = (GridView)picker.FindName("Wallpapers");
             cards.SelectedItems.Add(cards.Items[0]); cards.SelectedItems.Add(cards.Items[1]);
             cards.ScrollIntoView(cards.Items[cards.Items.Count - 1]);
-            await context.WaitAsync(() => cards.Items.Count > 30, "Load another picker page");
+            // Items arrive in batches before their native containers are ready for input.
+            await context.WaitAsync(() => cards.Items.Count > 30 && cards.ContainerFromIndex(30) != null,
+                "Realize the next picker page");
+            await context.WaitForLayoutAsync();
             cards.SelectedItems.Add(cards.Items[30]);
+            Check(cards.SelectedItems.Count == 3 && picker.CanAdd, "The picker did not retain all three selected cards");
             string[] added = cards.SelectedItems.Cast<WallpaperIndexEntry>().Select(entry => entry.Uid).ToArray();
             Invoke(DialogButton("PrimaryButton"));
             await WaitForManagerAsync();
@@ -147,7 +151,10 @@ internal static class WallpaperLoopDialogTests {
                 "Adding to a draft saved before explicit confirmation");
             await SaveAsync();
             saved = (await store.LoadAsync()).Single();
-            Check(saved.Name == "Unsaved group name" && saved.WallpaperUids.Length == 83, "Batch add lost the draft or selected membership");
+            context.Evidence["BatchSelection"] = new { Selected = added, Confirmed = picker.SelectedWallpaperUids,
+                SavedName = saved.Name, SavedMembers = saved.WallpaperUids };
+            Check(saved.Name == "Unsaved group name" && saved.WallpaperUids.Length == 83,
+                $"Batch add lost the draft or selected membership: selected {added.Length}, confirmed {picker.SelectedWallpaperUids.Length}, saved {saved.WallpaperUids.Length}");
             Check(saved.WallpaperUids.Take(80).SequenceEqual(group.WallpaperUids) && added.All(saved.WallpaperUids.Contains),
                 "Batch add changed the old order or dropped a selection");
             Check(saved.DisabledWallpaperUids.ToHashSet().SetEquals(group.WallpaperUids.Take(3)), "Batch add changed existing disabled members");

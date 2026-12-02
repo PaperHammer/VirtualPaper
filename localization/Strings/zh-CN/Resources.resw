@@ -2271,4 +2271,43 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>选择分组并开始轮播。</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>随机播放</value></data>
   <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>轮播已按播放规则暂停</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>壁纸切换效果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>自定义兼容壁纸之间的过渡，下次切换时生效。</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>效果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>时长（秒）</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>变化节奏</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>淡入淡出</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>滑动</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>缩放</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>平缓开始与结束</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>匀速</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>平缓开始</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>平缓结束</value>
+  </data>
 </root>

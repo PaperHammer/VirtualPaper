@@ -19,6 +19,7 @@ namespace VirtualPaper.Cores.Players.Web {
                 WallpaperRoots = WallpaperLibraryDirectories.All.Select(directory => directory.GetPath(settings))
                     .Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 IsPreview = this.IsPreview,
+                Transition = (settings.WallpaperTransition ?? new()).Normalize(),
 
                 FilePath = Data.FilePath,
                 WpBasicDataFilePath = string.IsNullOrWhiteSpace(WpBasicDataFilePath)

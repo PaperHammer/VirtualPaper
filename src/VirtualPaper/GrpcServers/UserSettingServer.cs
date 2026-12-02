@@ -1,6 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using Grpc.Core;
 using VirtualPaper.Cores.Monitor;
+using VirtualPaper.DataAssistor;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Grpc.Service.UserSettings;
 using VirtualPaper.Models.Cores;
@@ -116,6 +117,7 @@ namespace VirtualPaper.GrpcServers {
                 IsFirstRun = _userSetting.Settings.IsFirstRun,
                 NavigationAnimationsEnabled = settings.NavigationAnimationsEnabled,
                 UiHardwareAccelerationEnabled = settings.UiHardwareAccelerationEnabled,
+                WallpaperTransition = DataAssist.WallpaperTransitionToGrpc(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.AiUseNoticeVersion,
                 AppFocusPause = (Grpc_AppRulesEnum)_userSetting.Settings.AppFocus,
@@ -190,6 +192,9 @@ namespace VirtualPaper.GrpcServers {
             }
             if (request.HasUiHardwareAccelerationEnabled) {
                 _userSetting.Settings.UiHardwareAccelerationEnabled = request.UiHardwareAccelerationEnabled;
+            }
+            if (request.WallpaperTransition != null) {
+                _userSetting.Settings.WallpaperTransition = DataAssist.GrpcToWallpaperTransition(request.WallpaperTransition);
             }
             if (request.HasAiUseNoticeVersion) {
                 // An older or stale client must not discard an acknowledged notice version.

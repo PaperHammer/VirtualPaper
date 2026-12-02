@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../../src/VirtualPaper.PlayerWeb.Core/PLAYER_Web');
 
 function player() {
-    const elements = [], timers = new Map(), windowEvents = new Map(), errors = [], messages = [];
+    const elements = [], timers = new Map(), windowEvents = new Map(), documentEvents = new Map(), errors = [], messages = [];
     let now = 0, timerId = 0;
     class Element {
         constructor(tag) {
@@ -36,7 +36,7 @@ function player() {
         createElement: tag => new Element(tag),
         getElementById: id => [...container.descendants()].find(item => item.id === id) ?? null,
         querySelector: selector => selector === '.root' ? container : container.querySelector(selector),
-        addEventListener() {},
+        addEventListener: (name, handler) => documentEvents.set(name, handler),
     };
     const sandbox = vm.createContext({ document,
         window: { addEventListener: (name, handler) => windowEvents.set(name, handler), chrome: { webview: { postMessage: message => messages.push(JSON.parse(JSON.stringify(message))) } } },
@@ -47,13 +47,14 @@ function player() {
     for (const script of ['js/base.js', 'js/default/run.js']) vm.runInContext(fs.readFileSync(path.join(root, script), 'utf8'), sandbox);
     return { document, container, elements, timers, errors, messages,
         run: script => vm.runInContext(script, sandbox),
-        load(type, url, requestId = null) {
-            vm.runInContext(`resourceLoad(${JSON.stringify(type)}, ${JSON.stringify(url)}, ${JSON.stringify(requestId)});`, sandbox);
+        load(type, url, requestId = null, transition = null) {
+            vm.runInContext(`resourceLoad(${JSON.stringify(type)}, ${JSON.stringify(url)}, ${JSON.stringify(requestId)}, ${JSON.stringify(transition)});`, sandbox);
             return container.children.at(-1);
         },
         current: () => document.getElementById('content'),
         tick(ms) { now += ms; for (const [id, timer] of [...timers]) if (timer.due <= now && timers.delete(id)) timer.handler(); },
         close: () => windowEvents.get('pagehide')(),
+        move: event => documentEvents.get('mousemove')(event),
     };
 }
 
@@ -65,6 +66,7 @@ async function ready(content) {
 }
 
 async function run() {
+    await transitions();
     const starting = player();
     starting.run('audioMuteChanged(true); playbackChanged(true)');
     const firstVideo = starting.load('RVideo', 'https://wallpaper-a.localhost/start.webm');
@@ -179,6 +181,110 @@ async function run() {
     assert.equal(rejecting.current(), rejectedVideo, 'play rejection is observed without discarding the ready frame');
     rejecting.close();
     console.log('Player content: readiness, cross-type transitions, failure/timeout retention, playback state, superseded loads and disposal passed.');
+}
+
+async function transitions() {
+    for (const [effect, animationName] of [[1, 'fadeOut'], [2, 'slideOut'], [3, 'zoomOut']]) {
+        const host = player();
+        const old = host.load('RVideo', 'old.mp4'); await ready(old);
+        const middle = host.load('RImage', 'middle.png', 'middle', { effect, durationMs: 800 }); await ready(middle);
+        const oldVideo = old.children[0];
+        assert.equal(oldVideo.muted, true, 'the retiring video must lose audio immediately');
+        assert.equal(oldVideo.pauseCalls, 0, 'keep the retiring frame alive until transition completion');
+        old.emit('animationend', { target: oldVideo, animationName });
+        assert.ok(old.parent, 'media animations must not complete the container transition');
+
+        // A third request interrupts the animation, releases the oldest media and settles the visible content.
+        const latest = host.load('RWeb', 'latest.html', 'latest', { effect, durationMs: 900 });
+        assert.equal(old.parent, null);
+        assert.equal(oldVideo.pauseCalls, 1); assert.equal(oldVideo.loadCalls, 1); assert.equal(oldVideo.src, '');
+        assert.equal(old.listeners.get('animationend').size, 0);
+        assert.equal(host.current(), middle); assert.equal(middle.className, 'content');
+        await ready(latest);
+        old.emit('animationend', { animationName });
+        assert.ok(middle.parent, 'a stale event cannot remove the next retiring wallpaper');
+        middle.emit('animationend', { animationName });
+        assert.equal(middle.parent, null); assert.equal(host.timers.size, 0);
+        assert.deepEqual(host.messages.filter(message => message.requestId !== null).map(message => message.requestId), ['middle', 'latest']);
+        host.close();
+        assert.equal(host.container.children.length, 0); assert.equal(host.timers.size, 0);
+        for (const element of host.elements) for (const handlers of element.listeners.values())
+            assert.equal(handlers.size, 0, 'interruptions and close must release every media/animation listener');
+    }
+
+    const snapshot = player();
+    const original = snapshot.load('RImage', 'original.png'); await ready(original);
+    snapshot.run(`const options = { effect: 2, durationMs: 700, easing: 3 };
+        resourceLoad('RImage', 'pending.png', 'snapshot', options);
+        options.effect = 0; options.durationMs = 0; options.easing = 1;`);
+    const pending = snapshot.container.children.at(-1);
+    assert.equal(snapshot.current(), original, 'loading must retain the original wallpaper');
+    await ready(pending);
+    assert.equal(pending.className, 'content slide-in');
+    assert.equal(pending.style.animationDuration, '700ms');
+    assert.equal(pending.style.animationTimingFunction, 'ease-out', 'one load keeps its own transition snapshot');
+    snapshot.close();
+    assert.equal(snapshot.timers.size, 0);
+
+    for (const [effect, name] of [[1, 'fade'], [2, 'slide'], [3, 'zoom']]) {
+        for (const [easing, css] of ['ease-in-out', 'linear', 'ease-in', 'ease-out'].entries()) {
+            const host = player();
+            const first = host.load('RImage', 'first.png', null, { effect: 0, durationMs: 0 });
+            await ready(first);
+            assert.equal(first.className, 'content fade-in', 'startup keeps the existing default even when transitions are off');
+            assert.equal(first.style.animationDuration, undefined);
+            const next = host.load('RVideo', 'next.mp4', 'configured', { effect, durationMs: 1200, easing });
+            await ready(next);
+            assert.equal(next.className, `content ${name}-in`);
+            assert.equal(first.className, `content ${name}-out`);
+            assert.equal(next.style.animationDuration, '1200ms');
+            assert.equal(first.style.animationTimingFunction, css);
+            assert.equal(host.messages.at(-1).success, true, 'content readiness does not wait for the animation');
+            host.run('updateDimensions(100, 100); startParallax()');
+            host.move({ clientX: 70, clientY: 80 });
+            assert.match(next.children[0].style.transform, /rotateX/);
+            assert.equal(next.style.transform, undefined, 'parallax cannot replace the transition transform');
+            first.emit('animationend', { animationName: 'unrelated' });
+            assert.ok(first.parent);
+            host.tick(1299);
+            assert.ok(first.parent, 'cleanup timeout follows the selected duration');
+            host.tick(1);
+            assert.equal(first.parent, null);
+            const pending = host.load('RWeb', 'pending.html', 'pending', { effect: 2, durationMs: 300 });
+            assert.equal(next.className, 'content', 'rapid switching settles the previous entering animation');
+            assert.equal(next.style.animationDuration, '');
+            pending.children[0].emit('error');
+            assert.equal(host.current(), next, 'failed replacements preserve the current content');
+            host.close();
+            assert.equal(host.timers.size, 0);
+        }
+    }
+    for (const options of [{ effect: 0, durationMs: 500 }, { effect: 3, durationMs: 0 }, { effect: 2, durationMs: -20 }]) {
+        const host = player();
+        const old = host.load('RWeb', 'old.html'); await ready(old);
+        const next = host.load('RImage', 'next.png', 'immediate', options); await ready(next);
+        assert.equal(next.className, 'content');
+        assert.equal(old.parent, null); assert.equal(old.children[0].src, 'about:blank');
+        assert.equal(host.timers.size, 0, 'disabled transitions do not retain content or timers');
+        host.close();
+    }
+    const invalid = player();
+    const first = invalid.load('RImage', 'first.png'); await ready(first);
+    const next = invalid.load('RImage', 'second.png', 'invalid', { effect: 'slide', durationMs: 100000, easing: 'injected-css' });
+    await ready(next);
+    assert.equal(next.className, 'content fade-in');
+    assert.equal(next.style.animationDuration, '5000ms');
+    assert.equal(next.style.animationTimingFunction, 'ease-in-out');
+    first.emit('animationend', { animationName: 'fadeOut' });
+    assert.equal(first.parent, null); assert.equal(invalid.timers.size, 0);
+    assert.deepEqual(JSON.parse(invalid.run('JSON.stringify(normalizeTransition({ effect: -1, durationMs: NaN, easing: 99 }))')),
+        { effect: 1, durationMs: 500, easing: 0 });
+    invalid.close();
+    const html = fs.readFileSync(path.join(root, 'default.html'), 'utf8');
+    for (const name of ['fade', 'slide', 'zoom']) {
+        assert.match(html, new RegExp(`\\.${name}-in\\s*\\{`));
+        assert.match(html, new RegExp(`@keyframes ${name}Out\\s*\\{`));
+    }
 }
 
 module.exports = run;

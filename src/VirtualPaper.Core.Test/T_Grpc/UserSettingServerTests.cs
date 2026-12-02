@@ -199,6 +199,27 @@ public class UserSettingServerTests {
         Assert.IsFalse(fixture.Settings.NavigationAnimationsEnabled);
     }
 
+    [TestMethod]
+    public async Task WallpaperTransition_RoundTripsWithoutRestart_AndOlderClientsPreservePreference() {
+        var fixture = new ServerFixture();
+        var request = await fixture.Server.GetSettings(new Empty(), null!);
+        request.WallpaperTransition = new() { Effect = 2, DurationMs = 1300, Easing = 1 };
+        await fixture.Server.SetSettings(request, null!);
+        var response = await fixture.Server.GetSettings(new Empty(), null!);
+        Assert.AreEqual(request.WallpaperTransition, response.WallpaperTransition);
+        request.WallpaperTransition = null;
+        await fixture.Server.SetSettings(request, null!);
+        Assert.AreEqual(response.WallpaperTransition, (await fixture.Server.GetSettings(new Empty(), null!)).WallpaperTransition);
+        request.WallpaperTransition = new() { Effect = -1, DurationMs = -200, Easing = 100 };
+        await fixture.Server.SetSettings(request, null!);
+        var normalized = (await fixture.Server.GetSettings(new Empty(), null!)).WallpaperTransition;
+        Assert.AreEqual(1, normalized.Effect);
+        Assert.AreEqual(0, normalized.DurationMs);
+        Assert.AreEqual(0, normalized.Easing);
+        fixture.UserSettings.Verify(service => service.Save<ISettings>(), Times.Exactly(3));
+        fixture.UiRunner.Verify(service => service.RestartUIAsync(), Times.Never);
+    }
+
     private static T AssertSingle<T>(IEnumerable<T> values) {
         T[] items = values.ToArray();
         Assert.HasCount(1, items);

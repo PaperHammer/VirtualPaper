@@ -46,8 +46,7 @@
         width: 100%;
         height: 100%;
         position: absolute;
-        transform-origin: center;
-        transition: transform 0.1s ease-out;
+        perspective: 1000px;
     }
 
     .content-pending {
@@ -60,6 +59,8 @@
         height: 100%;
         position: absolute;
         object-fit: fill;
+        transform-origin: center;
+        transition: transform 0.1s ease-out;
     }
 
     /* RWeb iframe 专用：允许鼠标事件穿透，移除不适用的 object-fit */
@@ -92,4 +93,14 @@
             opacity: 0;
         }
     }
+
+    .slide-in { animation: slideIn 0.5s ease-in-out both; }
+    .slide-out { animation: slideOut 0.5s ease-in-out both; }
+    @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    @keyframes slideOut { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+    .zoom-in { animation: zoomIn 0.5s ease-in-out both; }
+    .zoom-out { animation: zoomOut 0.5s ease-in-out both; }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: scale(1); } }
+    @keyframes zoomOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(0.94); } }
 </style>

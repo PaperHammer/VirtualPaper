@@ -2271,4 +2271,43 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Select a group to start a slideshow.</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>Random playback</value></data>
   <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Slideshow paused by playback rules</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Wallpaper transitions</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Customize transitions between compatible wallpapers. Applies on the next switch.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Effect</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Duration (seconds)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Motion</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Fade</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Slide</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Smooth start and end</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Steady</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Smooth start</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Smooth end</value>
+  </data>
 </root>

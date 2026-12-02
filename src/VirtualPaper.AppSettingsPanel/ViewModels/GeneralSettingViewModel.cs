@@ -9,6 +9,7 @@ using Grpc.Core;
 using VirtualPaper.AppSettingsPanel.Utils;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.Localization;
 using VirtualPaper.Common.Utils.Storage;
@@ -51,6 +52,60 @@ namespace VirtualPaper.AppSettingsPanel.ViewModels {
         }
 
         public bool IsUiRestartRequired => UiHardwareAccelerationEnabled != _startupPolicy.IsEnabled;
+
+        public List<string> WallpaperTransitionEffects { get; private set; } = [];
+        public List<string> WallpaperTransitionEasings { get; private set; } = [];
+        public bool HasWallpaperTransition => Transition.Effect != WallpaperTransitionEffect.None;
+        private WallpaperTransitionOptions Transition => _userSettingsClient.Settings.WallpaperTransition ?? new();
+
+        public int WallpaperTransitionEffectIndex {
+            get => (int)Transition.Effect;
+            set {
+                if (_isRefreshingLanguage || !Enum.IsDefined((WallpaperTransitionEffect)value)) return;
+                SetWallpaperTransition(Transition with { Effect = (WallpaperTransitionEffect)value });
+            }
+        }
+
+        public double WallpaperTransitionSeconds {
+            get => Transition.DurationMs / 1000.0;
+            set {
+                if (!double.IsFinite(value)) return;
+                SetWallpaperTransition(Transition with { DurationMs = (int)Math.Round(Math.Clamp(value, 0, 5) * 1000) });
+            }
+        }
+
+        public int WallpaperTransitionEasingIndex {
+            get => (int)Transition.Easing;
+            set {
+                if (_isRefreshingLanguage || !Enum.IsDefined((WallpaperTransitionEasing)value)) return;
+                SetWallpaperTransition(Transition with { Easing = (WallpaperTransitionEasing)value });
+            }
+        }
+
+        private void SetWallpaperTransition(WallpaperTransitionOptions options) {
+            if (Transition == options) return;
+            _userSettingsClient.Settings.WallpaperTransition = options;
+            UpdateSettingsConfigFile();
+            OnPropertyChanged(nameof(WallpaperTransitionEffectIndex));
+            OnPropertyChanged(nameof(WallpaperTransitionSeconds));
+            OnPropertyChanged(nameof(WallpaperTransitionEasingIndex));
+            OnPropertyChanged(nameof(HasWallpaperTransition));
+        }
+
+        private void RefreshWallpaperTransitionText() {
+            WallpaperTransitionEffects = [.. new[] {
+                Constants.I18n.Settings_WallpaperTransition_None, Constants.I18n.Settings_WallpaperTransition_Fade,
+                Constants.I18n.Settings_WallpaperTransition_Slide, Constants.I18n.Settings_WallpaperTransition_Zoom,
+            }.Select(LanguageUtil.GetI18n)];
+            WallpaperTransitionEasings = [.. new[] {
+                Constants.I18n.Settings_WallpaperTransition_EaseInOut, Constants.I18n.Settings_WallpaperTransition_Linear,
+                Constants.I18n.Settings_WallpaperTransition_EaseIn, Constants.I18n.Settings_WallpaperTransition_EaseOut,
+            }.Select(LanguageUtil.GetI18n)];
+            OnPropertyChanged(nameof(WallpaperTransitionEffects));
+            OnPropertyChanged(nameof(WallpaperTransitionEasings));
+            OnPropertyChanged(nameof(WallpaperTransitionEffectIndex));
+            OnPropertyChanged(nameof(WallpaperTransitionEasingIndex));
+        }
 
         public event EventHandler? WallpaperInstallDirChanged;
 
@@ -374,6 +429,7 @@ namespace VirtualPaper.AppSettingsPanel.ViewModels {
         }
 
         private void InitText() {
+            RefreshWallpaperTransitionText();
             Version_LastCheckDate = LanguageUtil.GetI18n(Constants.I18n.Settings_General_Version_LastCheckDate);
 
             _sysbdDefault = LanguageUtil.GetI18n(Constants.I18n.Settings_General_AppearanceAndAction__sysbdDefault);

@@ -26,6 +26,13 @@ public class PlayerWebRuntimeTests {
             Assert.AreEqual(data.FilePath, restored.FilePath);
             var old = JsonSerializer.Deserialize("{\"runtimeType\":\"RImage\"}", StartArgsWebContext.Default.StartArgsWeb)!;
             Assert.IsEmpty(old.WallpaperRoots);
+            Assert.AreEqual(new WallpaperTransitionOptions(), old.Transition);
+            settings.SetupGet(item => item.WallpaperTransition).Returns(new WallpaperTransitionOptions {
+                Effect = WallpaperTransitionEffect.Zoom, DurationMs = 1400, Easing = WallpaperTransitionEasing.Linear,
+            });
+            var configured = JsonSerializer.Deserialize(new PlayerWebSrartArgs(data, false, Settings: settings.Object).ToJson(),
+                StartArgsWebContext.Default.StartArgsWeb)!;
+            Assert.AreEqual(settings.Object.WallpaperTransition, configured.Transition);
         }
         finally { TestDataBuilder.CleanupTempFiles(files); }
     }

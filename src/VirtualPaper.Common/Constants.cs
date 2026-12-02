@@ -171,6 +171,14 @@ namespace VirtualPaper.Common {
         }
 
         public static class I18n {
+            public const string Settings_WallpaperTransition_None = nameof(Settings_WallpaperTransition_None);
+            public const string Settings_WallpaperTransition_Fade = nameof(Settings_WallpaperTransition_Fade);
+            public const string Settings_WallpaperTransition_Slide = nameof(Settings_WallpaperTransition_Slide);
+            public const string Settings_WallpaperTransition_Zoom = nameof(Settings_WallpaperTransition_Zoom);
+            public const string Settings_WallpaperTransition_EaseInOut = nameof(Settings_WallpaperTransition_EaseInOut);
+            public const string Settings_WallpaperTransition_Linear = nameof(Settings_WallpaperTransition_Linear);
+            public const string Settings_WallpaperTransition_EaseIn = nameof(Settings_WallpaperTransition_EaseIn);
+            public const string Settings_WallpaperTransition_EaseOut = nameof(Settings_WallpaperTransition_EaseOut);
             public const string Dialog_Content_ApplyError = nameof(Dialog_Content_ApplyError);
             public const string Dialog_Content_GetMonitorsAsync = nameof(Dialog_Content_GetMonitorsAsync);
             public const string Dialog_Content_Import_Failed_Lib = nameof(Dialog_Content_Import_Failed_Lib);

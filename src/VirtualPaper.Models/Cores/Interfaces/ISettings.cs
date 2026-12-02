@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 
 namespace VirtualPaper.Models.Cores.Interfaces {
     public interface ISettings {
@@ -43,6 +44,11 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         /// 壁纸播放时占位方式
         /// </summary>
         WallpaperScaler WallpaperScaling { get; set; }
+
+        /// <summary>
+        /// 壁纸切换效果
+        /// </summary>
+        WallpaperTransitionOptions WallpaperTransition { get; set; }
 
         /// <summary>
         /// 加载延时

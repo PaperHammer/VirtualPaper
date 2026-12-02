@@ -2258,4 +2258,43 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Выберите группу для запуска показа обоев.</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>Случайное воспроизведение</value></data>
   <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Слайд-шоу приостановлено правилами воспроизведения</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Переходы обоев</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Настройте переходы между совместимыми обоями. Применяется со следующей смены.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Эффект</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Длительность (секунды)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Движение</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>Без эффекта</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Плавное затухание</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Сдвиг</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Масштабирование</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Плавное начало и конец</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Равномерно</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Плавное начало</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Плавный конец</value>
+  </data>
 </root>

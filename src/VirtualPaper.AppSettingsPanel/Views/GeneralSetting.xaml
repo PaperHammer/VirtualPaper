@@ -264,6 +264,42 @@
                         AutomationProperties.AutomationId="Settings.General.HardwareAccelerationRestart"/>
                 </StackPanel>
 
+                <layout:ArcExpander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                    Padding="20 0" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                    CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    AutomationProperties.AutomationId="Settings.General.WallpaperTransition">
+                    <layout:ArcExpander.Header>
+                        <Grid ColumnSpacing="20" Padding="0 20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8B1;"/>
+                            <StackPanel Grid.Column="1" Spacing="4">
+                                <TextBlock l:Uids.Uid="Ui_Settings_WallpaperTransition_Title" TextWrapping="Wrap"/>
+                                <TextBlock l:Uids.Uid="Ui_Settings_WallpaperTransition_Explain" TextWrapping="Wrap"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </layout:ArcExpander.Header>
+                    <StackPanel Spacing="12" Margin="40 0 0 20">
+                        <ComboBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Effect" HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind _viewModel.WallpaperTransitionEffects, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.WallpaperTransitionEffectIndex, Mode=TwoWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Effect"/>
+                        <NumberBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Duration" HorizontalAlignment="Stretch"
+                            Minimum="0" Maximum="5" SmallChange="0.1" LargeChange="0.5" SpinButtonPlacementMode="Inline"
+                            Value="{x:Bind _viewModel.WallpaperTransitionSeconds, Mode=TwoWay}"
+                            IsEnabled="{x:Bind _viewModel.HasWallpaperTransition, Mode=OneWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Duration"/>
+                        <ComboBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Easing" HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind _viewModel.WallpaperTransitionEasings, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.WallpaperTransitionEasingIndex, Mode=TwoWay}"
+                            IsEnabled="{x:Bind _viewModel.HasWallpaperTransition, Mode=OneWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Easing"/>
+                    </StackPanel>
+                </layout:ArcExpander>
+
                 <Grid x:Name="SystemBackdrop"
                     Height="90"
                     Margin="0"

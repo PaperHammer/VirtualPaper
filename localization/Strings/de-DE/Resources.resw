@@ -2258,4 +2258,43 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Wählen Sie eine Gruppe, um die Diashow zu starten.</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>Zufällige Wiedergabe</value></data>
   <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Diashow durch Wiedergaberegeln pausiert</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Hintergrundübergänge</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Übergänge zwischen kompatiblen Hintergründen anpassen. Gilt ab dem nächsten Wechsel.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Effekt</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Dauer (Sekunden)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Bewegung</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Überblenden</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Schieben</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Zoomen</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Sanfter Anfang und Abschluss</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Gleichmäßig</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Sanfter Anfang</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Sanfter Abschluss</value>
+  </data>
 </root>

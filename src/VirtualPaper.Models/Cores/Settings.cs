@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Models.Cores {
@@ -10,6 +11,12 @@ namespace VirtualPaper.Models.Cores {
     public partial class SettingsContext : JsonSerializerContext { }
 
     public class Settings : ISettings {
+        public WallpaperTransitionOptions WallpaperTransition {
+            get => _wallpaperTransition;
+            set => _wallpaperTransition = (value ?? new()).Normalize();
+        }
+        private WallpaperTransitionOptions _wallpaperTransition = new();
+
         #region for app
         public AppWpRunRulesEnum AppFocus { get; set; }
         public AppWpRunRulesEnum AppFullscreen { get; set; }

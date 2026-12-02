@@ -2258,4 +2258,43 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Sélectionnez un groupe pour lancer le diaporama.</value></data>
   <data name="WallpaperLoop_Random" xml:space="preserve"><value>Lecture aléatoire</value></data>
   <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Diaporama mis en pause par les règles de lecture</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Transitions des fonds d’écran</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Personnalisez les transitions entre fonds compatibles. S’applique au prochain changement.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Effet</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Durée (secondes)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Mouvement</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>Aucune</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Fondu</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Glissement</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Début et fin en douceur</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Vitesse constante</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Début en douceur</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Fin en douceur</value>
+  </data>
 </root>

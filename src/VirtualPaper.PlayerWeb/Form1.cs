@@ -533,7 +533,7 @@ namespace VirtualPaper.PlayerWeb {
                 case "RImage":
                 case "RVideo":
                     UpdateRectToWebview();
-                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId);
+                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId, _startArgs.Transition);
                     break;
                 case "RImage3D":
                     UpdateRectToWebview();
@@ -543,7 +543,7 @@ namespace VirtualPaper.PlayerWeb {
                     break;
                 case "RWeb":
                     UpdateRectToWebview();
-                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId);
+                    _scriptExecutor?.EnqueueEvent(Fields.ResourceLoad, _startArgs.RuntimeType, GetWallpaperVirtualPath(_startArgs.FilePath), _pendingContentUpdate?.RequestId, _startArgs.Transition);
                     break;
                 default:
                     break;

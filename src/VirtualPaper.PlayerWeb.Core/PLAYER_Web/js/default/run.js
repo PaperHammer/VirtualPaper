@@ -11,15 +11,28 @@ let pendingContent = null;
 let retiringContent = null;
 let contentDisposed = false;
 const contentLoadTimeout = 30000;
-const contentTransitionTimeout = 600; // CSS 过渡 500ms，事件缺失时仍能完成清理
+const transitionEffects = [null, ['fade-in', 'fade-out', 'fadeOut'], ['slide-in', 'slide-out', 'slideOut'], ['zoom-in', 'zoom-out', 'zoomOut']];
+const transitionEasings = ['ease-in-out', 'linear', 'ease-in', 'ease-out'];
 
-function resourceLoad(wallpaperType, filePath, requestId = null) {
+function normalizeTransition(options) {
+    return {
+        effect: Number.isInteger(options?.effect) && options.effect >= 0 && options.effect < transitionEffects.length ? options.effect : 1,
+        durationMs: typeof options?.durationMs === 'number' && Number.isFinite(options.durationMs) ? Math.max(0, Math.min(5000, options.durationMs)) : 500,
+        easing: Number.isInteger(options?.easing) && options.easing >= 0 && options.easing < transitionEasings.length ? options.easing : 0,
+    };
+}
+
+function resourceLoad(wallpaperType, filePath, requestId = null, transition = null) {
     const tag = { RImage: 'img', RVideo: 'video', RWeb: 'iframe' }[wallpaperType];
     if (contentDisposed || !tag) return;
     cancelPendingContent();
     finishContentTransition();
     const current = document.getElementById('content');
-    if (current) { current.classList.remove('fade-in'); current.style.opacity = '1'; }
+    if (current) {
+        current.className = 'content';
+        current.style.animationDuration = ''; current.style.animationTimingFunction = '';
+        current.style.opacity = '1';
+    }
 
     const container = document.createElement('div');
     container.className = 'content content-pending';
@@ -31,7 +44,7 @@ function resourceLoad(wallpaperType, filePath, requestId = null) {
     if (tag === 'video') { media.loop = true; media.preload = 'auto'; media.muted = true; }
     if (tag === 'iframe') { media.setAttribute('frameborder', '0'); media.setAttribute('scrolling', 'no'); }
     container.appendChild(media);
-    const load = { container, media, type: wallpaperType, requestId, timer: null, ready: null, failed: null, event: tag === 'video' ? 'loadeddata' : 'load' };
+    const load = { container, media, type: wallpaperType, requestId, transition: normalizeTransition(transition), timer: null, ready: null, failed: null, event: tag === 'video' ? 'loadeddata' : 'load' };
     pendingContent = load;
     load.failed = () => {
         if (pendingContent !== load) return;
@@ -101,22 +114,35 @@ function commitContent(load) {
     clearContentLoad(load);
     const oldContent = document.getElementById('content');
     const oldVideo = document.getElementById('videoEle');
+    // 首次显示沿用原来的淡入，仅同页内容替换使用用户配置
+    const options = load.transition;
+    const effect = oldContent && options.durationMs > 0 ? transitionEffects[options.effect] : null;
+    if (oldContent && effect) {
+        load.container.style.animationDuration = `${options.durationMs}ms`;
+        load.container.style.animationTimingFunction = transitionEasings[options.easing];
+    }
     if (oldVideo) { oldVideo.removeAttribute('id'); oldVideo.muted = true; }
     if (oldContent) {
         oldContent.removeAttribute('id');
-        oldContent.className = 'content fade-out';
+        oldContent.className = effect ? `content ${effect[1]}` : 'content';
         oldContent.style.pointerEvents = 'none';
-        const retiring = { container: oldContent, timer: null, ended: null };
-        retiring.ended = event => { if (event.target === oldContent && event.animationName === 'fadeOut') finishContentTransition(); };
-        retiringContent = retiring;
-        oldContent.addEventListener('animationend', retiring.ended);
-        retiring.timer = setTimeout(() => { if (retiringContent === retiring) finishContentTransition(); }, contentTransitionTimeout);
+        if (effect) {
+            oldContent.style.animationDuration = `${options.durationMs}ms`;
+            oldContent.style.animationTimingFunction = transitionEasings[options.easing];
+            const retiring = { container: oldContent, timer: null, ended: null };
+            retiring.ended = event => { if (event.target === oldContent && event.animationName === effect[2]) finishContentTransition(); };
+            retiringContent = retiring;
+            oldContent.addEventListener('animationend', retiring.ended);
+            retiring.timer = setTimeout(() => { if (retiringContent === retiring) finishContentTransition(); }, options.durationMs + 100);
+        }
+        else releaseContent(oldContent);
     }
     load.container.id = 'content';
-    load.container.className = 'content fade-in';
+    load.container.className = !oldContent ? 'content fade-in' : effect ? `content ${effect[0]}` : 'content';
     curVideoElementId = load.type === 'RVideo' ? 'videoEle' : null;
     if (curVideoElementId) load.media.id = curVideoElementId;
-    parallaxBackground = load.container;
+    // 视差作用于内层素材，避免覆盖外层切换动画的 transform
+    parallaxBackground = load.media;
     applyFilter();
     if (!contentPaused) playCurrentVideo();
     notifyContentUpdate(load, true);

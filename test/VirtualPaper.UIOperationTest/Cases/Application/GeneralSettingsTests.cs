@@ -31,6 +31,19 @@ internal static class GeneralSettingsTests {
         ui = await session.WaitForUiRestartAsync();
         root = await Task.Run(() => OpenGeneral(ui.MainWindowHandle));
         await Task.Run(() => {
+            ApplicationUi.Expand(ApplicationUi.Find(root, "Settings.General.WallpaperTransition"));
+            ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "Settings.Transition.Effect"), 2, 4);
+            ApplicationUi.SetText(ApplicationUi.Find(root, "Settings.Transition.Duration"), "2");
+            ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "Settings.Transition.Easing"), 1, 4);
+        });
+        await AppProcessSession.WaitForJsonAsync(session.SettingsPath, json =>
+            json["WallpaperTransition"]?["effect"]?.GetValue<string>() == "Slide"
+            && json["WallpaperTransition"]?["durationMs"]?.GetValue<int>() == 2000
+            && json["WallpaperTransition"]?["easing"]?.GetValue<string>() == "Linear");
+        var transition = (await session.Settings.GetSettingsAsync(new Empty())).WallpaperTransition;
+        Check(transition is { Effect: 2, DurationMs: 2000, Easing: 1 }, "Transition controls did not persist through Core");
+        context.Evidence["WallpaperTransition"] = new { transition.Effect, transition.DurationMs, transition.Easing };
+        await Task.Run(() => {
             var autoStart = Toggle(root);
             Check(autoStart.Current.ToggleState == ToggleState.Off, "Auto start did not begin disabled");
             autoStart.Toggle();
@@ -75,6 +88,11 @@ internal static class GeneralSettingsTests {
             Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Settings.General.Language")) == SupportedLanguages.Languages[0].Language,
                 "Reopened UI did not retain the Chinese language selection");
             Check(Toggle(root).Current.ToggleState == ToggleState.On, "Reopened UI did not retain auto start preference");
+            ApplicationUi.Expand(ApplicationUi.Find(root, "Settings.General.WallpaperTransition"));
+            Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Settings.Transition.Effect")) == "滑动",
+                "Reopened transition did not retain its effect in Chinese");
+            Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "Settings.Transition.Easing")) == "匀速",
+                "Reopened transition did not retain its motion in Chinese");
             Toggle(root).Toggle();
         });
         // Finish the preceding save before changing language again.

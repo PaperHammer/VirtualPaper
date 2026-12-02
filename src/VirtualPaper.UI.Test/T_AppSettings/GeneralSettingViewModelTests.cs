@@ -4,6 +4,7 @@ using Moq;
 using VirtualPaper.AppSettingsPanel.ViewModels;
 using VirtualPaper.AppSettingsPanel.Utils;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Localization;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Common.Utils.ThreadContext;
@@ -39,6 +40,7 @@ namespace VirtualPaper.UI.Test.T_AppSettings {
             _settings.SetupProperty(s => s.IsAutoStart, false);
             _settings.SetupProperty(s => s.UiHardwareAccelerationEnabled, true);
             _settings.SetupProperty(s => s.NavigationAnimationsEnabled, true);
+            _settings.SetupProperty(s => s.WallpaperTransition, new WallpaperTransitionOptions());
             _settings.SetupProperty(s => s.SystemBackdrop, AppSystemBackdrop.Default);
             _settings.SetupProperty(s => s.Language, "en-US");
             _settings.SetupProperty(s => s.WallpaperDir, @"C:\Wallpapers");
@@ -59,6 +61,50 @@ namespace VirtualPaper.UI.Test.T_AppSettings {
         [TestCleanup]
         public void Cleanup() {
             _vm.Dispose();
+        }
+
+        [TestMethod]
+        public void WallpaperTransitions_SaveOnlyChanges_AndRejectTransientOrInvalidInput() {
+            _vm.WallpaperTransitionEffectIndex = 2;
+            _vm.WallpaperTransitionSeconds = 1.25;
+            _vm.WallpaperTransitionEasingIndex = 1;
+            Assert.AreEqual(new WallpaperTransitionOptions {
+                Effect = WallpaperTransitionEffect.Slide, DurationMs = 1250, Easing = WallpaperTransitionEasing.Linear,
+            }, _settings.Object.WallpaperTransition);
+            _userSettingsClient.Verify(u => u.SaveAsync<ISettings>(), Times.Exactly(3));
+            _vm.WallpaperTransitionSeconds = 1.25;
+            _vm.WallpaperTransitionSeconds = double.NaN;
+            _vm.WallpaperTransitionSeconds = double.PositiveInfinity;
+            _vm.WallpaperTransitionEffectIndex = -1;
+            _vm.WallpaperTransitionEasingIndex = 99;
+            _userSettingsClient.Verify(u => u.SaveAsync<ISettings>(), Times.Exactly(3));
+            _vm.WallpaperTransitionSeconds = 100;
+            Assert.AreEqual(5.0, _vm.WallpaperTransitionSeconds);
+            _vm.WallpaperTransitionSeconds = -10;
+            Assert.AreEqual(0.0, _vm.WallpaperTransitionSeconds);
+            _vm.WallpaperTransitionEffectIndex = 0;
+            Assert.IsFalse(_vm.HasWallpaperTransition);
+            Assert.IsFalse(_vm.IsUiRestartRequired);
+            Assert.HasCount(4, _vm.WallpaperTransitionEffects);
+            Assert.HasCount(4, _vm.WallpaperTransitionEasings);
+        }
+
+        [TestMethod]
+        public void WallpaperTransitions_LanguageRefreshPreservesSelectionWithoutSaving() {
+            _vm.WallpaperTransitionEffectIndex = 3;
+            _vm.WallpaperTransitionEasingIndex = 2;
+            _userSettingsClient.Invocations.Clear();
+            _vm.PropertyChanged += (_, args) => {
+                // ItemsSource 更换时 ComboBox 会先清空、再恢复索引，不能反写为默认配置
+                if (args.PropertyName == nameof(_vm.WallpaperTransitionEffects)) _vm.WallpaperTransitionEffectIndex = 0;
+                if (args.PropertyName == nameof(_vm.WallpaperTransitionEasings)) _vm.WallpaperTransitionEasingIndex = -1;
+            };
+            typeof(GeneralSettingViewModel).GetMethod("OnLanguageUpdated",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(_vm, [null, EventArgs.Empty]);
+            Assert.AreEqual(3, _vm.WallpaperTransitionEffectIndex);
+            Assert.AreEqual(2, _vm.WallpaperTransitionEasingIndex);
+            _userSettingsClient.Verify(u => u.SaveAsync<ISettings>(), Times.Never);
         }
 
         [TestMethod]

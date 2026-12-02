@@ -1,5 +1,6 @@
 using Google.Protobuf.WellKnownTypes;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models;
 using VirtualPaper.Models.Cores;
@@ -208,6 +209,17 @@ namespace VirtualPaper.DataAssistor {
             data.DepthFilePath = wpRuntimeData.DepthFilePath;
         }
 
+        public static Grpc_WallpaperTransition WallpaperTransitionToGrpc(WallpaperTransitionOptions? options) {
+            var normalized = (options ?? new()).Normalize();
+            return new() { Effect = (int)normalized.Effect, DurationMs = normalized.DurationMs, Easing = (int)normalized.Easing };
+        }
+
+        public static WallpaperTransitionOptions GrpcToWallpaperTransition(Grpc_WallpaperTransition? options) => options == null
+            ? new() : new WallpaperTransitionOptions {
+                Effect = (WallpaperTransitionEffect)options.Effect, DurationMs = options.DurationMs,
+                Easing = (WallpaperTransitionEasing)options.Easing,
+            }.Normalize();
+
         public static Grpc_SettingsData SettingsToGrpc(ISettings settings) {
             var data = new Grpc_SettingsData() {
                 AppFocusPause = (Grpc_AppRulesEnum)settings.AppFocus,
@@ -225,6 +237,7 @@ namespace VirtualPaper.DataAssistor {
                 IsFirstRun = settings.IsFirstRun,
                 NavigationAnimationsEnabled = settings.NavigationAnimationsEnabled,
                 UiHardwareAccelerationEnabled = settings.UiHardwareAccelerationEnabled,
+                WallpaperTransition = WallpaperTransitionToGrpc(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.AiUseNoticeVersion,
 
@@ -297,6 +310,7 @@ namespace VirtualPaper.DataAssistor {
                 IsFirstRun = settings.IsFirstRun,
                 NavigationAnimationsEnabled = !settings.HasNavigationAnimationsEnabled || settings.NavigationAnimationsEnabled,
                 UiHardwareAccelerationEnabled = !settings.HasUiHardwareAccelerationEnabled || settings.UiHardwareAccelerationEnabled,
+                WallpaperTransition = GrpcToWallpaperTransition(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = !settings.HasRemindUnpreservedIntelligentResults || settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.HasAiUseNoticeVersion ? Math.Max(0, settings.AiUseNoticeVersion) : 0,
 

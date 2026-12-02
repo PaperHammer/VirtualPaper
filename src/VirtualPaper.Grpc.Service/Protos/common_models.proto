@@ -103,6 +103,12 @@ message Grpc_WallpaperLayout {
 	string r_type = 4;
 }
 
+message Grpc_WallpaperTransition {
+    int32 effect = 1;
+    int32 duration_ms = 2;
+    int32 easing = 3;
+}
+
 message Grpc_SettingsData {
 	Grpc_AppRulesEnum app_focus_pause = 1;
 	Grpc_AppRulesEnum app_fullscreen_pause = 2;
@@ -146,6 +152,7 @@ message Grpc_SettingsData {
     optional string built_in_wallpapers_dir = 33;
     optional bool ui_hardware_acceleration_enabled = 34;
     optional int32 ai_use_notice_version = 35;
+    Grpc_WallpaperTransition wallpaper_transition = 36;
 }
 
 message Grpc_AppRulesSettings {

@@ -697,6 +697,51 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task RunningChanged_NotifiesFirstReadyAndActualExit_WithoutDuplicates(bool requestClose) {
+            var observed = new List<bool>();
+            _sut.RunningChanged += (_, _) => observed.Add(_sut.IsRunning);
+            await _sut.StartAsync();
+            FireTick();
+            Assert.IsEmpty(observed);
+            SimulateWpLoaded();
+            SimulateWpLoaded();
+            CollectionAssert.AreEqual(new[] { true }, observed);
+            if (requestClose) {
+                _sut.Stop();
+                CollectionAssert.AreEqual(new[] { true }, observed, "The desktop must stay paused until the visible screen saver exits.");
+            }
+            SimulateProcessExited();
+            CollectionAssert.AreEqual(new[] { true, false }, observed);
+        }
+
+        [TestMethod]
+        public async Task RunningChanged_FailedStartup_DoesNotPublishRunningButRefreshesAfterExit() {
+            var observed = new List<bool>();
+            _sut.RunningChanged += (_, _) => observed.Add(_sut.IsRunning);
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded(success: false);
+            Assert.IsEmpty(observed);
+            SimulateProcessExited();
+            CollectionAssert.AreEqual(new[] { false }, observed);
+        }
+
+        [TestMethod]
+        public async Task RunningChanged_FailedObserver_DoesNotPreventOtherObserversOrCleanup() {
+            var observed = new List<bool>();
+            _sut.RunningChanged += (_, _) => throw new InvalidOperationException("Observer failed.");
+            _sut.RunningChanged += (_, _) => observed.Add(_sut.IsRunning);
+            await _sut.StartAsync();
+            FireTick();
+            SimulateWpLoaded();
+            SimulateProcessExited();
+            CollectionAssert.AreEqual(new[] { true, false }, observed);
+            _launcher.Verify(launcher => launcher.Kill(), Times.Once);
+        }
+
+        [TestMethod]
         public async Task DisplayChanges_UpdateOnlyTheLayout_WithoutRestartingPlayerOrIdleTimer() {
             var connected = new ObservableCollection<VirtualPaper.Models.Cores.Monitor> {
                 new() { DeviceId = "primary", Bounds = new System.Drawing.Rectangle(0, 0, 1920, 1080), IsPrimary = true },

@@ -1,6 +1,8 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using System.Threading.Channels;
+using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores;
@@ -57,6 +59,7 @@ public class PlaybackCoordinatorTests {
             .AddSingleton<IWallpaperPlayModeFactory<WallpaperPlayRequest>, NormalModeFactory>()
             .AddSingleton<IWallpaperPlayModeFactory<string>, LoopModeFactory>()
             .AddSingleton<IWallpaperControl, WallpaperControl>()
+            .AddSingleton<ScreenSaverPlaybackFactory>()
             .AddSingleton<IScrControl, ScrControl>()
             .AddSingleton<PlaybackCoordinator>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -126,6 +129,113 @@ public class PlaybackCoordinatorTests {
 
         _policy.Verify(policy => policy.Evaluate(false), Times.Once);
         _control.Verify(control => control.ApplyPlaybackStates(states), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ScreenSaverChanges_WakeBeforePollingAndUnsubscribeOnExit() {
+        Mock.Get(_settings.Object.Settings).SetupGet(settings => settings.ProcessTimerInterval).Returns(60000);
+        bool screenSaverRunning = false;
+        _screenSaver.SetupGet(service => service.IsRunning).Returns(() => screenSaverRunning);
+        _policy.Setup(policy => policy.Evaluate(It.IsAny<bool>()))
+            .Returns((bool running) => new WallpaperPlaybackState[] { new(null, IsPaused: running) });
+        var applied = Channel.CreateUnbounded<IReadOnlyList<WallpaperPlaybackState>>();
+        _control.Setup(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>()))
+            .Callback<IReadOnlyList<WallpaperPlaybackState>>(states => applied.Writer.TryWrite(states));
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
+        Task running = CreateCoordinator().RunAsync(cancellation.Token);
+        try {
+            Assert.IsFalse((await applied.Reader.ReadAsync(cancellation.Token))[0].IsPaused);
+            screenSaverRunning = true;
+            _screenSaver.Raise(service => service.RunningChanged += null, EventArgs.Empty);
+            Assert.IsTrue((await applied.Reader.ReadAsync(cancellation.Token))[0].IsPaused);
+            screenSaverRunning = false;
+            _screenSaver.Raise(service => service.RunningChanged += null, EventArgs.Empty);
+            Assert.IsFalse((await applied.Reader.ReadAsync(cancellation.Token))[0].IsPaused);
+        }
+        finally { cancellation.Cancel(); await running.WaitAsync(TimeSpan.FromSeconds(3)); }
+        _screenSaver.VerifyRemove(service => service.RunningChanged -= It.IsAny<EventHandler>(), Times.Once);
+        _policy.VerifyRemove(policy => policy.PlaybackStatusChanged -= It.IsAny<EventHandler<PlaybackStatus>>(), Times.Once);
+        _screenSaver.Raise(service => service.RunningChanged += null, EventArgs.Empty);
+        _control.Verify(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>()), Times.Exactly(3));
+    }
+
+    [TestMethod]
+    public async Task RunAsync_BurstNotifications_AreCoalescedWithoutReentrantPlayback() {
+        Mock.Get(_settings.Object.Settings).SetupGet(settings => settings.ProcessTimerInterval).Returns(60000);
+        _policy.Setup(policy => policy.Evaluate(false)).Returns(new[] { new WallpaperPlaybackState(null, IsPaused: false) });
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
+        int applied = 0;
+        _control.Setup(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>())).Callback(() => {
+            applied++;
+            if (applied == 1) {
+                for (int index = 0; index < 20; index++) _screenSaver.Raise(service => service.RunningChanged += null, EventArgs.Empty);
+                Assert.AreEqual(1, applied, "Notifications must not execute playback inside the publisher.");
+            }
+            else cancellation.Cancel();
+        });
+        await CreateCoordinator().RunAsync(cancellation.Token);
+        Assert.AreEqual(2, applied);
+    }
+
+    [TestMethod]
+    public async Task RunAsync_TransientPlaybackFailure_DoesNotStopLaterRefreshes() {
+        Mock.Get(_settings.Object.Settings).SetupGet(settings => settings.ProcessTimerInterval).Returns(60000);
+        _policy.Setup(policy => policy.Evaluate(false)).Returns(new[] { new WallpaperPlaybackState(null, IsPaused: false) });
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int applied = 0;
+        _control.Setup(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>())).Callback(() => {
+            if (++applied == 1) { failed.TrySetResult(); throw new IOException("A desktop player exited during refresh."); }
+            cancellation.Cancel();
+        });
+        Task running = CreateCoordinator().RunAsync(cancellation.Token);
+        try {
+            await failed.Task.WaitAsync(cancellation.Token);
+            _screenSaver.Raise(service => service.RunningChanged += null, EventArgs.Empty);
+            await running.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.AreEqual(2, applied);
+        }
+        finally { cancellation.Cancel(); await running.WaitAsync(TimeSpan.FromSeconds(3)); }
+    }
+
+    [TestMethod]
+    public async Task RunAsync_ManualStatusChange_UsesCurrentPolicyWhileScreenSaverIsRunning() {
+        Mock.Get(_settings.Object.Settings).SetupGet(settings => settings.ProcessTimerInterval).Returns(60000);
+        _screenSaver.SetupGet(service => service.IsRunning).Returns(true);
+        _policy.Setup(policy => policy.Evaluate(true)).Returns(new[] { new WallpaperPlaybackState(null, IsPaused: true) });
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
+        var initial = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int applied = 0;
+        _control.Setup(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>())).Callback(() => {
+            if (++applied == 1) initial.TrySetResult();
+            else cancellation.Cancel();
+        });
+        Task running = CreateCoordinator().RunAsync(cancellation.Token);
+        try {
+            await initial.Task.WaitAsync(cancellation.Token);
+            _policy.Raise(policy => policy.PlaybackStatusChanged += null, _policy.Object, PlaybackStatus.Silence);
+            await running.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.AreEqual(2, applied);
+            _policy.Verify(policy => policy.Evaluate(false), Times.Never);
+        }
+        finally { cancellation.Cancel(); await running.WaitAsync(TimeSpan.FromSeconds(3)); }
+    }
+
+    [TestMethod]
+    public async Task RunAsync_WithoutStateEvents_StillRefreshesTheEnvironmentPeriodically() {
+        _policy.Setup(policy => policy.Evaluate(false)).Returns(new[] { new WallpaperPlaybackState(null, IsPaused: false) });
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.CancellationToken);
+        cancellation.CancelAfter(TimeSpan.FromSeconds(5));
+        int applied = 0;
+        _control.Setup(control => control.ApplyPlaybackStates(It.IsAny<IReadOnlyList<WallpaperPlaybackState>>())).Callback(() => {
+            if (++applied == 2) cancellation.Cancel();
+        });
+        await CreateCoordinator().RunAsync(cancellation.Token);
+        Assert.AreEqual(2, applied, "An initial refresh must be followed by a periodic environment check without any state events.");
     }
 
     private PlaybackCoordinator CreateCoordinator() => new(_policy.Object, _control.Object, _screenSaver.Object, _settings.Object);

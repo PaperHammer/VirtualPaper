@@ -283,12 +283,15 @@ public class ScreenSaverSourceTests {
         });
         using var controller = new ScrControl(_settingsService.Object, new Mock<IRawInputMsg>().Object, timer.Object,
             native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object);
+        var changes = new System.Collections.Concurrent.ConcurrentQueue<bool>();
+        controller.RunningChanged += (_, _) => changes.Enqueue(controller.IsRunning);
         await controller.StartAsync();
         tick?.Invoke(timer.Object, EventArgs.Empty);
         try {
             await UntilAsync(() => controller.IsRunning);
             Assert.EndsWith(Path.Combine("folder-b", "media.bin"), applied.First());
             Assert.AreEqual(effect, effectPaths.First());
+            CollectionAssert.AreEqual(new[] { true }, changes.ToArray());
             launcher.Verify(item => item.Launch(It.IsAny<System.Diagnostics.ProcessStartInfo>()), Times.Once);
             Assert.AreEqual(WallpaperArrangement.Expand, _settings.WallpaperArrangement);
             _desktop.Verify(item => item.GetPrimaryWpFilePathRType(), Times.Never);

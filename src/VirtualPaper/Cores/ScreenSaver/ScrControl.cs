@@ -20,6 +20,7 @@ using VirtualPaper.Cores.Monitor;
 namespace VirtualPaper.Cores.ScreenSaver {
     public partial class ScrControl : IScrControl {
         public bool IsRunning { get { lock (_lifecycleLock) return _session?.IsReady == true; } }
+        public event EventHandler? RunningChanged;
 
         public ScrControl(IUserSettingsService userSettings,
             IRawInputMsg msgWindow, IDispatcherTimer dispatcherTimer, INativeService nativeService,
@@ -236,6 +237,8 @@ namespace VirtualPaper.Cores.ScreenSaver {
         }
 
         private void CleanupProc(ProcessSession session) {
+            // 未就绪的全屏窗口也可能触发前台暂停规则，进程退出后同样需要重新评估
+            bool refreshPlayback = session.IsReady || session.Launched;
             _processLauncher.OutputDataReceived -= session.Output;
             _processLauncher.Exited -= session.Exited;
             session.Timeout?.Dispose();
@@ -247,6 +250,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             if (session.PlaybackFinished) session.Lifetime.Dispose();
             try { _processLauncher.Kill(); }
             catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver cleanup failed: {ex.Message}"); }
+            if (refreshPlayback) NotifyRunningChanged();
             if (session.ProcessId > 0 && !App.IsShuttingDown) _jobService.StopPlugin(session.ProcessId);
         }
 
@@ -260,7 +264,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             lock (_lifecycleLock) {
                 if (!ReferenceEquals(_session, session) || session.IsStopping) return;
                 if (loaded.RequestId != null) {
-                    if (session.Update?.Complete(loaded.RequestId, loaded.Success) == true && loaded.Success) session.IsReady = true;
+                    if (session.Update?.Complete(loaded.RequestId, loaded.Success) == true && loaded.Success) MarkSessionReady(session);
                     return;
                 }
                 if (session.InitialReady.Task.IsCompleted) {
@@ -269,9 +273,25 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 }
                 session.Timeout?.Dispose();
                 session.Timeout = null;
-                if (loaded.Success) session.IsReady = true;
+                if (loaded.Success) MarkSessionReady(session);
                 session.InitialReady.TrySetResult(loaded.Success);
                 if (!loaded.Success && !session.IsReady && !session.KeepOnContentFailure) StopProc(session, lockWorkstation: false);
+            }
+        }
+
+        private void MarkSessionReady(ProcessSession session) {
+            if (session.IsReady) return;
+            session.IsReady = true;
+            NotifyRunningChanged();
+        }
+
+        // 仅通知运行状态变化，协调器的回调只排队，桌面策略不在生命周期锁内执行
+        private void NotifyRunningChanged() {
+            var handlers = RunningChanged;
+            if (handlers == null) return;
+            foreach (EventHandler handler in handlers.GetInvocationList()) {
+                try { handler(this, EventArgs.Empty); }
+                catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error(ex); }
             }
         }
 

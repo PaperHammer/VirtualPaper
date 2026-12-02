@@ -16,6 +16,7 @@ using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Views.WindowsMsg;
 using VirtualPaper.Cores.AppUpdate;
+using VirtualPaper.Factories.Interfaces;
 using System.Collections.ObjectModel;
 using CommandLine;
 
@@ -80,9 +81,12 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _sut = BuildSut();
         }
 
-        private ScrControl BuildSut() => new(
-            _settings.Object, _wpControl.Object, _msgWindow.Object,
-            _timer.Object, _native.Object, _launcher.Object, _jobService.Object, _time);
+        private ScrControl BuildSut(IWallpaperPlayModeFactory? modes = null) => new(
+            _settings.Object, _msgWindow.Object,
+            _timer.Object, _native.Object, _launcher.Object, _jobService.Object,
+            new ScreenSaverPlaybackFactory(_settings.Object, _wpControl.Object, new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object),
+                modes ?? new VirtualPaper.Factories.WallpaperPlayModeFactory(new VirtualPaper.Factories.NormalModeFactory(),
+                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), new Mock<VirtualPaper.Cores.Monitor.IMonitorManager>().Object), _time);
 
         [TestCleanup]
         public void Cleanup() => _sut.Dispose();
@@ -659,6 +663,35 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             }
             finally { UpdateLock.ReleaseAll(); }
             _timer.Verify(item => item.Start(), Times.Never);
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task StopDuringModePreparation_ReleasesLateModeWithoutLaunching(bool dispose) {
+            _sut.Dispose();
+            var creation = new TaskCompletionSource<IWallpaperPlayMode>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var mode = new Mock<IWallpaperPlayMode>();
+            mode.Setup(item => item.Dispose()).Callback(() => released.TrySetResult());
+            var factory = new Mock<IWallpaperPlayModeFactory>();
+            factory.Setup(item => item.CreateAsync(It.IsAny<VirtualPaper.Cores.WpControl.PlayModes.WallpaperModeRequest>(), It.IsAny<CancellationToken>()))
+                .Returns(creation.Task);
+            _sut = BuildSut(factory.Object);
+            await _sut.StartAsync();
+            FireTick();
+            factory.Verify(item => item.CreateAsync(It.IsAny<VirtualPaper.Cores.WpControl.PlayModes.WallpaperModeRequest>(), It.IsAny<CancellationToken>()), Times.Once);
+
+            if (dispose) _sut.Dispose();
+            else _sut.Stop();
+            creation.SetResult(mode.Object);
+            await released.Task.WaitAsync(TimeSpan.FromSeconds(3));
+
+            mode.Verify(item => item.Stop(), Times.Once);
+            mode.Verify(item => item.Dispose(), Times.Once);
+            _launcher.Verify(item => item.Launch(It.IsAny<ProcessStartInfo>()), Times.Never);
+            Assert.IsFalse(_sut.IsRunning);
+            Assert.AreEqual(0, _time.ActiveTimers);
         }
 
         // ----------------------------------------------------------------

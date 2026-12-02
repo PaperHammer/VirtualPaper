@@ -8,7 +8,6 @@ using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.Common.Utils.Players;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Common.Utils.ThreadContext;
 using VirtualPaper.PlayerWeb.Extensions;
 using VirtualPaper.PlayerWeb.Utils;
@@ -562,29 +561,21 @@ namespace VirtualPaper.PlayerWeb {
         }
 
         private void LoadWpEffect(string? wpEffectFilePath) {
+            var type = Enum.TryParse<RuntimeType>(_startArgs.RuntimeType, out var runtime) ? runtime : RuntimeType.RUnknown;
+            IReadOnlyList<WallpaperEffectProperty> properties;
             try {
-                if (wpEffectFilePath == null) return;
-
-                foreach (var item in JsonNodeUtil.GetReadonlyJson(wpEffectFilePath).EnumerateObject()) {
-                    string uiElementType = item.Value.GetProperty("Type").ToString();
-                    if (!uiElementType.Equals("Button", StringComparison.OrdinalIgnoreCase) && !uiElementType.Equals("Label", StringComparison.OrdinalIgnoreCase)) {
-                        if (uiElementType.Equals("Slider", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Dropdown", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Color", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Textbox", StringComparison.OrdinalIgnoreCase)) {
-                            _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, item.Name, item.Value.GetProperty("Value").ToString());
-                        }
-                        else if (uiElementType.Equals("Checkbox", StringComparison.OrdinalIgnoreCase)) {
-                            ExecuteCheckBoxSet(item.Name, bool.Parse(item.Value.GetProperty("Value").ToString()));
-                        }
-                    }
-                }
+                properties = WallpaperEffectProperties.Load(type, wpEffectFilePath);
             }
             catch (Exception ex) {
                 Program.WriteToParent(new VirtualPaperMessageConsole() {
                     MsgType = ConsoleMessageType.Error,
                     Message = $"Failed to load effect config: {ex.Message}"
                 });
+                properties = WallpaperEffectProperties.Defaults(type);
+            }
+            foreach (var property in properties) {
+                if (property.IsCheckbox) ExecuteCheckBoxSet(property.Name, bool.Parse(property.Value));
+                else _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, property.Name, property.Value);
             }
         }
 

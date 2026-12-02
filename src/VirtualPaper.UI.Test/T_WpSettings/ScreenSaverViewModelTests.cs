@@ -395,6 +395,73 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             _vm.StopListenForClients(); // 不抛出即通过
         }
 
+        [TestMethod]
+        public void SourceSelection_PreservesReferencesAndDoesNotControlDesktopPlayback() {
+            _settings.SetupProperty(item => item.ScreenSaverSource, new VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverSourceOptions());
+            _vm.SourceIndex = 1;
+            _vm.SetSourceWallpaper("wallpaper-id", "Chosen wallpaper");
+            Assert.AreEqual("wallpaper-id", _settings.Object.ScreenSaverSource.WallpaperUid);
+            Assert.AreEqual("Chosen wallpaper", _vm.SourceWallpaperName);
+            _vm.SourceIndex = 2;
+            var group = new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopGroup { Name = "Group", Id = "group-id" };
+            _vm.UpdateSourceGroups([group]);
+            _vm.SelectedSourceGroup = group;
+            _vm.SourceRandom = true;
+            Assert.AreEqual("group-id", _settings.Object.ScreenSaverSource.GroupId);
+            Assert.AreEqual("wallpaper-id", _settings.Object.ScreenSaverSource.WallpaperUid);
+            Assert.IsTrue(_settings.Object.ScreenSaverSource.Random);
+            _scrCommandsClient.Verify(item => item.Start(), Times.Never);
+            _scrCommandsClient.Verify(item => item.Stop(), Times.Never);
+        }
+
+        [TestMethod]
+        public void SourceInterval_UsesSecondsInStorageAndIgnoresInvalidNumberInput() {
+            _settings.SetupProperty(item => item.ScreenSaverSource, new VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverSourceOptions());
+            _vm.SourceIntervalValue = 3;
+            Assert.AreEqual(180, _settings.Object.ScreenSaverSource.IntervalSeconds);
+            _vm.SourceIntervalUnitIndex = 2;
+            Assert.AreEqual(10800, _settings.Object.ScreenSaverSource.IntervalSeconds);
+            _vm.SourceIntervalValue = 100;
+            Assert.AreEqual(86400, _settings.Object.ScreenSaverSource.IntervalSeconds);
+            _vm.SourceIntervalValue = double.NaN;
+            Assert.AreEqual(86400, _settings.Object.ScreenSaverSource.IntervalSeconds);
+            _vm.UpdateSourceGroups([]);
+            Assert.IsNull(_vm.SelectedSourceGroup);
+        }
+
+        [TestMethod]
+        public void SourceLanguageRefresh_PreservesSelectionIntervalAndReferencesWithoutSaving() {
+            var options = new VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverSourceOptions {
+                Source = VirtualPaper.Common.Runtime.ScreenSaver.ScreenSaverSource.Group,
+                GroupId = "saved-group", WallpaperUid = "saved-wallpaper", IntervalSeconds = 7200, Random = true,
+            };
+            _settings.SetupProperty(item => item.ScreenSaverSource, options);
+            _vm.Dispose();
+            _vm = new ScreenSaverViewModel(_userSettingsClient.Object, _scrCommandsClient.Object, _pipeServerFactory.Object, _storagePicker.Object);
+            var group = new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopGroup { Id = options.GroupId, Name = "Saved group" };
+            _vm.UpdateSourceGroups([group]);
+            _userSettingsClient.Invocations.Clear();
+            _vm.PropertyChanged += (_, args) => {
+                // 语言热切换重建 ComboBox 条目时，临时索引不能反写已保存的来源和单位
+                if (args.PropertyName == nameof(_vm.SourceNames)) _vm.SourceIndex = 0;
+                if (args.PropertyName == nameof(_vm.SourceIntervalUnits)) _vm.SourceIntervalUnitIndex = 0;
+            };
+            typeof(ScreenSaverViewModel).GetMethod("OnLanguageUpdated",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
+                .Invoke(_vm, [null, EventArgs.Empty]);
+
+            Assert.AreEqual(options, _settings.Object.ScreenSaverSource);
+            Assert.AreEqual(2, _vm.SourceIndex);
+            Assert.AreEqual(2, _vm.SourceIntervalUnitIndex);
+            Assert.AreEqual(2d, _vm.SourceIntervalValue);
+            Assert.AreSame(group, _vm.SelectedSourceGroup);
+            _vm.UpdateSourceGroups([]);
+            Assert.IsNull(_vm.SelectedSourceGroup);
+            Assert.AreEqual(options.GroupId, _settings.Object.ScreenSaverSource.GroupId);
+            _userSettingsClient.Verify(item => item.SaveAsync<ISettings>(), Times.Never);
+            _scrCommandsClient.Verify(item => item.Start(), Times.Never);
+        }
+
         // ── Effects 集合初始化 ─────────────────────────────────────────
 
         [TestMethod]

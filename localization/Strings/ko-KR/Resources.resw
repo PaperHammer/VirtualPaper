@@ -2303,4 +2303,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>차가운 안개</value></data>
   <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>아침 햇살</value></data>
   <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>달빛</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>화면 보호기 콘텐츠</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>바탕 화면 배경, 라이브러리 배경 또는 배경 그룹을 사용합니다.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>바탕 화면 따르기</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>라이브러리 배경</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>배경 그룹</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>배경 선택</value></data>
 </root>

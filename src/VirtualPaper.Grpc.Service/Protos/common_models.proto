@@ -153,6 +153,15 @@ message Grpc_SettingsData {
     optional bool ui_hardware_acceleration_enabled = 34;
     optional int32 ai_use_notice_version = 35;
     Grpc_WallpaperTransition wallpaper_transition = 36;
+    Grpc_ScreenSaverSource screen_saver_source = 37;
+}
+
+message Grpc_ScreenSaverSource {
+    int32 source = 1;
+    string wallpaper_uid = 2;
+    string group_id = 3;
+    int32 interval_seconds = 4;
+    bool random = 5;
 }
 
 message Grpc_AppRulesSettings {

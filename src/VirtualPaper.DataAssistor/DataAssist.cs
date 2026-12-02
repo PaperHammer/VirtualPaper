@@ -280,6 +280,13 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (Grpc_ScrEffectEnum)settings.ScreenSaverEffect,
+                ScreenSaverSource = new Grpc_ScreenSaverSource {
+                    Source = (int)(settings.ScreenSaverSource?.Source ?? Common.Runtime.ScreenSaver.ScreenSaverSource.Desktop),
+                    WallpaperUid = settings.ScreenSaverSource?.WallpaperUid ?? string.Empty,
+                    GroupId = settings.ScreenSaverSource?.GroupId ?? string.Empty,
+                    IntervalSeconds = settings.ScreenSaverSource?.IntervalSeconds ?? 300,
+                    Random = settings.ScreenSaverSource?.Random ?? false,
+                },
             };
             foreach (var proc in settings.WhiteListScr) {
                 data.WhiteListScr.Add(new Grpc_ProcInfoData() {
@@ -355,6 +362,11 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (ScrEffect)settings.ScreenSaverEffect,
+                ScreenSaverSource = settings.ScreenSaverSource is { } saver ? new Common.Runtime.ScreenSaver.ScreenSaverSourceOptions {
+                    Source = (Common.Runtime.ScreenSaver.ScreenSaverSource)saver.Source,
+                    WallpaperUid = saver.WallpaperUid, GroupId = saver.GroupId,
+                    IntervalSeconds = saver.IntervalSeconds, Random = saver.Random,
+                }.Normalize() : new(),
             };
             foreach (var proc in settings.WhiteListScr) {
                 data.WhiteListScr.Add(new ProcInfo() {

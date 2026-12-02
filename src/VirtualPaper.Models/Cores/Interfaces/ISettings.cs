@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 
 namespace VirtualPaper.Models.Cores.Interfaces {
     public interface ISettings {
@@ -71,6 +72,7 @@ namespace VirtualPaper.Models.Cores.Interfaces {
 
         #region screen saver
         bool IsScreenSaverOn { get; set; }
+        ScreenSaverSourceOptions ScreenSaverSource { get; set; }
         bool IsRunningLock { get; set; }
         int WaitingTime { get; set; }
         ScrEffect ScreenSaverEffect { get; set; }

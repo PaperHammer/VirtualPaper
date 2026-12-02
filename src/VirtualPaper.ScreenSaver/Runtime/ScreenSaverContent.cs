@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text.Json;
+using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Utils.Files;
 
 namespace VirtualPaper.ScreenSaver.Runtime;
 
@@ -17,6 +19,10 @@ internal sealed class ScreenSaverContent {
         string root = string.IsNullOrWhiteSpace(data.WpBasicDataFilePath)
             ? Path.GetDirectoryName(file)!
             : Path.GetDirectoryName(Path.GetFullPath(data.WpBasicDataFilePath))!;
+        // 普通资源按库映射，轮播数千项也不为每项建立一个 WebView2 映射
+        if (data.RuntimeType != "RImage3D")
+            root = (data.WallpaperRoots ?? []).FirstOrDefault(directory => !string.IsNullOrWhiteSpace(directory)
+                && FileUtil.IsPathWithinDirectory(directory, file)) ?? root;
         Resource = WallpaperResourcePath.Create(root, file);
         if (data.RuntimeType == "RImage3D")
             DepthResource = WallpaperResourcePath.Create(root, RequireFile(data.DepthFilePath));
@@ -31,22 +37,15 @@ internal sealed class ScreenSaverContent {
         ? Script("resourceLoad", Resource.Url, depth.Url, requestId)
         : Script("resourceLoad", Data.RuntimeType, Resource.Url, requestId, Data.Transition);
 
-    public IEnumerable<string> ReadEffectScripts() {
-        if (string.IsNullOrWhiteSpace(Data.WpEffectFilePathUsing)) yield break;
-        using var document = JsonDocument.Parse(File.ReadAllText(Data.WpEffectFilePathUsing));
-        foreach (var property in document.RootElement.EnumerateObject()) {
-            if (!property.Value.TryGetProperty("Type", out var type) || !property.Value.TryGetProperty("Value", out var value)) continue;
-            switch (type.GetString()?.ToLowerInvariant()) {
-                case "slider": case "dropdown": case "color": case "textbox":
-                    yield return Script("propertyListener", property.Name, value.ToString());
-                    break;
-                case "checkbox" when property.Name == "Parallax":
-                    yield return Script(value.GetBoolean() ? "startParallax" : "stopParallax");
-                    break;
-                case "checkbox" when property.Name == "ParallaxAutoDrift":
-                    yield return Script("propertyListener", property.Name, value.GetBoolean());
-                    break;
-            }
+    public IEnumerable<string> ReadEffectScripts(bool defaultsOnly = false) {
+        var type = Enum.Parse<RuntimeType>(Data.RuntimeType!);
+        var properties = defaultsOnly ? WallpaperEffectProperties.Defaults(type) : WallpaperEffectProperties.Load(type, Data.WpEffectFilePathUsing);
+        foreach (var property in properties) {
+            if (!property.IsCheckbox) yield return Script("propertyListener", property.Name, property.Value);
+            else if (property.Name == nameof(PictureAndGifCostumise.Parallax))
+                yield return Script(bool.Parse(property.Value) ? "startParallax" : "stopParallax");
+            else if (property.Name == nameof(Picture3DCostumize.ParallaxAutoDrift))
+                yield return Script("propertyListener", property.Name, bool.Parse(property.Value));
         }
     }
 

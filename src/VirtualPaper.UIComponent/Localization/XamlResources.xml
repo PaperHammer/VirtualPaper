@@ -504,4 +504,12 @@
   <Resource Name="Ui_WallpaperLoop_Minutes.Content" Source="WallpaperLoop_Minutes" />
   <Resource Name="Ui_WallpaperLoop_Hours.Content" Source="WallpaperLoop_Hours" />
   <Resource Name="Ui_WallpaperLoop_Start.Text" Source="WallpaperLoop_Start" />
+  <Resource Name="Ui_ScreenSaver_SourceTitle.Text" Source="ScreenSaver_SourceTitle" />
+  <Resource Name="Ui_ScreenSaver_SourceExplain.Text" Source="ScreenSaver_SourceExplain" />
+  <Resource Name="Ui_ScreenSaver_Interval.Header" Source="WallpaperLoop_Interval" />
+  <Resource Name="Ui_ScreenSaver_Random.Content" Source="WallpaperLoop_Random" />
+  <Resource Name="Ui_ScreenSaver_Group.PlaceholderText" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_ScreenSaver_SourceKind.AutomationProperties.Name" Source="ScreenSaver_SourceTitle" />
+  <Resource Name="Ui_ScreenSaver_IntervalUnit.AutomationProperties.Name" Source="WallpaperLoop_IntervalUnit" />
+  <Resource Name="Ui_ScreenSaver_Group.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
 </Resources>

@@ -65,6 +65,11 @@ namespace VirtualPaper.Models.Cores {
         #endregion
 
         #region screen saver
+        public Common.Runtime.ScreenSaver.ScreenSaverSourceOptions ScreenSaverSource {
+            get => _screenSaverSource;
+            set => _screenSaverSource = (value ?? new()).Normalize();
+        }
+        private Common.Runtime.ScreenSaver.ScreenSaverSourceOptions _screenSaverSource = new();
         public bool IsScreenSaverOn { get; set; }
         public bool IsRunningLock { get; set; }
         public int WaitingTime { get; set; }

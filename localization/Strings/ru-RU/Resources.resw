@@ -2303,4 +2303,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Холодная дымка</value></data>
   <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Утренний свет</value></data>
   <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Лунный свет</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>Содержимое заставки</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>Используйте обои рабочего стола, обои из библиотеки или группу обоев.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>Как на рабочем столе</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Обои из библиотеки</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Группа обоев</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Выбрать обои</value></data>
 </root>

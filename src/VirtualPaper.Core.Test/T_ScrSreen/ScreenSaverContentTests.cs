@@ -73,9 +73,27 @@ public class ScreenSaverContentTests {
             "Info":{"Type":"Label","Value":"ignore"},"Incomplete":{}}
             """);
         var content = new ScreenSaverContent(new StartArgsWeb { RuntimeType = "RImage", FilePath = CreateFile("image.jpg"), WpEffectFilePathUsing = config });
-        CollectionAssert.AreEqual(new[] { "propertyListener(\"Atmosphere\",\"8\");", "propertyListener(\"Brightness\",\"1.25\");", "startParallax();",
-            "propertyListener(\"ParallaxAutoDrift\",false);" }, content.ReadEffectScripts().ToArray());
+        var scripts = content.ReadEffectScripts().ToArray();
+        CollectionAssert.Contains(scripts, "propertyListener(\"Atmosphere\",\"8\");");
+        CollectionAssert.Contains(scripts, "propertyListener(\"Brightness\",\"1.25\");");
+        CollectionAssert.Contains(scripts, "startParallax();");
+        CollectionAssert.Contains(scripts, "propertyListener(\"ParallaxAutoDrift\",false);");
+        CollectionAssert.Contains(scripts, "propertyListener(\"Saturation\",\"1\");");
+        Assert.HasCount(1, scripts.Where(script => script.StartsWith("propertyListener(\"Brightness\",")));
+        Assert.IsFalse(scripts.Any(script => script.Contains("Info") || script.Contains("Incomplete")));
         Assert.AreEqual("f(null,\"quoted\\u0022path\");", ScreenSaverContent.Script("f", null, "quoted\"path"));
+    }
+
+    [TestMethod]
+    public void UnavailableEffect_UsesSharedDefaultsWithoutRetainingPreviousWallpaperValues() {
+        var content = new ScreenSaverContent(new StartArgsWeb {
+            RuntimeType = "RVideo", FilePath = CreateFile("video.mp4"), WpEffectFilePathUsing = CreateFile("invalid.json", "broken"),
+        });
+        Assert.Throws<JsonException>(() => content.ReadEffectScripts().ToArray());
+        var defaults = content.ReadEffectScripts(defaultsOnly: true).ToArray();
+        CollectionAssert.Contains(defaults, "propertyListener(\"Speed\",\"1\");");
+        CollectionAssert.Contains(defaults, "propertyListener(\"Atmosphere\",\"0\");");
+        CollectionAssert.Contains(defaults, "propertyListener(\"Brightness\",\"1\");");
     }
 
     [TestMethod]

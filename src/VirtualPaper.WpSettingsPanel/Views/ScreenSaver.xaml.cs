@@ -2,6 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
+using VirtualPaper.UIComponent.Dialogs;
+using VirtualPaper.WpSettingsPanel.Utils;
+using VirtualPaper.WpSettingsPanel.Utils.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -34,12 +41,19 @@ namespace VirtualPaper.WpSettingsPanel.Views {
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e) {
+            _sourcesLifetime?.Cancel();
+            _sourcesLifetime?.Dispose();
+            _sourcesLifetime = new CancellationTokenSource();
+            _ = RefreshSourcesAsync(_sourcesLifetime.Token);
             _viewModel.ProcsFiltered.CollectionChanged += WhiteList_CollectionChanged;
             UpdateWhiteListEmptyState();
             _ = _viewModel.ListenForClients();
         }
 
         private void Page_Unloaded(object sender, RoutedEventArgs e) {
+            _sourcesLifetime?.Cancel();
+            _sourcesLifetime?.Dispose();
+            _sourcesLifetime = null;
             _viewModel.ProcsFiltered.CollectionChanged -= WhiteList_CollectionChanged;
             _viewModel.StopListenForClients();
         }
@@ -113,6 +127,70 @@ namespace VirtualPaper.WpSettingsPanel.Views {
             }
         }
 
+        private async Task RefreshSourcesAsync(CancellationToken token) {
+            try {
+                var groups = await new WallpaperLoopStore().LoadAsync(token);
+                token.ThrowIfCancellationRequested();
+                _viewModel.UpdateSourceGroups(groups);
+                string uid = _viewModel.SourceWallpaperUid;
+                if (!string.IsNullOrEmpty(uid)) {
+                    var index = AppServiceLocator.Services.GetRequiredService<IWallpaperIndexService>();
+                    await index.Initialized.Task.WaitAsync(token);
+                    var name = await Task.Run(() => index.Query(0, int.MaxValue).FirstOrDefault(item => item.Uid.Equals(uid, StringComparison.OrdinalIgnoreCase))?.DisplayName, token);
+                    token.ThrowIfCancellationRequested();
+                    if (_viewModel.SourceWallpaperUid == uid) _viewModel.UpdateSourceWallpaperName(name);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex) { ArcLog.GetLogger<ScreenSaver>().Error(ex); }
+        }
+
+        private async void ChooseWallpaper_Click(object sender, RoutedEventArgs e) {
+            if (_choosing || _sourcesLifetime == null) return;
+            _choosing = true;
+            var token = _sourcesLifetime.Token;
+            WallpaperLoopAddPicker? picker = null;
+            ArcContentDialog? dialog = null;
+            EventHandler? changed = null, completed = null;
+            try {
+                var index = AppServiceLocator.Services.GetRequiredService<IWallpaperIndexService>();
+                await index.Initialized.Task.WaitAsync(token);
+                var query = await Task.Run(() => new WallpaperLoopQuery(index.Query(0, int.MaxValue).Where(item =>
+                    item.FType is Common.FileType.FImage or Common.FileType.FGif or Common.FileType.FVideo or Common.FileType.FWebZip),
+                    uid => index.GetOrganization(uid).Favorite), token);
+                token.ThrowIfCancellationRequested();
+                picker = new WallpaperLoopAddPicker(query, new WallpaperLoopGroup(), singleSelection: true) {
+                    Width = Math.Min(640, Math.Max(240, XamlRoot.Size.Width - 120)),
+                    Height = Math.Min(440, Math.Max(180, XamlRoot.Size.Height - 230)),
+                };
+                dialog = new ArcContentDialog {
+                    XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Content = picker,
+                    Title = LanguageUtil.GetI18n("ScreenSaver_ChooseWallpaper"),
+                    PrimaryButtonText = LanguageUtil.GetI18n("Text_Confirm"), CloseButtonText = LanguageUtil.GetI18n("Text_Cancel"),
+                    IsPrimaryButtonEnabled = false,
+                };
+                changed = (_, _) => dialog.IsPrimaryButtonEnabled = picker.CanAdd;
+                completed = (_, _) => dialog.Hide();
+                picker.CanAddChanged += changed;
+                picker.Completed += completed;
+                dialog.PrimaryButtonClick += (_, _) => picker.Confirm();
+                await dialog.ShowAsync();
+                token.ThrowIfCancellationRequested();
+                if (picker.Confirmed && picker.SelectedWallpaperUids.FirstOrDefault() is { } uid) {
+                    _viewModel.SetSourceWallpaper(uid, picker.SelectedWallpaperName ?? uid);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            catch (Exception ex) { ArcLog.GetLogger<ScreenSaver>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally {
+                if (picker != null) { picker.CanAddChanged -= changed; picker.Completed -= completed; picker.Dispose(); }
+                if (dialog != null) dialog.Content = null;
+                _choosing = false;
+            }
+        }
+
+        private CancellationTokenSource? _sourcesLifetime;
+        private bool _choosing;
         private readonly ScreenSaverViewModel _viewModel;
     }
 }

@@ -17,9 +17,11 @@ using VirtualPaper.WpSettingsPanel.Utils;
 namespace VirtualPaper.WpSettingsPanel.Views;
 
 public sealed partial class WallpaperLoopAddPicker : UserControl, IDisposable {
-    internal WallpaperLoopAddPicker(WallpaperLoopQuery query, WallpaperLoopGroup group) {
+    internal WallpaperLoopAddPicker(WallpaperLoopQuery query, WallpaperLoopGroup group, bool singleSelection = false) {
         _query = query; _group = group;
+        _singleSelection = singleSelection;
         InitializeComponent();
+        if (singleSelection) Wallpapers.SelectionMode = ListViewSelectionMode.Single;
         Wallpapers.ItemsSource = _items;
         _searchTimer = DispatcherQueue.CreateTimer();
         _searchTimer.Interval = TimeSpan.FromMilliseconds(150);
@@ -30,6 +32,7 @@ public sealed partial class WallpaperLoopAddPicker : UserControl, IDisposable {
     }
 
     internal string[] SelectedWallpaperUids { get; private set; } = [];
+    internal string? SelectedWallpaperName { get; private set; }
     internal bool CanAdd => !_closed && !_loading && _selected.Count > 0;
     internal event EventHandler? CanAddChanged;
     internal bool Confirmed { get; private set; }
@@ -107,6 +110,7 @@ public sealed partial class WallpaperLoopAddPicker : UserControl, IDisposable {
 
     private void Wallpapers_SelectionChanged(object sender, SelectionChangedEventArgs args) {
         if (_closed || _loading || _restoringSelection) return;
+        if (_singleSelection && args.AddedItems.Count > 0) _selected.Clear();
         var current = Wallpapers.SelectedItems.OfType<WallpaperIndexEntry>().Select(entry => entry.Uid).ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (var entry in args.AddedItems.Concat(args.RemovedItems).OfType<WallpaperIndexEntry>().DistinctBy(entry => entry.Uid, StringComparer.OrdinalIgnoreCase)) {
             if (!_visible.Contains(entry.Uid)) continue;
@@ -118,6 +122,7 @@ public sealed partial class WallpaperLoopAddPicker : UserControl, IDisposable {
 
     internal void Confirm() {
         if (!CanAdd) return;
+        SelectedWallpaperName = _singleSelection ? _selected.Values.FirstOrDefault()?.DisplayName : null;
         SelectedWallpaperUids = _selected.Values.OrderBy(entry => entry.DisplayName, StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(entry => entry.Uid, StringComparer.OrdinalIgnoreCase).Select(entry => entry.Uid).ToArray();
         Confirmed = true;
@@ -241,4 +246,5 @@ public sealed partial class WallpaperLoopAddPicker : UserControl, IDisposable {
     private string _selectedCountFormat = "";
     private int _version;
     private bool _closed, _opened, _loading, _restoringSelection, _moreQueued, _paging, _lastCanAdd;
+    private readonly bool _singleSelection;
 }

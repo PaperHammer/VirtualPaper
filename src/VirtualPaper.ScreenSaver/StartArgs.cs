@@ -28,6 +28,9 @@ namespace VirtualPaper.ScreenSaver {
         [Option("preview", HelpText = "Run without screen saver activation or locking.")]
         public bool IsPreview { get; set; }
 
+        [Option("keep-on-load-failure", HelpText = "Allow the playback mode to try another wallpaper.")]
+        public bool KeepOnLoadFailure { get; set; }
+
         public StartArgsWeb GetPlaybackData() {
             var data = string.IsNullOrWhiteSpace(StartupData)
                 ? new StartArgsWeb { FilePath = FilePath, RuntimeType = WallpaperType }

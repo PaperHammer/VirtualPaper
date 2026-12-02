@@ -2303,4 +2303,10 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Kühler Nebel</value></data>
   <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Morgenlicht</value></data>
   <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Mondlicht</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>Bildschirmschoner-Inhalt</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>Verwenden Sie den Desktop-Hintergrund, ein Bibliotheksbild oder eine Hintergrundgruppe.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>Desktop folgen</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Aus der Bibliothek</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Hintergrundgruppe</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Hintergrund auswählen</value></data>
 </root>

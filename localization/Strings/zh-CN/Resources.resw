@@ -2316,4 +2316,10 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>冷雾</value></data>
   <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>晨光</value></data>
   <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>月光</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>屏保内容</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>选择当前桌面壁纸、库内壁纸或轮播组作为屏保内容。</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>跟随桌面</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>指定壁纸</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>轮播组</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>选择壁纸</value></data>
 </root>

@@ -2322,4 +2322,10 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>冷霧</value></data>
   <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>晨光</value></data>
   <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>月光</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>螢幕保護內容</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>選擇目前桌布、媒體庫桌布或輪播群組作為螢幕保護內容。</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>跟隨桌面</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>指定桌布</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>輪播群組</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>選擇桌布</value></data>
 </root>

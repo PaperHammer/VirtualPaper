@@ -101,6 +101,9 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             InitCollections();
             InitContent();
             InitCommand();
+            int seconds = SourceOptions.IntervalSeconds;
+            _sourceIntervalUnit = seconds % 3600 == 0 ? 2 : seconds % 60 == 0 ? 1 : 0;
+            InitSourceText();
             LanguageUtil.LanguageUpdated += OnLanguageUpdated;
         }
 
@@ -113,6 +116,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 OnPropertyChanged(nameof(Effects));
                 OnPropertyChanged(nameof(SeletedEffectIndx));
                 ChangeScreenSaverStatu(_isScreenSaverOn);
+                InitSourceText();
             }
             finally { _isRefreshingLanguage = false; }
         }
@@ -220,7 +224,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private async void UpdateSettingsConfigFile() {
-            await _userSettingsClient.SaveAsync<ISettings>();
+            try { await _userSettingsClient.SaveAsync<ISettings>(); }
+            catch (Exception ex) { ArcLog.GetLogger<ScreenSaverViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
         }
 
         public async Task UpdateScrSettginsAsync() {

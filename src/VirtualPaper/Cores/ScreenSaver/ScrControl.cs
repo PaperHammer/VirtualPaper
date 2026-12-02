@@ -8,8 +8,9 @@ using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.Cores.AppUpdate;
 using VirtualPaper.Cores.Players.Web;
-using VirtualPaper.Cores.WpControl;
-using VirtualPaper.Models.Cores;
+using VirtualPaper.Models.Cores.Interfaces;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
 using VirtualPaper.Views.WindowsMsg;
@@ -18,15 +19,15 @@ namespace VirtualPaper.Cores.ScreenSaver {
     public partial class ScrControl : IScrControl {
         public bool IsRunning { get { lock (_lifecycleLock) return _session?.IsReady == true; } }
 
-        public ScrControl(IUserSettingsService userSettings, IWallpaperControl wpControl,
+        public ScrControl(IUserSettingsService userSettings,
             IRawInputMsg msgWindow, IDispatcherTimer dispatcherTimer, INativeService nativeService,
-            IProcessLauncher processLauncher, IJobService jobService, TimeProvider? timeProvider = null) {
+            IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, TimeProvider? timeProvider = null) {
             _userSettings = userSettings;
             _msgWindow = msgWindow;
-            _wpControl = wpControl;
             _nativeService = nativeService;
             _processLauncher = processLauncher;
             _jobService = jobService;
+            _playbackFactory = playbackFactory;
             _dispatcherTimer = dispatcherTimer;
             _timeProvider = timeProvider ?? TimeProvider.System;
             _msgWindow.MouseMoveRaw += MsgWindow_MouseMoveRaw;
@@ -109,8 +110,6 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 StopTimerTask();
                 if (_isDisposed || !_enabled || !_userSettings.Settings.IsScreenSaverOn || _session != null) return;
                 try {
-                    var (filePath, runtimeType) = _wpControl.GetPrimaryWpFilePathRType();
-                    if (string.IsNullOrWhiteSpace(filePath) || runtimeType is null or RuntimeType.RUnknown) { RestartTimer(); return; }
                     if (_nativeService.SHQueryUserNotificationState(out var state) == 0 && state is
                         Native.QUERY_USER_NOTIFICATION_STATE.QUNS_NOT_PRESENT or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY or
                         Native.QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE) {
@@ -119,7 +118,9 @@ namespace VirtualPaper.Cores.ScreenSaver {
                     var hwnd = _nativeService.GetForegroundWindow();
                     _nativeService.GetWindowThreadProcessId(hwnd, out int processId);
                     if (_scrWhiteListProcState.ContainsKey(_nativeService.GetProcessNameById(processId))) { RestartTimer(); return; }
-                    LaunchProc(filePath, runtimeType.Value);
+                    var session = new ProcessSession(this);
+                    _session = session;
+                    session.PlaybackTask = RunPlaybackAsync(session);
                 }
                 catch (Exception ex) {
                     ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver startup failed: {ex.Message}");
@@ -129,15 +130,61 @@ namespace VirtualPaper.Cores.ScreenSaver {
             }
         }
 
-        private void LaunchProc(string filePath, RuntimeType runtimeType) {
-            var startInfo = BuildStartInfo(filePath, runtimeType);
-            var session = new ProcessSession();
+        private async Task RunPlaybackAsync(ProcessSession session) {
+            try {
+                var mode = await _playbackFactory.CreateAsync(session.Token).ConfigureAwait(false);
+                if (mode == null) return;
+                // 模式工厂可能在取消后才返回，仍需释放尚未被会话接管的实例
+                if (session.Token.IsCancellationRequested) { mode.Stop(); mode.Dispose(); return; }
+                session.KeepOnContentFailure = mode is IWallpaperPlayModeApplier;
+                await new ScreenSaverPlaybackSession(mode, session).RunAsync(session.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (session.Token.IsCancellationRequested) { }
+            catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver playback failed: {ex.Message}"); }
+            finally {
+                lock (_lifecycleLock) {
+                    if (ReferenceEquals(_session, session)) StopProc(session, lockWorkstation: false);
+                }
+                lock (_lifecycleLock) {
+                    session.PlaybackFinished = true;
+                    if (session.Cleaned) session.Lifetime.Dispose();
+                }
+            }
+        }
+
+        private async Task<bool> ShowContentAsync(ProcessSession session, IWpPlayerData data, CancellationToken token) {
+            // 指定壁纸与轮播候选共用此入口，文件读取在生命周期锁外完成
+            data = await _playbackFactory.LoadPlaybackDataAsync(data, token).ConfigureAwait(false);
+            Task<bool> ready;
+            lock (_lifecycleLock) {
+                token.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(_session, session) || session.IsStopping) return false;
+                if (!session.Launched) {
+                    try { LaunchProc(session, data); }
+                    catch { CleanupProc(session); RestartTimer(); throw; }
+                    ready = session.InitialReady.Task;
+                }
+                else {
+                    var request = new WallpaperUpdateRequest();
+                    session.Update = request;
+                    _processLauncher.WriteStdin(JsonSerializer.Serialize(new VirtualPaperUpdateCmd {
+                        RequestId = request.Id, Args = new PlayerWebSrartArgs(data, false, Settings: _userSettings.Settings).ToJson(),
+                    }, IpcMessageContext.Default.IpcMessage));
+                    ready = request.WaitAsync(token);
+                }
+            }
+            return await ready.WaitAsync(token).ConfigureAwait(false);
+        }
+
+        private void LaunchProc(ProcessSession session, IWpPlayerData data) {
+            var startInfo = BuildStartInfo(data);
+            if (session.KeepOnContentFailure) startInfo.ArgumentList.Add("--keep-on-load-failure");
             session.Exited = (_, _) => Proc_Exited(session);
             session.Output = (_, e) => Proc_OutputDataReceived(session, e);
-            _session = session;
             _processLauncher.Exited += session.Exited;
             _processLauncher.OutputDataReceived += session.Output;
             _processLauncher.Launch(startInfo);
+            session.Launched = true;
             // Launch 中进程可能已退出，不能继续登记过期会话
             if (!ReferenceEquals(_session, session)) return;
             session.ProcessId = _processLauncher.ProcessId;
@@ -150,6 +197,8 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void StopProc(ProcessSession session, bool lockWorkstation) {
             if (session.IsStopping) return;
             session.IsStopping = true;
+            session.Lifetime.Cancel();
+            if (!session.Launched) { CleanupProc(session); RestartTimer(); return; }
             ArcLog.GetLogger<ScrControl>().Info("Requesting ScreenSaver stop...");
             session.Timeout?.Dispose();
             session.Timeout = _timeProvider.CreateTimer(_ => ProcessTimedOut(session), null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
@@ -186,6 +235,11 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _processLauncher.Exited -= session.Exited;
             session.Timeout?.Dispose();
             _session = null;
+            session.Lifetime.Cancel();
+            session.InitialReady.TrySetCanceled(session.Token);
+            session.Update?.Fail();
+            session.Cleaned = true;
+            if (session.PlaybackFinished) session.Lifetime.Dispose();
             try { _processLauncher.Kill(); }
             catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver cleanup failed: {ex.Message}"); }
             if (session.ProcessId > 0 && !App.IsShuttingDown) _jobService.StopPlugin(session.ProcessId);
@@ -197,13 +251,22 @@ namespace VirtualPaper.Cores.ScreenSaver {
             IpcMessage? message;
             try { message = JsonSerializer.Deserialize(e.Data, IpcMessageContext.Default.IpcMessage); }
             catch (JsonException ex) { ArcLog.GetLogger<ScrControl>().Warn($"Invalid ScreenSaver message: {ex.Message}"); return; }
-            if (message is not VirtualPaperMessageWallpaperLoaded loaded || loaded.RequestId != null) return;
+            if (message is not VirtualPaperMessageWallpaperLoaded loaded) return;
             lock (_lifecycleLock) {
                 if (!ReferenceEquals(_session, session) || session.IsStopping) return;
-                if (!loaded.Success) { StopProc(session, lockWorkstation: false); return; }
+                if (loaded.RequestId != null) {
+                    if (session.Update?.Complete(loaded.RequestId, loaded.Success) == true && loaded.Success) session.IsReady = true;
+                    return;
+                }
+                if (session.InitialReady.Task.IsCompleted) {
+                    if (!loaded.Success && session.IsReady) StopProc(session, lockWorkstation: false);
+                    return;
+                }
                 session.Timeout?.Dispose();
                 session.Timeout = null;
-                session.IsReady = true;
+                if (loaded.Success) session.IsReady = true;
+                session.InitialReady.TrySetResult(loaded.Success);
+                if (!loaded.Success && !session.IsReady && !session.KeepOnContentFailure) StopProc(session, lockWorkstation: false);
             }
         }
 
@@ -212,17 +275,15 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void MsgWindow_MouseDownRaw(object? sender, MouseClickRawArgs e) => ResetTimer();
         private void MsgWindow_MouseMoveRaw(object? sender, MouseRawArgs e) => ResetTimer();
 
-        private ProcessStartInfo BuildStartInfo(string filePath, RuntimeType runtimeType) {
+        private ProcessStartInfo BuildStartInfo(IWpPlayerData data) {
             string workingDir = Path.Combine(AppContext.BaseDirectory, Constants.WorkingDir.ScrSaver);
-            var data = _wpControl.Wallpapers?.FirstOrDefault(player => !player.IsExited && player.Monitor?.IsPrimary == true)?.Data
-                ?? new WpPlayerData { FilePath = filePath, RType = runtimeType, FolderPath = Path.GetDirectoryName(filePath)! };
             var info = new ProcessStartInfo {
                 FileName = Path.Combine(workingDir, Constants.ModuleName.ScrSaver),
                 RedirectStandardInput = true, RedirectStandardOutput = true,
                 UseShellExecute = false, WorkingDirectory = workingDir,
             };
             // ArgumentList 负责逐项转义，路径和 JSON 不需要手工拼接引号
-            foreach (string argument in new[] { "--file-path", filePath, "--wallpaper-type", runtimeType.ToString(),
+            foreach (string argument in new[] { "--file-path", data.FilePath, "--wallpaper-type", data.RType.ToString(),
                 "--effect", _userSettings.Settings.ScreenSaverEffect.ToString(), "--startup-data",
                 new PlayerWebSrartArgs(data, IsPreview: false, Settings: _userSettings.Settings).ToJson() }) info.ArgumentList.Add(argument);
             return info;
@@ -246,7 +307,18 @@ namespace VirtualPaper.Cores.ScreenSaver {
             GC.SuppressFinalize(this);
         }
 
-        private sealed class ProcessSession {
+        private sealed class ProcessSession : IScreenSaverPlayer {
+            public ProcessSession(ScrControl owner) { _owner = owner; Token = Lifetime.Token; }
+            public CancellationTokenSource Lifetime { get; } = new();
+            public CancellationToken Token { get; }
+            public Task PlaybackTask = Task.CompletedTask;
+            public TaskCompletionSource<bool> InitialReady { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+            public WallpaperUpdateRequest? Update;
+            public bool Launched;
+            public bool KeepOnContentFailure, PlaybackFinished, Cleaned;
+            public Task<bool> ShowAsync(IWpPlayerData data, CancellationToken token) => _owner.ShowContentAsync(this, data, token);
+            public void Close() { lock (_owner._lifecycleLock) { if (ReferenceEquals(_owner._session, this)) _owner.StopProc(this, lockWorkstation: false); } }
+            private readonly ScrControl _owner;
             public EventHandler? Exited;
             public EventHandler<ProcessOutputEventArgs>? Output;
             public ITimer? Timeout;
@@ -257,9 +329,9 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         private readonly IProcessLauncher _processLauncher;
         private readonly IJobService _jobService;
+        private readonly ScreenSaverPlaybackFactory _playbackFactory;
         private readonly IUserSettingsService _userSettings;
         private readonly IRawInputMsg _msgWindow;
-        private readonly IWallpaperControl _wpControl;
         private readonly INativeService _nativeService;
         private readonly IDispatcherTimer _dispatcherTimer;
         private readonly TimeProvider _timeProvider;

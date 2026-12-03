@@ -10,7 +10,9 @@ public partial class ScrControlTests {
     [DataRow(false)]
     [DataRow(true)]
     public async Task Startup_ForwardsSameOverlayAndLanguageToAutomaticScreenSaverAndPreview(bool preview) {
-        var options = new ScreenSaverOverlayOptions { ShowClock = true, ShowDate = true };
+        var options = new ScreenSaverOverlayOptions { ShowClock = true, ShowDate = true, ShowTitle = true, Drift = true,
+            Position = ScreenSaverOverlayPosition.Center, TitlePosition = ScreenSaverOverlayPosition.TopLeft,
+            TimeStyle = ScreenSaverTimeStyle.Hour24, DateStyle = ScreenSaverDateStyle.Short, Size = ScreenSaverOverlaySize.Small, Opacity = 0.6 };
         _settings.Object.Settings.ScreenSaverOverlay = options;
         _settings.Object.Settings.Language = "ru-RU";
         ProcessStartInfo? started = null;

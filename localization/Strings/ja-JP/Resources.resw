@@ -2320,7 +2320,29 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>現在のスクリーンセーバーを表示します。マウスを動かすかキーを押すと、ロックせずに終了します。</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>プレビューできません。選択した素材を確認するか、後でもう一度お試しください。</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>追加情報</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>プレビューと自動スクリーンセーバーに、アプリの言語で時刻と日付を表示します。</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>プレビューと自動スクリーンセーバーの表示内容とスタイルを設定します。</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>時刻を表示</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>日付を表示</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>壁紙のタイトルを表示</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>時計・日付の位置</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>タイトルの位置</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>時刻の形式</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>日付の形式</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>システムの既定</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 時間制（15:09）</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 時間制（午後 3:09）</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>長い日付</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>短い日付</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>年－月－日</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>左下</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>右下</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>左上</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>右上</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>中央</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>文字サイズ</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>小</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>標準</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>ゆっくり移動</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>画面上でテキストを漂わせます。</value></data>
 </root>

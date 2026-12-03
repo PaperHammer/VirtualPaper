@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.ScreenSaver.Effects;
 using VirtualPaper.ScreenSaver.Runtime;
@@ -20,15 +21,7 @@ namespace VirtualPaper.ScreenSaver {
         public bool IsPlaybackStarted { get; private set; }
         public event EventHandler? PlayerFailed;
 
-        internal void UpdateOverlay(ScreenSaverOverlayText text) {
-            ClockText.Text = text.Clock;
-            DateText.Text = text.Date;
-            ClockText.Visibility = string.IsNullOrEmpty(text.Clock) ? Visibility.Collapsed : Visibility.Visible;
-            DateText.Visibility = string.IsNullOrEmpty(text.Date) ? Visibility.Collapsed : Visibility.Visible;
-            OverlayPanel.Visibility = ClockText.Visibility == Visibility.Visible || DateText.Visibility == Visibility.Visible
-                ? Visibility.Visible : Visibility.Collapsed;
-            OverlayPanel.Language = System.Windows.Markup.XmlLanguage.GetLanguage(text.Language);
-        }
+        internal void UpdateOverlay(ScreenSaverOverlayText text, ScreenSaverOverlayOptions options) => OverlayView.Apply(text, options);
 
         public async Task<bool> ShowContentAsync(StartArgsWeb data, CancellationToken token) {
             if (ReferenceEquals(DisplayedData, data)) return true;

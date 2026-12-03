@@ -2320,7 +2320,29 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>현재 화면 보호기를 확인합니다. 마우스를 움직이거나 키를 누르면 잠금 없이 종료됩니다.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>미리 보기를 시작할 수 없습니다. 선택한 콘텐츠를 확인하거나 나중에 다시 시도하세요.</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>추가 정보</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>미리 보기와 자동 화면 보호기에 앱 언어로 시간과 날짜를 표시합니다.</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>미리 보기와 자동 화면 보호기에 표시할 정보와 모양을 선택합니다.</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>시간 표시</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>날짜 표시</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>배경화면 제목 표시</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>시계/날짜 위치</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>제목 위치</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>시간 형식</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>날짜 형식</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>시스템 기본값</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24시간제 (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12시간제 (오후 3:09)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>긴 날짜</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>짧은 날짜</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>연-월-일</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>왼쪽 아래</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>오른쪽 아래</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>왼쪽 위</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>오른쪽 위</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>가운데</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>글자 크기</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>작게</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>보통</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>크게</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>천천히 이동</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>화면 위에서 텍스트가 떠다니도록 합니다.</value></data>
 </root>

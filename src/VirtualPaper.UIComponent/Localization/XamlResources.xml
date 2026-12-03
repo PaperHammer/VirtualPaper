@@ -509,6 +509,15 @@
   <Resource Name="Ui_ScreenSaver_OverlayExplain.Text" Source="ScreenSaver_OverlayExplain" />
   <Resource Name="Ui_ScreenSaver_ShowClock.Header" Source="ScreenSaver_ShowClock" />
   <Resource Name="Ui_ScreenSaver_ShowDate.Header" Source="ScreenSaver_ShowDate" />
+  <Resource Name="Ui_ScreenSaver_ShowTitle.Header" Source="ScreenSaver_ShowTitle" />
+  <Resource Name="Ui_ScreenSaver_OverlayPosition.Header" Source="ScreenSaver_OverlayPosition" />
+  <Resource Name="Ui_ScreenSaver_TitlePosition.Header" Source="ScreenSaver_TitlePosition" />
+  <Resource Name="Ui_ScreenSaver_TimeStyle.Header" Source="ScreenSaver_TimeStyle" />
+  <Resource Name="Ui_ScreenSaver_DateStyle.Header" Source="ScreenSaver_DateStyle" />
+  <Resource Name="Ui_ScreenSaver_OverlaySize.Header" Source="ScreenSaver_OverlaySize" />
+  <Resource Name="Ui_ScreenSaver_OverlayOpacity.Header" Source="Project_StaticImg_Text_OpacityPercent" />
+  <Resource Name="Ui_ScreenSaver_OverlayDrift.Header" Source="ScreenSaver_OverlayDrift" />
+  <Resource Name="Ui_ScreenSaver_OverlayDriftExplain.Text" Source="ScreenSaver_OverlayDriftExplain" />
   <Resource Name="Ui_ScreenSaver_PreviewExplain.Text" Source="ScreenSaver_PreviewExplain" />
   <Resource Name="Ui_ScreenSaver_SourceTitle.Text" Source="ScreenSaver_SourceTitle" />
   <Resource Name="Ui_ScreenSaver_SourceExplain.Text" Source="ScreenSaver_SourceExplain" />

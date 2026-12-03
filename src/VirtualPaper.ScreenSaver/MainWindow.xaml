@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:VirtualPaper.ScreenSaver"
+        xmlns:views="clr-namespace:VirtualPaper.ScreenSaver.Views"
         xmlns:rxnav="https://github.com/reactivemarbles/CrissCross"
         Width="800"
         Height="450"
@@ -22,15 +23,7 @@
             AutoDispose="True">
             <Grid IsHitTestVisible="False">
                 <Canvas x:Name="canvas" Background="Transparent"/>
-                <StackPanel x:Name="OverlayPanel" Margin="32" VerticalAlignment="Bottom" Visibility="Collapsed">
-                    <StackPanel.Effect>
-                        <DropShadowEffect Color="Black" BlurRadius="12" ShadowDepth="1" Opacity="0.8"/>
-                    </StackPanel.Effect>
-                    <TextBlock x:Name="ClockText" Foreground="White" FontFamily="Segoe UI" FontSize="72" FontWeight="Light"
-                        TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-                    <TextBlock x:Name="DateText" Foreground="White" FontFamily="Segoe UI" FontSize="24"
-                        TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-                </StackPanel>
+                <views:ScreenSaverOverlayView x:Name="OverlayView"/>
             </Grid>
         </rxnav:WebView2Wpf>
     </Grid>

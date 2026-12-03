@@ -161,6 +161,14 @@ message Grpc_SettingsData {
 message Grpc_ScreenSaverOverlay {
     bool show_clock = 1;
     bool show_date = 2;
+    optional bool show_title = 3;
+    optional int32 position = 4;
+    optional int32 size = 5;
+    optional double opacity = 6;
+    optional bool drift = 7;
+    optional int32 title_position = 8;
+    optional int32 time_style = 9;
+    optional int32 date_style = 10;
 }
 
 message Grpc_ScreenSaverDisplay {

@@ -2320,7 +2320,29 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Vea el salvapantallas actual. Mueva el ratón o pulse una tecla para salir sin bloquear el equipo.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>La vista previa no está disponible. Revise el contenido seleccionado o inténtelo más tarde.</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Información adicional</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Muestre la hora y la fecha en el idioma de la aplicación, en la vista previa y en el salvapantallas automático.</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Elige la información y su aspecto para la vista previa y el salvapantallas automático.</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Mostrar hora</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Mostrar fecha</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Mostrar el título del fondo</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Posición de hora y fecha</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Posición del título</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Formato de hora</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Formato de fecha</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>Predeterminado</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 horas (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 horas (3:09 p. m.)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Fecha completa</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Fecha corta</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Año–mes–día</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Abajo a la izquierda</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Abajo a la derecha</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Arriba a la izquierda</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Arriba a la derecha</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>Centro</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Tamaño del texto</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Pequeño</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Estándar</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Grande</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Movimiento lento</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Haz que el texto flote en la pantalla.</value></data>
 </root>

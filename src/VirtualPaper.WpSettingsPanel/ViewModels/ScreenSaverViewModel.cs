@@ -134,7 +134,6 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 OnPropertyChanged(nameof(SeletedEffectIndx));
                 ChangeScreenSaverStatu(_isScreenSaverOn);
                 InitSourceText();
-                RefreshOverlayProperties();
             }
             finally { _isRefreshingLanguage = false; }
         }
@@ -146,6 +145,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private void InitText() {
+            InitOverlayText();
             _effectNone = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectNone);
             _effectBubble = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectBubble);
         }

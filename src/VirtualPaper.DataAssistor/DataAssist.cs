@@ -1,6 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models;
 using VirtualPaper.Models.Cores;
@@ -8,7 +9,7 @@ using VirtualPaper.Models.Cores.Interfaces;
 using Monitor = VirtualPaper.Models.Cores.Monitor;
 
 namespace VirtualPaper.DataAssistor {
-    public static class DataAssist {        
+    public static partial class DataAssist {
         public static Grpc_WpBasicData BasicDataToGrpcData(IWpBasicData source) {
             Grpc_WpBasicData grpc_WpBasicData = new() {
                 WallpaperUid = source.WallpaperUid,
@@ -280,10 +281,7 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (Grpc_ScrEffectEnum)settings.ScreenSaverEffect,
-                ScreenSaverOverlay = new Grpc_ScreenSaverOverlay {
-                    ShowClock = settings.ScreenSaverOverlay?.ShowClock ?? false,
-                    ShowDate = settings.ScreenSaverOverlay?.ShowDate ?? false,
-                },
+                ScreenSaverOverlay = ScreenSaverOverlayToGrpc(settings.ScreenSaverOverlay),
                 ScreenSaverDisplay = new Grpc_ScreenSaverDisplay {
                     Mode = (int)(settings.ScreenSaverDisplay?.Mode ?? Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.All),
                     MonitorDeviceId = settings.ScreenSaverDisplay?.MonitorDeviceId ?? string.Empty,
@@ -370,14 +368,12 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (ScrEffect)settings.ScreenSaverEffect,
-                ScreenSaverOverlay = settings.ScreenSaverOverlay is { } overlay ? new Common.Runtime.ScreenSaver.ScreenSaverOverlayOptions {
-                    ShowClock = overlay.ShowClock, ShowDate = overlay.ShowDate,
-                } : new(),
-                ScreenSaverDisplay = settings.ScreenSaverDisplay is { } display ? new Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions {
-                    Mode = (Common.Runtime.ScreenSaver.ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
+                ScreenSaverOverlay = settings.ScreenSaverOverlay is { } overlay ? GrpcToScreenSaverOverlay(overlay) : new(),
+                ScreenSaverDisplay = settings.ScreenSaverDisplay is { } display ? new ScreenSaverDisplayOptions {
+                    Mode = (ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
                 }.Normalize() : new(),
-                ScreenSaverSource = settings.ScreenSaverSource is { } saver ? new Common.Runtime.ScreenSaver.ScreenSaverSourceOptions {
-                    Source = (Common.Runtime.ScreenSaver.ScreenSaverSource)saver.Source,
+                ScreenSaverSource = settings.ScreenSaverSource is { } saver ? new ScreenSaverSourceOptions {
+                    Source = (ScreenSaverSource)saver.Source,
                     WallpaperUid = saver.WallpaperUid, GroupId = saver.GroupId,
                     IntervalSeconds = saver.IntervalSeconds, Random = saver.Random,
                 }.Normalize() : new(),

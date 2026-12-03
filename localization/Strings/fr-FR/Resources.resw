@@ -2320,7 +2320,29 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Affichez l’écran de veille actuel. Bougez la souris ou appuyez sur une touche pour quitter sans verrouiller.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>L’aperçu est indisponible. Vérifiez le contenu sélectionné ou réessayez plus tard.</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Informations complémentaires</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Affichez l’heure et la date dans la langue de l’application, en aperçu et dans l’écran de veille automatique.</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Choisissez les informations et leur apparence pour l’aperçu et l’écran de veille automatique.</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Afficher l’heure</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Afficher la date</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Afficher le titre du fond d’écran</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Position de l’horloge</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Position du titre</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Format de l’heure</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Format de la date</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>Valeur système</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 heures (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 heures (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Date complète</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Date courte</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Année–mois–jour</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>En bas à gauche</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>En bas à droite</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>En haut à gauche</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>En haut à droite</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>Centre</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Taille du texte</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Petite</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Standard</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Grande</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Déplacement lent</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Faire flotter le texte à l’écran.</value></data>
 </root>

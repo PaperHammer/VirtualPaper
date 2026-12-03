@@ -78,7 +78,7 @@ namespace VirtualPaper.Models.Cores {
         private ScreenSaverDisplayOptions _screenSaverDisplay = new();
         public ScreenSaverOverlayOptions ScreenSaverOverlay {
             get => _screenSaverOverlay;
-            set => _screenSaverOverlay = value ?? new();
+            set => _screenSaverOverlay = (value ?? new()).Normalize();
         }
         private ScreenSaverOverlayOptions _screenSaverOverlay = new();
         public bool IsScreenSaverOn { get; set; }

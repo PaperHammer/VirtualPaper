@@ -2339,7 +2339,29 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>查看目前的螢幕保護程式。移動滑鼠或按任意鍵即可結束，不會鎖定電腦。</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>目前無法預覽，請檢查所選素材或稍後再試。</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>額外資訊</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>以應用程式語言顯示時間與日期，預覽及自動螢幕保護程式皆可使用。</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>選擇預覽及自動螢幕保護程式的顯示內容與樣式。</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>顯示時間</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>顯示日期</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>顯示桌布標題</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>時間日期位置</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>標題位置</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>時間格式</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>日期格式</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>系統預設</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 小時制（15:09）</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 小時制（下午 3:09）</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>完整日期</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>短日期</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>年－月－日</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>左下角</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>右下角</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>左上角</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>右上角</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>置中</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>文字大小</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>小</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>標準</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>緩慢移動</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>讓文字在螢幕上浮動。</value></data>
 </root>

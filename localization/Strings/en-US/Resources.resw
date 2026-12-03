@@ -2333,7 +2333,29 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>View the current screen saver. Move the mouse or press a key to exit without locking.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Preview is unavailable. Check the selected content or try again later.</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Additional information</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Show time and date in the app language, in previews and automatic screen savers.</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Choose information and appearance for previews and automatic screen savers.</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Show time</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Show date</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Show wallpaper title</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Clock/date position</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Title position</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Time format</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Date format</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>System default</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24-hour (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12-hour (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Full date</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Short date</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Year–month–day</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Bottom right</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Text size</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Small</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Standard</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Large</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Slow movement</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Let the text float on the screen.</value></data>
 </root>

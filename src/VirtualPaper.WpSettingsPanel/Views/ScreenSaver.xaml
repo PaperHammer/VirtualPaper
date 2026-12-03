@@ -141,6 +141,61 @@
                         IsOn="{x:Bind _viewModel.ShowClock, Mode=TwoWay}" OnContent="" OffContent=""/>
                     <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowDate" AutomationProperties.AutomationId="ScreenSaver.ShowDate"
                         IsOn="{x:Bind _viewModel.ShowDate, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowTitle" AutomationProperties.AutomationId="ScreenSaver.ShowTitle"
+                        IsOn="{x:Bind _viewModel.ShowTitle, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_OverlayPosition" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.HasTimeInformation, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Position"
+                            ItemsSource="{x:Bind _viewModel.OverlayPositions, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.OverlayPositionIndex, Mode=TwoWay}"/>
+                        <ComboBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_TitlePosition" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowTitle, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.TitlePosition"
+                            ItemsSource="{x:Bind _viewModel.OverlayPositions, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.TitlePositionIndex, Mode=TwoWay}"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_TimeStyle" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowClock, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.TimeStyle"
+                            ItemsSource="{x:Bind _viewModel.TimeStyles, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.TimeStyleIndex, Mode=TwoWay}"/>
+                        <ComboBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_DateStyle" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowDate, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.DateStyle"
+                            ItemsSource="{x:Bind _viewModel.DateStyles, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.DateStyleIndex, Mode=TwoWay}"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_OverlaySize" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Size"
+                            ItemsSource="{x:Bind _viewModel.OverlaySizes, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.OverlaySizeIndex, Mode=TwoWay}"/>
+                        <NumberBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_OverlayOpacity" HorizontalAlignment="Stretch" MinWidth="0"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Opacity"
+                            IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                            Value="{x:Bind _viewModel.OverlayOpacityPercent, Mode=TwoWay}" Minimum="10" Maximum="100"
+                            SmallChange="5" LargeChange="10" SpinButtonPlacementMode="Compact"/>
+                    </Grid>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_OverlayDrift" AutomationProperties.AutomationId="ScreenSaver.Overlay.Drift"
+                        IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                        IsOn="{x:Bind _viewModel.OverlayDrift, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayDriftExplain" TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
             </Border>
 

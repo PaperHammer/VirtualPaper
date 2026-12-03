@@ -163,9 +163,8 @@ namespace VirtualPaper.GrpcServers {
             _userSetting.Settings.WaitingTime = request.WaitingTime;
             _userSetting.Settings.ScreenSaverEffect = (Common.ScrEffect)request.ScreenSaverEffect;
             // 消息中的 false 表示关闭，不表示未设置；旧客户端未传时保留已有配置
-            if (request.ScreenSaverOverlay is { } overlay) _userSetting.Settings.ScreenSaverOverlay = new() {
-                ShowClock = overlay.ShowClock, ShowDate = overlay.ShowDate,
-            };
+            if (request.ScreenSaverOverlay is { } overlay)
+                _userSetting.Settings.ScreenSaverOverlay = DataAssist.GrpcToScreenSaverOverlay(overlay, _userSetting.Settings.ScreenSaverOverlay);
             if (request.ScreenSaverDisplay is { } display) _userSetting.Settings.ScreenSaverDisplay = new() {
                 Mode = (Common.Runtime.ScreenSaver.ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
             };

@@ -121,9 +121,15 @@ internal sealed class ScreenSaverHost : IDisposable {
             // 插拔期间以最新目标重新汇总，已就绪且保留的窗口不会重复载入或重置进度
             if (version != _layoutVersion) continue;
             if (!ready) return false;
+            string title = await _overlayTitle.GetAsync(data, _layout.Overlay.ShowTitle, _token);
+            if (version != _layoutVersion) continue;
             try { await batch.ResumeAsync(_token); }
             catch (Exception) when (version != _layoutVersion && !_token.IsCancellationRequested) { continue; }
-            if (version == _layoutVersion) return true;
+            if (version == _layoutVersion) {
+                _displayedTitle = title;
+                RefreshOverlay();
+                return true;
+            }
         }
     }
 
@@ -157,10 +163,10 @@ internal sealed class ScreenSaverHost : IDisposable {
         var options = _layout.Overlay ?? new();
         var now = DateTimeOffset.Now;
         var culture = new CultureInfo(SupportedLanguages.GetLanguage(_layout.Language).Codes[0]);
-        var text = ScreenSaverOverlayText.Create(options, now, culture);
+        var text = ScreenSaverOverlayText.Create(options, now, culture, _displayedTitle);
         foreach (var surface in _windows.Values)
-            if (surface.Window is MainWindow player) player.UpdateOverlay(text);
-        if (!options.IsEnabled) { _overlayTimer?.Stop(); return; }
+            if (surface.Window is MainWindow player) player.UpdateOverlay(text, options);
+        if (!options.ShowClock && !options.ShowDate) { _overlayTimer?.Stop(); return; }
         if (_overlayTimer == null) {
             _overlayTimer = new DispatcherTimer(DispatcherPriority.Background);
             _overlayTimer.Tick += OverlayTimer_Tick;
@@ -213,6 +219,8 @@ internal sealed class ScreenSaverHost : IDisposable {
     private StartArgs _args = null!;
     private ScreenSaverDisplayLayout _layout = new();
     private StartArgsWeb? _displayedData;
+    private readonly ScreenSaverOverlayTitle _overlayTitle = new();
+    private string _displayedTitle = string.Empty;
     private long _layoutVersion;
     private bool _disposed;
     private DispatcherTimer? _overlayTimer;

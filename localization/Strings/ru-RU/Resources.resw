@@ -2320,7 +2320,29 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Просмотр текущей заставки. Движение мыши или нажатие клавиши завершит просмотр без блокировки.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Предпросмотр недоступен. Проверьте выбранные материалы или повторите попытку позже.</value></data>
   <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Дополнительная информация</value></data>
-  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Время и дата на языке приложения — в предпросмотре и автоматической заставке.</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Выберите информацию и её оформление для предпросмотра и автоматической заставки.</value></data>
   <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Показывать время</value></data>
   <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Показывать дату</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Показывать название обоев</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Положение часов</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Положение названия</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Формат времени</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Формат даты</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>Как в системе</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 часа (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 часов (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Полная дата</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Краткая дата</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Год–месяц–день</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Слева внизу</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Справа внизу</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Слева вверху</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Справа вверху</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>По центру</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Маленький</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Обычный</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Большой</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Плавное движение</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Текст плавно перемещается по экрану.</value></data>
 </root>

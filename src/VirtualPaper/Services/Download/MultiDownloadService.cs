@@ -111,14 +111,28 @@ namespace VirtualPaper.Services.Download {
             IEnumerable<(Uri uri, string saveFilePath)> downloads,
             [EnumeratorCancellation] CancellationToken token) {
 
-            var downloadList = downloads.ToList();
-            if (downloadList.Count == 0) yield break;
-
-            if (downloadList.Count == 1) {
-                await foreach (var p in DownloadAsync(downloadList[0].uri, downloadList[0].saveFilePath, token))
-                    yield return p;
-                yield break;
+            using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(token);
+            lock (_parallelDownloaders) {
+                // 先登记整批取消信号，尚未创建下载器的任务也能收到取消
+                _batchCancellations.Add(cancellation);
             }
+            try {
+                await foreach (var progress in DownloadBatchAsync(downloads, cancellation))
+                    yield return progress;
+            }
+            finally {
+                lock (_parallelDownloaders) {
+                    _batchCancellations.Remove(cancellation);
+                }
+            }
+        }
+
+        private async IAsyncEnumerable<DownloadProgress> DownloadBatchAsync(
+            IEnumerable<(Uri uri, string saveFilePath)> downloads, CancellationTokenSource cancellation) {
+            var token = cancellation.Token;
+            var downloadList = downloads.ToList();
+            token.ThrowIfCancellationRequested();
+            if (downloadList.Count == 0) yield break;
 
             var channel = Channel.CreateUnbounded<DownloadProgress>(
                 new UnboundedChannelOptions { SingleReader = true });
@@ -144,21 +158,11 @@ namespace VirtualPaper.Services.Download {
             }
 
             var tasks = downloadList.Select((item, index) => Task.Run(async () => {
-                var downloadOpt = new DownloadConfiguration() {
-                    BufferBlockSize = 8000,
-                    ChunkCount = 4,
-                    MaxTryAgainOnFailover = 5,
-                    Timeout = 10000,
-                    ClearPackageOnCompletionWithFailure = false,
-                    ReserveStorageSpaceBeforeStartingDownload = false,
-                };
-                var downloader = new DownloadService(downloadOpt);
-                
+                token.ThrowIfCancellationRequested();
+                using var downloader = CreateDownloader();
                 lock (_parallelDownloaders) {
                     _parallelDownloaders.Add(downloader);
                 }
-                
-                CancellationTokenRegistration itemCtr = default;
                 try {
                     var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -175,38 +179,42 @@ namespace VirtualPaper.Services.Download {
                         else tcs.TrySetResult();
                     };
 
-                    itemCtr = token.Register(() => {
-                        var captured = downloader;
-                        _ = Task.Run(() => { try { captured.Dispose(); } catch { } });
-                    });
-
-                    var downloadTask = downloader.DownloadFileTaskAsync(item.uri.AbsoluteUri, item.saveFilePath, token)
-                        .ContinueWith(t => { if (t.IsFaulted) _ = t.Exception; }, TaskContinuationOptions.ExecuteSynchronously);
-
-                    await Task.WhenAll(downloadTask, tcs.Task);
+                    // 取消同时解除暂停；下载任务结束后再释放下载器，避免 Dispose 与启动并发
+                    using var registration = token.Register(downloader.CancelAsync);
+                    token.ThrowIfCancellationRequested();
+                    try {
+                        await downloader.DownloadFileTaskAsync(item.uri.AbsoluteUri, item.saveFilePath, token);
+                    }
+                    catch (Exception ex) {
+                        // 初始化失败可能没有完成事件，也必须结束等待
+                        tcs.TrySetException(ex);
+                    }
+                    await tcs.Task;
                 }
                 finally {
-                    itemCtr.Dispose();
                     lock (_parallelDownloaders) {
                         _parallelDownloaders.Remove(downloader);
                     }
                 }
             }, token)).ToArray();
 
-            // 在后台等待所有下载完成，然后关闭 channel
-            _ = Task.Run(async () => {
+            async Task CompleteProgressAsync() {
                 try {
                     await Task.WhenAll(tasks);
+                    channel.Writer.TryComplete();
                 }
-                catch { }
-                channel.Writer.TryComplete();
-            });
-
-            await foreach (var p in channel.Reader.ReadAllAsync(token))
-                yield return p;
-
-            // 等待所有下载任务完成（传播异常）
-            await Task.WhenAll(tasks);
+                catch (Exception ex) { channel.Writer.TryComplete(ex); }
+            }
+            var completion = CompleteProgressAsync();
+            try {
+                await foreach (var progress in channel.Reader.ReadAllAsync(token))
+                    yield return progress;
+            }
+            finally {
+                // 取消或提前结束枚举时，等待全部任务退出并释放文件句柄后再返回
+                await cancellation.CancelAsync();
+                await completion;
+            }
         }
 
         /// <summary>
@@ -285,32 +293,22 @@ namespace VirtualPaper.Services.Download {
         }
 
         public Task CancelAsync() {
+            Task[] cancellations;
+            lock (_parallelDownloaders) {
+                // 在锁内发起取消，避免批次退出后取消源已被释放；回调异步执行
+                cancellations = _batchCancellations.Select(batch => batch.CancelAsync()).ToArray();
+            }
             _downloader?.Dispose();
             _downloader = null;
-
-            List<DownloadService> snapshot;
-            lock (_parallelDownloaders) {
-                snapshot = _parallelDownloaders.ToList();
-                _parallelDownloaders.Clear();
-            }
-            foreach (var downloader in snapshot) {
-                downloader.Dispose();
-            }
-
-            return Task.CompletedTask;
+            return Task.WhenAll(cancellations);
         }
 
         public void Dispose() {
-            _downloader?.Dispose();
-            lock (_parallelDownloaders) {
-                foreach (var downloader in _parallelDownloaders) {
-                    downloader.Dispose();
-                }
-                _parallelDownloaders.Clear();
-            }
+            CancelAsync().GetAwaiter().GetResult();
         }
 
         private DownloadService? _downloader;
         private readonly List<DownloadService> _parallelDownloaders;
+        private readonly HashSet<CancellationTokenSource> _batchCancellations = [];
     }
 }

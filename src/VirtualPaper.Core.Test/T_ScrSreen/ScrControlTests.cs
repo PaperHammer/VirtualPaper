@@ -72,8 +72,8 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
 
             // 默认：前台进程不在白名单
             _native.Setup(n => n.GetForegroundWindow()).Returns(new nint(1));
-            _native.Setup(n => n.GetWindowThreadProcessId(It.IsAny<nint>(), out It.Ref<int>.IsAny))
-                   .Returns(0);
+            int foregroundProcessId = 123;
+            _native.Setup(n => n.GetWindowThreadProcessId(It.IsAny<nint>(), out foregroundProcessId)).Returns(1);
             _native.Setup(n => n.GetProcessNameById(It.IsAny<int>())).Returns("explorer");
 
             // 默认：进程未退出

@@ -269,12 +269,21 @@ public class ScreenSaverSourceTests {
         timer.SetupRemove(item => item.Tick -= It.IsAny<EventHandler>()).Callback<EventHandler>(handler => tick -= handler);
         var native = new Mock<INativeService>();
         native.Setup(item => item.GetProcessNameById(It.IsAny<int>())).Returns("explorer");
-        native.Setup(item => item.SHQueryUserNotificationState(out It.Ref<VirtualPaper.Common.Utils.PInvoke.Native.QUERY_USER_NOTIFICATION_STATE>.IsAny)).Returns(1);
+        var available = VirtualPaper.Common.Utils.PInvoke.Native.QUERY_USER_NOTIFICATION_STATE.QUNS_ACCEPTS_NOTIFICATIONS;
+        native.Setup(item => item.SHQueryUserNotificationState(out available)).Returns(0);
+        native.Setup(item => item.GetForegroundWindow()).Returns(new nint(1));
+        int foregroundProcessId = 123;
+        native.Setup(item => item.GetWindowThreadProcessId(It.IsAny<nint>(), out foregroundProcessId)).Returns(1);
         var launcher = new Mock<IProcessLauncher>();
         var applied = new System.Collections.Concurrent.ConcurrentQueue<string>();
         var effectPaths = new System.Collections.Concurrent.ConcurrentQueue<string?>();
-        launcher.Setup(item => item.BeginOutputReadLine()).Callback(() => launcher.Raise(item => item.OutputDataReceived += null,
-            new ProcessOutputEventArgs(JsonSerializer.Serialize(new VirtualPaperMessageWallpaperLoaded { Success = false }, IpcMessageContext.Default.IpcMessage))));
+        launcher.Setup(item => item.BeginOutputReadLine()).Callback(() => {
+            // 屏保已启动时系统可能报告“屏保正在显示”，后续素材重试不应再应用自动启动限制
+            var showing = VirtualPaper.Common.Utils.PInvoke.Native.QUERY_USER_NOTIFICATION_STATE.QUNS_NOT_PRESENT;
+            native.Setup(item => item.SHQueryUserNotificationState(out showing)).Returns(0);
+            launcher.Raise(item => item.OutputDataReceived += null,
+                new ProcessOutputEventArgs(JsonSerializer.Serialize(new VirtualPaperMessageWallpaperLoaded { Success = false }, IpcMessageContext.Default.IpcMessage)));
+        });
         launcher.Setup(item => item.WriteStdin(It.IsAny<string>())).Callback<string>(json => {
             if (JsonSerializer.Deserialize(json, IpcMessageContext.Default.IpcMessage) is not VirtualPaperUpdateCmd update) return;
             var args = JsonSerializer.Deserialize(update.Args!, VirtualPaper.Common.Runtime.PlayerWeb.StartArgsWebContext.Default.StartArgsWeb)!;
@@ -305,6 +314,8 @@ public class ScreenSaverSourceTests {
             Assert.AreEqual(effect, effectPaths.First());
             CollectionAssert.AreEqual(new[] { true }, changes.ToArray());
             launcher.Verify(item => item.Launch(It.IsAny<System.Diagnostics.ProcessStartInfo>()), Times.Once);
+            native.Verify(item => item.SHQueryUserNotificationState(out It.Ref<VirtualPaper.Common.Utils.PInvoke.Native.QUERY_USER_NOTIFICATION_STATE>.IsAny),
+                isPreview ? Times.Never() : Times.Exactly(2));
             Assert.AreEqual(WallpaperArrangement.Expand, _settings.WallpaperArrangement);
             _desktop.Verify(item => item.GetPrimaryWpFilePathRType(), Times.Never);
             _settingsService.Verify(item => item.Save<List<IWallpaperLayout>>(), Times.Never);

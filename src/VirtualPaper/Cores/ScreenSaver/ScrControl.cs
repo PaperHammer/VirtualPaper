@@ -134,6 +134,24 @@ namespace VirtualPaper.Cores.ScreenSaver {
             }
         }
 
+        // 自动触发只接受明确可用的状态，查询失败时重新等待，不影响手动预览
+        private bool CanStartAutomatically() {
+            if (_isDisposed || !_enabled || !_environment.IsAvailable || !_userSettings.Settings.IsScreenSaverOn || App.IsShuttingDown) return false;
+            try {
+                if (_nativeService.SHQueryUserNotificationState(out var state) != 0
+                    || state is not (Native.QUERY_USER_NOTIFICATION_STATE.QUNS_ACCEPTS_NOTIFICATIONS
+                        or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_QUIET_TIME)) return false;
+                var hwnd = _nativeService.GetForegroundWindow();
+                if (hwnd == 0 || _nativeService.GetWindowThreadProcessId(hwnd, out int processId) == 0 || processId <= 0) return false;
+                string name = _nativeService.GetProcessNameById(processId);
+                return !string.IsNullOrWhiteSpace(name) && !_scrWhiteListProcState.ContainsKey(name);
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<ScrControl>().Warn($"Could not evaluate automatic ScreenSaver conditions: {ex.Message}");
+                return false;
+            }
+        }
+
         private void DispatcherTimer_Tick(object? sender, EventArgs e) {
             lock (_lifecycleLock) {
                 StopTimerTask();
@@ -143,14 +161,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
                     // 使用单调时间判断实际空闲时长，不受系统日期或时区调整影响
                     var remaining = TimeSpan.FromMinutes(_userSettings.Settings.WaitingTime) - _timeProvider.GetElapsedTime(_lastActivityTimestamp);
                     if (remaining > TimeSpan.Zero) { StartTimer(remaining); return; }
-                    if (_nativeService.SHQueryUserNotificationState(out var state) == 0 && state is
-                        Native.QUERY_USER_NOTIFICATION_STATE.QUNS_NOT_PRESENT or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY or
-                        Native.QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE) {
-                        RestartTimer(); return;
-                    }
-                    var hwnd = _nativeService.GetForegroundWindow();
-                    _nativeService.GetWindowThreadProcessId(hwnd, out int processId);
-                    if (_scrWhiteListProcState.ContainsKey(_nativeService.GetProcessNameById(processId))) { RestartTimer(); return; }
+                    if (!CanStartAutomatically()) { RestartTimer(); return; }
                     StartPlayback(isPreview: false);
                 }
                 catch (Exception ex) {
@@ -204,6 +215,11 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 token.ThrowIfCancellationRequested();
                 if (!ReferenceEquals(_session, session) || session.IsStopping) return false;
                 if (!session.Launched) {
+                    // 异步准备期间前台场景可能变化；只复核首次启动，不干扰已启动屏保的轮播更新
+                    if (!_environment.IsAvailable || App.IsShuttingDown || (!session.IsPreview && !CanStartAutomatically())) {
+                        StopProc(session, lockWorkstation: false);
+                        return false;
+                    }
                     try { LaunchProc(session, data); }
                     catch { CleanupProc(session); RestartTimer(); throw; }
                     ready = session.InitialReady.Task;

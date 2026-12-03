@@ -40,8 +40,9 @@ public partial class WallpaperControlClient {
 
     private async Task SubscribePlayModeChangedStream(CancellationToken token) {
         try {
-            using var call = _client.SubscribePlayModeChanged(new Empty(), cancellationToken: token);
-            while (await call.ResponseStream.MoveNext(token)) PlayModeChanged?.Invoke(this, EventArgs.Empty);
+            token.ThrowIfCancellationRequested();
+            using var call = _client.SubscribePlayModeChanged(new Empty());
+            while (await call.ResponseStream.ReadNextAsync(token)) PlayModeChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (RpcException ex) when (token.IsCancellationRequested || ex.StatusCode == StatusCode.Unimplemented) { }

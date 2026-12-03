@@ -64,8 +64,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeUpdateCheckedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeUpdateChecked(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeUpdateChecked(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _updateCheckedLock.WaitAsync(token);
                     try {
                         var resp = call.ResponseStream.Current;

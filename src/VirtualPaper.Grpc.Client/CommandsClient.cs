@@ -65,8 +65,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeUIRecievedCmdTaskStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeUIRecievedCmd(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeUIRecievedCmd(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _recieveCmdLock.WaitAsync(token);
                     try {
                         var response = call.ResponseStream.Current;

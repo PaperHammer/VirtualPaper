@@ -26,6 +26,7 @@ using WinUIEx;
 namespace VirtualPaper.WpSettingsPanel.ViewModels {
     public partial class WpSettingsViewModel : ObservableObject, IDisposable {
         public ObservableCollection<IMonitor> Monitors { get; set; } = [];
+        private IMonitor? SelectedMonitor => Monitors.ElementAtOrDefault(SelectedMonitorIndex);
         public List<WpArrangeDataModel> WpArrangements { get; set; } = [];
 
         /// <summary>类型过滤选项列表，绑定到下拉多选 UI。</summary>
@@ -194,7 +195,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                     break;
                 case WallpaperArrangement.Duplicate:
                 case WallpaperArrangement.Expand: {
-                        var monitor = _monitorManagerClient.PrimaryMonitor.CloneWithPrimaryInfo();
+                        if (_monitorManagerClient.PrimaryMonitor is not { } primaryMonitor) break;
+                        var monitor = primaryMonitor.CloneWithPrimaryInfo();
                         monitor.Content = _userSettingsClient.Settings.WallpaperArrangement.ToString();
                         _monitors.Add(monitor);
                     }
@@ -371,11 +373,12 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         public async void Close() => await CloseAsync();
 
         internal async Task CloseAsync() {
+            if (SelectedMonitor is not { } monitor) return;
             if (Interlocked.Exchange(ref _canClose, 0) != 1) return;
             (WpCloseCommand as RelayCommand)?.RaiseCanExecuteChanged();
 
-            await _wpControlClient.CloseWallpaperAsync(Monitors[SelectedMonitorIndex]);
-            Monitors[SelectedMonitorIndex].ThumbnailPath = string.Empty;
+            await _wpControlClient.CloseWallpaperAsync(monitor);
+            monitor.ThumbnailPath = string.Empty;
 
             Interlocked.Exchange(ref _canClose, 1);
             (WpCloseCommand as RelayCommand)?.RaiseCanExecuteChanged();
@@ -413,6 +416,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         internal async void Adjust() {
+            if (SelectedMonitor is not { } monitor) return;
             if (Interlocked.Exchange(ref _canAdjust, 0) != 1) return;
             (WpAdjustCommand as RelayCommand)?.RaiseCanExecuteChanged();
 
@@ -424,16 +428,16 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             await loadingCtx.RunAsync(
                 operation: async token => {
                     try {
-                        if (Monitors[SelectedMonitorIndex].ThumbnailPath == string.Empty) {
+                        if (monitor.ThumbnailPath == string.Empty) {
                             return;
                         }
 
-                        if (_adjusts.TryGetValue(Monitors[SelectedMonitorIndex].DeviceId, out var adjust)) {
+                        if (_adjusts.TryGetValue(monitor.DeviceId, out var adjust)) {
                             adjust.Activate();
                             return;
                         }
 
-                        string monitorId = Monitors[SelectedMonitorIndex].DeviceId;
+                        string monitorId = monitor.DeviceId;
                         var jsonString = await _wpControlClient.GetPlayerStartArgsByMonitorIdAsync(monitorId, token);
                         var adjustWindow = new AdjustConfig(jsonString);
                         adjustWindow.Closed += OnAdjustWindowClosed;
@@ -461,15 +465,18 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         internal void UpdateAdjustWindowCache() {
-            if (_adjusts.TryGetValue(Monitors[SelectedMonitorIndex].DeviceId, out var adjust)) {
+            if (SelectedMonitor is not { } monitor) return;
+            if (_adjusts.TryGetValue(monitor.DeviceId, out var adjust)) {
                 adjust.Closed -= OnAdjustWindowClosed;
                 adjust.Close();
             }            
-            _adjusts.Remove(Monitors[SelectedMonitorIndex].DeviceId);
+            _adjusts.Remove(monitor.DeviceId);
         }
 
         private void OnAdjustWindowClosed(object sender, WindowEventArgs e) {
-            string monitorId = Monitors[SelectedMonitorIndex].DeviceId;
+            // 窗口可能在目标断开或选择已切换后关闭，按实际窗口查找原目标
+            string? monitorId = _adjusts.FirstOrDefault(item => ReferenceEquals(item.Value, sender)).Key;
+            if (monitorId == null) return;
             var ipcMessage = new VirtualPaperReloadEffectCmd();
             _wpControlClient.SendMessageWallpaperAsync(monitorId, ipcMessage);
             _adjusts.Remove(monitorId);

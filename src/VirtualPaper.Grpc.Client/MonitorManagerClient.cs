@@ -17,7 +17,7 @@ namespace VirtualPaper.Grpc.Client {
         public event EventHandler? MonitorPropertyUpdated;
 
         public ReadOnlyCollection<IMonitor> Monitors => _monitors.AsReadOnly();
-        public IMonitor PrimaryMonitor { get; private set; }
+        public IMonitor? PrimaryMonitor { get; private set; }
         public Rectangle VirtulScreenBounds { get; private set; }
 
         public MonitorManagerClient() : this(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName)) { }
@@ -82,8 +82,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeMonitorChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeMonitorChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeMonitorChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _monitorChangedLock.WaitAsync(token);
                     try {
                         var response = call.ResponseStream.Current;
@@ -111,8 +112,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeMonitorPropertyChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeMonitorPropertyChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeMonitorPropertyChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _monitorChangedLock.WaitAsync(token);
                     try {
                         var response = call.ResponseStream.Current;

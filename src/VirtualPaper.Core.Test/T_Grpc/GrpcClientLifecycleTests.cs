@@ -57,6 +57,78 @@ public class GrpcClientLifecycleTests {
         await AssertSemaphoreDisposedAsync(fixture.Semaphore);
     }
 
+    [TestMethod]
+    [DataRow("wallpaper")]
+    [DataRow("monitor")]
+    [DataRow("commands")]
+    [DataRow("updater")]
+    public async Task DisposeWhileWaitingForMessages_EndsEveryServerSubscription(string kind) {
+        using var fixture = new ClientFixture(kind);
+        await fixture.Probe.AllStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Run(fixture.Client.Dispose).WaitAsync(TimeSpan.FromSeconds(5));
+        await fixture.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        // 本地退出之外，RPC Dispose 还必须通知服务端解除每一条订阅
+        await fixture.Probe.AllCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.IsTrue(fixture.Completion.IsCompletedSuccessfully);
+        await AssertSemaphoreDisposedAsync(fixture.Semaphore);
+    }
+
+    [TestMethod]
+    [DataRow("wallpaper")]
+    [DataRow("monitor")]
+    [DataRow("monitor-property")]
+    [DataRow("commands")]
+    [DataRow("updater")]
+    public async Task DisposeFromNotification_EndsSubscriptionsAfterTheHandlerReleasesItsSemaphore(string kind) {
+        using var fixture = new ClientFixture(kind);
+        await fixture.Probe.AllStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        int notifications = 0;
+        fixture.OnNotification(() => {
+            Interlocked.Increment(ref notifications);
+            fixture.Client.Dispose();
+        });
+        fixture.Probe.Deliver.TrySetResult();
+        await fixture.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        await fixture.Probe.AllCancelled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(1, notifications);
+        Assert.IsTrue(fixture.Completion.IsCompletedSuccessfully);
+        await AssertSemaphoreDisposedAsync(fixture.Semaphore);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void MonitorClient_WithoutPrimaryMonitor_InitializesWithNull(bool hasDisplay) {
+        var monitors = new Grpc_GetMonitorsResponse();
+        if (hasDisplay) monitors.Monitors.Add(new Grpc_MonitorData { DeviceId = "secondary", Bounds = new(), WorkingArea = new() });
+        using var fixture = new ClientFixture("monitor", monitors);
+        var client = (MonitorManagerClient)fixture.Client;
+
+        Assert.IsNull(client.PrimaryMonitor);
+        Assert.HasCount(hasDisplay ? 1 : 0, client.Monitors);
+    }
+
+    [TestMethod]
+    [DataRow("monitor", false)]
+    [DataRow("monitor", true)]
+    [DataRow("monitor-property", false)]
+    [DataRow("monitor-property", true)]
+    public async Task MonitorClient_RefreshWithoutPrimary_ClearsThePreviousPrimary(string kind, bool hasDisplay) {
+        using var fixture = new ClientFixture(kind);
+        var client = (MonitorManagerClient)fixture.Client;
+        Assert.IsNotNull(client.PrimaryMonitor);
+        await fixture.Probe.AllStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        if (hasDisplay) fixture.MonitorResponse.Monitors[0].IsPrimary = false;
+        else fixture.MonitorResponse.Monitors.Clear();
+        var refreshed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fixture.OnNotification(() => refreshed.TrySetResult());
+        fixture.Probe.Deliver.TrySetResult();
+        await refreshed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.IsNull(client.PrimaryMonitor, "A missing primary must not leave the disconnected display cached.");
+        Assert.HasCount(hasDisplay ? 1 : 0, client.Monitors);
+    }
+
     private static async Task AssertSemaphoreDisposedAsync(SemaphoreSlim semaphore) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         while (true) {
@@ -67,17 +139,22 @@ public class GrpcClientLifecycleTests {
     }
 
     private sealed class ClientFixture : IDisposable {
-        internal StreamProbe Probe { get; } = new();
+        internal StreamProbe Probe { get; }
+        internal Grpc_GetMonitorsResponse MonitorResponse { get; }
         internal IDisposable Client { get; }
         internal SemaphoreSlim Semaphore { get; }
         internal Task Completion { get; }
         private readonly NamedPipeServer _server;
 
-        internal ClientFixture(string kind) {
+        internal ClientFixture(string kind, Grpc_GetMonitorsResponse? monitors = null) {
+            Probe = new StreamProbe(kind switch { "wallpaper" => 3, "monitor" or "monitor-property" => 2, _ => 1 });
+            MonitorResponse = monitors ?? new Grpc_GetMonitorsResponse {
+                Monitors = { new Grpc_MonitorData { DeviceId = "isolated-display", IsPrimary = true, Bounds = new(), WorkingArea = new() } }
+            };
             string name = "VirtualPaper.ClientLifecycle." + Guid.NewGuid().ToString("N");
             _server = new NamedPipeServer(name);
             Grpc_WallpaperControlService.BindService(_server.ServiceBinder, new WallpaperServer(Probe));
-            Grpc_MonitorManagerService.BindService(_server.ServiceBinder, new MonitorServer(Probe, kind == "monitor-property"));
+            Grpc_MonitorManagerService.BindService(_server.ServiceBinder, new MonitorServer(Probe, kind == "monitor-property", MonitorResponse));
             Grpc_CommandsService.BindService(_server.ServiceBinder, new CommandsServer(Probe));
             Grpc_UpdateService.BindService(_server.ServiceBinder, new UpdateServer(Probe));
             _server.Start();
@@ -111,21 +188,26 @@ public class GrpcClientLifecycleTests {
         }
     }
 
-    private sealed class StreamProbe {
+    private sealed class StreamProbe(int expectedSubscriptions) {
+        private int _started, _cancelled;
         internal TaskCompletionSource Deliver { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        internal async Task SendAsync<T>(IServerStreamWriter<T> writer, T message, CancellationToken token) {
+        internal TaskCompletionSource AllStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource AllCancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal async Task SendAsync<T>(IServerStreamWriter<T> writer, T message, CancellationToken token, bool deliver = true) {
+            if (Interlocked.Increment(ref _started) == expectedSubscriptions) AllStarted.TrySetResult();
             try {
-                await Deliver.Task.WaitAsync(token);
-                await writer.WriteAsync(message);
-                await WaitForCancellationAsync(token);
+                if (deliver) {
+                    await Deliver.Task.WaitAsync(token);
+                    await writer.WriteAsync(message);
+                }
+                await Task.Delay(Timeout.Infinite, token);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            finally {
+                if (token.IsCancellationRequested && Interlocked.Increment(ref _cancelled) == expectedSubscriptions)
+                    AllCancelled.TrySetResult();
+            }
         }
-    }
-
-    private static async Task WaitForCancellationAsync(CancellationToken token) {
-        try { await Task.Delay(Timeout.Infinite, token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     private sealed class WallpaperServer(StreamProbe probe) : Grpc_WallpaperControlService.Grpc_WallpaperControlServiceBase {
@@ -134,22 +216,18 @@ public class GrpcClientLifecycleTests {
         public override Task SubscribeWallpaperChanged(Empty request, IServerStreamWriter<Empty> writer, ServerCallContext context) =>
             probe.SendAsync(writer, new Empty(), context.CancellationToken);
         public override Task SubscribeWallpaperError(Empty request, IServerStreamWriter<Grpc_WallpaperErrorResponse> writer, ServerCallContext context) =>
-            WaitForCancellationAsync(context.CancellationToken);
+            probe.SendAsync(writer, new Grpc_WallpaperErrorResponse(), context.CancellationToken, deliver: false);
         public override Task SubscribePlayModeChanged(Empty request, IServerStreamWriter<Empty> writer, ServerCallContext context) =>
-            WaitForCancellationAsync(context.CancellationToken);
+            probe.SendAsync(writer, new Empty(), context.CancellationToken, deliver: false);
     }
 
-    private sealed class MonitorServer(StreamProbe probe, bool property) : Grpc_MonitorManagerService.Grpc_MonitorManagerServiceBase {
-        public override Task<Grpc_GetMonitorsResponse> GetMonitors(Empty request, ServerCallContext context) {
-            var response = new Grpc_GetMonitorsResponse();
-            response.Monitors.Add(new Grpc_MonitorData { DeviceId = "isolated-display", IsPrimary = true, Bounds = new(), WorkingArea = new() });
-            return Task.FromResult(response);
-        }
+    private sealed class MonitorServer(StreamProbe probe, bool property, Grpc_GetMonitorsResponse monitors) : Grpc_MonitorManagerService.Grpc_MonitorManagerServiceBase {
+        public override Task<Grpc_GetMonitorsResponse> GetMonitors(Empty request, ServerCallContext context) => Task.FromResult(monitors);
         public override Task<Grpc_Rectangle> GetVirtualScreenBounds(Empty request, ServerCallContext context) => Task.FromResult(new Grpc_Rectangle());
         public override Task SubscribeMonitorChanged(Empty request, IServerStreamWriter<Empty> writer, ServerCallContext context) =>
-            property ? WaitForCancellationAsync(context.CancellationToken) : probe.SendAsync(writer, new Empty(), context.CancellationToken);
+            probe.SendAsync(writer, new Empty(), context.CancellationToken, deliver: !property);
         public override Task SubscribeMonitorPropertyChanged(Empty request, IServerStreamWriter<Empty> writer, ServerCallContext context) =>
-            property ? probe.SendAsync(writer, new Empty(), context.CancellationToken) : WaitForCancellationAsync(context.CancellationToken);
+            probe.SendAsync(writer, new Empty(), context.CancellationToken, deliver: property);
     }
 
     private sealed class CommandsServer(StreamProbe probe) : Grpc_CommandsService.Grpc_CommandsServiceBase {

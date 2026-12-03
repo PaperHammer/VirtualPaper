@@ -212,8 +212,9 @@ namespace VirtualPaper.Grpc.Client {
         #region private utils
         private async Task SubscribeWallpaperChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeWallpaperChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeWallpaperChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _wallpaperChangedLock.WaitAsync(token);
                     try {
                         _ = call.ResponseStream.Current;
@@ -238,8 +239,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeWallpaperErrorStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeWallpaperError(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeWallpaperError(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     var response = call.ResponseStream.Current;
 
                     var exp = response.Error switch {

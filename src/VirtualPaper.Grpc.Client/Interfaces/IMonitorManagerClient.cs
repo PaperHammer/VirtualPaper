@@ -7,7 +7,7 @@ namespace VirtualPaper.Grpc.Client.Interfaces {
         event EventHandler MonitorChanged;
         
         ReadOnlyCollection<IMonitor> Monitors { get; }
-        IMonitor PrimaryMonitor { get; }
+        IMonitor? PrimaryMonitor { get; }
         Rectangle VirtulScreenBounds { get; }
 
         Task IdentifyMonitorsAsync();

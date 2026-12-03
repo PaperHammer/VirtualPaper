@@ -2345,4 +2345,10 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Grande</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Movimiento lento</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Haz que el texto flote en la pantalla.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Polvo de estrellas</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Nieve</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Lluvia ligera</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Luciérnagas</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Luces difusas</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Estrellas fugaces</value></data>
 </root>

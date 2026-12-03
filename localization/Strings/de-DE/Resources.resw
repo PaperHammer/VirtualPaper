@@ -2345,4 +2345,10 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Groß</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Langsame Bewegung</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Text auf dem Bildschirm schweben lassen.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Sternenstaub</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Schneefall</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Leichter Regen</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Glühwürmchen</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Weiche Lichtkreise</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Sternschnuppen</value></data>
 </root>

@@ -2345,4 +2345,10 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Grande</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Déplacement lent</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Faire flotter le texte à l’écran.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Poussière d’étoiles</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Chute de neige</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Pluie fine</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Lucioles</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Halos doux</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Étoiles filantes</value></data>
 </root>

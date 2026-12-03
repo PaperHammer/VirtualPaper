@@ -31,6 +31,18 @@ namespace VirtualPaper.Common {
         None,
         [Description("Bubble")]
         Bubble,
+        [Description("Stardust")]
+        Stardust,
+        [Description("Snow")]
+        Snow,
+        [Description("Rain")]
+        Rain,
+        [Description("Fireflies")]
+        Fireflies,
+        [Description("Bokeh")]
+        Bokeh,
+        [Description("Meteors")]
+        Meteors,
     }
     #endregion
 

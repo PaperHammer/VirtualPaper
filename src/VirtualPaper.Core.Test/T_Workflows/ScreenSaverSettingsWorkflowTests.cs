@@ -33,6 +33,7 @@ public class ScreenSaverSettingsWorkflowTests {
             client.Settings.ScreenSaverOverlay = overlay;
             client.Settings.ScreenSaverDisplay = display;
             client.Settings.ScreenSaverSource = source;
+            client.Settings.ScreenSaverEffect = ScrEffect.Meteors;
             await client.SaveAsync<ISettings>().WaitAsync(token);
         }
         var saved = JsonNode.Parse(await File.ReadAllTextAsync(Constants.CommonPaths.UserSettingsPath, token))!;
@@ -48,6 +49,7 @@ public class ScreenSaverSettingsWorkflowTests {
         Assert.AreEqual(overlay, reloaded.Settings.ScreenSaverOverlay);
         Assert.AreEqual(display, reloaded.Settings.ScreenSaverDisplay);
         Assert.AreEqual(source, reloaded.Settings.ScreenSaverSource);
+        Assert.AreEqual(ScrEffect.Meteors, reloaded.Settings.ScreenSaverEffect);
         var legacy = DataAssist.SettingsToGrpc(reloaded.Settings);
         legacy.ScreenSaverOverlay = null;
         legacy.ScreenSaverDisplay = null;

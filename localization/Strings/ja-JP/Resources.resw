@@ -2345,4 +2345,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>ゆっくり移動</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>画面上でテキストを漂わせます。</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>星のきらめき</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>降雪</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>小雨</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>蛍</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔らかな光</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流れ星</value></data>
 </root>

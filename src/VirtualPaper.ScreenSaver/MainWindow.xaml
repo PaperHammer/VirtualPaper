@@ -22,7 +22,7 @@
             x:Name="Webview2"
             AutoDispose="True">
             <Grid IsHitTestVisible="False">
-                <Canvas x:Name="canvas" Background="Transparent"/>
+                <Canvas x:Name="canvas" Background="Transparent" ClipToBounds="True"/>
                 <views:ScreenSaverOverlayView x:Name="OverlayView"/>
             </Grid>
         </rxnav:WebView2Wpf>

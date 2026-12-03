@@ -77,7 +77,7 @@
                                 <TextBlock l:Uids.Uid="Ui_ScreenSaver_DynamicEffects_Text"/>
                                 <TextBlock l:Uids.Uid="Ui_ScreenSaver_DynamicEffectsExplain_Text" TextWrapping="Wrap"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <ComboBox x:Name="DynamicEffectsCombo" Width="200" Margin="0 4 0 0"
+                                <ComboBox x:Name="DynamicEffectsCombo" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left" Margin="0 4 0 0"
                                     AutomationProperties.AutomationId="ScreenSaver.Effect"
                                     ItemsSource="{x:Bind _viewModel.Effects, Mode=OneWay}"
                                     SelectedIndex="{x:Bind _viewModel.SeletedEffectIndx, Mode=TwoWay}"/>

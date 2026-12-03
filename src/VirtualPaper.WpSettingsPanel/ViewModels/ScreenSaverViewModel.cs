@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -73,7 +74,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         public int SeletedEffectIndx {
             get => _seletedEffectIndx;
             set {
-                if (_isRefreshingLanguage || value < 0) return;
+                if (_isRefreshingLanguage || value < 0 || value >= Effects.Count) return;
                 _seletedEffectIndx = value;
                 OnPropertyChanged();
                 if (_userSettingsClient.Settings.ScreenSaverEffect == (ScrEffect)value) return;
@@ -129,8 +130,6 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             _isRefreshingLanguage = true;
             try {
                 InitText();
-                Effects = [_effectNone, _effectBubble];
-                OnPropertyChanged(nameof(Effects));
                 OnPropertyChanged(nameof(SeletedEffectIndx));
                 ChangeScreenSaverStatu(_isScreenSaverOn);
                 InitSourceText();
@@ -146,8 +145,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
 
         private void InitText() {
             InitOverlayText();
-            _effectNone = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectNone);
-            _effectBubble = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectBubble);
+            Effects = Enum.GetValues<ScrEffect>().Select(effect => LanguageUtil.GetI18n($"ScreenSaver__effect{effect}")).ToList();
+            OnPropertyChanged(nameof(Effects));
         }
 
         private void InitContent() {
@@ -158,7 +157,6 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private void InitCollections() {
-            Effects = [_effectNone, _effectBubble];
             _whiteListScr = [.. _userSettingsClient.Settings.WhiteListScr];
             ProcsFiltered = [.. _userSettingsClient.Settings.WhiteListScr];
         }
@@ -323,8 +321,6 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private readonly IScrCommandsClient _scrCommandsClient;
         private readonly IPipeServerFactory _pipeServerFactory;
         private readonly IStoragePicker _storagePicker;
-        private string _effectNone = string.Empty;
-        private string _effectBubble = string.Empty;
         private bool _previewStarting;
         public List<ProcInfo> _whiteListScr = [];
     }

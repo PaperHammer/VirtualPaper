@@ -2358,4 +2358,10 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Large</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Slow movement</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Let the text float on the screen.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Stardust</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Snowfall</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Gentle rain</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Fireflies</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Soft bokeh</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Meteors</value></data>
 </root>

@@ -401,6 +401,12 @@ enum Grpc_AppSystemBackdrop {
 enum Grpc_ScrEffectEnum {
     none_ = 0;
     bubble = 1;
+    stardust = 2;
+    snow = 3;
+    rain = 4;
+    fireflies = 5;
+    bokeh = 6;
+    meteors = 7;
 }
 
 enum Grpc_StatuMechanismEnum {

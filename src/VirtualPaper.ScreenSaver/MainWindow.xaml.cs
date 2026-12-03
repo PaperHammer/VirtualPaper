@@ -52,7 +52,7 @@ namespace VirtualPaper.ScreenSaver {
             _lifetime.Cancel();
             _shown.TrySetCanceled(_stopToken);
             _contentReady?.Fail();
-            _bubble?.Dispose();
+            _visualEffect?.Dispose();
             if (Webview2.CoreWebView2 is { } core) {
                 core.NavigationCompleted -= Webview2_NavigationCompleted;
                 core.WebMessageReceived -= Content_WebMessageReceived;
@@ -107,9 +107,9 @@ namespace VirtualPaper.ScreenSaver {
                 bool success = await ready.WaitAsync(token);
                 _stopToken.ThrowIfCancellationRequested();
                 if (success) DisplayedData = content.Data;
-                if (success && _bubble == null && _effect == "Bubble") {
-                    _bubble = new Bubble(this, canvas);
-                    _bubble.Start();
+                if (success && _visualEffect == null) {
+                    _visualEffect = ScreenSaverEffect.Create(_effect, canvas);
+                    _visualEffect?.Start();
                 }
                 return success;
             }
@@ -177,7 +177,7 @@ namespace VirtualPaper.ScreenSaver {
         private readonly SemaphoreSlim _updates = new(1, 1);
         private readonly HashSet<string> _mappedHosts = new(StringComparer.OrdinalIgnoreCase);
         private string? _pageUrl;
-        private Bubble? _bubble;
+        private ScreenSaverEffect? _visualEffect;
         private bool _failed;
     }
 }

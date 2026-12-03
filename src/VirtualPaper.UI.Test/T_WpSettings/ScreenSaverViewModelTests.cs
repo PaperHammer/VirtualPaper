@@ -504,8 +504,11 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         // ── Effects 集合初始化 ─────────────────────────────────────────
 
         [TestMethod]
-        public void Effects_AfterConstruction_HasTwoItems() {
-            Assert.HasCount(2, _vm.Effects);
+        public void Effects_AfterConstruction_IncludeLegacyAndSixNewChoices() {
+            Assert.HasCount(8, _vm.Effects);
+            Assert.AreEqual(LanguageUtil.GetI18n("ScreenSaver__effectNone"), _vm.Effects[0]);
+            Assert.AreEqual(LanguageUtil.GetI18n("ScreenSaver__effectBubble"), _vm.Effects[1]);
+            Assert.AreEqual(LanguageUtil.GetI18n("ScreenSaver__effectMeteors"), _vm.Effects[7]);
         }
 
     }

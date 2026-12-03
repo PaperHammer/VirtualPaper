@@ -2345,4 +2345,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Большой</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Плавное движение</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Текст плавно перемещается по экрану.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Звёздная пыль</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Снег</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Мелкий дождь</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Светлячки</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Мягкое боке</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Метеоры</value></data>
 </root>

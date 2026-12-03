@@ -2345,4 +2345,10 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>크게</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>천천히 이동</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>화면 위에서 텍스트가 떠다니도록 합니다.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>별빛</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>눈</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>잔잔한 비</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>반딧불이</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>부드러운 빛망울</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>유성</value></data>
 </root>

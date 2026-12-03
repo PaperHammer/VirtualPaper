@@ -2364,4 +2364,10 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
   <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>緩慢移動</value></data>
   <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>讓文字在螢幕上浮動。</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>星點</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>飄雪</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>細雨</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>螢火</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔光光斑</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流星</value></data>
 </root>

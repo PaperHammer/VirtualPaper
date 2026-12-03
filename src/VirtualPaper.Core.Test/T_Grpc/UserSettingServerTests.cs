@@ -19,6 +19,25 @@ namespace VirtualPaper.Core.Test.T_Grpc;
 [TestClass]
 public class UserSettingServerTests {
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task GetSettings_SharedMapper_PreservesEmptyMonitorIdAndWhitelistStatus(string? deviceId) {
+        var fixture = new ServerFixture();
+        fixture.Settings.SelectedMonitor.DeviceId = deviceId!;
+        fixture.Settings.WhiteListScr.Add(new ProcInfo("active", "active.exe", "icon.png") { IsRunning = true });
+
+        var response = await fixture.Server.GetSettings(new Empty(), null!);
+
+        Assert.AreEqual(string.Empty, response.SelectedMonitor.DeviceId);
+        Assert.HasCount(1, response.WhiteListScr);
+        Assert.IsTrue(response.WhiteListScr[0].IsRunning);
+        Assert.AreEqual("active", response.WhiteListScr[0].ProcName);
+        Assert.AreEqual("active.exe", response.WhiteListScr[0].ProcPath);
+        Assert.AreEqual("icon.png", response.WhiteListScr[0].IconPath);
+        fixture.UserSettings.Verify(item => item.Save<ISettings>(), Times.Never);
+    }
+
+    [TestMethod]
     public async Task GetRecentUseds_MapsEveryFieldWithoutMutatingSource() {
         var fixture = new ServerFixture();
         fixture.RecentUseds.Add(new RecentUsed(

@@ -131,6 +131,19 @@
                 </StackPanel>
             </Border>
 
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayTitle" FontWeight="SemiBold"/>
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayExplain" TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowClock" AutomationProperties.AutomationId="ScreenSaver.ShowClock"
+                        IsOn="{x:Bind _viewModel.ShowClock, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowDate" AutomationProperties.AutomationId="ScreenSaver.ShowDate"
+                        IsOn="{x:Bind _viewModel.ShowDate, Mode=TwoWay}" OnContent="" OffContent=""/>
+                </StackPanel>
+            </Border>
+
             <Border x:Name="WhiteList" Padding="20" CornerRadius="12"
                 Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">

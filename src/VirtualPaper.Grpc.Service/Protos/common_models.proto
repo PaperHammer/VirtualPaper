@@ -155,6 +155,12 @@ message Grpc_SettingsData {
     Grpc_WallpaperTransition wallpaper_transition = 36;
     Grpc_ScreenSaverSource screen_saver_source = 37;
     Grpc_ScreenSaverDisplay screen_saver_display = 38;
+    Grpc_ScreenSaverOverlay screen_saver_overlay = 39;
+}
+
+message Grpc_ScreenSaverOverlay {
+    bool show_clock = 1;
+    bool show_date = 2;
 }
 
 message Grpc_ScreenSaverDisplay {

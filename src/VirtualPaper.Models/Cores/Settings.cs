@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Models.Cores {
@@ -65,16 +66,21 @@ namespace VirtualPaper.Models.Cores {
         #endregion
 
         #region screen saver
-        public Common.Runtime.ScreenSaver.ScreenSaverSourceOptions ScreenSaverSource {
+        public ScreenSaverSourceOptions ScreenSaverSource {
             get => _screenSaverSource;
             set => _screenSaverSource = (value ?? new()).Normalize();
         }
-        private Common.Runtime.ScreenSaver.ScreenSaverSourceOptions _screenSaverSource = new();
-        public Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions ScreenSaverDisplay {
+        private ScreenSaverSourceOptions _screenSaverSource = new();
+        public ScreenSaverDisplayOptions ScreenSaverDisplay {
             get => _screenSaverDisplay;
             set => _screenSaverDisplay = (value ?? new()).Normalize();
         }
-        private Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions _screenSaverDisplay = new();
+        private ScreenSaverDisplayOptions _screenSaverDisplay = new();
+        public ScreenSaverOverlayOptions ScreenSaverOverlay {
+            get => _screenSaverOverlay;
+            set => _screenSaverOverlay = value ?? new();
+        }
+        private ScreenSaverOverlayOptions _screenSaverOverlay = new();
         public bool IsScreenSaverOn { get; set; }
         public bool IsRunningLock { get; set; }
         public int WaitingTime { get; set; }

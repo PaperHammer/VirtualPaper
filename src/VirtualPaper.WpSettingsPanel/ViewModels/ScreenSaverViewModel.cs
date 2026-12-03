@@ -134,6 +134,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 OnPropertyChanged(nameof(SeletedEffectIndx));
                 ChangeScreenSaverStatu(_isScreenSaverOn);
                 InitSourceText();
+                RefreshOverlayProperties();
             }
             finally { _isRefreshingLanguage = false; }
         }

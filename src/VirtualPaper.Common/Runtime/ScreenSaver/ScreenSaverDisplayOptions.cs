@@ -28,6 +28,12 @@ public sealed record ScreenSaverDisplayTarget(ScreenSaverDisplay Display, bool P
 
 public sealed record ScreenSaverDisplayLayout {
     public ScreenSaverDisplayOptions Options { get; init; } = new();
+    public ScreenSaverOverlayOptions Overlay {
+        get => _overlay;
+        init => _overlay = value ?? new();
+    }
+    private ScreenSaverOverlayOptions _overlay = new();
+    public string Language { get; init; } = SupportedLanguages.DefaultLanguage;
     public ScreenSaverDisplay[] Displays { get; init; } = [];
 
     public ScreenSaverDisplayTarget[] GetTargets() {

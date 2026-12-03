@@ -20,6 +20,16 @@ namespace VirtualPaper.ScreenSaver {
         public bool IsPlaybackStarted { get; private set; }
         public event EventHandler? PlayerFailed;
 
+        internal void UpdateOverlay(ScreenSaverOverlayText text) {
+            ClockText.Text = text.Clock;
+            DateText.Text = text.Date;
+            ClockText.Visibility = string.IsNullOrEmpty(text.Clock) ? Visibility.Collapsed : Visibility.Visible;
+            DateText.Visibility = string.IsNullOrEmpty(text.Date) ? Visibility.Collapsed : Visibility.Visible;
+            OverlayPanel.Visibility = ClockText.Visibility == Visibility.Visible || DateText.Visibility == Visibility.Visible
+                ? Visibility.Visible : Visibility.Collapsed;
+            OverlayPanel.Language = System.Windows.Markup.XmlLanguage.GetLanguage(text.Language);
+        }
+
         public async Task<bool> ShowContentAsync(StartArgsWeb data, CancellationToken token) {
             if (ReferenceEquals(DisplayedData, data)) return true;
             try {

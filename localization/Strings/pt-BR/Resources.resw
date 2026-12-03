@@ -2319,4 +2319,8 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="ScreenSaver_Preview" xml:space="preserve"><value>Pré-visualizar</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Veja a proteção de tela atual. Mova o mouse ou pressione uma tecla para sair sem bloquear o computador.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>A prévia não está disponível. Verifique o conteúdo selecionado ou tente novamente mais tarde.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Informações adicionais</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Mostre a hora e a data no idioma do aplicativo, na prévia e na proteção de tela automática.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Mostrar hora</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Mostrar data</value></data>
 </root>

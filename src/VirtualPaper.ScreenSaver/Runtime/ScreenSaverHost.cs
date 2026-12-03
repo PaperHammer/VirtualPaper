@@ -3,6 +3,8 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
+using System.Globalization;
 using CommandLine;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common;
@@ -142,7 +144,28 @@ internal sealed class ScreenSaverHost : IDisposable {
             window.Show();
             placement.Update(target.Display);
         }
+        RefreshOverlay();
     }
+
+    // 所有内容窗口共用一份格式化结果和一个分钟计时器，黑屏占位窗口不显示叠加信息
+    private void RefreshOverlay() {
+        if (_disposed) return;
+        var options = _layout.Overlay ?? new();
+        var now = DateTimeOffset.Now;
+        var culture = new CultureInfo(SupportedLanguages.GetLanguage(_layout.Language).Codes[0]);
+        var text = ScreenSaverOverlayText.Create(options, now, culture);
+        foreach (var surface in _windows.Values)
+            if (surface.Window is MainWindow player) player.UpdateOverlay(text);
+        if (!options.IsEnabled) { _overlayTimer?.Stop(); return; }
+        if (_overlayTimer == null) {
+            _overlayTimer = new DispatcherTimer(DispatcherPriority.Background);
+            _overlayTimer.Tick += OverlayTimer_Tick;
+        }
+        _overlayTimer.Interval = ScreenSaverOverlayText.UntilNextMinute(now);
+        _overlayTimer.Start();
+    }
+
+    private void OverlayTimer_Tick(object? sender, EventArgs args) => RefreshOverlay();
 
     private void RemoveWindow(string id, Surface surface) {
         _windows.Remove(id);
@@ -167,6 +190,11 @@ internal sealed class ScreenSaverHost : IDisposable {
         if (_disposed) return;
         _disposed = true;
         _lifetime.Cancel();
+        if (_overlayTimer != null) {
+            _overlayTimer.Stop();
+            _overlayTimer.Tick -= OverlayTimer_Tick;
+            _overlayTimer = null;
+        }
         foreach (var (id, surface) in _windows.ToArray()) RemoveWindow(id, surface);
         Mouse.OverrideCursor = null;
         _lifetime.Dispose();
@@ -183,4 +211,5 @@ internal sealed class ScreenSaverHost : IDisposable {
     private StartArgsWeb? _displayedData;
     private long _layoutVersion;
     private bool _disposed;
+    private DispatcherTimer? _overlayTimer;
 }

@@ -79,6 +79,8 @@ public sealed class ScreenSaverPlaybackFactory(IUserSettingsService settings, IW
 
     internal ScreenSaverDisplayLayout GetDisplayLayout() => new() {
         Options = settings.Settings.ScreenSaverDisplay ?? new(),
+        Overlay = settings.Settings.ScreenSaverOverlay ?? new(),
+        Language = settings.Settings.Language,
         Displays = (monitors.Monitors?.ToArray() ?? []).Select(monitor => new ScreenSaverDisplay {
             DeviceId = monitor.DeviceId, X = monitor.Bounds.X, Y = monitor.Bounds.Y,
             Width = monitor.Bounds.Width, Height = monitor.Bounds.Height, IsPrimary = monitor.IsPrimary,

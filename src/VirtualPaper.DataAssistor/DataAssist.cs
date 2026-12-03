@@ -245,7 +245,7 @@ namespace VirtualPaper.DataAssistor {
                 BuiltInWallpapersDir = settings.BuiltInWallpapersDir,
 
                 SelectedMonitor = new Grpc_MonitorData() {
-                    DeviceId = settings.SelectedMonitor.DeviceId,
+                    DeviceId = settings.SelectedMonitor.DeviceId ?? string.Empty,
                     IsPrimary = settings.SelectedMonitor.IsPrimary,
                     WorkingArea = new Grpc_Rectangle() {
                         X = settings.SelectedMonitor.WorkingArea.X,
@@ -280,6 +280,10 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (Grpc_ScrEffectEnum)settings.ScreenSaverEffect,
+                ScreenSaverOverlay = new Grpc_ScreenSaverOverlay {
+                    ShowClock = settings.ScreenSaverOverlay?.ShowClock ?? false,
+                    ShowDate = settings.ScreenSaverOverlay?.ShowDate ?? false,
+                },
                 ScreenSaverDisplay = new Grpc_ScreenSaverDisplay {
                     Mode = (int)(settings.ScreenSaverDisplay?.Mode ?? Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.All),
                     MonitorDeviceId = settings.ScreenSaverDisplay?.MonitorDeviceId ?? string.Empty,
@@ -366,6 +370,9 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (ScrEffect)settings.ScreenSaverEffect,
+                ScreenSaverOverlay = settings.ScreenSaverOverlay is { } overlay ? new Common.Runtime.ScreenSaver.ScreenSaverOverlayOptions {
+                    ShowClock = overlay.ShowClock, ShowDate = overlay.ShowDate,
+                } : new(),
                 ScreenSaverDisplay = settings.ScreenSaverDisplay is { } display ? new Common.Runtime.ScreenSaver.ScreenSaverDisplayOptions {
                     Mode = (Common.Runtime.ScreenSaver.ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
                 }.Normalize() : new(),

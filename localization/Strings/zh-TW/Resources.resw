@@ -2338,4 +2338,8 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver_Preview" xml:space="preserve"><value>預覽</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>查看目前的螢幕保護程式。移動滑鼠或按任意鍵即可結束，不會鎖定電腦。</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>目前無法預覽，請檢查所選素材或稍後再試。</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>額外資訊</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>以應用程式語言顯示時間與日期，預覽及自動螢幕保護程式皆可使用。</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>顯示時間</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>顯示日期</value></data>
 </root>

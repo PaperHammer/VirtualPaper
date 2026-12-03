@@ -91,70 +91,8 @@ namespace VirtualPaper.GrpcServers {
             }
         }
 
-        public override Task<Grpc_SettingsData> GetSettings(Empty request, ServerCallContext context) {
-            var settings = _userSetting.Settings;
-            var resp = new Grpc_SettingsData() {
-                SelectedMonitor = new Grpc_MonitorData() {
-                    DeviceId = settings.SelectedMonitor.DeviceId ?? string.Empty,
-                    IsPrimary = settings.SelectedMonitor.IsPrimary,
-                    WorkingArea = new Grpc_Rectangle() {
-                        X = settings.SelectedMonitor.WorkingArea.X,
-                        Y = settings.SelectedMonitor.WorkingArea.Y,
-                        Width = settings.SelectedMonitor.WorkingArea.Width,
-                        Height = settings.SelectedMonitor.WorkingArea.Height
-                    },
-                    Bounds = new Grpc_Rectangle() {
-                        X = settings.SelectedMonitor.Bounds.X,
-                        Y = settings.SelectedMonitor.Bounds.Y,
-                        Width = settings.SelectedMonitor.Bounds.Width,
-                        Height = settings.SelectedMonitor.Bounds.Height
-                    },
-                    Content = settings.SelectedMonitor.Content
-                },
-                WallpaperArrangement = (Grpc_WallpaperArrangement)_userSetting.Settings.WallpaperArrangement,
-                AppName = _userSetting.Settings.AppName,
-                AppVersion = _userSetting.Settings.AppVersion,
-                IsFirstRun = _userSetting.Settings.IsFirstRun,
-                NavigationAnimationsEnabled = settings.NavigationAnimationsEnabled,
-                UiHardwareAccelerationEnabled = settings.UiHardwareAccelerationEnabled,
-                WallpaperTransition = DataAssist.WallpaperTransitionToGrpc(settings.WallpaperTransition),
-                RemindUnpreservedIntelligentResults = settings.RemindUnpreservedIntelligentResults,
-                AiUseNoticeVersion = settings.AiUseNoticeVersion,
-                AppFocusPause = (Grpc_AppRulesEnum)_userSetting.Settings.AppFocus,
-                AppFullscreenPause = (Grpc_AppRulesEnum)_userSetting.Settings.AppFullscreen,
-                BatteryPause = (Grpc_AppRulesEnum)_userSetting.Settings.BatteryPoweredn,
-                WallpaperWaitTime = _userSetting.Settings.WallpaperWaitTime,
-                ProcessTimerInterval = _userSetting.Settings.ProcessTimerInterval,
-                WallpaperScaling = (Grpc_WallpaperScaler)_userSetting.Settings.WallpaperScaling,
-                InputForward = (Grpc_InputForwardMode)_userSetting.Settings.InputForward,
-                MouseInputMovAlways = _userSetting.Settings.MouseInputMovAlways,
-                WallpaperDir = _userSetting.Settings.WallpaperDir,
-                BuiltInWallpapersDir = _userSetting.Settings.BuiltInWallpapersDir,
-                IsAudioOnlyOnDesktop = _userSetting.Settings.IsAudioOnlyOnDesktop,
-                IsAutoStart = _userSetting.Settings.IsAutoStart,
-                ApplicationTheme = (Grpc_AppTheme)_userSetting.Settings.ApplicationTheme,
-                RemoteDesktopPause = (Grpc_AppRulesEnum)_userSetting.Settings.RemoteDesktop,
-                PowerSaveModePause = (Grpc_AppRulesEnum)_userSetting.Settings.PowerSaving,
-                Language = _userSetting.Settings.Language,
-                StatuMechanism = (Grpc_StatuMechanismEnum)_userSetting.Settings.StatuMechanism,
-                IsUpdated = _userSetting.Settings.IsUpdated,
-                SystemBackdrop = (Grpc_AppSystemBackdrop)_userSetting.Settings.SystemBackdrop,
-                IsScreenSaverOn = _userSetting.Settings.IsScreenSaverOn,
-                IsRunningLock = _userSetting.Settings.IsRunningLock,
-                WaitingTime = _userSetting.Settings.WaitingTime,
-                ScreenSaverEffect = (Grpc_ScrEffectEnum)_userSetting.Settings.ScreenSaverEffect,
-            };
-            foreach (var proc in settings.WhiteListScr) {
-                resp.WhiteListScr.Add(new Grpc_ProcInfoData() {
-                    ProcName = proc.ProcName,
-                    ProcPath = proc.ProcPath,
-                    IconPath = proc.IconPath,
-                    IsRunning = proc.IsRunning,
-                });
-            }
-
-            return Task.FromResult(resp);
-        }
+        public override Task<Grpc_SettingsData> GetSettings(Empty request, ServerCallContext context) =>
+            Task.FromResult(DataAssist.SettingsToGrpc(_userSetting.Settings));
 
         public override async Task<Empty> SetSettings(Grpc_SettingsData request, ServerCallContext context) {
             bool restartRequired =
@@ -224,6 +162,17 @@ namespace VirtualPaper.GrpcServers {
             _userSetting.Settings.IsRunningLock = request.IsRunningLock;
             _userSetting.Settings.WaitingTime = request.WaitingTime;
             _userSetting.Settings.ScreenSaverEffect = (Common.ScrEffect)request.ScreenSaverEffect;
+            // 消息中的 false 表示关闭，不表示未设置；旧客户端未传时保留已有配置
+            if (request.ScreenSaverOverlay is { } overlay) _userSetting.Settings.ScreenSaverOverlay = new() {
+                ShowClock = overlay.ShowClock, ShowDate = overlay.ShowDate,
+            };
+            if (request.ScreenSaverDisplay is { } display) _userSetting.Settings.ScreenSaverDisplay = new() {
+                Mode = (Common.Runtime.ScreenSaver.ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
+            };
+            if (request.ScreenSaverSource is { } source) _userSetting.Settings.ScreenSaverSource = new() {
+                Source = (Common.Runtime.ScreenSaver.ScreenSaverSource)source.Source, WallpaperUid = source.WallpaperUid,
+                GroupId = source.GroupId, IntervalSeconds = source.IntervalSeconds, Random = source.Random,
+            };
 
             _userSetting.Settings.WhiteListScr = [];
             foreach (var proc in request.WhiteListScr) {

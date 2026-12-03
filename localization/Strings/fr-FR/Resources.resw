@@ -2319,4 +2319,8 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver_Preview" xml:space="preserve"><value>Aperçu</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Affichez l’écran de veille actuel. Bougez la souris ou appuyez sur une touche pour quitter sans verrouiller.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>L’aperçu est indisponible. Vérifiez le contenu sélectionné ou réessayez plus tard.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Informations complémentaires</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Affichez l’heure et la date dans la langue de l’application, en aperçu et dans l’écran de veille automatique.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Afficher l’heure</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Afficher la date</value></data>
 </root>

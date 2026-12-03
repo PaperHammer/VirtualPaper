@@ -20,9 +20,18 @@
         <rxnav:WebView2Wpf 
             x:Name="Webview2"
             AutoDispose="True">
-            <Canvas
-                x:Name="canvas"
-                Background="Transparent"/>
+            <Grid IsHitTestVisible="False">
+                <Canvas x:Name="canvas" Background="Transparent"/>
+                <StackPanel x:Name="OverlayPanel" Margin="32" VerticalAlignment="Bottom" Visibility="Collapsed">
+                    <StackPanel.Effect>
+                        <DropShadowEffect Color="Black" BlurRadius="12" ShadowDepth="1" Opacity="0.8"/>
+                    </StackPanel.Effect>
+                    <TextBlock x:Name="ClockText" Foreground="White" FontFamily="Segoe UI" FontSize="72" FontWeight="Light"
+                        TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                    <TextBlock x:Name="DateText" Foreground="White" FontFamily="Segoe UI" FontSize="24"
+                        TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                </StackPanel>
+            </Grid>
         </rxnav:WebView2Wpf>
     </Grid>
 </Window>

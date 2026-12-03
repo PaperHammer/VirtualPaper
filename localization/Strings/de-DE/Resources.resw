@@ -2319,4 +2319,8 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver_Preview" xml:space="preserve"><value>Vorschau</value></data>
   <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Den aktuellen Bildschirmschoner ansehen. Zum Beenden ohne Sperren die Maus bewegen oder eine Taste drücken.</value></data>
   <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Vorschau nicht verfügbar. Prüfen Sie die ausgewählten Inhalte oder versuchen Sie es später erneut.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Zusätzliche Informationen</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Uhrzeit und Datum in der App-Sprache anzeigen, in Vorschauen und im automatischen Bildschirmschoner.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Uhrzeit anzeigen</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Datum anzeigen</value></data>
 </root>

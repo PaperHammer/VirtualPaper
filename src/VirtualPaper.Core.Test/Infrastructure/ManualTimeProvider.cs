@@ -3,6 +3,8 @@ namespace VirtualPaper.Core.Test.Infrastructure;
 /// <summary>推进虚拟时间触发 Task.Delay，不让计时测试依赖真实等待</summary>
 internal sealed class ManualTimeProvider : TimeProvider {
     public override DateTimeOffset GetUtcNow() { lock (_gate) return _now; }
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+    public override long GetTimestamp() { lock (_gate) return (_now - DateTimeOffset.UnixEpoch).Ticks; }
     public int ActiveTimers { get { lock (_gate) return _timers.Count(item => !item.Disposed && item.Due != DateTimeOffset.MaxValue); } }
     public DateTimeOffset? NextDue { get { lock (_gate) return _timers.Where(item => !item.Disposed && item.Due != DateTimeOffset.MaxValue)
         .Select(item => (DateTimeOffset?)item.Due).Min(); } }

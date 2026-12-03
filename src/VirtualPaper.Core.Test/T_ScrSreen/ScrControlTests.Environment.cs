@@ -37,7 +37,7 @@ public partial class ScrControlTests {
         var staleTick = _capturedTick;
         _environment.OnDisplayStateChanged(Native.MonitorDisplayState.Off);
         staleTick?.Invoke(_timer.Object, EventArgs.Empty);
-        _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+        ReportActivity();
         _launcher.Verify(item => item.Launch(It.IsAny<ProcessStartInfo>()), Times.Never);
         _environment.OnDisplayStateChanged(Native.MonitorDisplayState.On);
         _timer.Verify(item => item.Start(), Times.Exactly(2));
@@ -58,7 +58,7 @@ public partial class ScrControlTests {
         _environment.OnSessionChanged(SessionSwitchReason.SessionLock);
         _environment.OnSessionChanged(SessionSwitchReason.RemoteDisconnect);
         _environment.OnDisplayStateChanged(Native.MonitorDisplayState.Off);
-        _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+        ReportActivity();
         SimulateWpLoaded();
         _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
         _native.Verify(item => item.LockWorkStation(), Times.Never);
@@ -123,7 +123,7 @@ public partial class ScrControlTests {
         if (dispose) _sut.Dispose();
         else { _sut.Stop(); SimulateProcessExited(); }
         _environment.OnDisplayStateChanged(Native.MonitorDisplayState.On);
-        _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+        ReportActivity();
         _timer.Verify(item => item.Start(), Times.Once);
         _launcher.Verify(item => item.Launch(It.IsAny<ProcessStartInfo>()), Times.Once);
         _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);

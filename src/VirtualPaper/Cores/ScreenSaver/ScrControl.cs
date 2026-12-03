@@ -13,7 +13,6 @@ using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
-using VirtualPaper.Views.WindowsMsg;
 using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Cores.Monitor;
 
@@ -37,12 +36,9 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _monitors.MonitorUpdated += Monitors_Updated;
             _dispatcherTimer = dispatcherTimer;
             _timeProvider = timeProvider ?? TimeProvider.System;
-            _msgWindow.MouseMoveRaw += MsgWindow_MouseMoveRaw;
-            _msgWindow.MouseDownRaw += MsgWindow_MouseDownRaw;
-            _msgWindow.MouseUpRaw += MsgWindow_MouseUpRaw;
-            _msgWindow.KeyboardClickRaw += MsgWindow_KeyboardClickRaw;
             foreach (var proc in userSettings.Settings.WhiteListScr) _scrWhiteListProcState[proc.ProcName] = false;
             // 依赖初始化完成后再订阅，避免构造期间的通知访问尚未赋值的定时器
+            _msgWindow.UserActivity += MsgWindow_UserActivity;
             _environment.AvailabilityChanged += Environment_AvailabilityChanged;
         }
 
@@ -90,7 +86,13 @@ namespace VirtualPaper.Cores.ScreenSaver {
         // 以下计时和进程状态转换均由 _lifecycleLock 串行保护
         private void RestartTimer() {
             if (_isDisposed || !_enabled || !_environment.IsAvailable || !_userSettings.Settings.IsScreenSaverOn || App.IsShuttingDown || _session != null || _isTiming) return;
-            _dispatcherTimer.Interval = TimeSpan.FromMinutes(_userSettings.Settings.WaitingTime);
+            _lastActivityTimestamp = _timeProvider.GetTimestamp();
+            _msgWindow.ResetActivityBaseline();
+            StartTimer(TimeSpan.FromMinutes(_userSettings.Settings.WaitingTime));
+        }
+
+        private void StartTimer(TimeSpan delay) {
+            _dispatcherTimer.Interval = delay;
             _dispatcherTimer.Tick += DispatcherTimer_Tick;
             _dispatcherTimer.Start();
             _isTiming = true;
@@ -102,10 +104,11 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _isTiming = false;
         }
 
-        private void ResetTimer() {
+        private void MsgWindow_UserActivity(object? sender, EventArgs e) {
             lock (_lifecycleLock) {
                 if (_isDisposed || !_enabled || !_environment.IsAvailable) return;
-                StopTimerTask();
+                // 高频输入只更新活动时间，由下一次 Tick 计算剩余等待，不反复启停定时器，原定时器到点后，才计算剩余时间
+                _lastActivityTimestamp = _timeProvider.GetTimestamp();
                 if (_session is { } session) {
                     // 启动中取消、禁用和异常退出不锁屏；已显示的真实屏保按用户设置锁屏
                     StopProc(session, lockWorkstation: session.IsReady && _isRunningLock);
@@ -119,6 +122,10 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 StopTimerTask();
                 if (_isDisposed || !_enabled || !_environment.IsAvailable || !_userSettings.Settings.IsScreenSaverOn || _session != null) return;
                 try {
+                    // 原定时器到点后，才计算剩余时间
+                    // 使用单调时间判断实际空闲时长，不受系统日期或时区调整影响
+                    var remaining = TimeSpan.FromMinutes(_userSettings.Settings.WaitingTime) - _timeProvider.GetElapsedTime(_lastActivityTimestamp);
+                    if (remaining > TimeSpan.Zero) { StartTimer(remaining); return; }
                     if (_nativeService.SHQueryUserNotificationState(out var state) == 0 && state is
                         Native.QUERY_USER_NOTIFICATION_STATE.QUNS_NOT_PRESENT or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY or
                         Native.QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_PRESENTATION_MODE) {
@@ -127,6 +134,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
                     var hwnd = _nativeService.GetForegroundWindow();
                     _nativeService.GetWindowThreadProcessId(hwnd, out int processId);
                     if (_scrWhiteListProcState.ContainsKey(_nativeService.GetProcessNameById(processId))) { RestartTimer(); return; }
+                    _msgWindow.ResetActivityBaseline();
                     var session = new ProcessSession(this);
                     _session = session;
                     session.PlaybackTask = RunPlaybackAsync(session);
@@ -299,11 +307,6 @@ namespace VirtualPaper.Cores.ScreenSaver {
             }
         }
 
-        private void MsgWindow_KeyboardClickRaw(object? sender, KeyboardClickRawArgs e) => ResetTimer();
-        private void MsgWindow_MouseUpRaw(object? sender, MouseClickRawArgs e) => ResetTimer();
-        private void MsgWindow_MouseDownRaw(object? sender, MouseClickRawArgs e) => ResetTimer();
-        private void MsgWindow_MouseMoveRaw(object? sender, MouseRawArgs e) => ResetTimer();
-
         private void Environment_AvailabilityChanged(object? sender, EventArgs args) {
             lock (_lifecycleLock) {
                 if (_isDisposed) return;
@@ -359,10 +362,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 StopTimerTask();
                 if (_session is { } session) CleanupProc(session);
                 _processLauncher.Dispose();
-                _msgWindow.MouseMoveRaw -= MsgWindow_MouseMoveRaw;
-                _msgWindow.MouseDownRaw -= MsgWindow_MouseDownRaw;
-                _msgWindow.MouseUpRaw -= MsgWindow_MouseUpRaw;
-                _msgWindow.KeyboardClickRaw -= MsgWindow_KeyboardClickRaw;
+                _msgWindow.UserActivity -= MsgWindow_UserActivity;
             }
             GC.SuppressFinalize(this);
         }
@@ -400,6 +400,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private readonly TimeProvider _timeProvider;
         private readonly ConcurrentDictionary<string, bool> _scrWhiteListProcState = new(StringComparer.OrdinalIgnoreCase);
         private readonly object _lifecycleLock = new();
+        private long _lastActivityTimestamp;
         private ProcessSession? _session;
         private CancellationTokenSource? _startRequest;
         private bool _isRunningLock;

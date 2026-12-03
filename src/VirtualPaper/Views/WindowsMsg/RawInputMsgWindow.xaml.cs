@@ -10,6 +10,7 @@ using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
 using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
+using VirtualPaper.Utils.Input;
 using Monitor = VirtualPaper.Models.Cores.Monitor;
 
 namespace VirtualPaper.Views.WindowsMsg {
@@ -20,10 +21,17 @@ namespace VirtualPaper.Views.WindowsMsg {
     public partial class RawInputMsgWindow : Window, IRawInputMsg {
         #region setup               
         public InputForwardMode InputMode { get; private set; }
+        public event EventHandler? UserActivity;
         public event EventHandler<MouseRawArgs>? MouseMoveRaw;
         public event EventHandler<MouseClickRawArgs>? MouseDownRaw;
         public event EventHandler<MouseClickRawArgs>? MouseUpRaw;
         public event EventHandler<KeyboardClickRawArgs>? KeyboardClickRaw;
+
+        public void ResetActivityBaseline() {
+            lock (_activityLock) {
+                _activityDetector.Reset(Native.GetCursorPos(out var point) ? (point.X, point.Y) : null);
+            }
+        }
 
         public RawInputMsgWindow(
             IUserSettingsService userSettings,
@@ -215,6 +223,10 @@ namespace VirtualPaper.Views.WindowsMsg {
         //}
         private void RawInput_MouseMoveRaw(int x, int y) {
             MouseMoveRaw?.Invoke(this, new MouseRawArgs(x, y));
+            bool isActivity;
+            lock (_activityLock) isActivity = _activityDetector.TryAcceptMouseMove(x, y);
+            // 锁外通知，避免与消费者的生命周期锁反向等待；过滤不影响原始事件和壁纸转发
+            if (isActivity) UserActivity?.Invoke(this, EventArgs.Empty);
             if (_userSettings.Settings.InputForward == InputForwardMode.off ||
                 !IsDesktop() && !_userSettings.Settings.MouseInputMovAlways)
                 return;
@@ -227,17 +239,17 @@ namespace VirtualPaper.Views.WindowsMsg {
                         if (!IsInputAllowed(wallpaper.Data.RType)) continue;
 
                         if (_lastHoveredMonitor != null &&
-                            wallpaper.Monitor.Equals(_lastHoveredMonitor)) {
+                            wallpaper.Monitor?.Equals(_lastHoveredMonitor) == true) {
                             Native.PostMessageW(wallpaper.ProcWindowHandle,
                                 (int)Native.WM.MOUSELEAVE, IntPtr.Zero, IntPtr.Zero);
                         }
 
-                        if (wallpaper.Monitor.Equals(currentDisplay)) {
+                        if (wallpaper.Monitor?.Equals(currentDisplay) == true) {
                             Native.PostMessageW(wallpaper.ProcWindowHandle,
                                 (int)Native.WM.APP_MOUSEENTER, IntPtr.Zero, IntPtr.Zero);
                         }
                     }
-                    _lastHoveredMonitor = currentDisplay; // ✅ 只在变化时赋值
+                    _lastHoveredMonitor = currentDisplay; // 只在变化时赋值
                 }
 
                 ForwardMouseToWallpapers(x, y, InputUtil.MouseMove);
@@ -249,6 +261,7 @@ namespace VirtualPaper.Views.WindowsMsg {
 
         private void RawInput_MouseDownRaw(int x, int y, RawInputMouseBtn btn) {
             MouseDownRaw?.Invoke(this, new MouseClickRawArgs(x, y, btn));
+            UserActivity?.Invoke(this, EventArgs.Empty);
             if (_userSettings.Settings.InputForward == InputForwardMode.off || !IsDesktop())
                 return;
 
@@ -274,6 +287,7 @@ namespace VirtualPaper.Views.WindowsMsg {
 
         private void RawInput_MouseUpRaw(int x, int y, RawInputMouseBtn btn) {
             MouseUpRaw?.Invoke(this, new MouseClickRawArgs(x, y, btn));
+            UserActivity?.Invoke(this, EventArgs.Empty);
             if (_userSettings.Settings.InputForward == InputForwardMode.off || !IsDesktop())
                 return;
 
@@ -297,6 +311,7 @@ namespace VirtualPaper.Views.WindowsMsg {
         }
 
         private void RawInput_KeyboardClickRaw(int msg, IntPtr wParam, int scanCode, bool isPressed) {
+            UserActivity?.Invoke(this, EventArgs.Empty);
             // Don't forward when not on desktop.
             if (_userSettings.Settings.InputForward != InputForwardMode.mousekeyboard || !IsDesktop())
                 return;
@@ -330,7 +345,7 @@ namespace VirtualPaper.Views.WindowsMsg {
 
             foreach (var wallpaper in _wpControl.Wallpapers) {
                 if (IsInputAllowed(wallpaper.Data.RType) &&
-                    (wallpaper.Monitor.Equals(display) || _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand)) {
+                    (wallpaper.Monitor?.Equals(display) == true || _userSettings.Settings.WallpaperArrangement == WallpaperArrangement.Expand)) {
                     forwardAction(wallpaper.RealPlayerWindowHandle, pos.X, pos.Y);
                 }
             }
@@ -353,7 +368,7 @@ namespace VirtualPaper.Views.WindowsMsg {
         /// <returns></returns>
         private bool IsDesktop() {
             IntPtr hWnd = Native.GetForegroundWindow();
-            return (IntPtr.Equals(hWnd, _workerWOrig) || IntPtr.Equals(hWnd, _progman));
+            return IntPtr.Equals(hWnd, _workerWOrig) || IntPtr.Equals(hWnd, _progman);
         }
 
         #endregion
@@ -362,6 +377,8 @@ namespace VirtualPaper.Views.WindowsMsg {
         private readonly IUserSettingsService _userSettings;
         private readonly IWallpaperControl _wpControl;
         private readonly IMonitorManager _monitorManager;
+        private readonly InputActivityDetector _activityDetector = new();
+        private readonly object _activityLock = new();
     }
 
     public enum RawInputMouseBtn {

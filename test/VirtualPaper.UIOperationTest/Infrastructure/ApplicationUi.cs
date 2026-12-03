@@ -223,14 +223,22 @@ internal static class ApplicationUi {
         ClickPointer(ownerWindow, element, 0x0002, 0x0004, afterInput);
     }
 
-    public static void MovePointerOverOwnedWindow(nint ownerWindow) {
+    public static async Task WakeScreenSaverAsync(nint ownerWindow, Process screenSaver) {
         using var foreground = Foreground(ownerWindow);
         Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the owned screen saver");
         var bounds = AutomationElement.FromHandle(ownerWindow).Current.BoundingRectangle;
         var point = new NativePoint { X = (int)(bounds.Left + bounds.Width / 2), Y = (int)(bounds.Top + bounds.Height / 2) };
+        Check(GetCursorPos(out var previous), "Could not read the wake pointer position");
+        // Keep a clear displacement even when the pointer already rests near the center.
+        if (Math.Abs((long)point.X - previous.X) < 16 && Math.Abs((long)point.Y - previous.Y) < 16)
+            point.X += 32;
         Check(GetAncestor(WindowFromPoint(point), 2) == ownerWindow, "Screen saver wake target is covered by another window");
-        Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position wake pointer");
-        try { mouse_event(0x0001, 1, 0, 0, 0); }
+        Check(SetCursorPos(point.X, point.Y), "Could not position wake pointer");
+        try {
+            mouse_event(0x0001, 1, 0, 0, 0);
+            // Core reads the cursor position when handling raw input; restoring it early can hide the movement.
+            await screenSaver.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+        }
         finally { SetCursorPos(previous.X, previous.Y); }
     }
 

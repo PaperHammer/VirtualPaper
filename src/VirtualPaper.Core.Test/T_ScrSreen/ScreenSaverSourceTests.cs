@@ -282,11 +282,13 @@ public class ScreenSaverSourceTests {
                 new VirtualPaperMessageWallpaperLoaded { RequestId = update.RequestId, Success = true }, IpcMessageContext.Default.IpcMessage)));
         });
         using var environment = new ScreenSaverEnvironment();
+        var time = new VirtualPaper.Core.Test.Infrastructure.ManualTimeProvider();
         using var controller = new ScrControl(_settingsService.Object, new Mock<IRawInputMsg>().Object, timer.Object,
-            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object, environment);
+            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object, environment, time);
         var changes = new System.Collections.Concurrent.ConcurrentQueue<bool>();
         controller.RunningChanged += (_, _) => changes.Enqueue(controller.IsRunning);
         await controller.StartAsync();
+        time.Advance(TimeSpan.FromMinutes(_settings.WaitingTime));
         tick?.Invoke(timer.Object, EventArgs.Empty);
         try {
             await UntilAsync(() => controller.IsRunning);

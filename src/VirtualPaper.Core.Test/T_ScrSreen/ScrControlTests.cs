@@ -51,6 +51,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _monitors = new Mock<VirtualPaper.Cores.Monitor.IMonitorManager>();
 
             _timer = new Mock<IDispatcherTimer>();
+            _timer.SetupProperty(timer => timer.Interval);
             _timer
                 .SetupAdd(t => t.Tick += It.IsAny<EventHandler>())
                 .Callback<EventHandler>(h => _capturedTick += h);
@@ -95,8 +96,14 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         [TestCleanup]
         public void Cleanup() { _sut.Dispose(); _environment.Dispose(); }
 
-        private void FireTick() =>
-            _capturedTick?.Invoke(_timer.Object, EventArgs.Empty);
+        private void FireTick() {
+            var tick = _capturedTick;
+            if (tick == null) return;
+            _time.Advance(_timer.Object.Interval);
+            tick(_timer.Object, EventArgs.Empty);
+        }
+
+        private void ReportActivity() => _msgWindow.Raise(item => item.UserActivity += null, EventArgs.Empty);
 
         /// <summary>
         /// 模拟屏保进程通过 OutputDataReceived 发出 WpLoaded 信号
@@ -494,7 +501,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _settings.Object.Settings.IsRunningLock = true;
             await _sut.StartAsync();
             FireTick();
-            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            ReportActivity();
             SimulateWpLoaded();
 
             Assert.IsFalse(_sut.IsRunning);
@@ -508,8 +515,8 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             await _sut.StartAsync();
             FireTick();
             SimulateWpLoaded();
-            _msgWindow.Raise(item => item.MouseMoveRaw += null, new MouseRawArgs(10, 20));
-            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            ReportActivity();
+            ReportActivity();
 
             _native.Verify(item => item.LockWorkStation(), Times.Once);
             _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
@@ -526,7 +533,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             SimulateWpLoaded();
             _sut.Stop();
             SimulateProcessExited();
-            _msgWindow.Raise(item => item.MouseMoveRaw += null, new MouseRawArgs(10, 20));
+            ReportActivity();
 
             _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Once);
             _native.Verify(item => item.LockWorkStation(), Times.Never);
@@ -584,7 +591,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _sut.Dispose();
             await _sut.StartAsync();
             _time.Advance(TimeSpan.FromMinutes(2));
-            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            ReportActivity();
             SimulateWpLoaded();
 
             Assert.IsFalse(_sut.IsRunning);
@@ -629,7 +636,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             if (ready) SimulateWpLoaded();
             _launcher.Setup(item => item.WriteStdin(It.IsAny<string>())).Throws(new InvalidOperationException("Pipe is closed."));
 
-            _msgWindow.Raise(item => item.KeyboardClickRaw += null, new KeyboardClickRawArgs(32));
+            ReportActivity();
 
             Assert.IsFalse(_sut.IsRunning);
             Assert.AreEqual(0, _time.ActiveTimers);

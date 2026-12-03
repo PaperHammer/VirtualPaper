@@ -95,7 +95,7 @@ public partial class ScrControlTests {
         else SimulateProcessExited();
         Assert.IsFalse(_sut.IsRunning);
         Assert.AreEqual(0, _time.ActiveTimers);
-        _launcher.Verify(item => item.Kill(), Times.Once);
+        _launcher.Verify(item => item.Kill(), timeout ? Times.Once() : Times.Never());
         _timer.Verify(item => item.Start(), Times.Exactly(2));
     }
 

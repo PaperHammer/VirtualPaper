@@ -233,8 +233,10 @@ namespace VirtualPaper.Cores.ScreenSaver {
             // Launch 中进程可能已退出，不能继续登记过期会话
             if (!ReferenceEquals(_session, session)) return;
             session.ProcessId = _processLauncher.ProcessId;
-            _jobService.AddProcess(session.ProcessId, PluginName.ScrSaver);
-            session.Timeout = _timeProvider.CreateTimer(_ => ProcessTimedOut(session), null, TimeSpan.FromSeconds(50), Timeout.InfiniteTimeSpan);
+            // Job 随 Core 退出而关闭，未受保护的屏保不能继续启动
+            if (!_jobService.AddProcess(session.ProcessId, PluginName.ScrSaver))
+                throw new InvalidOperationException("Could not register the screen saver process with its lifetime job.");
+            SetProcessTimeout(session, TimeSpan.FromSeconds(50));
             _processLauncher.BeginOutputReadLine();
             ArcLog.GetLogger<ScrControl>().Info("ScreenSaver launched.");
         }
@@ -246,8 +248,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             session.Lifetime.Cancel();
             if (!session.Launched) { CleanupProc(session); RestartTimer(); return; }
             ArcLog.GetLogger<ScrControl>().Info("Requesting ScreenSaver stop...");
-            session.Timeout?.Dispose();
-            session.Timeout = _timeProvider.CreateTimer(_ => ProcessTimedOut(session), null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+            SetProcessTimeout(session, TimeSpan.FromSeconds(5));
             try {
                 _processLauncher.WriteStdin(JsonSerializer.Serialize(new VirtualPaperCloseCmd(), IpcMessageContext.Default.IpcMessage));
             }
@@ -271,28 +272,47 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void Proc_Exited(ProcessSession session) {
             lock (_lifecycleLock) {
                 if (!ReferenceEquals(_session, session)) return;
-                CleanupProc(session);
+                CleanupProc(session, processExited: true);
                 RestartTimer();
             }
         }
 
-        private void CleanupProc(ProcessSession session) {
+        private void SetProcessTimeout(ProcessSession session, TimeSpan delay) {
+            session.Timeout?.Dispose();
+            session.Timeout = _timeProvider.CreateTimer(_ => ProcessTimedOut(session), null, delay, Timeout.InfiniteTimeSpan);
+        }
+
+        private void CleanupProc(ProcessSession session, bool processExited = false) {
+            if (session.Cleaned) return;
+            session.IsStopping = true;
+            session.Lifetime.Cancel();
+            session.InitialReady.TrySetCanceled(session.Token);
+            session.Ready.TrySetResult(false);
+            session.Update?.Fail();
+            if (!processExited) {
+                try { _processLauncher.Kill(); }
+                catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver cleanup failed: {ex.Message}"); }
+                // Kill 可能同步触发退出回调，已完成清理的会话不能再次访问取消源
+                if (session.Cleaned) return;
+                try { processExited = !session.Launched || _processLauncher.HasExited; }
+                catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"Could not confirm ScreenSaver exit: {ex.Message}"); }
+                if (!processExited) {
+                    // 终止请求不等于进程已退出；保留会话和退出订阅，防止再次启动全屏窗口
+                    SetProcessTimeout(session, TimeSpan.FromSeconds(5));
+                    return;
+                }
+            }
             // 未就绪的全屏窗口也可能触发前台暂停规则，进程退出后同样需要重新评估
             bool refreshPlayback = session.IsReady || session.Launched;
             _processLauncher.OutputDataReceived -= session.Output;
             _processLauncher.Exited -= session.Exited;
             session.Timeout?.Dispose();
             _session = null;
-            session.Lifetime.Cancel();
-            session.InitialReady.TrySetCanceled(session.Token);
-            session.Ready.TrySetResult(false);
-            session.Update?.Fail();
             session.Cleaned = true;
             if (session.PlaybackFinished) session.Lifetime.Dispose();
-            try { _processLauncher.Kill(); }
-            catch (Exception ex) { ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver cleanup failed: {ex.Message}"); }
             if (refreshPlayback) NotifyRunningChanged();
             if (session.ProcessId > 0 && !App.IsShuttingDown) _jobService.StopPlugin(session.ProcessId);
+            if (_isDisposed) _processLauncher.Dispose();
         }
 
         private void Proc_OutputDataReceived(ProcessSession session, ProcessOutputEventArgs e) {
@@ -391,7 +411,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
                 _startRequest = null;
                 StopTimerTask();
                 if (_session is { } session) CleanupProc(session);
-                _processLauncher.Dispose();
+                else _processLauncher.Dispose(); // 添加 else 避免屏保尚未退出，就把跟踪它的进程对象释放掉
                 _msgWindow.UserActivity -= MsgWindow_UserActivity;
             }
             GC.SuppressFinalize(this);

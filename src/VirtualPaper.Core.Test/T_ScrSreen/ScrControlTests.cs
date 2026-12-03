@@ -78,6 +78,11 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
 
             // 默认：进程未退出
             _launcher.Setup(l => l.HasExited).Returns(false);
+            _launcher.Setup(l => l.Launch(It.IsAny<ProcessStartInfo>()))
+                .Callback(() => _launcher.SetupGet(l => l.HasExited).Returns(false));
+            _launcher.Setup(l => l.Kill())
+                .Callback(() => _launcher.SetupGet(l => l.HasExited).Returns(true));
+            _jobService.Setup(job => job.AddProcess(It.IsAny<int>(), PluginName.ScrSaver)).Returns(true);
             
             _settings.Setup(s => s.Settings).Returns(new Settings() {
                 IsScreenSaverOn = true,
@@ -620,7 +625,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             exits[0](_launcher.Object, EventArgs.Empty);
 
             Assert.IsTrue(_sut.IsRunning);
-            _launcher.Verify(item => item.Kill(), Times.Once, "Only the first process should have been cleaned up.");
+            _launcher.Verify(item => item.Kill(), Times.Never, "An exit receipt needs no termination, and late callbacks must not kill the new process.");
             _launcher.Verify(item => item.WriteStdin(It.IsAny<string>()), Times.Never);
             _timer.Verify(item => item.Start(), Times.Exactly(2));
             Assert.AreEqual(0, _time.ActiveTimers);
@@ -752,7 +757,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             SimulateWpLoaded();
             SimulateProcessExited();
             CollectionAssert.AreEqual(new[] { true, false }, observed);
-            _launcher.Verify(launcher => launcher.Kill(), Times.Once);
+            _launcher.Verify(launcher => launcher.Kill(), Times.Never);
         }
 
         [TestMethod]
@@ -808,7 +813,7 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
 
             Assert.IsFalse(_sut.IsRunning);
             Assert.AreEqual(0, _time.ActiveTimers);
-            _launcher.Verify(item => item.Kill(), Times.Once);
+            _launcher.Verify(item => item.Kill(), closeAlsoFails ? Times.Once() : Times.Never());
             _timer.Verify(item => item.Start(), Times.Exactly(2));
             _native.Verify(item => item.LockWorkStation(), Times.Never);
         }

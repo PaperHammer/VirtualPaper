@@ -285,8 +285,10 @@ public class ScreenSaverSourceTests {
         });
         using var environment = new ScreenSaverEnvironment();
         var time = new VirtualPaper.Core.Test.Infrastructure.ManualTimeProvider();
+        var jobs = new Mock<IJobService>();
+        jobs.Setup(item => item.AddProcess(It.IsAny<int>(), PluginName.ScrSaver)).Returns(true);
         using var controller = new ScrControl(_settingsService.Object, new Mock<IRawInputMsg>().Object, timer.Object,
-            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object, environment, time);
+            native.Object, launcher.Object, jobs.Object, _factory, _monitors.Object, environment, time);
         var changes = new System.Collections.Concurrent.ConcurrentQueue<bool>();
         controller.RunningChanged += (_, _) => changes.Enqueue(controller.IsRunning);
         Task<bool>? preview = null;

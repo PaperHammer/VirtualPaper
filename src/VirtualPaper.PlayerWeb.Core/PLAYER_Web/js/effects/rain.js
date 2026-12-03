@@ -11,8 +11,8 @@
                 effects.drift(p, dt, velocity * slant * height / width, velocity);
                 const x = (p.x - 0.05) * width, y = (p.y - 0.05) * height;
                 const length = Math.max(6, ((style === 1 ? 25 : 8) + p.depth * 25) * scale);
-                ctx.globalAlpha = opacity * (0.18 + p.depth * 0.5);
-                ctx.lineWidth = Math.max(0.6, (0.5 + p.depth) * scale);
+                ctx.globalAlpha = opacity * (0.3 + p.depth * 0.6);
+                ctx.lineWidth = Math.max(0.9, (0.8 + p.depth * 1.4) * scale);
                 ctx.beginPath(); ctx.moveTo(x - slant * length, y - length); ctx.lineTo(x, y); ctx.stroke();
             }
         },

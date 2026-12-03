@@ -43,12 +43,12 @@
                 tail.addColorStop(0.65, style === 1 ? 'rgba(255,165,180,0.65)' : 'rgba(175,215,255,0.55)');
                 tail.addColorStop(1, style === 1 ? 'rgba(255,245,210,1)' : 'rgba(245,250,255,1)');
                 ctx.strokeStyle = tail;
-                const lineWidth = Math.max(1.5, 2.6 * scale) * (style === 1 ? 1.5 : 1);
+                const lineWidth = Math.max(2, 3.6 * scale) * (style === 1 ? 1.5 : 1);
                 ctx.lineCap = 'round';
                 ctx.beginPath();
                 ctx.moveTo(x - tailX, y - tailY);
                 ctx.lineTo(x, y);
-                ctx.globalAlpha = alpha * 0.2;
+                ctx.globalAlpha = alpha * 0.28;
                 ctx.lineWidth = lineWidth * 4;
                 ctx.stroke();
                 ctx.globalAlpha = alpha;

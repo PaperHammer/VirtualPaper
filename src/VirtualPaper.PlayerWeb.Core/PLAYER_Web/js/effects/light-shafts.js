@@ -32,7 +32,7 @@
                 const x = (layer.x - 0.18 + Math.sin(elapsed * 0.06 + layer.phase) * 0.025) * width;
                 const beamWidth = width * (0.05 + layer.depth * 0.08);
                 const pulse = 0.75 + Math.sin(elapsed * 0.12 + layer.phase) * 0.25;
-                ctx.globalAlpha = opacity * pulse * (0.18 + layer.depth * 0.1);
+                ctx.globalAlpha = opacity * pulse * (0.28 + layer.depth * 0.16);
                 ctx.save();
                 ctx.translate(x, -height * 0.15);
                 ctx.rotate(-0.28 + Math.sin(elapsed * 0.05 + layer.phase) * 0.025);

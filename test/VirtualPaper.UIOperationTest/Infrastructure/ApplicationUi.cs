@@ -417,8 +417,8 @@ internal static class ApplicationUi {
         if (element.TryGetCurrentPattern(ScrollItemPattern.Pattern, out var scrollItem)) {
             ((ScrollItemPattern)scrollItem).ScrollIntoView();
             for (int i = 0; element.Current.IsOffscreen && i < 10; i++) Thread.Sleep(100);
-            Check(!element.Current.IsOffscreen, $"Element stayed outside the viewport: {element.Current.AutomationId}");
-            return;
+            if (!element.Current.IsOffscreen) return;
+            // 部分 WinUI 控件提供 ScrollItem，但不会滚动外层页面，继续查找实际滚动容器
         }
         var parent = TreeWalker.ControlViewWalker.GetParent(element);
         while (parent != null) {

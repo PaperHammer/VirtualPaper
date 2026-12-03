@@ -1,0 +1,61 @@
+{
+  "CapturedOn": "2026-12-04",
+  "TimeZone": "Asia/Shanghai",
+  "SourceCommit": "d639eca2905e4d4fafa34be2a783cd67cebe587b",
+  "WorkingTreeChanges": [
+    "src/VirtualPaper.ScreenSaver/MainWindow.xaml",
+    "src/VirtualPaper.ScreenSaver/MainWindow.xaml.cs",
+    "src/VirtualPaper.ScreenSaver/Views/ScreenSaverOverlayView.xaml.cs",
+    "src/VirtualPaper.WpSettingsPanel/Views/ScreenSaver.xaml",
+    "src/VirtualPaper/Utils/Services/ProcessLauncher.cs"
+  ],
+  "ProductDiffSha256": "e2e4973f0e34c323168783f227e99165ba18d0d28138c2db2e1d2dc165f55d47",
+  "Configuration": "Release",
+  "Locale": "en-US",
+  "Theme": "Light",
+  "AcceptanceReport": "TestResults/screensaver-ui-media-20261203/acceptance-final-capture.json",
+  "AcceptanceReportSha256": "d52a9b97aec45484f88dcf91d539e4fc0dd7eaeb5afeb4f698b8b84f1514166b",
+  "CaptureMethod": "Native PrintWindow of the owned screen saver composition window; no desktop capture",
+  "CursorIncluded": false,
+  "UnrelatedWindowsIncluded": false,
+  "PixelEdits": "Fullscreen PNG resized to 1280px; settings-only crop. No pixel repainting.",
+  "WallpaperSource": "resources/BuiltInWallpapers/vp-emerald-morning",
+  "Binaries": [
+    {
+      "Path": "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/VirtualPaper.exe",
+      "Sha256": "dd41ab50f82fe08ebe3e8190ac2d97e4ac92a4b8808ab5b0500c522172ee9887"
+    },
+    {
+      "Path": "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/Plugins/UI/VirtualPaper.UI.exe",
+      "Sha256": "022e910d218d83718e86d07d2400c204653485595e41136df06109f14d63c23c"
+    },
+    {
+      "Path": "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/Plugins/ScrSaver/VirtualPaper.ScreenSaver.exe",
+      "Sha256": "68ffd80a99a8225ce0b84eb8172ed16ca258d1a879581930ab48593f3f2b1f29"
+    }
+  ],
+  "Assets": [
+    {
+      "File": "preview.png",
+      "Width": 1280,
+      "Height": 720,
+      "RawFrame": "snow/0025.png",
+      "RawFrameSha256": "8abb3c2249e65b04e1e6085eaa5bb8eef31c3aac138c35ff1663d5cb0967b2f7",
+      "Sha256": "9ceaab42638e1f43b237cee327907ea979607c3013ed979d2f775c11aa1b9906"
+    },
+    {
+      "File": "information-settings.png",
+      "Width": 1325,
+      "Height": 332,
+      "SourceCrop": [
+        100,
+        288,
+        1425,
+        620
+      ],
+      "RawFrameSha256": "33c4b5c4b3b5a333c47eb4ad28a105f962cf9347e1cbff5afe46b089ad47194c",
+      "Sha256": "b87b416e702f4f44628273d2ad4df5c6e57d0159e3c5c80563d87e3b90ff9edb"
+    }
+  ],
+  "CapturedBeforeVisibilityAdjustment": true
+}

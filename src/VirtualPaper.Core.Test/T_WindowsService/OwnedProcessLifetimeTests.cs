@@ -72,4 +72,28 @@ public class OwnedProcessLifetimeTests {
             await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
         }
     }
+
+    [TestMethod]
+    public async Task Launcher_CanBeDisposedFromItsExitNotification_AndKilledAgainSafely() {
+        using var launcher = new ProcessLauncher();
+        var exited = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        launcher.Exited += (_, _) => { launcher.Dispose(); exited.TrySetResult(); };
+        var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System),
+            "WindowsPowerShell", "v1.0", "powershell.exe")) { UseShellExecute = false, CreateNoWindow = true };
+        foreach (string argument in new[] { "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 120" })
+            info.ArgumentList.Add(argument);
+        Process? owned = null;
+        try {
+            launcher.Launch(info);
+            owned = Process.GetProcessById(launcher.ProcessId);
+            _ = owned.Handle;
+            launcher.Kill();
+            await exited.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await owned.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.IsTrue(launcher.HasExited);
+            launcher.Kill();
+            Assert.IsTrue(owned.HasExited);
+        }
+        finally { await StopOwnedProcessAsync(owned); }
+    }
 }

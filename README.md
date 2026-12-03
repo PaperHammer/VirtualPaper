@@ -100,7 +100,13 @@ Add **stardust, snow, fireflies, meteors, rain, petals, or bokeh** to your wallp
 
 ### Screen saver
 
-Keep your wallpaper on screen when you step away. Use your primary display's wallpaper as a screen saver, choose when it starts, and exclude apps that should keep it from appearing.
+Use your desktop wallpaper, a library wallpaper, or a slideshow group as a screen saver on all displays or a selected display. Add animated effects, a clock, the date and the wallpaper title, with separate positions for the text. Preview your setup, choose when it starts, and exclude apps that should keep it from appearing.
+
+<p align="center">
+  <img src="resources/readme/screen-saver/preview.png" alt="Screen saver with a clock, the date and the wallpaper title" width="960" />
+</p>
+
+[More screen saver previews and settings](resources/readme/screen-saver/README.md)
 
 ### Playback controls
 

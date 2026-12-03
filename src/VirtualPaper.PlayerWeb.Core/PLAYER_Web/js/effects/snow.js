@@ -26,8 +26,8 @@
                 const sway = Math.sin(elapsed * (0.55 + p.speed * 0.3) + p.phase);
                 const x = (p.x - 0.05 + sway * (0.002 + p.depth * 0.005)) * width;
                 const y = (p.y - 0.05) * height;
-                const radius = Math.max(0.55, (0.6 + p.depth * p.depth * 3.4) * scale);
-                const alpha = opacity * (0.24 + p.depth * 0.62);
+                const radius = Math.max(0.85, (1 + p.depth * p.depth * 4.2) * scale);
+                const alpha = opacity * (0.4 + p.depth * 0.55);
                 if (style === 1) {
                     const size = Math.max(7, (10 + p.depth * 18) * scale);
                     ctx.globalAlpha = opacity * (0.45 + p.depth * 0.5);

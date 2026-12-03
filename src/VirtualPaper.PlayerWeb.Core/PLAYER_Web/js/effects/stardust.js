@@ -23,8 +23,8 @@
                 const x = nx * width, y = ny * height;
                 const pulse = 0.5 + 0.5 * Math.sin(elapsed * (0.6 + p.speed * 0.55) + p.phase);
                 const fade = effects.edgeFade(nx, ny);
-                const size = Math.max(style === 1 ? 1.5 : 0.65, p.size * (0.55 + p.depth * 1.15) * scale) * 6;
-                ctx.globalAlpha = opacity * fade * (0.2 + p.depth * 0.6) * (0.35 + pulse * 0.65);
+                const size = Math.max(style === 1 ? 1.5 : 0.85, p.size * (0.55 + p.depth * 1.15) * scale) * 7.5;
+                ctx.globalAlpha = opacity * fade * (0.35 + p.depth * 0.55) * (0.5 + pulse * 0.5);
                 ctx.drawImage(p.phase > 5.2 ? sprites.warm : sprites.cool, x - size / 2, y - size / 2, size, size);
                 if (style === 1) {
                     ctx.drawImage(sprites.star, x - size / 2, y - size / 2, size, size);

@@ -78,6 +78,30 @@ public class ScreenSaverEffectTests {
     }
 
     [STATestMethod]
+    public void DefaultParticles_KeepReadableSizesAndOutlines_WithoutIncreasingCounts() {
+        foreach (var kind in new[] { ScrEffect.Snow, ScrEffect.Rain, ScrEffect.Fireflies, ScrEffect.Meteors }) {
+            var canvas = CanvasAt(1920, 1080);
+            using var effect = ScreenSaverEffect.Create(kind.ToString(), canvas)!;
+            effect.Start();
+            canvas.RaiseEvent(new RoutedEventArgs(FrameworkElement.LoadedEvent));
+            Assert.HasCount(ScreenSaverEffect.GetParticleCount(kind, 1920, 1080), canvas.Children);
+            foreach (var particle in canvas.Children.OfType<Shape>()) {
+                if (kind == ScrEffect.Snow) {
+                    Assert.IsTrue(particle.Width >= 3 && particle.Width <= 8);
+                    Assert.IsGreaterThanOrEqualTo(0.75, particle.Opacity);
+                }
+                else if (kind == ScrEffect.Fireflies) Assert.IsGreaterThanOrEqualTo(12d, particle.Width);
+                else {
+                    var line = (Line)particle;
+                    Assert.IsGreaterThanOrEqualTo(kind == ScrEffect.Rain ? 1.4 : 2.5, line.StrokeThickness);
+                    Assert.IsGreaterThanOrEqualTo(kind == ScrEffect.Rain ? 24d : 130d, Math.Max(line.Width, line.Height));
+                    if (kind == ScrEffect.Rain) Assert.IsGreaterThanOrEqualTo(0.5, line.Opacity);
+                }
+            }
+        }
+    }
+
+    [STATestMethod]
     [DataRow(null)]
     [DataRow("")]
     [DataRow("None")]

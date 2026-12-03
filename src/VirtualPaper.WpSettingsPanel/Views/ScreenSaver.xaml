@@ -58,15 +58,16 @@
                     </Grid>
                 </layout:ArcExpander.Header>
                 <layout:ArcExpander.Content>
-                    <ContentControl IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
-                        HorizontalContentAlignment="Stretch">
+                    <ContentControl HorizontalContentAlignment="Stretch">
                         <StackPanel Margin="44 4 0 16" Spacing="16">
                             <NumberBox Width="200" HorizontalAlignment="Left"
+                                IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
                                 AutomationProperties.AutomationId="ScreenSaver.WaitMinutes"
                                 l:Uids.Uid="Ui_ScreenSaver_WaitingTime_Header"
                                 Value="{x:Bind _viewModel.WaitingTime, Mode=TwoWay}"
                                 SpinButtonPlacementMode="Inline" Minimum="1" Maximum="60" SmallChange="1" LargeChange="1"/>
-                            <CheckBox IsChecked="{x:Bind _viewModel.IsRunningLock, Mode=TwoWay}">
+                            <CheckBox IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
+                                IsChecked="{x:Bind _viewModel.IsRunningLock, Mode=TwoWay}">
                                 <StackPanel Spacing="4">
                                     <TextBlock l:Uids.Uid="Ui_ScreenSaver_RunningLock_Text" TextWrapping="Wrap"/>
                                     <TextBlock l:Uids.Uid="Ui_ScreenSaver_RunningLockExplain_Text" TextWrapping="Wrap"

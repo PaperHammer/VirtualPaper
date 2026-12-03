@@ -53,19 +53,19 @@ internal sealed class ScreenSaverEffect : IDisposable {
 
     private Shape CreateParticle(double width, double height) {
         double size = Math.Min(Math.Min(width, height), _kind switch {
-            ScrEffect.Bubble => Range(50, 110), ScrEffect.Stardust => Range(1.5, 3.5),
-            ScrEffect.Snow => Range(2, 6), ScrEffect.Rain => Range(18, 42),
-            ScrEffect.Fireflies => Range(8, 16), ScrEffect.Bokeh => Range(70, 170), _ => Range(80, 160),
+            ScrEffect.Bubble => Range(50, 110), ScrEffect.Stardust => Range(2.2, 4.5),
+            ScrEffect.Snow => Range(3, 8), ScrEffect.Rain => Range(24, 52),
+            ScrEffect.Fireflies => Range(12, 22), ScrEffect.Bokeh => Range(70, 170), _ => Range(130, 240),
         });
         Shape particle = _kind switch {
             ScrEffect.Rain => new Line { X2 = -size / 4, Y2 = size, Width = size / 4, Height = size,
-                Stroke = Brushes.LightSteelBlue, StrokeThickness = 1, Opacity = 0.3 },
+                Stroke = Brushes.LightSteelBlue, StrokeThickness = 1.4, Opacity = 0.55 },
             ScrEffect.Meteors => new Line { X2 = size, Y2 = size / 2, Width = size, Height = size / 2,
-                Stroke = MeteorBrush(), StrokeThickness = 1.6 },
+                Stroke = MeteorBrush(), StrokeThickness = 2.8 },
             _ => new Ellipse { Width = size, Height = size, Fill = _kind switch {
                 ScrEffect.Bubble or ScrEffect.Bokeh => Glow(Pastel()),
                 ScrEffect.Fireflies => Glow(Color.FromRgb(240, 248, 155)), _ => Brushes.White,
-            }, Opacity = _kind == ScrEffect.Bokeh ? 0.18 : 0.55 },
+            }, Opacity = _kind == ScrEffect.Bokeh ? 0.3 : 0.8 },
         };
         if (_kind == ScrEffect.Bubble) {
             var stroke = new SolidColorBrush(Color.FromArgb(100, 210, 230, 250));
@@ -78,7 +78,7 @@ internal sealed class ScreenSaverEffect : IDisposable {
         particle.RenderTransform = transform;
         switch (_kind) {
             case ScrEffect.Stardust:
-                Animate(particle, UIElement.OpacityProperty, 0.1, Range(0.5, 0.9), Range(2, 6), reverse: true);
+                Animate(particle, UIElement.OpacityProperty, 0.2, Range(0.65, 1), Range(2, 6), reverse: true);
                 break;
             case ScrEffect.Snow:
             case ScrEffect.Rain: {
@@ -96,9 +96,9 @@ internal sealed class ScreenSaverEffect : IDisposable {
                 var fade = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(period),
                     RepeatBehavior = RepeatBehavior.Forever, BeginTime = TimeSpan.FromSeconds(-phase) };
                 fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)));
-                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.75, KeyTime.FromPercent(0.02)));
-                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.75, KeyTime.FromPercent(0.12)));
-                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0.2)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.9, KeyTime.FromPercent(0.02)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.9, KeyTime.FromPercent(0.2)));
+                fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0.3)));
                 fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
                 particle.BeginAnimation(UIElement.OpacityProperty, fade);
                 break;
@@ -109,7 +109,7 @@ internal sealed class ScreenSaverEffect : IDisposable {
                     Range(15, 35), reverse: true);
                 Animate(transform, TranslateTransform.YProperty, y, Math.Clamp(y + Range(-range, range), 0, Math.Max(0, height - size)),
                     Range(18, 40), reverse: true);
-                if (_kind == ScrEffect.Fireflies) Animate(particle, UIElement.OpacityProperty, 0.15, 0.85, Range(2, 5), reverse: true);
+                if (_kind == ScrEffect.Fireflies) Animate(particle, UIElement.OpacityProperty, 0.25, 0.95, Range(2, 5), reverse: true);
                 break;
             }
         }
@@ -133,7 +133,7 @@ internal sealed class ScreenSaverEffect : IDisposable {
         var animation = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(seconds),
             RepeatBehavior = RepeatBehavior.Forever, BeginTime = TimeSpan.FromSeconds(-phase) };
         animation.KeyFrames.Add(new LinearDoubleKeyFrame(from, KeyTime.FromPercent(0)));
-        animation.KeyFrames.Add(new LinearDoubleKeyFrame(to, KeyTime.FromPercent(0.2)));
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(to, KeyTime.FromPercent(0.3)));
         animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(to, KeyTime.FromPercent(1)));
         target.BeginAnimation(property, animation);
     }

@@ -82,7 +82,7 @@
         elapsed += dt;
         ctx.clearRect(0, 0, width, height);
         const scale = Math.min(width, height) / 1080;
-        const opacity = 0.3 + intensity / 160;
+        const opacity = 0.45 + intensity / 200;
         effects[preset].draw(ctx, particles, { dt, elapsed, width, height, scale, opacity, style }, sprite);
         ctx.globalAlpha = 1;
     }

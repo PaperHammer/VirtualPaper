@@ -330,6 +330,16 @@ Upgrade Basic also refreshes derived image/GIF/video properties when the format 
 
 Enabling waits for settings to finish saving before sending the start RPC. Whitelist paths round-trip through gRPC, and the notification pipe carries the isolated session suffix.
 
+`Application.ScreenSaver.OptionsPreviewAndEffects` runs in the extended suite or with `-Module ScreenSaver`. It imports a bundled image through the library, applies it, saves clock/date/title positions and styles through the real controls, and previews all eight effect choices with automatic activation and locking disabled. Each preview must expose the selected text, produce a nonblack wallpaper frame and exit normally after input; reopening UI must retain the options. Native composition and logical WPF windows are checked separately because WebView2 can use different HWNDs. This is manual preview acceptance; it does not wait for real idle or exercise system locking.
+
+Run the focused acceptance with:
+
+```powershell
+./test/Run-UIOperationTests.ps1 -Configuration Release -NoBuild -Module ScreenSaver -TimeoutSeconds 600 -ReportPath TestResults/screensaver-media/ui.json
+```
+
+Diagnostic PNGs are preserved under the report's `.artifacts/logs/UIOperation/ScreenSaverMedia` directory. PrintWindow exports only an owned screen saver window, excluding the cursor and unrelated windows. It does not record GIFs. Review the raw report and stills before selecting assets for `resources/readme/screen-saver`; raw reports remain ignored. When selecting documentation scenes, use dark/night backgrounds for meteors and fireflies, and check snow/rain against both bright and dark backgrounds.
+
 Headless screen saver tests cover source/display settings compatibility, independent group playback, selected-display fallback and reconnection, physical display bounds, parallel content preparation and video-position reuse. They also verify that cancellation prevents playback, unchanged displays avoid reloads, and a failed display-update pipe closes the session without locking. UI-logic tests cover saved display choices and language refresh; these assertions do not establish native mixed-DPI window placement or visual synchronization.
 
 Automatic-start tests check the same conditions when the idle timer expires and again before the first process launch, after asynchronous mode/content preparation. Full-screen/presentation states, foreground exclusions, failed queries, unknown states and unavailable window/process information defer startup for a full new idle interval. The existing quiet-time allowance is retained. Manual preview bypasses automatic foreground restrictions while preserving availability/shutdown checks. An already launched screen saver does not reapply these start restrictions to later content retries or rotation updates; no additional polling timer is introduced.

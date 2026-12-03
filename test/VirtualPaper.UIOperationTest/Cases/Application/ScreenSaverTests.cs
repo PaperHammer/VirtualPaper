@@ -30,7 +30,7 @@ internal static class ScreenSaverTests {
             ((RangeValuePattern)number.GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(30);
         });
         await WaitForSettingsAsync(session, settings => settings.WaitingTime == 30);
-        string effectLabel = await Task.Run(() => ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "ScreenSaver.Effect"), 1, 2));
+        string effectLabel = await Task.Run(() => ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "ScreenSaver.Effect"), 1, Enum.GetValues<ScrEffect>().Length));
         await WaitForSettingsAsync(session, settings => settings.WaitingTime == 30 && (int)settings.ScreenSaverEffect == 1);
 
         string executable = Path.Combine(Environment.SystemDirectory, "notepad.exe");
@@ -42,6 +42,7 @@ internal static class ScreenSaverTests {
         await WaitForSettingsAsync(session, settings => settings.WhiteListScr.Count == 1 && settings.WhiteListScr[0].ProcName == "notepad" &&
             string.Equals(settings.WhiteListScr[0].ProcPath, executable, StringComparison.OrdinalIgnoreCase));
         await Task.Run(() => {
+            ShowWhitelist(root);
             ApplicationUi.Find(root, "ScreenSaver.Whitelist.Remove", visible: true);
             ApplicationUi.SetText(ApplicationUi.Find(root, "ScreenSaver.Whitelist.Search"), "no-such-app");
             var empty = ApplicationUi.Find(root, "ScreenSaver.Whitelist.EmptyTitle", visible: true);
@@ -66,6 +67,7 @@ internal static class ScreenSaverTests {
             var number = ApplicationUi.Find(root, "ScreenSaver.WaitMinutes");
             Check(((RangeValuePattern)number.GetCurrentPattern(RangeValuePattern.Pattern)).Current.Value == 30, "Wait time did not survive UI reopening");
             Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(root, "ScreenSaver.Effect")) == effectLabel, "Effect did not survive UI reopening");
+            ShowWhitelist(root);
             Check(string.Equals(ApplicationUi.Find(root, "ScreenSaver.Whitelist.Path", visible: true).Current.Name, executable, StringComparison.OrdinalIgnoreCase), "Whitelist executable path did not survive UI reopening");
             ApplicationUi.Invoke(ApplicationUi.Find(root, "ScreenSaver.Whitelist.Remove", visible: true));
             ApplicationUi.Find(root, "ScreenSaver.Whitelist.EmptyTitle", visible: true);
@@ -80,6 +82,7 @@ internal static class ScreenSaverTests {
         await Task.Run(() => {
             var reopened = OpenScreenSaver(ui);
             CheckToggle(reopened, expected: false);
+            ShowWhitelist(reopened);
             ApplicationUi.Find(reopened, "ScreenSaver.Whitelist.EmptyTitle", visible: true);
         });
         await session.StopAsync();
@@ -100,6 +103,20 @@ internal static class ScreenSaverTests {
     private static void CheckToggle(AutomationElement root, bool expected) {
         var toggle = (TogglePattern)ApplicationUi.Find(root, "ScreenSaver.Enabled").GetCurrentPattern(TogglePattern.Pattern);
         Check(toggle.Current.ToggleState == (expected ? ToggleState.On : ToggleState.Off), "Screen saver enabled state differs from saved settings");
+    }
+
+    private static void ShowWhitelist(AutomationElement root) {
+        var search = ApplicationUi.Find(root, "ScreenSaver.Whitelist.Search");
+        ApplicationUi.BringIntoView(search);
+        var parent = TreeWalker.ControlViewWalker.GetParent(search);
+        while (parent != null) {
+            if (parent.TryGetCurrentPattern(ScrollPattern.Pattern, out var pattern) && ((ScrollPattern)pattern).Current.VerticallyScrollable) {
+                ((ScrollPattern)pattern).SetScrollPercent(ScrollPattern.NoScroll, 100);
+                Thread.Sleep(150);
+                return;
+            }
+            parent = TreeWalker.ControlViewWalker.GetParent(parent);
+        }
     }
 
     private static void Toggle(AutomationElement root, bool expected) {

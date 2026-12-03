@@ -34,6 +34,8 @@ Workflow contracts validate project-file activation declarations and icon frames
 
 Installed extended UI reports that claim success must contain every selected host case exactly once, including localization, organization, presets, feedback and hardware checks. Contracts compare the required policy with host registration and reject each missing or duplicate case for both EXE and MSIX. Opt-in idle tests and explicit MSIX profile stages remain separate. Controlled feedback fixtures do not replace real inference, installed application cases or clean-machine runtime provisioning.
 
+The extended screen saver preview case checks all eight effect choices, saved overlay options, rendered wallpaper/text and normal input exit through the production Core launch path. It also runs with `-Module ScreenSaver`; real idle waiting and session locking remain outside this case. Diagnostic capture uses still PNGs, without GIF recording.
+
 The shared UI suite requires `ProjectActivation`, which exercises the real Core/UI project-opening path without changing daily file associations.
 
 The shared real UI suite also registers library organization and effect-preset manager cases (see the [test inventory](../../test/README.md#wallpaper-library)). Standard/extended selection includes both; adding them does not change channel isolation or required smoke gates. Local source/compile validation is separate from executing those UI cases.

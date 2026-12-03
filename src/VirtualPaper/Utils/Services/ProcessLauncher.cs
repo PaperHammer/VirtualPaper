@@ -53,10 +53,11 @@ namespace VirtualPaper.Utils.Services {
         }
 
         public void Kill() {
+            var process = _process;
             try {
-                if (_process != null && !_process.HasExited) {
+                if (process != null && !process.HasExited) {
                     // 一并结束屏保拥有的 WebView 等子进程
-                    _process.Kill(entireProcessTree: true);
+                    process.Kill(entireProcessTree: true);
                 }
             }
             catch (InvalidOperationException) {

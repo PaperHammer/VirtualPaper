@@ -10,8 +10,8 @@
                 effects.drift(p, dt, 0.003, -0.004);
                 const rate = 0.28 + p.speed * 0.15;
                 const pulse = Math.pow(0.5 + 0.5 * Math.sin(elapsed * (0.9 + p.speed * 0.55) + p.phase), 3);
-                const radius = Math.max(1.5, (1.6 + p.depth * 2.8) * scale);
-                const size = radius * 10;
+                const radius = Math.max(2, (2 + p.depth * 3.4) * scale);
+                const size = radius * 11;
                 let x = 0, y = 0, alpha = 0;
                 // Analytic trailing positions remain smooth after pause and resize.
                 for (let trail = 3; trail >= 0; trail--) {
@@ -28,7 +28,7 @@
                 ctx.globalAlpha = alpha;
                 ctx.fillStyle = style === 1 ? '#d7fcff' : '#fff8be';
                 ctx.beginPath();
-                ctx.arc(x, y, Math.max(0.8, radius * 0.35), 0, Math.PI * 2);
+                ctx.arc(x, y, Math.max(1.2, radius * 0.5), 0, Math.PI * 2);
                 ctx.fill();
             }
         },

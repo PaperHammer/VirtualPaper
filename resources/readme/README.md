@@ -3,6 +3,7 @@
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 - [Wallpaper slideshow captures](wallpaper-loop/README.md) show the real group manager, multi-select picker and running playback controls. These pointer-free PNGs use only the bundled wallpaper collection.
+- [Screen saver captures](screen-saver/README.md) show a fullscreen still and the information settings, using the bundled Emerald Morning wallpaper without a cursor or unrelated windows.
 - `hero.svg` combines the product name, official transparent application icon from `src/VirtualPaper.UI/Assets/icon-vp-512.png`, and the two real library captures on one continuous background. Pale violet behind the branding blends into dusk blue behind the dark window, with a soft aqua highlight below. The larger light window sits in front of the dark window. Transparency applies to the background; both screenshots stay opaque and readable. All images are embedded, with no external font, image, or script dependencies. The background and layout are original vector artwork, as are `download.svg` and `scene.svg`.
 - `snow.gif`, `fireflies.gif`, `meteors.gif`, and `petals.gif` render the production drawing routines in `src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/` over `scene.svg`. They are effect demonstrations, not recordings of the application UI or AI-generated image animation.
 - Each atmosphere GIF is 480×270, with 64 frames at 80 ms per frame (5.12 seconds, 12.5 fps), repeating for easy viewing. The preview loop does not imply seamless looping of generated videos.

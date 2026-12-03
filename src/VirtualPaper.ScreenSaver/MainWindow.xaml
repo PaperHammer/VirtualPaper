@@ -12,6 +12,7 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        AutomationProperties.AutomationId="ScreenSaver.Window"
         Topmost="True"
         Background="Black"
         WindowStartupLocation="Manual"

@@ -166,6 +166,7 @@ function Get-RequiredExtendedUICases {
         'Application.WallpaperLoop.FloatStartPauseNextResumeStopAndReopen'
         'Application.EffectPresetManager.CreateCopyDeleteAndReopen'
         'Application.ScreenSaver.SettingsAndWhitelist'
+        'Application.ScreenSaver.OptionsPreviewAndEffects'
         'Application.ScreenFit.PreviewCancelApplyAndReopen'
         'Application.WallpaperEffects.EditRestoreSaveAndReopen'
         'Application.GeneralSettings.SaveLanguageThemeAndReopen'

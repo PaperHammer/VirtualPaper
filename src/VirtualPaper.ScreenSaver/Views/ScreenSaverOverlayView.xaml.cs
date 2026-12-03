@@ -22,6 +22,8 @@ public partial class ScreenSaverOverlayView : UserControl {
         UpdateText(ClockText, text.Clock);
         UpdateText(DateText, text.Date);
         UpdateText(TitleText, text.Title);
+        System.Windows.Automation.AutomationProperties.SetName(this,
+            string.Join(" ", new[] { text.Clock, text.Date, text.Title }.Where(value => !string.IsNullOrEmpty(value))));
         bool hasTime = !string.IsNullOrEmpty(text.Clock) || !string.IsNullOrEmpty(text.Date);
         OverlayPanel.Visibility = !hasTime && (!_joinTitle || string.IsNullOrEmpty(text.Title))
             ? Visibility.Collapsed : Visibility.Visible;

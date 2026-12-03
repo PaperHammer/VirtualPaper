@@ -21,7 +21,11 @@ namespace VirtualPaper.ScreenSaver {
         public bool IsPlaybackStarted { get; private set; }
         public event EventHandler? PlayerFailed;
 
-        internal void UpdateOverlay(ScreenSaverOverlayText text, ScreenSaverOverlayOptions options) => OverlayView.Apply(text, options);
+        internal void UpdateOverlay(ScreenSaverOverlayText text, ScreenSaverOverlayOptions options) {
+            OverlayView.Apply(text, options);
+            System.Windows.Automation.AutomationProperties.SetName(this,
+                System.Windows.Automation.AutomationProperties.GetName(OverlayView));
+        }
 
         public async Task<bool> ShowContentAsync(StartArgsWeb data, CancellationToken token) {
             if (ReferenceEquals(DisplayedData, data)) return true;

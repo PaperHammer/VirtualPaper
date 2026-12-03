@@ -26,6 +26,7 @@ public class ScreenSaverOverlayViewTests {
         Assert.AreEqual(view.ClockText.TextAlignment, view.TitleText.TextAlignment);
         Assert.AreSame(view.OverlayPanel, view.TitleText.Parent);
         Assert.AreEqual(Visibility.Collapsed, view.TitlePanel.Visibility);
+        Assert.Contains("Title", System.Windows.Automation.AutomationProperties.GetName(view));
     }
 
     [STATestMethod]
@@ -44,6 +45,7 @@ public class ScreenSaverOverlayViewTests {
         view.Apply(Text(options with { ShowClock = false, ShowDate = false }), options with { ShowClock = false, ShowDate = false });
         Assert.AreEqual(Visibility.Collapsed, view.OverlayPanel.Visibility);
         Assert.AreEqual(Visibility.Visible, view.TitlePanel.Visibility);
+        Assert.AreEqual("Title", System.Windows.Automation.AutomationProperties.GetName(view));
     }
 
     [STATestMethod]
@@ -153,6 +155,25 @@ public class ScreenSaverOverlayViewTests {
             }
         }
         finally { view.RaiseEvent(new RoutedEventArgs(FrameworkElement.UnloadedEvent)); }
+    }
+
+    [STATestMethod]
+    public void AccessibleText_FollowsVisibleInformation_AndDropsHiddenOrReplacedContent() {
+        var options = new ScreenSaverOverlayOptions { ShowClock = true, ShowDate = true, ShowTitle = true };
+        var view = Create(options, title: "Previous wallpaper");
+        string visible = string.Join(" ", view.ClockText.Text, view.DateText.Text, view.TitleText.Text);
+        Assert.AreEqual(visible, System.Windows.Automation.AutomationProperties.GetName(view));
+
+        view.Apply(Text(new()), new());
+        Assert.AreEqual(string.Empty, System.Windows.Automation.AutomationProperties.GetName(view));
+        Assert.AreEqual(Visibility.Collapsed, view.OverlayPanel.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, view.TitlePanel.Visibility);
+
+        var titleOnly = new ScreenSaverOverlayOptions { ShowTitle = true };
+        view.Apply(Text(titleOnly, "Next wallpaper"), titleOnly);
+        Assert.AreEqual("Next wallpaper", System.Windows.Automation.AutomationProperties.GetName(view));
+        Assert.AreEqual(Visibility.Collapsed, view.ClockText.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, view.DateText.Visibility);
     }
 
     [STATestMethod]

@@ -20,7 +20,7 @@
                 const layerWidth = width * (0.85 + layer.depth * 0.55);
                 const layerHeight = height * (0.3 + layer.depth * 0.35);
                 // 少量宽雾层叠加，柔边纹理只在样式切换时生成
-                ctx.globalAlpha = opacity * effects.edgeFade(x, y) * (0.18 + layer.depth * 0.12);
+                ctx.globalAlpha = opacity * effects.edgeFade(x, y) * (0.25 + layer.depth * 0.18);
                 ctx.drawImage(sprite, x * width - layerWidth / 2, y * height - layerHeight / 2, layerWidth, layerHeight);
             }
         },

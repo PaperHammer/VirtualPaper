@@ -21,7 +21,7 @@
                 const nx = p.x - 0.05 + Math.sin(elapsed * 0.25 + p.phase) * 0.012, ny = p.y - 0.05;
                 const size = Math.max(18, (25 + p.depth * 100) * scale);
                 const pulse = 0.65 + Math.sin(elapsed * 0.4 + p.phase) * 0.35;
-                ctx.globalAlpha = opacity * effects.edgeFade(nx, ny) * pulse * (style === 1 ? 0.6 : 0.3);
+                ctx.globalAlpha = opacity * effects.edgeFade(nx, ny) * pulse * (style === 1 ? 0.8 : 0.5);
                 const sprite = sprites[Math.floor(p.phase / (Math.PI * 2) * sprites.length)];
                 ctx.drawImage(sprite, nx * width - size / 2, ny * height - size / 2, size, size);
             }

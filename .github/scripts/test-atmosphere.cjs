@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../../src/VirtualPaper.PlayerWeb.Core/PLAYER_Web');
 const presetIds = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 
-function browser() {
+function browser(onPaint, random) {
     const frames = new Map(), listeners = new Map(), canvases = [];
     let nextFrame = 0;
     function events(target) {
@@ -28,6 +28,7 @@ function browser() {
             stops.push([offset, color]);
         } };
     }
+    let alpha = 1;
     const context2d = {
         setTransform(...args) { this.transform = args; },
         clearRect() { calls.push('clear'); },
@@ -36,11 +37,22 @@ function browser() {
         fillRect() {}, beginPath() {}, closePath() {}, save() {}, restore() {},
         translate: finiteCoordinates, rotate: finiteCoordinates, scale: finiteCoordinates,
         moveTo: finiteCoordinates, lineTo: finiteCoordinates, bezierCurveTo: finiteCoordinates,
-        arc(...args) { finiteCoordinates(...args); calls.push('arc'); }, fill() {}, stroke() { calls.push('stroke'); },
-        drawImage(sprite, ...args) { finiteCoordinates(...args); calls.push('image'); },
+        arc(...args) {
+            finiteCoordinates(...args); calls.push('arc');
+            onPaint?.({ kind: 'arc', alpha, radius: args[2] });
+        }, fill() {}, stroke() {
+            calls.push('stroke'); onPaint?.({ kind: 'stroke', alpha, width: this.lineWidth });
+        },
+        drawImage(sprite, ...args) {
+            finiteCoordinates(...args); calls.push('image');
+            onPaint?.({ kind: 'image', alpha, width: args[2] });
+        },
     };
     Object.defineProperty(context2d, 'globalAlpha', {
-        set(value) { assert.ok(Number.isFinite(value) && value >= 0 && value <= 1, 'opacity must stay in range'); },
+        set(value) {
+            assert.ok(Number.isFinite(value) && value >= 0 && value <= 1, 'opacity must stay in range');
+            alpha = value;
+        },
     });
     const body = { children: [], appendChild(node) { this.children.push(node); } };
     const document = {
@@ -58,6 +70,7 @@ function browser() {
     };
     const window = { ...events('window'), innerWidth: 1920, innerHeight: 1080, devicePixelRatio: 1 };
     const sandbox = vm.createContext({ window, document, console,
+        Math: random ? Object.assign(Object.create(Math), { random }) : Math,
         requestAnimationFrame(handler) { frames.set(++nextFrame, handler); return nextFrame; },
         cancelAnimationFrame(id) { frames.delete(id); },
     });
@@ -70,6 +83,24 @@ function browser() {
         emit(target, name) { listeners.get(`${target}:${name}`)?.(); },
         tick(now) { const pending = [...frames.values()]; frames.clear(); pending.forEach(handler => handler(now)); },
     };
+}
+
+// Default intensity must leave a readable footprint after all opacity factors are multiplied.
+// A fixed midpoint particle makes these checks independent of a lucky random scene.
+for (const [preset, kind, minAlpha, minSize] of [
+    [1, 'image', 0.3, 0], [2, 'arc', 0.45, 2], [3, 'arc', 0, 1.5],
+    [4, 'stroke', 0, 3.5], [5, 'stroke', 0.4, 1.4], [7, 'image', 0.2, 0],
+    [8, 'image', 0.22, 0], [9, 'image', 0.17, 0],
+]) {
+    const paints = [], scene = browser(paint => paints.push(paint), () => 0.5);
+    scene.window.vpAtmosphere.setPreset(preset);
+    paints.length = 0;
+    scene.tick(0); scene.tick(34);
+    const visible = paints.filter(paint => paint.kind === kind);
+    assert.ok(visible.length > 0, `preset ${preset}: must actually draw`);
+    assert.ok(visible.every(paint => paint.alpha >= minAlpha), `preset ${preset}: default opacity is too faint`);
+    assert.ok(visible.every(paint => (paint.radius ?? paint.width) >= minSize), `preset ${preset}: footprint is too small`);
+    scene.window.vpAtmosphere.dispose();
 }
 
 const b = browser(), api = b.window.vpAtmosphere;

@@ -18,7 +18,7 @@ internal sealed class ScreenSaverContentBatch(IEnumerable<IScreenSaverContentVie
         _reference = snapshot.FirstOrDefault(view => ReferenceEquals(view.DisplayedData, data) && view.IsPlaybackStarted);
         _starting = snapshot.Where(view => !ReferenceEquals(view.DisplayedData, data) || !view.IsPlaybackStarted).ToArray();
         var loading = snapshot.Where(view => !ReferenceEquals(view.DisplayedData, data)).ToArray();
-        var ready = await Task.WhenAll(loading.Select(view => view.ShowContentAsync(data, token)));
+        var ready = await WaitAsync(Task.WhenAll(loading.Select(view => view.ShowContentAsync(data, token))), token);
         token.ThrowIfCancellationRequested();
         return _ready = snapshot.Length > 0 && ready.All(success => success);
     }
@@ -28,9 +28,24 @@ internal sealed class ScreenSaverContentBatch(IEnumerable<IScreenSaverContentVie
         if (!_ready) throw new InvalidOperationException("Screen saver displays are not ready.");
         if (_starting.Length == 0) return;
         // 重连窗口复用已有视频的位置，不重载其他屏，也不重置轮播计时
-        double position = _reference == null ? 0 : await _reference.GetVideoPositionAsync();
+        double position = _reference == null ? 0 : await WaitAsync(_reference.GetVideoPositionAsync(), token);
         token.ThrowIfCancellationRequested();
-        await Task.WhenAll(_starting.Select(view => view.ResumeAsync(position)));
+        await WaitAsync(Task.WhenAll(_starting.Select(view => view.ResumeAsync(position))), token);
+    }
+
+    private static async Task<T> WaitAsync<T>(Task<T> operation, CancellationToken token) {
+        await WaitAsync((Task)operation, token);
+        return await operation;
+    }
+
+    private static async Task WaitAsync(Task operation, CancellationToken token) {
+        try { await operation.WaitAsync(token); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) {
+            // WebView2 等组件不一定响应取消，宿主先退出等待，并观察稍后结束的任务
+            _ = operation.ContinueWith(task => _ = task.Exception, CancellationToken.None,
+                TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+            throw;
+        }
     }
 
     private IScreenSaverContentView? _reference;

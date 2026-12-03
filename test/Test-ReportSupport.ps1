@@ -60,10 +60,10 @@ try {
     }
     # Even if a previous bundle is present, readers only consume the named raw reports.
     Write-Trx (Join-Path $rawRoot 'test-results-combined-previous/core-tests.trx')
-    Assert-ReviewCondition (@(Get-ProjectTestReports $rawRoot).Count -eq 8) 'A previous summary must not duplicate project reports.'
+    Assert-ReviewCondition (@(Get-ProjectTestReports $rawRoot).Count -eq @(Get-ProjectTestSpecs).Count) 'A previous summary must not duplicate project reports.'
     $coverage = @(Get-TestCoverageRows $rawRoot)
     Assert-ReviewCondition ($coverage.Count -eq 1 -and $coverage[0].Module -eq 'VirtualPaper.Fixture' -and
-        $coverage[0].Covered -eq 5 -and $coverage[0].Valid -eq 10) 'Merge shared source lines across the seven canonical reports.'
+        $coverage[0].Covered -eq 5 -and $coverage[0].Valid -eq 10) 'Merge shared source lines across all canonical reports.'
 
     $installer = Invoke-InstallerLifecycle -Install {} -Open {} -Reinstall {} -VerifyPreserved {} -OpenFresh {} -Uninstall {}
     $ui = @{ Passed = $true; ExpectedCount = 1; Results = @(@{
@@ -185,7 +185,8 @@ try {
     Assert-ReportThrows { & $runner -JobId test-artifacts -ResultsDirectory 'TestResults/BadLocalization' } 'Incomplete localization must block artifact tests.'
     Assert-ReviewCondition ($global:ReportDotnetCalls -eq $dotnetCalls + 1 -and (Test-Path (Join-Path $runnerRoot 'TestResults/BadLocalization/release-build-tests.trx'))) 'Failed artifact assertions must be retained in the TRX and block success.'
     Assert-ReviewCondition ($env:RELEASE_BIN_DIR -eq $releaseBinBeforeArtifacts) 'Failed artifact tests must also restore the caller environment.'
-    foreach ($case in @(@('exit-failure', 'test-shader'), @('missing-report', 'test-images'), @('failed-report', 'test-web-backdrop'))) {
+    foreach ($case in @(@('exit-failure', 'test-shader'), @('missing-report', 'test-images'), @('failed-report', 'test-web-backdrop'),
+        @('exit-failure', 'test-screensaver'), @('missing-report', 'test-screensaver'), @('failed-report', 'test-screensaver'))) {
         $global:ReportTestMode = $case[0]
         Assert-ReportThrows { & $runner -JobId $case[1] } $case[0]
     }

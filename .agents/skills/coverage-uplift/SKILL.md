@@ -16,6 +16,7 @@ Select the current project job from [test/TestReportSupport.ps1](../../../test/T
 | Area | Job |
 | --- | --- |
 | Core services, settings and metadata | test-core |
+| WPF screen saver host, content and overlays | test-screensaver |
 | View-model decisions, library and AI task logic | test-ui-logic |
 | Image / Web project logic | test-images / test-web-backdrop |
 | Reusable component logic | test-ui-components |

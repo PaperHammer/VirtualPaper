@@ -3,7 +3,7 @@ using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.ScreenSaver;
 using VirtualPaper.ScreenSaver.Runtime;
 
-namespace VirtualPaper.Core.Test.T_ScrSreen;
+namespace VirtualPaper.ScreenSaver.Test;
 
 [TestClass]
 public class ScreenSaverContentTests {

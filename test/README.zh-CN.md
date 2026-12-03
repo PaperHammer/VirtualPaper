@@ -54,7 +54,7 @@ test/
 | 真实 UI 模块或测试集 | `test/Run-UIOperationTests.ps1` | 默认先构建解决方案，`-NoBuild` 跳过构建 |
 | 已有安装包 | `test/Run-InstallerTests.ps1 -InstallerPath <setup.exe>` | 必需安装冒烟：真实安装/覆盖安装、启动/正常退出、语言/数据保留及卸载 |
 | MSIX 包内容 | `test/Test-MsixPackage.ps1 -PackagePath <application.msix>` | 检查实际包，不执行安装或 UI 验收，详见 [MSIX 打包](../packaging/msix/README.zh-CN.md)。 |
-| MSIX 完整验收 | `test/Run-MsixTests.ps1` | Release 重建、八组项目测试、签名测试包、真实首次启动／扩展 UI／重装／数据保留／卸载；需要管理员和未锁定桌面 |
+| MSIX 完整验收 | `test/Run-MsixTests.ps1` | Release 重建、九组项目测试、签名测试包、真实首次启动／扩展 UI／重装／数据保留／卸载；需要管理员和未锁定桌面 |
 | 工作流与脚本契约 | `.github/scripts/validate-test-workflow.ps1` | 隔离校验，不安装、不执行真实 UI |
 
 工作流契约通过 `test/Test-ProjectFileAssociations.ps1` 检查项目图标和激活声明。Core 单测覆盖 `.vpd`／`.vpw` 参数、待处理请求确认、订阅建立时补通知与隔离命名管道转交。临时进程通过命名管道把路径转交给已有 Core 后退出；首次启动的 Core 初始化后台服务和共享上下文后，直接通过本地 UI runner 处理启动参数中的项目路径，首次运行不带路径时仍自动显示 UI。UI 启动完成和收到 IPC 通知时都读取同一个 Core 队列，不再向 UI 启动参数复制项目路径。UI 逻辑测试覆盖请求顺序、关闭确认、损坏项目及打开中断后的回放。Core 在内存中保留未确认请求：正常关闭时把待处理请求交给新 UI，意外退出时最多恢复一次；没有待处理请求的正常关闭不会重新打开 UI。请求不跨 Core 退出保留，回放也不会恢复未保存的编辑。`Test-MsixPackage.ps1` 检查实际包内的关联、菜单参数和图标。这些检查不代替安装后的资源管理器激活与编辑区交互验收。
@@ -67,7 +67,7 @@ test/
 
 已安装包的定向诊断可使用 `pwsh -NoProfile -File test/Run-MsixTests.ps1 -Mode Focused -Module ProjectActivation -PackageArtifact dist/msix/package.json`：只安装、卸载所选测试包，并运行指定应用模块。生成的 `Focused` 报告不能替代 `UI`、`Smoke` 或 `Full` 验收；CI 仍强制执行完整 UI 套件。
 
-MSIX 使用独立完整入口：在未锁定 Windows 桌面以管理员执行 `pwsh -NoProfile -File test/Run-MsixTests.ps1`。流程创建本轮独有的测试包身份和临时签名证书，Release 重建后执行八组项目测试及脚本检查（不允许跳过），构建／检查自包含 MSIX，再安装到当前用户。复用现有扩展 UI 套件，真实走 Shell AUMID 激活 → Core → 生产 UI／播放器；原生 API 校验 Core、UI 及重启 UI 的包身份。必需阶段还包括首次自动打开 UI、真实导入、同包重装、偏好／导入卡片／内置壁纸保留、新配置启动和卸载。重装前后的保留配置与扩展 UI 配置分别隔离。只清理本轮测试包和证书，原始报告及隔离配置保存在新 `TestResults/msix-acceptance-*` 目录。UI 失败、缺失或桌面不可用均不能通过；强制清理进程不能算正常退出。CI 的 EXE／MSIX 冒烟与扩展 UI 使用独立 job／Windows VM 并行执行，详见下文双渠道流水线。
+MSIX 使用独立完整入口：在未锁定 Windows 桌面以管理员执行 `pwsh -NoProfile -File test/Run-MsixTests.ps1`。流程创建本轮独有的测试包身份和临时签名证书，Release 重建后执行九组项目测试及脚本检查（不允许跳过），构建／检查自包含 MSIX，再安装到当前用户。复用现有扩展 UI 套件，真实走 Shell AUMID 激活 → Core → 生产 UI／播放器；原生 API 校验 Core、UI 及重启 UI 的包身份。必需阶段还包括首次自动打开 UI、真实导入、同包重装、偏好／导入卡片／内置壁纸保留、新配置启动和卸载。重装前后的保留配置与扩展 UI 配置分别隔离。只清理本轮测试包和证书，原始报告及隔离配置保存在新 `TestResults/msix-acceptance-*` 目录。UI 失败、缺失或桌面不可用均不能通过；强制清理进程不能算正常退出。CI 的 EXE／MSIX 冒烟与扩展 UI 使用独立 job／Windows VM 并行执行，详见下文双渠道流水线。
 
 Inno 本地完整验收使用与 CI 一致的阶段。请以**管理员身份**打开 PowerShell 7.2 或更高版本后运行：
 
@@ -77,7 +77,7 @@ Inno 本地完整验收使用与 CI 一致的阶段。请以**管理员身份**�
 ./test/Run-Tests.ps1 -IncludeMLIntegration
 ```
 
-此入口完整重建 **Release**，并行运行八个项目测试，编译 ISS，再执行必需安装冒烟：英文安装与首启 → 中文同包覆盖安装 → 原配置/新配置启动验证 → 卸载。冒烟完成后，再对 Release 输出运行独立的 **Extended** 真实 UI，自行拉起 Core/UI 和隔离配置。本地任一阶段失败均阻止后续执行；尝试安装后仍执行卸载清理。每次写入新的 `TestResults/local-acceptance-*`。需要 Visual Studio MSBuild、.NET 10、Node.js、Inno Setup 6.7.1；可通过 `-InnoSetupCompiler <ISCC.exe>` 指定编译器。
+此入口完整重建 **Release**，并行运行九个项目测试，编译 ISS，再执行必需安装冒烟：英文安装与首启 → 中文同包覆盖安装 → 原配置/新配置启动验证 → 卸载。冒烟完成后，再对 Release 输出运行独立的 **Extended** 真实 UI，自行拉起 Core/UI 和隔离配置。本地任一阶段失败均阻止后续执行；尝试安装后仍执行卸载清理。每次写入新的 `TestResults/local-acceptance-*`。需要 Visual Studio MSBuild、.NET 10、Node.js、Inno Setup 6.7.1；可通过 `-InnoSetupCompiler <ISCC.exe>` 指定编译器。
 
 检测到已有 Virtual Paper 安装或开始菜单快捷方式时会拒绝运行。应先明确卸载日常版本并保留用户数据，或使用干净测试机。安装和卸载会修改系统安装注册信息与快捷方式；UI 用例仍不执行启动项注册、锁屏等持久系统设置操作。无桌面时独立 UI 明确跳过，但冒烟因必需启动/配置检查未执行而失败。
 
@@ -88,7 +88,7 @@ Inno 本地完整验收使用与 CI 一致的阶段。请以**管理员身份**�
 ```mermaid
 flowchart LR
     A[工作流契约] --> B[Release 重构建]
-    B --> C[8 个并行项目测试]
+    B --> C[9 个并行项目测试]
     C --> D[ISS 打包]
     D --> E[英文安装与首次启动]
     E --> R[中文覆盖安装及配置验证]
@@ -97,7 +97,7 @@ flowchart LR
     F --> G[汇总]
 ```
 
-本地失败阻止后续阶段，尝试安装后仍执行清理；真实 UI 在本地顺序运行。CI 固定 PR／版本化源码，Release 构建后同时启动所选渠道打包和八组共享项目测试。所选包汇入 `Packages Ready`，八组测试结果汇入 `Tests Passed`，各渠道的包与 `Tests Passed` 通过后，对应 EXE/MSIX 验收子流程即可启动，不等待另一种包；每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四台独立 hosted Windows VM 并行，各自安装、配置和卸载。项目测试和冒烟必须无跳过通过；仅扩展 UI 运行可在上传必需报告后不阻塞。本地不回写 PR 状态或同步版本，详见[工作流说明](../.github/workflows/README.zh-CN.md)。
+本地失败阻止后续阶段，尝试安装后仍执行清理；真实 UI 在本地顺序运行。CI 固定 PR／版本化源码，Release 构建后同时启动所选渠道打包和九组共享项目测试。所选包汇入 `Packages Ready`，九组测试结果汇入 `Tests Passed`，各渠道的包与 `Tests Passed` 通过后，对应 EXE/MSIX 验收子流程即可启动，不等待另一种包；每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四台独立 hosted Windows VM 并行，各自安装、配置和卸载。项目测试和冒烟必须无跳过通过；仅扩展 UI 运行可在上传必需报告后不阻塞。本地不回写 PR 状态或同步版本，详见[工作流说明](../.github/workflows/README.zh-CN.md)。
 
 安装验收使用较短的隔离临时配置路径，避免超出 Inno Setup 6 的路径限制。验收结束后复制到安装报告旁的 `.artifacts/profiles` 目录，再清理临时目录。
 
@@ -124,6 +124,7 @@ msbuild src/VirtualPaper.sln /t:Build /p:Configuration=Release '/p:Platform=Any 
 | --- | --- |
 | `test-artifacts` | `VirtualPaper.ReleaseBuildData.Test` |
 | `test-core` | `VirtualPaper.Core.Test` |
+| `test-screensaver` | `VirtualPaper.ScreenSaver.Test` |
 | `test-ui-logic` | `VirtualPaper.UI.Test` |
 | `test-images` | `StaticImg.Test` |
 | `test-web-backdrop` | `WebBackdrop.Test` |
@@ -173,7 +174,7 @@ msbuild src/VirtualPaper.sln /t:Build /p:Configuration=Release '/p:Platform=Any 
 
 ## 默认覆盖范围
 
-行覆盖率按**产品模块**展示，不再按加载它的测试项目展示。七组常规项目报告按规范化源码路径和行号合并：任一报告命中即算覆盖，重复类／方法及公共依赖不重复计数。本地、MSIX、CI 汇总共用此逻辑，每个项目仍必须提供且只提供一份有效的正式覆盖率报告。该指标只描述已采集的产品源码，不代表整个仓库或功能覆盖比例；真实 UI 验收、PowerShell／JavaScript 契约、GPU 着色器执行及未采集进程仍单独提供证据。原有采集排除规则保持不变。
+行覆盖率按**产品模块**展示，不再按加载它的测试项目展示。八组常规项目报告按规范化源码路径和行号合并：任一报告命中即算覆盖，重复类／方法及公共依赖不重复计数。本地、MSIX、CI 汇总共用此逻辑，每个项目仍必须提供且只提供一份有效的正式覆盖率报告。该指标只描述已采集的产品源码，不代表整个仓库或功能覆盖比例；真实 UI 验收、PowerShell／JavaScript 契约、GPU 着色器执行及未采集进程仍单独提供证据。原有采集排除规则保持不变。
 
 无界面渲染测试在软件 Win2D 目标上实际绘制支持的效果，核对像素结果并检查源位图未被修改。图像编辑测试还覆盖 96／144／192 DPI 下多图层缩放、撤销快照落盘及撤销／重做后的精确像素恢复。Web 信息面板测试使用真实文件元数据，检查文本／图片／不支持文件、目录及空选择之间的切换；导航参数测试验证合并和投影时保留会话身份与上下文。这些测试不会激活应用窗口。
 
@@ -317,6 +318,8 @@ Core 测试通过隔离的本地 HTTP 服务验证单／多文件下载的字节
 Upgrade Basic 在格式已是当前版本时也会重新读取图片/GIF/视频的派生属性。`WallpaperMetadataRefreshTests` 检查 18/19 版本的空白/错误属性修复、第二次请求重新读取已变化媒体、保留 ID、创建时间、用户文案、媒体、缩略图和效果，以及无法读取图片时不写入零尺寸。已安装的 Web 项目保留清单及已知的原压缩包大小，分辨率/宽高比标为不适用。实际详情面板使用公共宽高比格式化方法。非常规比例在括号中附上最接近的常用比例，例如 `729:512 (≈ 3:2)`；竖图匹配对应竖向比例，常用比例保持简洁，提示文本不写入元数据。gRPC 补齐创建时间（统一为 UTC）及订阅状态；实际消息序列化往返和列表刷新测试验证更新卡片不移位、不删除后重插、不重置滚动，并兼容不含创建时间的旧响应。默认“最新优先”时新导入项仍在最前；指定标题/作者排序时继续遵循相应排序字段。
 
 ### 屏保设置
+
+`VirtualPaper.ScreenSaver.Test` 在独立进程中测试实际 WPF 屏保程序集，与 Core 测试中的 WinUI／WebView2 依赖隔离。覆盖内容、显示目标、额外信息、多窗口批次失败／取消、无效启动和启动前释放。窗口定位测试只构造托管窗口，不显示、不创建 HWND，并检查释放后的事件订阅对象可以回收。启动失败进程用例以光标／浏览器／窗口初始化前就会拒绝的输入启动真实 EXE，要求只报告一次失败并正常以非零退出码结束；超时只清理本测试创建的进程。真实全屏定位、DPI 和 WebView2 渲染仍由真实 UI 验收负责。第九组项目测试接入两条 CI 工作流及本地完整测试入口，并作为必需门禁。
 
 `Application.ScreenSaver.SettingsAndWhitelist`：
 
@@ -520,7 +523,7 @@ Pre-merge 与 Pre-release 各自执行验收，发布不依赖之前的 Pre-merg
 
 CI SDK 配置、NuGet 缓存及产物上传/下载 action 内置 Node.js 24，要求 Actions Runner 至少 `2.327.1`，与本地/Web 脚本的 Node.js 设置独立。版本及摘要校验说明见[工作流指南](../.github/workflows/README.zh-CN.md)。
 
-共享 Release 构建完成后，CI 同时运行所选渠道打包及八组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总八组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包和 `tests-passed` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
+共享 Release 构建完成后，CI 同时运行所选渠道打包及九组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总九组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包和 `tests-passed` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
 
 仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 

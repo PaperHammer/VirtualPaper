@@ -22,6 +22,7 @@ internal sealed class ScreenSaverHost : IDisposable {
     public bool IsStopping => _token.IsCancellationRequested;
 
     public async Task StartAsync(string[] arguments) {
+        _token.ThrowIfCancellationRequested();
         _args = Parser.Default.ParseArguments<StartArgs>(arguments)
             .MapResult(value => value, _ => throw new ArgumentException("Invalid screen saver arguments."));
         _layout = string.IsNullOrWhiteSpace(_args.Displays) ? new ScreenSaverDisplayLayout {
@@ -29,13 +30,16 @@ internal sealed class ScreenSaverHost : IDisposable {
                 Width = Native.GetSystemMetrics(0), Height = Native.GetSystemMetrics(1) }],
         } : JsonSerializer.Deserialize(_args.Displays, ScreenSaverDisplayContext.Default.ScreenSaverDisplayLayout)
             ?? throw new InvalidDataException("Screen saver display layout is empty.");
+        var data = _args.GetPlaybackData();
+        if (_layout.GetTargets().Length == 0)
+            throw new InvalidOperationException("No connected screen saver display is available.");
         Mouse.OverrideCursor = Cursors.None;
         // 所有 WebView 共用浏览器环境和资料目录，每个显示窗口保留自己的渲染尺寸
         _environment = CoreWebView2Environment.CreateAsync(null, Constants.CommonPaths.TempScrWebView2Dir,
             new CoreWebView2EnvironmentOptions { AdditionalBrowserArguments = "--disk-cache-size=1 --autoplay-policy=no-user-gesture-required" });
         _ = Task.Run(() => ListenAsync(_token));
         if (!_args.IsPreview) _ = Task.Run(() => new TaskManagerListener().RunAsync(_token));
-        await ApplyRequestAsync(_args.GetPlaybackData(), null);
+        await ApplyRequestAsync(data, null);
     }
 
     private async Task ListenAsync(CancellationToken token) {

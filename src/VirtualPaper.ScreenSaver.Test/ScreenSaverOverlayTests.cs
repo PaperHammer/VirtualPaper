@@ -8,7 +8,7 @@ using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.ScreenSaver.Runtime;
 
-namespace VirtualPaper.Core.Test.T_ScrSreen;
+namespace VirtualPaper.ScreenSaver.Test;
 
 [TestClass]
 public class ScreenSaverOverlayTests {

@@ -9,7 +9,7 @@ using VirtualPaper.Models.Cores;
 using VirtualPaper.ScreenSaver.Runtime;
 using System.Text.Json;
 
-namespace VirtualPaper.Core.Test.T_ScrSreen;
+namespace VirtualPaper.ScreenSaver.Test;
 
 [TestClass]
 public class ScreenSaverDisplayTests {

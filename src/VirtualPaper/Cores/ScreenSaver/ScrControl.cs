@@ -24,7 +24,8 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         public ScrControl(IUserSettingsService userSettings,
             IRawInputMsg msgWindow, IDispatcherTimer dispatcherTimer, INativeService nativeService,
-            IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, IMonitorManager monitors, TimeProvider? timeProvider = null) {
+            IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, IMonitorManager monitors,
+            IScreenSaverEnvironment environment, TimeProvider? timeProvider = null) {
             _userSettings = userSettings;
             _msgWindow = msgWindow;
             _nativeService = nativeService;
@@ -32,6 +33,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _jobService = jobService;
             _playbackFactory = playbackFactory;
             _monitors = monitors;
+            _environment = environment;
             _monitors.MonitorUpdated += Monitors_Updated;
             _dispatcherTimer = dispatcherTimer;
             _timeProvider = timeProvider ?? TimeProvider.System;
@@ -40,6 +42,8 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _msgWindow.MouseUpRaw += MsgWindow_MouseUpRaw;
             _msgWindow.KeyboardClickRaw += MsgWindow_KeyboardClickRaw;
             foreach (var proc in userSettings.Settings.WhiteListScr) _scrWhiteListProcState[proc.ProcName] = false;
+            // 依赖初始化完成后再订阅，避免构造期间的通知访问尚未赋值的定时器
+            _environment.AvailabilityChanged += Environment_AvailabilityChanged;
         }
 
         public async Task StartAsync() {
@@ -85,7 +89,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         // 以下计时和进程状态转换均由 _lifecycleLock 串行保护
         private void RestartTimer() {
-            if (_isDisposed || !_enabled || !_userSettings.Settings.IsScreenSaverOn || App.IsShuttingDown || _session != null || _isTiming) return;
+            if (_isDisposed || !_enabled || !_environment.IsAvailable || !_userSettings.Settings.IsScreenSaverOn || App.IsShuttingDown || _session != null || _isTiming) return;
             _dispatcherTimer.Interval = TimeSpan.FromMinutes(_userSettings.Settings.WaitingTime);
             _dispatcherTimer.Tick += DispatcherTimer_Tick;
             _dispatcherTimer.Start();
@@ -100,7 +104,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         private void ResetTimer() {
             lock (_lifecycleLock) {
-                if (_isDisposed || !_enabled) return;
+                if (_isDisposed || !_enabled || !_environment.IsAvailable) return;
                 StopTimerTask();
                 if (_session is { } session) {
                     // 启动中取消、禁用和异常退出不锁屏；已显示的真实屏保按用户设置锁屏
@@ -113,7 +117,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void DispatcherTimer_Tick(object? sender, EventArgs e) {
             lock (_lifecycleLock) {
                 StopTimerTask();
-                if (_isDisposed || !_enabled || !_userSettings.Settings.IsScreenSaverOn || _session != null) return;
+                if (_isDisposed || !_enabled || !_environment.IsAvailable || !_userSettings.Settings.IsScreenSaverOn || _session != null) return;
                 try {
                     if (_nativeService.SHQueryUserNotificationState(out var state) == 0 && state is
                         Native.QUERY_USER_NOTIFICATION_STATE.QUNS_NOT_PRESENT or Native.QUERY_USER_NOTIFICATION_STATE.QUNS_BUSY or
@@ -300,6 +304,18 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void MsgWindow_MouseDownRaw(object? sender, MouseClickRawArgs e) => ResetTimer();
         private void MsgWindow_MouseMoveRaw(object? sender, MouseRawArgs e) => ResetTimer();
 
+        private void Environment_AvailabilityChanged(object? sender, EventArgs args) {
+            lock (_lifecycleLock) {
+                if (_isDisposed) return;
+                if (!_environment.IsAvailable) {
+                    StopTimerTask();
+                    // 临时不可见只结束当前会话，不禁用设置，也不因系统通知再次锁屏
+                    if (_session is { } session) StopProc(session, lockWorkstation: false);
+                }
+                else RestartTimer(); // 从完整空闲时长重新计时；退出中的进程由原有清理流程接续
+            }
+        }
+
         private void Monitors_Updated(object? sender, EventArgs args) {
             lock (_lifecycleLock) {
                 if (_isDisposed || _session is not { Launched: true, IsStopping: false } session) return;
@@ -335,6 +351,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             lock (_lifecycleLock) {
                 if (_isDisposed) return;
                 _isDisposed = true;
+                _environment.AvailabilityChanged -= Environment_AvailabilityChanged;
                 _monitors.MonitorUpdated -= Monitors_Updated;
                 _enabled = false;
                 _startRequest?.Cancel();
@@ -375,6 +392,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private readonly IJobService _jobService;
         private readonly ScreenSaverPlaybackFactory _playbackFactory;
         private readonly IMonitorManager _monitors;
+        private readonly IScreenSaverEnvironment _environment;
         private readonly IUserSettingsService _userSettings;
         private readonly IRawInputMsg _msgWindow;
         private readonly INativeService _nativeService;

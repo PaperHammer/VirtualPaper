@@ -60,12 +60,15 @@ public class PlaybackCoordinatorTests {
             .AddSingleton<IWallpaperPlayModeFactory<string>, LoopModeFactory>()
             .AddSingleton<IWallpaperControl, WallpaperControl>()
             .AddSingleton<ScreenSaverPlaybackFactory>()
+            .AddSingleton<IScreenSaverEnvironment, ScreenSaverEnvironment>()
+            .AddSingleton<VirtualPaper.Views.WindowsMsg.WndProcMsgWindow>()
             .AddSingleton<IScrControl, ScrControl>()
             .AddSingleton<PlaybackCoordinator>()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         Assert.IsNotNull(services.GetRequiredService<PlaybackCoordinator>());
         Assert.IsNotNull(services.GetRequiredService<IWallpaperPlayModeFactory<string>>());
+        Assert.AreSame(services.GetRequiredService<IScreenSaverEnvironment>(), services.GetRequiredService<IScreenSaverEnvironment>());
     }
 
     [TestMethod]

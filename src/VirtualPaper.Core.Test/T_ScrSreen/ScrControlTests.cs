@@ -23,7 +23,7 @@ using CommandLine;
 namespace VirtualPaper.Core.Test.T_ScrSreen {
     [TestClass]
     [TestCategory("Backend")]
-    public class ScrControlTests {
+    public partial class ScrControlTests {
         private ScrControl _sut = null!;
         private Mock<IUserSettingsService> _settings = null!;
         private Mock<IWallpaperControl> _wpControl = null!;
@@ -36,10 +36,12 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
 
         private EventHandler? _capturedTick;
         private ManualTimeProvider _time = null!;
+        private ScreenSaverEnvironment _environment = null!;
 
         [TestInitialize]
         public void Setup() {
             _time = new ManualTimeProvider();
+            _environment = new ScreenSaverEnvironment();
             _settings = MockFactory.CreateUserSettings();
             _wpControl = new Mock<IWallpaperControl>();
             _msgWindow = new Mock<IRawInputMsg>();
@@ -83,15 +85,15 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _sut = BuildSut();
         }
 
-        private ScrControl BuildSut(IWallpaperPlayModeFactory? modes = null) => new(
+        private ScrControl BuildSut(IWallpaperPlayModeFactory? modes = null, IScreenSaverEnvironment? environment = null) => new(
             _settings.Object, _msgWindow.Object,
             _timer.Object, _native.Object, _launcher.Object, _jobService.Object,
             new ScreenSaverPlaybackFactory(_settings.Object, _wpControl.Object, new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object),
                 modes ?? new VirtualPaper.Factories.WallpaperPlayModeFactory(new VirtualPaper.Factories.NormalModeFactory(),
-                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), _monitors.Object), _monitors.Object, _time);
+                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), _monitors.Object), _monitors.Object, environment ?? _environment, _time);
 
         [TestCleanup]
-        public void Cleanup() => _sut.Dispose();
+        public void Cleanup() { _sut.Dispose(); _environment.Dispose(); }
 
         private void FireTick() =>
             _capturedTick?.Invoke(_timer.Object, EventArgs.Empty);

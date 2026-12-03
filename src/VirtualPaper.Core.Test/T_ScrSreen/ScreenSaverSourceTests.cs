@@ -281,8 +281,9 @@ public class ScreenSaverSourceTests {
             launcher.Raise(item => item.OutputDataReceived += null, new ProcessOutputEventArgs(JsonSerializer.Serialize(
                 new VirtualPaperMessageWallpaperLoaded { RequestId = update.RequestId, Success = true }, IpcMessageContext.Default.IpcMessage)));
         });
+        using var environment = new ScreenSaverEnvironment();
         using var controller = new ScrControl(_settingsService.Object, new Mock<IRawInputMsg>().Object, timer.Object,
-            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object);
+            native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object, environment);
         var changes = new System.Collections.Concurrent.ConcurrentQueue<bool>();
         controller.RunningChanged += (_, _) => changes.Enqueue(controller.IsRunning);
         await controller.StartAsync();

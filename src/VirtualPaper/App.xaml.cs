@@ -340,6 +340,7 @@ namespace VirtualPaper {
                 .AddSingleton<IWallpaperPlaybackPolicy, WallpaperPlaybackPolicy>()
                 .AddSingleton<PlaybackCoordinator>()
                 .AddSingleton<IScrControl, ScrControl>()
+                .AddSingleton<IScreenSaverEnvironment, ScreenSaverEnvironment>()
                 .AddSingleton<ScreenSaverPlaybackFactory>()
                 .AddSingleton<IContentDialogService, ContentDialogService>()
 

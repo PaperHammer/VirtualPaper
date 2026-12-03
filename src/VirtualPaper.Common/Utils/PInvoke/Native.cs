@@ -6,6 +6,46 @@ using System.Text;
 namespace VirtualPaper.Common.Utils.PInvoke {
 #pragma warning disable CA1707, CA1401, CA1712
     public static class Native {
+        /// <summary>Windows MONITOR_DISPLAY_STATE 显示电源状态</summary>
+        public enum MonitorDisplayState {
+            /// <summary>
+            /// 屏幕已关闭，无法显示内容
+            /// </summary>
+            Off = 0,
+            /// <summary>
+            /// 屏幕正常亮起，可以显示内容
+            /// </summary>
+            On = 1,
+            /// <summary>
+            /// 屏幕已调暗，仍可显示内容
+            /// </summary>
+            Dim = 2,
+        }
+
+        /// <summary>Windows WM_POWERBROADCAST 的 wParam 事件值</summary>
+        public enum PowerBroadcastEvent {
+            /// <summary>
+            /// PBT_APMSUSPEND：系统即将进入睡眠或休眠
+            /// </summary>
+            Suspend = 0x0004,
+            /// <summary>
+            /// PBT_APMRESUMESUSPEND：用户输入触发唤醒，恢复交互
+            /// </summary>
+            ResumeSuspend = 0x0007,
+            /// <summary>
+            /// PBT_APMPOWERSTATUSCHANGE：电源状态发生变化
+            /// </summary>
+            PowerStatusChange = 0x000A,
+            /// <summary>
+            /// PBT_APMRESUMEAUTOMATIC：系统已唤醒，不代表用户在场或屏幕已亮
+            /// </summary>
+            ResumeAutomatic = 0x0012,
+            /// <summary>
+            /// PBT_POWERSETTINGCHANGE：已订阅的电源设置发生变化，具体数据位于 lParam
+            /// </summary>
+            PowerSettingChange = 0x8013,
+        }
+
         public enum GetAncestorFlags {
             /// <summary>
             /// Retrieves the parent window. This does not include the owner, as it does with the GetParent function.

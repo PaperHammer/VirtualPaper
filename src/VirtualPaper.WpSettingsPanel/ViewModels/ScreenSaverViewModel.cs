@@ -87,6 +87,23 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         public ObservableCollection<ProcInfo> ProcsFiltered { get; set; } = [];
         public ICommand? AddToWhiteListCommand { get; private set; }
 
+        public bool CanPreview => !_previewStarting && !_isDisposed;
+
+        public async Task<bool> PreviewAsync() {
+            if (!CanPreview) return false;
+            _previewStarting = true;
+            OnPropertyChanged(nameof(CanPreview));
+            try {
+                // 等待当前素材及显示选项同步到 Core，预览不切换自动启用或锁屏设置
+                await _userSettingsClient.SaveAsync<ISettings>();
+                return !_isDisposed && await _scrCommandsClient.PreviewAsync();
+            }
+            finally {
+                _previewStarting = false;
+                OnPropertyChanged(nameof(CanPreview));
+            }
+        }
+
         public ScreenSaverViewModel(
             IUserSettingsClient userSettingsClient,
             IScrCommandsClient scrCommandsClient,
@@ -307,6 +324,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private readonly IStoragePicker _storagePicker;
         private string _effectNone = string.Empty;
         private string _effectBubble = string.Empty;
+        private bool _previewStarting;
         public List<ProcInfo> _whiteListScr = [];
     }
 }

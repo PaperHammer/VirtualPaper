@@ -12,7 +12,7 @@ using VirtualPaper.WpSettingsPanel.ViewModels;
 
 namespace VirtualPaper.UI.Test.T_WpSettings {
     [TestClass]
-    public class ScreenSaverViewModelTests {
+    public partial class ScreenSaverViewModelTests {
         private Mock<IUserSettingsClient> _userSettingsClient = null!;
         private Mock<IScrCommandsClient> _scrCommandsClient = null!;
         private Mock<ISettings> _settings = null!;

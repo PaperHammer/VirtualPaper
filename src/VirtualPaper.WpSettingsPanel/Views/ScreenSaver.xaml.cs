@@ -42,6 +42,18 @@ namespace VirtualPaper.WpSettingsPanel.Views {
             this.Unloaded -= ScreenSaver_Unloaded;
         }
 
+        private async void Preview_Click(object sender, RoutedEventArgs e) {
+            if (!_viewModel.CanPreview) return;
+            try {
+                if (!await _viewModel.PreviewAsync() && IsLoaded)
+                    GlobalMessageUtil.ShowInfo("ScreenSaver_PreviewUnavailable", isNeedLocalizer: true);
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<ScreenSaver>().Error(ex);
+                if (IsLoaded) GlobalMessageUtil.ShowErrorWithDetails("ScreenSaver_PreviewUnavailable", ex.Message, isNeedLocalizer: true);
+            }
+        }
+
         private void Page_Loaded(object sender, RoutedEventArgs e) {
             _sourcesLifetime?.Cancel();
             _sourcesLifetime?.Dispose();

@@ -677,9 +677,11 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
         }
 
         [TestMethod]
-        [DataRow(false)]
-        [DataRow(true)]
-        public async Task StopDuringModePreparation_ReleasesLateModeWithoutLaunching(bool dispose) {
+        [DataRow(false, false)]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        [DataRow(true, true)]
+        public async Task StopDuringModePreparation_ReleasesLateModeWithoutLaunching(bool dispose, bool isPreview) {
             _sut.Dispose();
             var creation = new TaskCompletionSource<IWallpaperPlayMode>(TaskCreationOptions.RunContinuationsAsynchronously);
             var released = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -690,11 +692,14 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
                 .Returns(creation.Task);
             _sut = BuildSut(factory.Object);
             await _sut.StartAsync();
-            FireTick();
+            Task<bool>? preview = null;
+            if (isPreview) preview = _sut.PreviewAsync();
+            else FireTick();
             factory.Verify(item => item.CreateAsync(It.IsAny<VirtualPaper.Cores.WpControl.PlayModes.WallpaperModeRequest>(), It.IsAny<CancellationToken>()), Times.Once);
 
             if (dispose) _sut.Dispose();
             else _sut.Stop();
+            if (preview != null) Assert.IsFalse(await preview.WaitAsync(TimeSpan.FromSeconds(5)));
             creation.SetResult(mode.Object);
             await released.Task.WaitAsync(TimeSpan.FromSeconds(3));
 

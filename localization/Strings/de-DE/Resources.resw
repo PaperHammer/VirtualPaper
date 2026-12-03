@@ -2316,4 +2316,7 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Getrennter Bildschirm</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Bildschirm {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Andere Bildschirme bleiben schwarz. Wird dieser Bildschirm getrennt, wird vorübergehend der Hauptbildschirm verwendet.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Den aktuellen Bildschirmschoner ansehen. Zum Beenden ohne Sperren die Maus bewegen oder eine Taste drücken.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Vorschau nicht verfügbar. Prüfen Sie die ausgewählten Inhalte oder versuchen Sie es später erneut.</value></data>
 </root>

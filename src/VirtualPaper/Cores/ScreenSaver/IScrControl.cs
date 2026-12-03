@@ -7,6 +7,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         void ChangeLockStatu(bool isLock);
         void RemoveFromWhiteList(string procName);
         Task StartAsync();
+        Task<bool> PreviewAsync(CancellationToken token = default);
         void Stop();
     }
 }

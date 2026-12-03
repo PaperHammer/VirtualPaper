@@ -2316,4 +2316,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Отключённый экран</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Экран {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Остальные экраны будут чёрными. При отключении выбранного экрана временно используется основной.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Предпросмотр</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Просмотр текущей заставки. Движение мыши или нажатие клавиши завершит просмотр без блокировки.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Предпросмотр недоступен. Проверьте выбранные материалы или повторите попытку позже.</value></data>
 </root>

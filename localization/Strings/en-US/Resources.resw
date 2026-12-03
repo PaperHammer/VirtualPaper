@@ -2329,4 +2329,7 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Disconnected display</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Display {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Other displays stay black. If this display disconnects, the primary display is used temporarily.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>View the current screen saver. Move the mouse or press a key to exit without locking.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Preview is unavailable. Check the selected content or try again later.</value></data>
 </root>

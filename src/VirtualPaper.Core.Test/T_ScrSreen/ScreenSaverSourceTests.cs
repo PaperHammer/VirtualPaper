@@ -251,7 +251,9 @@ public class ScreenSaverSourceTests {
     }
 
     [TestMethod]
-    public async Task Controller_RetriesFailedInitialContent_ThroughIpcWithoutRelaunchingOrChangingDesktop() {
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task Controller_RetriesFailedInitialContent_ThroughIpcWithoutRelaunchingOrChangingDesktop(bool isPreview) {
         await AddAsync("a");
         var basic = await AddAsync("b");
         string effect = Path.Combine(basic.FolderPath, "saved-effect.json");
@@ -287,11 +289,16 @@ public class ScreenSaverSourceTests {
             native.Object, launcher.Object, new Mock<IJobService>().Object, _factory, _monitors.Object, environment, time);
         var changes = new System.Collections.Concurrent.ConcurrentQueue<bool>();
         controller.RunningChanged += (_, _) => changes.Enqueue(controller.IsRunning);
-        await controller.StartAsync();
-        time.Advance(TimeSpan.FromMinutes(_settings.WaitingTime));
-        tick?.Invoke(timer.Object, EventArgs.Empty);
+        Task<bool>? preview = null;
+        if (isPreview) preview = controller.PreviewAsync();
+        else {
+            await controller.StartAsync();
+            time.Advance(TimeSpan.FromMinutes(_settings.WaitingTime));
+            tick?.Invoke(timer.Object, EventArgs.Empty);
+        }
         try {
             await UntilAsync(() => controller.IsRunning);
+            if (preview != null) Assert.IsTrue(await preview.WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.EndsWith(Path.Combine("folder-b", "media.bin"), applied.First());
             Assert.AreEqual(effect, effectPaths.First());
             CollectionAssert.AreEqual(new[] { true }, changes.ToArray());

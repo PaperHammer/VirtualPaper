@@ -504,6 +504,8 @@
   <Resource Name="Ui_WallpaperLoop_Minutes.Content" Source="WallpaperLoop_Minutes" />
   <Resource Name="Ui_WallpaperLoop_Hours.Content" Source="WallpaperLoop_Hours" />
   <Resource Name="Ui_WallpaperLoop_Start.Text" Source="WallpaperLoop_Start" />
+  <Resource Name="Ui_ScreenSaver_Preview.Content" Source="ScreenSaver_Preview" />
+  <Resource Name="Ui_ScreenSaver_PreviewExplain.Text" Source="ScreenSaver_PreviewExplain" />
   <Resource Name="Ui_ScreenSaver_SourceTitle.Text" Source="ScreenSaver_SourceTitle" />
   <Resource Name="Ui_ScreenSaver_SourceExplain.Text" Source="ScreenSaver_SourceExplain" />
   <Resource Name="Ui_ScreenSaver_Interval.Header" Source="WallpaperLoop_Interval" />

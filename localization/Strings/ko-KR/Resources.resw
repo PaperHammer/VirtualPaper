@@ -2316,4 +2316,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>연결이 끊긴 화면</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>화면 {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>다른 화면은 검게 표시됩니다. 선택한 화면의 연결이 끊기면 기본 화면을 임시로 사용합니다.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>미리 보기</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>현재 화면 보호기를 확인합니다. 마우스를 움직이거나 키를 누르면 잠금 없이 종료됩니다.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>미리 보기를 시작할 수 없습니다. 선택한 콘텐츠를 확인하거나 나중에 다시 시도하세요.</value></data>
 </root>

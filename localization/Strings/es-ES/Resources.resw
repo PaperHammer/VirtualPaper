@@ -2316,4 +2316,7 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Pantalla desconectada</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Pantalla {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Las demás pantallas permanecen en negro. Si esta pantalla se desconecta, se usa temporalmente la principal.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Vista previa</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Vea el salvapantallas actual. Mueva el ratón o pulse una tecla para salir sin bloquear el equipo.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>La vista previa no está disponible. Revise el contenido seleccionado o inténtelo más tarde.</value></data>
 </root>

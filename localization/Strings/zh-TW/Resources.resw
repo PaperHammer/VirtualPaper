@@ -2335,4 +2335,7 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>已中斷連線的顯示器</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>顯示器 {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>其他顯示器顯示黑畫面；所選顯示器中斷連線時暫時使用主螢幕。</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>預覽</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>查看目前的螢幕保護程式。移動滑鼠或按任意鍵即可結束，不會鎖定電腦。</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>目前無法預覽，請檢查所選素材或稍後再試。</value></data>
 </root>

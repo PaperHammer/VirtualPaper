@@ -2329,4 +2329,7 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>已断开的显示器</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>显示器 {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>其他显示器显示黑屏；所选显示器断开时临时使用主屏。</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>预览</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>查看当前屏保。移动鼠标或按任意键退出，不会锁屏。</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>暂时无法预览，请检查所选素材或稍后重试。</value></data>
 </root>

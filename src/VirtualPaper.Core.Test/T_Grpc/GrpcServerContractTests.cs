@@ -21,7 +21,7 @@ namespace VirtualPaper.Core.Test.T_Grpc;
 
 [TestClass]
 [DoNotParallelize]
-public class GrpcServerContractTests {
+public partial class GrpcServerContractTests {
     [TestMethod]
     public async Task PlayModeSubscription_AlwaysRemovesItsHandlerOnCancellation() {
         var control = new Mock<IWallpaperControl>();

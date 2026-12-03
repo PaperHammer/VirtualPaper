@@ -21,6 +21,17 @@
 
     <ScrollView>
         <StackPanel x:Name="VirtualPaperScreenSaver" Margin="16 12 16 16" Spacing="16">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock l:Uids.Uid="Ui_ScreenSaver_PreviewExplain" TextWrapping="Wrap" VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_Preview" Click="Preview_Click"
+                    AutomationProperties.AutomationId="ScreenSaver.Preview"
+                    IsEnabled="{x:Bind _viewModel.CanPreview, Mode=OneWay}" VerticalAlignment="Center"/>
+            </Grid>
             <layout:ArcExpander Padding="20 0" CornerRadius="12"
                 AutomationProperties.AutomationId="ScreenSaver.Options"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"

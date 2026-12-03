@@ -2316,4 +2316,7 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Écran déconnecté</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Écran {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Les autres écrans restent noirs. Si cet écran est déconnecté, l’écran principal est utilisé temporairement.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Aperçu</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Affichez l’écran de veille actuel. Bougez la souris ou appuyez sur une touche pour quitter sans verrouiller.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>L’aperçu est indisponible. Vérifiez le contenu sélectionné ou réessayez plus tard.</value></data>
 </root>

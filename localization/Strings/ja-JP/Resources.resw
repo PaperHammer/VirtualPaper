@@ -2316,4 +2316,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>未接続の画面</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>画面 {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>他の画面は黒く表示します。選択した画面が切断された場合は、一時的にメイン画面を使用します。</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>プレビュー</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>現在のスクリーンセーバーを表示します。マウスを動かすかキーを押すと、ロックせずに終了します。</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>プレビューできません。選択した素材を確認するか、後でもう一度お試しください。</value></data>
 </root>

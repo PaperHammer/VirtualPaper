@@ -79,6 +79,23 @@ namespace VirtualPaper.Cores.ScreenSaver {
             ArcLog.GetLogger<ScrControl>().Info("ScreenSaver idle timer disabled.");
         }
 
+        public async Task<bool> PreviewAsync(CancellationToken token = default) {
+            await UpdateLock.WaitAllAsync(token);
+            ProcessSession session;
+            lock (_lifecycleLock) {
+                token.ThrowIfCancellationRequested();
+                if (_isDisposed || App.IsShuttingDown || !_environment.IsAvailable || _session != null) return false;
+                session = StartPlayback(isPreview: true);
+            }
+            try { return await session.Ready.Task.WaitAsync(token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) {
+                lock (_lifecycleLock) {
+                    if (ReferenceEquals(_session, session)) StopProc(session, lockWorkstation: false);
+                }
+                throw;
+            }
+        }
+
         public void ChangeLockStatu(bool isLock) { lock (_lifecycleLock) _isRunningLock = isLock; }
         public void AddToWhiteList(string procName) => _scrWhiteListProcState[procName] = false;
         public void RemoveFromWhiteList(string procName) => _scrWhiteListProcState.Remove(procName, out _);
@@ -106,12 +123,12 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         private void MsgWindow_UserActivity(object? sender, EventArgs e) {
             lock (_lifecycleLock) {
-                if (_isDisposed || !_enabled || !_environment.IsAvailable) return;
+                if (_isDisposed || (!_enabled && _session == null) || !_environment.IsAvailable) return;
                 // 高频输入只更新活动时间，由下一次 Tick 计算剩余等待，不反复启停定时器，原定时器到点后，才计算剩余时间
                 _lastActivityTimestamp = _timeProvider.GetTimestamp();
                 if (_session is { } session) {
-                    // 启动中取消、禁用和异常退出不锁屏；已显示的真实屏保按用户设置锁屏
-                    StopProc(session, lockWorkstation: session.IsReady && _isRunningLock);
+                    // 启动中取消、预览、禁用和异常退出不锁屏；自动屏保已显示时按用户设置锁屏
+                    StopProc(session, lockWorkstation: !session.IsPreview && session.IsReady && _isRunningLock);
                 }
                 else RestartTimer();
             }
@@ -134,10 +151,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
                     var hwnd = _nativeService.GetForegroundWindow();
                     _nativeService.GetWindowThreadProcessId(hwnd, out int processId);
                     if (_scrWhiteListProcState.ContainsKey(_nativeService.GetProcessNameById(processId))) { RestartTimer(); return; }
-                    _msgWindow.ResetActivityBaseline();
-                    var session = new ProcessSession(this);
-                    _session = session;
-                    session.PlaybackTask = RunPlaybackAsync(session);
+                    StartPlayback(isPreview: false);
                 }
                 catch (Exception ex) {
                     ArcLog.GetLogger<ScrControl>().Error($"ScreenSaver startup failed: {ex.Message}");
@@ -145,6 +159,19 @@ namespace VirtualPaper.Cores.ScreenSaver {
                     RestartTimer();
                 }
             }
+        }
+
+        // 自动触发与手动预览共用素材选择、播放和清理；预览不改变自动启用与锁屏配置
+        private ProcessSession StartPlayback(bool isPreview) {
+            if (_isTiming) StopTimerTask();
+            try {
+                _msgWindow.ResetActivityBaseline();
+                var session = new ProcessSession(this, isPreview);
+                _session = session;
+                session.PlaybackTask = RunPlaybackAsync(session);
+                return session;
+            }
+            catch { RestartTimer(); throw; }
         }
 
         private async Task RunPlaybackAsync(ProcessSession session) {
@@ -215,6 +242,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void StopProc(ProcessSession session, bool lockWorkstation) {
             if (session.IsStopping) return;
             session.IsStopping = true;
+            session.Ready.TrySetResult(false);
             session.Lifetime.Cancel();
             if (!session.Launched) { CleanupProc(session); RestartTimer(); return; }
             ArcLog.GetLogger<ScrControl>().Info("Requesting ScreenSaver stop...");
@@ -257,6 +285,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _session = null;
             session.Lifetime.Cancel();
             session.InitialReady.TrySetCanceled(session.Token);
+            session.Ready.TrySetResult(false);
             session.Update?.Fail();
             session.Cleaned = true;
             if (session.PlaybackFinished) session.Lifetime.Dispose();
@@ -294,6 +323,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void MarkSessionReady(ProcessSession session) {
             if (session.IsReady) return;
             session.IsReady = true;
+            session.Ready.TrySetResult(true);
             NotifyRunningChanged();
         }
 
@@ -368,7 +398,10 @@ namespace VirtualPaper.Cores.ScreenSaver {
         }
 
         private sealed class ProcessSession : IScreenSaverPlayer {
-            public ProcessSession(ScrControl owner) { _owner = owner; Token = Lifetime.Token; }
+            public ProcessSession(ScrControl owner, bool isPreview) { _owner = owner; IsPreview = isPreview; Token = Lifetime.Token; }
+            public bool IsPreview { get; }
+            // 整个会话首次就绪，轮播首项失败后继续尝试时不能提前报告预览失败
+            public TaskCompletionSource<bool> Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
             public CancellationTokenSource Lifetime { get; } = new();
             public CancellationToken Token { get; }
             public Task PlaybackTask = Task.CompletedTask;

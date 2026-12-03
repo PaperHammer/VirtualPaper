@@ -2316,4 +2316,7 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Tela desconectada</value></data>
   <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Tela {0}</value></data>
   <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>As outras telas ficam pretas. Se esta tela for desconectada, a tela principal será usada temporariamente.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Pré-visualizar</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Veja a proteção de tela atual. Mova o mouse ou pressione uma tecla para sair sem bloquear o computador.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>A prévia não está disponível. Verifique o conteúdo selecionado ou tente novamente mais tarde.</value></data>
 </root>

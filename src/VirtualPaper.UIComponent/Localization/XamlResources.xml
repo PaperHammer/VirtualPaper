@@ -548,4 +548,6 @@
   <Resource Name="Ui_LockScreen_RecentEmpty.Text" Source="LockScreen_RecentEmpty" />
   <Resource Name="Ui_LockScreen_Apply.Content" Source="Text_ApplyToLockBG" />
   <Resource Name="Ui_LockScreen_Unsaved.Text" Source="EffectPreset_Modified" />
+  <Resource Name="Ui_MainNavigationBack.AutomationProperties.Name" Source="Account_BackText" />
+  <Resource Name="Ui_MainNavigationBack_ToolTip.Content" Source="Account_BackText" />
 </Resources>

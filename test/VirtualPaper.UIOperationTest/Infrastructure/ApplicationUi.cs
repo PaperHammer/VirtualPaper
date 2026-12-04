@@ -242,7 +242,23 @@ internal static class ApplicationUi {
         finally { SetCursorPos(previous.X, previous.Y); }
     }
 
-    private static void ClickPointer(nint ownerWindow, AutomationElement element, uint down, uint up, Action? afterInput = null) {
+    public static void BackShortcut(nint ownerWindow) {
+        using var foreground = Foreground(ownerWindow);
+        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI for Back");
+        keybd_event(0x12, 0, 0, 0); // Alt
+        try {
+            keybd_event(0x25, 0, 1, 0); // Extended Left
+            keybd_event(0x25, 0, 3, 0);
+        }
+        finally { keybd_event(0x12, 0, 2, 0); }
+    }
+
+    public static void BackPointer(nint ownerWindow, AutomationElement element, Action afterInput) {
+        using var foreground = Foreground(ownerWindow);
+        ClickPointer(ownerWindow, element, 0x0080, 0x0100, afterInput, buttonData: 1);
+    }
+
+    private static void ClickPointer(nint ownerWindow, AutomationElement element, uint down, uint up, Action? afterInput = null, uint buttonData = 0) {
         BringIntoView(element);
         Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI");
         var bounds = element.Current.BoundingRectangle;
@@ -254,8 +270,8 @@ internal static class ApplicationUi {
             "Pointer target is covered by another application's window");
         Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position the pointer over the owned row");
         try {
-            mouse_event(down, 0, 0, 0, 0);
-            mouse_event(up, 0, 0, 0, 0);
+            mouse_event(down, 0, 0, buttonData, 0);
+            mouse_event(up, 0, 0, buttonData, 0);
             // Explorer handles notification clicks asynchronously. Keep the
             // pointer on the icon until the expected menu has actually opened.
             afterInput?.Invoke();

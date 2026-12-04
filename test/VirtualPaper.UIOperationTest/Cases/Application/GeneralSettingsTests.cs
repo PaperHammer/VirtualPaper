@@ -1,6 +1,7 @@
 using System.Windows.Automation;
 using Empty = Google.Protobuf.WellKnownTypes.Empty;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.TestSupport;
 using VirtualPaper.UIOperationTest.Infrastructure;
 using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
@@ -16,6 +17,7 @@ internal static class GeneralSettingsTests {
         });
         context.Evidence["CoreProcessId"] = session.CoreId;
         var ui = await session.OpenUiAsync();
+        await VerifyMainNavigationAsync(ui.MainWindowHandle, context);
         var root = await Task.Run(() => {
             var window = AutomationElement.FromHandle(ui.MainWindowHandle);
             ApplicationUi.Select(ApplicationUi.Find(window, "App.Navigation.Settings"));
@@ -130,7 +132,7 @@ internal static class GeneralSettingsTests {
                     await ApplicationUi.VerifyToolTipAsync(ui.MainWindowHandle, navigation, expected);
                 });
             }
-            await VerifyLegalDocumentsAsync(context, root, locale, legalSamples);
+            await VerifyLegalDocumentsAsync(context, root, ui.MainWindowHandle, locale, legalSamples);
         }
         string finalLanguage = SupportedLanguages.Languages[^1].Codes[0];
         await session.CloseUiAsync();
@@ -153,7 +155,7 @@ internal static class GeneralSettingsTests {
         context.Evidence["BackdropPixelsAndAboutImageDecodeVerified"] = false;
     }
 
-    private static async Task VerifyLegalDocumentsAsync(UiTestContext context, AutomationElement root, string locale, List<string> samples) {
+    private static async Task VerifyLegalDocumentsAsync(UiTestContext context, AutomationElement root, nint ownerWindow, string locale, List<string> samples) {
         await Task.Run(() => ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Others")));
         string core = Environment.GetEnvironmentVariable("VIRTUALPAPER_TEST_CORE_EXE")!;
         string source = await File.ReadAllTextAsync(Path.Combine(Path.GetDirectoryName(core)!, "Plugins", "UI", "Legal", locale, "README.md"));
@@ -166,9 +168,15 @@ internal static class GeneralSettingsTests {
             string marker = "<a id=\"" + section + "\"></a>";
             string expectedParagraph = source[(source.IndexOf(marker, StringComparison.Ordinal) + marker.Length)..]
                 .Split('\n').Select(line => line.Trim()).First(line => line.Length > 0 && !line.StartsWith('#'));
-            await Task.Run(() => {
+            await Task.Run(async () => {
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Settings.Others." + id));
                 var dialog = ApplicationUi.Find(root, "Settings.Legal.Dialog", visible: true);
+                // 对测试拥有的主窗口发送标准返回命令，弹窗不能被底层导航绕过
+                _ = Native.SendMessageW(ownerWindow, (int)Native.WM.APPCOMMAND, ownerWindow, (nint)(1 << 16));
+                await Task.Delay(100);
+                Check(((SelectionItemPattern)ApplicationUi.Find(root, "App.Navigation.Settings", enabled: false).GetCurrentPattern(SelectionItemPattern.Pattern)).Current.IsSelected,
+                    "Native Back navigated behind a modal dialog");
+                Check(!dialog.Current.IsOffscreen, "Native Back closed the modal dialog unexpectedly");
                 string title = LocalizedTestStrings.Read(AppContext.BaseDirectory, locale, key);
                 var elements = dialog.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>().ToArray();
                 Check(elements.Any(element => element.Current.Name == title), "Legal document title did not follow " + locale);
@@ -185,6 +193,34 @@ internal static class GeneralSettingsTests {
         }
         await Task.Run(() => ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.General")));
     }
+
+    private static async Task VerifyMainNavigationAsync(nint window, UiTestContext context) {
+        var root = await Task.Run(() => AutomationElement.FromHandle(window));
+        const string library = "App.Navigation.Library";
+        const string settings = "App.Navigation.Settings";
+        await Task.Run(() => {
+            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "Initial navigation unexpectedly has back history");
+            ApplicationUi.Select(ApplicationUi.Find(root, settings));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await WaitForSelectionAsync(root, library);
+        await Task.Run(() => {
+            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "Back recorded another forward visit");
+            ApplicationUi.Select(ApplicationUi.Find(root, settings));
+            ApplicationUi.BackShortcut(window);
+        });
+        await WaitForSelectionAsync(root, library);
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, settings));
+            ApplicationUi.BackPointer(window, ApplicationUi.Find(root, settings),
+                () => WaitForSelectionAsync(root, library).GetAwaiter().GetResult());
+            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "One mouse click navigated more than once or left stale history");
+        });
+        context.Evidence["MainNavigationButtonAltLeftAndMouseBackVerified"] = true;
+    }
+
+    private static Task WaitForSelectionAsync(AutomationElement root, string id) => AppProcessSession.WaitAsync(() => Task.Run(() =>
+        ((SelectionItemPattern)ApplicationUi.Find(root, id).GetCurrentPattern(SelectionItemPattern.Pattern)).Current.IsSelected), "Main navigation returned to " + id);
 
     private static string NormalizeWhitespace(string value) =>
         System.Text.RegularExpressions.Regex.Replace(

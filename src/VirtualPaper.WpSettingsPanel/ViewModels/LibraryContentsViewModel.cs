@@ -36,7 +36,6 @@ using VirtualPaper.WpSettingsPanel.Utils;
 using VirtualPaper.WpSettingsPanel.Utils.Interfaces;
 using VirtualPaper.WpSettingsPanel.Views;
 using Windows.Storage;
-using Windows.System.UserProfile;
 using WinUIEx;
 
 namespace VirtualPaper.WpSettingsPanel.ViewModels {
@@ -328,7 +327,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             if (loadingCtx == null)
                 return;
 
-            var ctsApplyLockBG = new CancellationTokenSource();
+            using var ctsApplyLockBG = new CancellationTokenSource();
             await loadingCtx.RunAsync(
                 operation: async token => {
                     try {
@@ -339,11 +338,11 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                             return;
                         }
 
-                        StorageFile storageFile = await StorageFile.GetFileFromPathAsync(data.FilePath);
-                        await LockScreen.SetImageFileAsync(storageFile);
+                        await AppServiceLocator.Services.GetRequiredService<ILockScreenService>().SetImageAsync(data.FilePath, token);
 
                         GlobalMessageUtil.ShowSuccess(Constants.I18n.InfobarMsg_Success, isNeedLocalizer: true);
                     }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { GlobalMessageUtil.ShowCanceled(); }
                     catch (Exception ex) {
                         ArcLog.GetLogger<LibraryContentsViewModel>().Error(ex);
                         GlobalMessageUtil.ShowException(ex);

@@ -2351,4 +2351,21 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Светлячки</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Мягкое боке</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Метеоры</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Экран блокировки</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Текущий фон экрана блокировки</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Выбрать изображение</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF отображается как статичное изображение.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Из библиотеки обоев</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Выбрать файл</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>Предпросмотр текущего экрана блокировки недоступен. Посмотреть или изменить фон можно в параметрах экрана блокировки Windows.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Источник фона Windows</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Чтобы отказаться от фона экрана блокировки, установленного Virtual Paper, или использовать «Windows: интересное» либо слайд-шоу, выберите источник фона в параметрах экрана блокировки Windows.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Открыть параметры</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Не удалось изменить фон экрана блокировки. Попробуйте изображение JPG, PNG или BMP либо проверьте параметры экрана блокировки Windows.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Не удалось открыть параметры экрана блокировки Windows.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>После изменения экрана блокировки в параметрах системы обновите предпросмотр.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Форматы:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Недавние изображения</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Здесь появятся изображения, установленные через VirtualPaper.</value></data>
 </root>

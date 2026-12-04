@@ -38,6 +38,8 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 
 共用 UI 测试要求包含 `ProjectActivation` 模块，验证真实 Core/UI 的项目打开链路，不修改日常文件关联。
 
+必需的 `LockScreen.ReadOnlyPreviewAndReopen` 用例在两轮 UI 会话中检查新增标签页、预览／不可用状态和刷新。不设置系统锁屏图片、不打开 Windows 设置；这些持久化系统操作继续排除在无人值守验收之外。
+
 共享真实 UI 测试集新增壁纸整理与效果预设管理用例，详见[测试清单](../../test/README.zh-CN.md#壁纸库)。标准／扩展测试集均包含两项，渠道隔离及冒烟必须通过且无跳过的门禁保持不变。本地源码／编译检查与实际执行 UI 用例分别记录。
 
 两个主入口中相同阶段使用一致的显示名称，包括 `Build Release` 和 `Test Summary`。 Windows 和 Ubuntu 的 run 块均默认使用 PowerShell（`pwsh`），包括打包门禁和汇总。

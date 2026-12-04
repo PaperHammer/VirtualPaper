@@ -2351,4 +2351,21 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Lucioles</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Halos doux</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Étoiles filantes</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Écran de verrouillage</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Arrière-plan actuel de l’écran de verrouillage</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Actualiser</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Choisir une image</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>Les GIF sont affichés sous forme d’image fixe.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Depuis la bibliothèque</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Parcourir les fichiers</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>L’aperçu de l’écran de verrouillage actuel n’est pas disponible. Consultez ou modifiez l’arrière-plan dans les paramètres de l’écran de verrouillage Windows.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Source de l’arrière-plan Windows</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Pour ne plus utiliser l’arrière-plan de verrouillage défini par Virtual Paper ou passer à Windows à la une ou à un diaporama, choisissez la source de l’arrière-plan dans les paramètres de l’écran de verrouillage Windows.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Ouvrir les paramètres</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Impossible de modifier l’arrière-plan de l’écran de verrouillage. Essayez une image JPG, PNG ou BMP, ou vérifiez les paramètres Windows de l’écran de verrouillage.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Impossible d’ouvrir les paramètres Windows de l’écran de verrouillage.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Actualisez l’aperçu après avoir modifié l’écran de verrouillage dans les paramètres système.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Types pris en charge :</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Images récentes</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Les images appliquées avec VirtualPaper apparaissent ici.</value></data>
 </root>

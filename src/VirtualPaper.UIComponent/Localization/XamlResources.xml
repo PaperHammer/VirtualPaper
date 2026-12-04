@@ -531,4 +531,19 @@
   <Resource Name="Ui_ScreenSaver_DisplayMode.AutomationProperties.Name" Source="ScreenSaver_DisplayTitle" />
   <Resource Name="Ui_ScreenSaver_DisplayTarget.AutomationProperties.Name" Source="ScreenSaver_DisplaySelected" />
   <Resource Name="Ui_ScreenSaver_DisplayFallback.Text" Source="ScreenSaver_DisplayFallback" />
+  <Resource Name="Ui_LockScreen_Tab.Content" Source="LockScreen_Tab" />
+  <Resource Name="Ui_LockScreen_Refresh.Content" Source="LockScreen_Refresh" />
+  <Resource Name="Ui_LockScreen_Choose.Content" Source="LockScreen_Choose" />
+  <Resource Name="Ui_LockScreen_Explain.Text" Source="LockScreen_Explain" />
+  <Resource Name="Ui_LockScreen_FromLibrary.Text" Source="LockScreen_FromLibrary" />
+  <Resource Name="Ui_LockScreen_FromFile.Text" Source="LockScreen_FromFile" />
+  <Resource Name="Ui_LockScreen_PreviewUnavailable.Text" Source="LockScreen_PreviewUnavailable" />
+  <Resource Name="Ui_LockScreen_SystemTitle.Text" Source="LockScreen_SystemTitle" />
+  <Resource Name="Ui_LockScreen_SystemExplain.Text" Source="LockScreen_SystemExplain" />
+  <Resource Name="Ui_LockScreen_OpenSettings.Content" Source="LockScreen_OpenSettings" />
+  <Resource Name="Ui_LockScreen_Preview.AutomationProperties.Name" Source="LockScreen_Current" />
+  <Resource Name="Ui_LockScreen_RefreshHint.Text" Source="LockScreen_RefreshHint" />
+  <Resource Name="Ui_LockScreen_SupportedTypes.Text" Source="LockScreen_SupportedTypes" />
+  <Resource Name="Ui_LockScreen_Recent.Text" Source="LockScreen_Recent" />
+  <Resource Name="Ui_LockScreen_RecentEmpty.Text" Source="LockScreen_RecentEmpty" />
 </Resources>

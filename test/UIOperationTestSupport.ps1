@@ -167,6 +167,7 @@ function Get-RequiredExtendedUICases {
         'Application.EffectPresetManager.CreateCopyDeleteAndReopen'
         'Application.ScreenSaver.SettingsAndWhitelist'
         'Application.ScreenSaver.OptionsPreviewAndEffects'
+        'Application.LockScreen.ReadOnlyPreviewAndReopen'
         'Application.ScreenFit.PreviewCancelApplyAndReopen'
         'Application.WallpaperEffects.EditRestoreSaveAndReopen'
         'Application.GeneralSettings.SaveLanguageThemeAndReopen'

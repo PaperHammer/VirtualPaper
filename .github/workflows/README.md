@@ -38,6 +38,8 @@ The extended screen saver preview case checks all eight effect choices, saved ov
 
 The shared UI suite requires `ProjectActivation`, which exercises the real Core/UI project-opening path without changing daily file associations.
 
+The required `LockScreen.ReadOnlyPreviewAndReopen` case reads the new library tab, preview/fallback state and refresh across two UI sessions. It never sets the system lock screen image or opens Windows settings; those persistent system operations remain excluded from unattended acceptance.
+
 The shared real UI suite also registers library organization and effect-preset manager cases (see the [test inventory](../../test/README.md#wallpaper-library)). Standard/extended selection includes both; adding them does not change channel isolation or required smoke gates. Local source/compile validation is separate from executing those UI cases.
 
 Shared stages use the same display names in both entry workflows, including `Build Release` and `Test Summary`. All run blocks default to PowerShell (`pwsh`) on both Windows and Ubuntu, including package barriers and summaries.

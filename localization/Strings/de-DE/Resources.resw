@@ -2351,4 +2351,21 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Glühwürmchen</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Weiche Lichtkreise</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Sternschnuppen</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Sperrbildschirm</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Aktueller Sperrbildschirmhintergrund</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Bild auswählen</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIFs werden als Standbild angezeigt.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Aus der Hintergrundbibliothek</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Dateien durchsuchen</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>Die Vorschau des aktuellen Sperrbildschirms ist nicht verfügbar. In den Windows-Sperrbildschirmeinstellungen können Sie den Hintergrund ansehen oder ändern.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows-Hintergrundquelle</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Um den von Virtual Paper festgelegten Sperrbildschirmhintergrund nicht mehr zu verwenden oder zu Windows-Blickpunkt bzw. einer Diashow zu wechseln, wählen Sie die Hintergrundquelle in den Windows-Sperrbildschirmeinstellungen.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Der Sperrbildschirmhintergrund konnte nicht geändert werden. Versuchen Sie ein JPG-, PNG- oder BMP-Bild oder prüfen Sie die Windows-Sperrbildschirmeinstellungen.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Die Windows-Sperrbildschirmeinstellungen konnten nicht geöffnet werden.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Aktualisieren Sie die Vorschau, nachdem Sie den Sperrbildschirm in den Systemeinstellungen geändert haben.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Unterstützte Typen:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Zuletzt verwendet</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Mit VirtualPaper festgelegte Bilder erscheinen hier.</value></data>
 </root>

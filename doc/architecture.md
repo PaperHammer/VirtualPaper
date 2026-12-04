@@ -109,6 +109,14 @@ Core 注册的 `LoopModeFactory.CreateAsync(groupId)` 从用户配置读取分�
 
 管理 UI 注册多个 `IProjectFileLoader`：图片、设计文件和 Web 项目加载器，再由 `ProjectFileLoaderRegistry` 选择。文件加载器负责把磁盘文件转换为工作区可消费的项目；运行时工厂负责创建实际编辑界面，两者职责不同。
 
+## 锁屏背景
+
+壁纸库的锁屏标签页和原有卡片右键菜单共用 UI 进程中的 `ILockScreenService`，实际设置仍调用 `LockScreen.SetImageFileAsync`。`WindowsLockScreenService` 串行执行图片设置，并只在系统调用发出前允许取消，避免把已生效的操作报告为取消。该能力不参与 Core 壁纸播放模式，也不增加 RPC、定时器或用户配置字段。
+
+页面通过 `LockScreenImageReader` 按需读取 `LockScreen.OriginalImageFile` 明确提供的图片文件，在内存中限制读取量并按横竖尺寸限制解码，离开页面时取消读取、释放位图并解除事件订阅。原始 URI 为空、不是支持的本地来源、文件缺失或无权限时显示预览不可用；不再调用可能返回默认蓝图的 `GetImageStream` 回退，也不使用最近使用记录冒充系统当前图片。聚焦／幻灯片未提供原始文件时不能确认实际显示的背景，不枚举其私有缓存。MSIX 保留图片访问声明 `picturesLibrary`，不枚举图片库。Windows 聚焦／幻灯片来源及模式通过系统锁屏设置页面由用户选择，不备份旧图片、不修改注册表，也不把打开系统设置当作已还原模式。
+
+预览不会监听外部系统设置变化，页面明确提示手动刷新。预览状态只在图片区域呈现，不覆盖设置图片或打开系统设置的操作结果。上方采用左侧预览、右侧操作及最近使用的布局，右侧以自动换行的缩略图网格展示最多 5 张由应用成功设置过的图片；下方单独提供 Windows 设置入口。`LockScreenRecentStore` 在应用数据目录 `LockScreen` 下保存独立副本及相对文件名索引；右键菜单和锁屏页共用记录入口。新副本和索引提交完成后才回收淘汰项，不修改原素材；记录失败不改变系统操作已成功的结果。它不是原系统背景的备份，也不保存 Windows 来源模式。
+
 ## 主 UI 硬件加速策略
 
 `UiHardwareAccelerationEnabled` 默认开启，通过现有设置服务持久化。RPC 使用可选字段：旧响应缺少字段时按开启处理，旧客户端保存时省略字段则保留服务端已有值。`VirtualPaper.UI` 启动后创建唯一的 `UiHardwareAccelerationPolicy`，固定本次 UI 会话的偏好；性能页只更新保存值，并在它与启动值不同时提示下次启动主界面生效。

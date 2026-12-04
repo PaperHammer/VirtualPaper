@@ -2364,4 +2364,21 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Fireflies</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Soft bokeh</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Meteors</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Lock screen</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Current lock screen background</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Choose picture</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF images appear as a still picture.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>From wallpaper library</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Browse files</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>The current lock screen preview is unavailable. View or change the background in Windows lock screen settings.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows background source</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>To stop using Virtual Paper’s lock screen background or switch to Windows Spotlight or a slideshow, choose a background source in Windows lock screen settings.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>The lock screen background could not be changed. Try a JPG, PNG or BMP image, or check Windows lock screen settings.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Windows lock screen settings could not be opened.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Refresh the preview after changing the lock screen in system settings.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Supported types:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Recently used</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Pictures applied with VirtualPaper appear here.</value></data>
 </root>

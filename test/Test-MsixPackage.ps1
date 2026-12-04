@@ -25,6 +25,9 @@ try {
     $namespaces.AddNamespace('m', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     $namespaces.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
     $namespaces.AddNamespace('desktop', 'http://schemas.microsoft.com/appx/manifest/desktop/windows10')
+    if (@($manifest.SelectNodes('/m:Package/m:Capabilities/uap:Capability[@Name="picturesLibrary"]', $namespaces)).Count -ne 1) {
+        throw 'Lock screen preview requires the picturesLibrary capability in the MSIX manifest.'
+    }
     $app = $manifest.SelectSingleNode('/m:Package/m:Applications/m:Application', $namespaces)
     if ($app.Executable -cne 'VirtualPaper.exe' -or $app.EntryPoint -cne 'Windows.FullTrustApplication') {
         throw 'The MSIX entry point must be the full-trust Core executable.'

@@ -2351,4 +2351,21 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>蛍</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔らかな光</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流れ星</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>ロック画面</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>現在のロック画面の背景</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>更新</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>画像を選択</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF は静止画として表示されます。</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>壁紙ライブラリから選択</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>ファイルを参照</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>現在のロック画面をプレビューできません。Windows のロック画面設定で背景を確認または変更してください。</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows の背景ソース</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Virtual Paper で設定したロック画面の背景の使用をやめる場合や、Windows スポットライトまたはスライドショーを使う場合は、Windows のロック画面設定で背景を選択してください。</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>ロック画面の背景を変更できませんでした。JPG、PNG、BMP 画像を試すか、Windows のロック画面設定を確認してください。</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Windows のロック画面設定を開けませんでした。</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>システム設定でロック画面を変更した後は、プレビューを更新してください。</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>対応形式：</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用した画像</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>VirtualPaper で設定した画像がここに表示されます。</value></data>
 </root>

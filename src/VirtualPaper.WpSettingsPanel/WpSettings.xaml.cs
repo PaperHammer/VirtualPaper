@@ -48,6 +48,7 @@ namespace VirtualPaper.WpSettingsPanel {
                 Type pageType = args.SelectedItemContainer.Name switch {
                     "Nav_LibraryContents" => typeof(LibraryContents),
                     "Nav_ScreenSaver" => typeof(ScreenSaver),
+                    "Nav_LockScreen" => typeof(LockScreenPage),
                     _ => throw new NotImplementedException(),
                 };
 

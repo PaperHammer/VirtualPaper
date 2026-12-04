@@ -2351,4 +2351,21 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Luciérnagas</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Luces difusas</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Estrellas fugaces</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Pantalla de bloqueo</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Fondo actual de la pantalla de bloqueo</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Actualizar</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Elegir imagen</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>Los GIF se muestran como imágenes fijas.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Desde la biblioteca</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Examinar archivos</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>La vista previa de la pantalla de bloqueo actual no está disponible. Consulta o cambia el fondo en la configuración de la pantalla de bloqueo de Windows.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Origen del fondo de Windows</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Para dejar de usar el fondo de bloqueo de Virtual Paper o cambiar a Contenido destacado de Windows o a una presentación, elige el origen del fondo en la configuración de la pantalla de bloqueo de Windows.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Abrir configuración</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>No se ha podido cambiar el fondo de la pantalla de bloqueo. Prueba con una imagen JPG, PNG o BMP, o revisa la configuración de la pantalla de bloqueo de Windows.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>No se ha podido abrir la configuración de la pantalla de bloqueo de Windows.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Actualiza la vista previa después de cambiar la pantalla de bloqueo en la configuración del sistema.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Tipos compatibles:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Usadas recientemente</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Aquí aparecen las imágenes aplicadas con VirtualPaper.</value></data>
 </root>

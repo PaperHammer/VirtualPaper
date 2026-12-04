@@ -196,6 +196,9 @@
                 <NavigationViewItem x:Name="Nav_ScreenSaver"
                     AutomationProperties.AutomationId="Library.Tab.ScreenSaver"
                     l:Uids.Uid="Ui_WpSettings_NavTitle_ScrSettings_Content"/>
+                <NavigationViewItem x:Name="Nav_LockScreen"
+                    AutomationProperties.AutomationId="Library.Tab.LockScreen"
+                    l:Uids.Uid="Ui_LockScreen_Tab"/>
             </NavigationView.MenuItems>
 
             <Grid Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}">

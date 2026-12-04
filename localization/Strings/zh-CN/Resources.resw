@@ -2364,4 +2364,21 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>萤火</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔光光斑</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流星</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>锁屏</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>当前锁屏背景</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>选择图片</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF 仅显示静态画面。</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>从壁纸库选择</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>浏览文件</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>无法获取当前锁屏预览。请前往 Windows 锁屏设置查看或更改背景。</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows 背景来源</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>如需关闭 Virtual Paper 的锁屏设置，或使用 Windows 聚焦或幻灯片，请在 Windows 锁屏设置中选择背景来源。</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>打开设置</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>无法更改锁屏背景。请尝试 JPG、PNG 或 BMP 图片，或检查 Windows 锁屏设置。</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>无法打开 Windows 锁屏设置。</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>在系统设置中更改锁屏后，请刷新预览。</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>支持类型：</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>通过 VirtualPaper 应用的图片会显示在这里。</value></data>
 </root>

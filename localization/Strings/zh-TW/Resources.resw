@@ -2370,4 +2370,21 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>螢火</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔光光斑</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流星</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>鎖定畫面</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>目前的鎖定畫面背景</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>重新整理</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>選擇圖片</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF 僅顯示靜態畫面。</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>從桌布庫選擇</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>瀏覽檔案</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>無法取得目前鎖定畫面的預覽。請前往 Windows 鎖定畫面設定查看或變更背景。</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows 背景來源</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>若要停用 Virtual Paper 的鎖定畫面設定，或使用 Windows 焦點或投影片放映，請在 Windows 鎖定畫面設定中選擇背景來源。</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>開啟設定</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>無法變更鎖定畫面背景。請嘗試 JPG、PNG 或 BMP 圖片，或檢查 Windows 鎖定畫面設定。</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>無法開啟 Windows 鎖定畫面設定。</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>在系統設定中變更鎖定畫面後，請重新整理預覽。</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>支援類型：</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>透過 VirtualPaper 套用的圖片會顯示在這裡。</value></data>
 </root>

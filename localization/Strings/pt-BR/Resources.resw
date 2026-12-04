@@ -2351,4 +2351,21 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Vaga-lumes</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Luzes difusas</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Estrelas cadentes</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Tela de bloqueio</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Plano de fundo atual da tela de bloqueio</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Atualizar</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Escolher imagem</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIFs são exibidos como imagens estáticas.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Da biblioteca de papéis de parede</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Procurar arquivos</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>A prévia da tela de bloqueio atual não está disponível. Veja ou altere o plano de fundo nas configurações da tela de bloqueio do Windows.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Origem do plano de fundo do Windows</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Para deixar de usar o plano de fundo da tela de bloqueio definido pelo Virtual Paper ou mudar para o Destaque do Windows ou uma apresentação de slides, escolha a origem do plano de fundo nas configurações da tela de bloqueio do Windows.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Abrir configurações</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Não foi possível alterar o plano de fundo da tela de bloqueio. Tente uma imagem JPG, PNG ou BMP ou verifique as configurações da tela de bloqueio do Windows.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Não foi possível abrir as configurações da tela de bloqueio do Windows.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Atualize a prévia após alterar a tela de bloqueio nas configurações do sistema.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Tipos compatíveis:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Usadas recentemente</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>As imagens aplicadas com o VirtualPaper aparecem aqui.</value></data>
 </root>

@@ -2352,7 +2352,7 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Luzes difusas</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Estrelas cadentes</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Tela de bloqueio</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Plano de fundo atual da tela de bloqueio</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Prévia da tela de bloqueio</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Atualizar</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Escolher imagem</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIFs são exibidos como imagens estáticas.</value></data>

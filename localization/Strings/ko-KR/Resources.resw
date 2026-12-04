@@ -2352,7 +2352,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>부드러운 빛망울</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>유성</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>잠금 화면</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>현재 잠금 화면 배경</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>잠금 화면 미리 보기</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>새로 고침</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>사진 선택</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIF는 정지 이미지로 표시됩니다.</value></data>

@@ -14,7 +14,7 @@ internal static class LockScreenTests {
         var recentStore = new LockScreenRecentStore();
         for (int i = 0; i < 6; i++) {
             string image = Path.Combine(context.Root, $"lockscreen-recent-{i}.png");
-            WallpaperLibraryTests.WriteImage(image);
+            WallpaperLibraryTests.WriteImage(image, 256 + i * 8, 144);
             await recentStore.RememberAsync(image);
         }
         string[] expectedRecentNames = Enumerable.Range(1, 5).Reverse().Select(i => $"lockscreen-recent-{i}.png").ToArray();
@@ -39,6 +39,8 @@ internal static class LockScreenTests {
                 Check(ApplicationUi.Find(root, "LockScreen.SupportedTypes").Current.Name == LanguageUtil.GetI18n("LockScreen_SupportedTypes"), "Supported picture types are not localized");
                 Check(ApplicationUi.Find(root, "LockScreen.RecentTitle").Current.Name == LanguageUtil.GetI18n("LockScreen_Recent"), "Recent images section is not localized");
                 Check(ApplicationUi.Find(root, "LockScreen.Choose").Current.IsEnabled, "Picture actions remained disabled after reading the preview");
+                Check(!ApplicationUi.Find(root, "LockScreen.Apply", enabled: false).Current.IsEnabled, "Opening the page retained an unapplied selection");
+                Check(!IsVisible(root, "LockScreen.Unsaved"), "A freshly opened page was marked unsaved");
                 bool unavailable = root.FindAll(TreeScope.Descendants,
                     new PropertyCondition(AutomationElement.AutomationIdProperty, "LockScreen.PreviewUnavailable"))
                     .Cast<AutomationElement>().Any(item => !item.Current.IsOffscreen);
@@ -51,6 +53,18 @@ internal static class LockScreenTests {
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "LockScreen.Refresh"));
             });
             await AppProcessSession.WaitAsync(() => Task.Run(() => IsReady(root)), "Read-only lock screen refresh completed");
+            // 两张不同内容的夹具中至少一张与系统背景不同，只预览，绝不点击应用
+            foreach (string name in expectedRecentNames.Take(2)) {
+                await Task.Run(() => ApplicationUi.Invoke(RecentButtons(root).Single(item => item.Current.Name == name)));
+                await AppProcessSession.WaitAsync(() => Task.Run(() => IsReady(root)), "Selected lock screen picture preview completed");
+                if (await Task.Run(() => IsVisible(root, "LockScreen.Unsaved"))) break;
+            }
+            await Task.Run(() => {
+                Check(IsVisible(root, "LockScreen.Unsaved"), "Selecting a different picture did not display the unsaved badge");
+                var apply = ApplicationUi.Find(root, "LockScreen.Apply");
+                Check(apply.Current.Name == LanguageUtil.GetI18n("Text_ApplyToLockBG"), "Explicit apply action is not localized");
+            });
+            // 关闭带有未应用选择的页面应直接退出，下一轮打开不保留该选择
             await session.CloseUiAsync();
         }
         await session.StopAsync();
@@ -59,9 +73,14 @@ internal static class LockScreenTests {
         context.Evidence["PreviewUnavailableBySession"] = previewStates;
         context.Evidence["ReadOnlyPreviewRefreshAndReopenVerified"] = true;
         context.Evidence["RecentImageFixtureCount"] = expectedRecentNames.Length;
+        context.Evidence["PreviewSelectionAndDiscardWithoutApplyingVerified"] = true;
         context.Evidence["SystemSettingsChanged"] = false;
         context.Evidence["WindowsSettingsOpened"] = false;
     }
+
+    private static bool IsVisible(AutomationElement root, string id) => root.FindAll(TreeScope.Descendants,
+        new PropertyCondition(AutomationElement.AutomationIdProperty, id))
+        .Cast<AutomationElement>().Any(item => !item.Current.IsOffscreen);
 
     private static AutomationElement[] RecentButtons(AutomationElement root) => root.FindAll(TreeScope.Descendants,
         new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Button))

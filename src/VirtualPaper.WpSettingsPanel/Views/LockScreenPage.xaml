@@ -70,17 +70,31 @@
                             </StackPanel>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="16">
-                            <Grid ColumnSpacing="8" HorizontalAlignment="Left">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <Grid Height="36" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
                                 <Button x:Name="Refresh" l:Uids.Uid="Ui_LockScreen_Refresh"
-                                    AutomationProperties.AutomationId="LockScreen.Refresh" Click="Refresh_Click" VerticalAlignment="Stretch"/>
-                                <DropDownButton x:Name="ChooseImage" Grid.Column="1" VerticalAlignment="Stretch"
+                                    AutomationProperties.AutomationId="LockScreen.Refresh" Click="Refresh_Click" VerticalAlignment="Center"/>
+                                <DropDownButton x:Name="ChooseImage" Grid.Column="1" VerticalAlignment="Center"
                                     l:Uids.Uid="Ui_LockScreen_Choose" AutomationProperties.AutomationId="LockScreen.Choose">
                                     <DropDownButton.Flyout><MenuFlyout>
                                         <MenuFlyoutItem l:Uids.Uid="Ui_LockScreen_FromLibrary" AutomationProperties.AutomationId="LockScreen.FromLibrary" Click="ChooseLibrary_Click"/>
                                         <MenuFlyoutItem l:Uids.Uid="Ui_LockScreen_FromFile" AutomationProperties.AutomationId="LockScreen.FromFile" Click="ChooseFile_Click"/>
                                     </MenuFlyout></DropDownButton.Flyout>
                                 </DropDownButton>
+                                <Button x:Name="Apply" Grid.Column="2" l:Uids.Uid="Ui_LockScreen_Apply" Style="{StaticResource AccentButtonStyle}"
+                                    AutomationProperties.AutomationId="LockScreen.Apply" Click="Apply_Click" VerticalAlignment="Center"/>
+                                <Border x:Name="UnsavedStatus" Grid.Column="3" HorizontalAlignment="Right" Margin="4 0 0 0"
+                                    Style="{StaticResource DialogWarningStatusBadgeStyle}" Visibility="Collapsed"
+                                    ToolTipService.ToolTip="{Binding Text, ElementName=UnsavedStatusText}">
+                                    <Grid ColumnSpacing="6" VerticalAlignment="Center">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <FontIcon Glyph="&#xE7BA;" Style="{StaticResource DialogStatusIconStyle}" AutomationProperties.AccessibilityView="Raw"/>
+                                        <TextBlock x:Name="UnsavedStatusText" Grid.Column="1" l:Uids.Uid="Ui_LockScreen_Unsaved"
+                                            Style="{StaticResource DialogStatusTextStyle}" AutomationProperties.AutomationId="LockScreen.Unsaved"/>
+                                    </Grid>
+                                </Border>
                             </Grid>
                             <StackPanel Spacing="10">
                                 <TextBlock l:Uids.Uid="Ui_LockScreen_Recent" FontWeight="SemiBold" TextWrapping="Wrap"

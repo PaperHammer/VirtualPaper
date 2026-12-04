@@ -2352,7 +2352,7 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Weiche Lichtkreise</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Sternschnuppen</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Sperrbildschirm</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Aktueller Sperrbildschirmhintergrund</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Vorschau des Sperrbildschirms</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Bild auswählen</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIFs werden als Standbild angezeigt.</value></data>

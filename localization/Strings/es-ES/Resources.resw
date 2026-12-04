@@ -2352,7 +2352,7 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Luces difusas</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Estrellas fugaces</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Pantalla de bloqueo</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Fondo actual de la pantalla de bloqueo</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Vista previa de la pantalla de bloqueo</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Actualizar</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Elegir imagen</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>Los GIF se muestran como imágenes fijas.</value></data>

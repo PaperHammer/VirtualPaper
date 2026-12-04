@@ -2365,7 +2365,7 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Soft bokeh</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Meteors</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Lock screen</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Current lock screen background</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Lock screen preview</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Refresh</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Choose picture</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIF images appear as a still picture.</value></data>

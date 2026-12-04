@@ -2371,7 +2371,7 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔光光斑</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流星</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>鎖定畫面</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>目前的鎖定畫面背景</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>鎖定畫面預覽</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>重新整理</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>選擇圖片</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIF 僅顯示靜態畫面。</value></data>

@@ -2352,7 +2352,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Мягкое боке</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Метеоры</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Экран блокировки</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Текущий фон экрана блокировки</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Предпросмотр экрана блокировки</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Обновить</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Выбрать изображение</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIF отображается как статичное изображение.</value></data>

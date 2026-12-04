@@ -2352,7 +2352,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔らかな光</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流れ星</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>ロック画面</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>現在のロック画面の背景</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>ロック画面のプレビュー</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>更新</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>画像を選択</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>GIF は静止画として表示されます。</value></data>

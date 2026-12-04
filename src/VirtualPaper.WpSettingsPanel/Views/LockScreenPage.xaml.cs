@@ -39,7 +39,7 @@ public sealed partial class LockScreenPage : ArcPage {
         _viewModel.PropertyChanged += ViewModel_Changed;
         LanguageUtil.LanguageUpdated += Language_Updated;
         UpdateControls();
-        await RefreshAsync();
+        await LoadPreviewAsync();
         await LoadRecentAsync();
     }
 
@@ -48,6 +48,7 @@ public sealed partial class LockScreenPage : ArcPage {
         _previewLoad?.Cancel();
         _pickerDialog?.Hide();
         _viewModel.PropertyChanged -= ViewModel_Changed;
+        _viewModel.DiscardSelection();
         LanguageUtil.LanguageUpdated -= Language_Updated;
         PreviewImage.Source = null;
         RecentImages.ItemsSource = null;
@@ -55,7 +56,7 @@ public sealed partial class LockScreenPage : ArcPage {
         PreviewLoading.Visibility = Visibility.Collapsed;
     }
 
-    private async Task RefreshAsync() {
+    private async Task LoadPreviewAsync(string? selectedPath = null) {
         if (_lifetime == null || _viewModel.IsBusy) return;
         _previewLoad?.Cancel();
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
@@ -63,9 +64,13 @@ public sealed partial class LockScreenPage : ArcPage {
         var token = cancellation.Token;
         PreviewLoading.IsActive = true;
         try {
-            byte[]? bytes = await _viewModel.ReadCurrentAsync(token);
+            byte[]? bytes = selectedPath == null ? await _viewModel.ReadCurrentAsync(token)
+                : await _viewModel.ReadSelectionAsync(selectedPath, token);
             token.ThrowIfCancellationRequested();
-            if (bytes == null) { PreviewImage.Source = null; EmptyPreview.Visibility = Visibility.Visible; return; }
+            if (bytes == null) {
+                if (selectedPath == null) { PreviewImage.Source = null; EmptyPreview.Visibility = Visibility.Visible; }
+                return;
+            }
             // 限制解码尺寸；离开页面后不保留系统图片、流或位图
             using var source = new MemoryStream(bytes, writable: false);
             using var imageStream = source.AsRandomAccessStream();
@@ -75,14 +80,18 @@ public sealed partial class LockScreenPage : ArcPage {
             var bitmap = new BitmapImage { DecodePixelWidth = size.Width, DecodePixelHeight = size.Height, AutoPlay = false };
             await bitmap.SetSourceAsync(imageStream).AsTask(token);
             token.ThrowIfCancellationRequested();
+            if (selectedPath != null) _viewModel.SelectImage(selectedPath, bytes);
             PreviewImage.Source = bitmap;
             EmptyPreview.Visibility = Visibility.Collapsed;
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) {
             if (!token.IsCancellationRequested) {
-                _viewModel.ReportPreviewError(ex);
-                PreviewImage.Source = null; EmptyPreview.Visibility = Visibility.Visible;
+                if (selectedPath == null) {
+                    _viewModel.ReportPreviewError(ex);
+                    PreviewImage.Source = null; EmptyPreview.Visibility = Visibility.Visible;
+                }
+                else ShowActionError(ex);
             }
         }
         finally {
@@ -93,7 +102,7 @@ public sealed partial class LockScreenPage : ArcPage {
         }
     }
 
-    private async void Refresh_Click(object sender, RoutedEventArgs e) => await RefreshAsync();
+    private async void Refresh_Click(object sender, RoutedEventArgs e) => await LoadPreviewAsync();
 
     private void Preview_SizeChanged(object sender, SizeChangedEventArgs e) {
         // 预览上限为 560×315，窄窗口下保持 16:9 缩小；其他内容区域继续随窗口伸展
@@ -115,9 +124,7 @@ public sealed partial class LockScreenPage : ArcPage {
 
     private async void Recent_Click(object sender, RoutedEventArgs e) {
         if (_lifetime == null || _picking || _viewModel.IsBusy || sender is not Button { Tag: string path }) return;
-        var token = _lifetime.Token;
-        try { await ApplyAsync(path, token); }
-        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        await LoadPreviewAsync(path);
     }
 
     private void RecentThumbnail_Failed(object sender, ExceptionRoutedEventArgs e) {
@@ -132,7 +139,7 @@ public sealed partial class LockScreenPage : ArcPage {
             var picker = AppServiceLocator.Services.GetRequiredService<IStoragePicker>();
             var files = await picker.PickFilesAsync(WindowConsts.WindowHandle, LockScreenImageFormats.Extensions, false);
             token.ThrowIfCancellationRequested();
-            if (files?.FirstOrDefault() is { } file) await ApplyAsync(file.Path, token);
+            if (files?.FirstOrDefault() is { } file) await LoadPreviewAsync(file.Path);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) { ShowActionError(ex); }
@@ -160,7 +167,7 @@ public sealed partial class LockScreenPage : ArcPage {
             dialog = new ArcContentDialog {
                 XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Content = picker,
                 Title = LanguageUtil.GetI18n("LockScreen_Choose"),
-                PrimaryButtonText = LanguageUtil.GetI18n("Text_ApplyToLockBG"),
+                PrimaryButtonText = LanguageUtil.GetI18n("Text_Confirm"),
                 CloseButtonText = LanguageUtil.GetI18n("Text_Cancel"), IsPrimaryButtonEnabled = false,
             };
             _pickerDialog = dialog;
@@ -177,7 +184,7 @@ public sealed partial class LockScreenPage : ArcPage {
                 if (data == null || data.FType is not (FileType.FImage or FileType.FGif)
                     || !uid.Equals(data.WallpaperUid, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException("The selected wallpaper is no longer available.");
-                await ApplyAsync(data.FilePath, token);
+                await LoadPreviewAsync(data.FilePath);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -191,12 +198,14 @@ public sealed partial class LockScreenPage : ArcPage {
         }
     }
 
-    private async Task ApplyAsync(string path, CancellationToken token) {
-        _previewLoad?.Cancel();
-        if (await _viewModel.ApplyAsync(path, token) && _lifetime != null) {
-            await RefreshAsync();
-            await LoadRecentAsync();
+    private async void Apply_Click(object sender, RoutedEventArgs e) {
+        if (_lifetime == null || _picking || _previewLoad != null) return;
+        var token = _lifetime.Token;
+        try {
+            // 图片已在选择时预览，成功后只更新基准与历史，不用系统回读覆盖已确认的预览
+            if (await _viewModel.ApplyAsync(token) && !token.IsCancellationRequested) await LoadRecentAsync();
         }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
     }
 
     private async void WindowsSettings_Click(object sender, RoutedEventArgs e) {
@@ -205,7 +214,8 @@ public sealed partial class LockScreenPage : ArcPage {
 
     private void ViewModel_Changed(object? sender, PropertyChangedEventArgs e) {
         if (_lifetime == null) return;
-        if (e.PropertyName == nameof(LockScreenViewModel.IsBusy)) UpdateControls();
+        if (e.PropertyName is nameof(LockScreenViewModel.IsBusy) or nameof(LockScreenViewModel.CanApply)
+            or nameof(LockScreenViewModel.HasChanges)) UpdateControls();
         if (e.PropertyName == nameof(LockScreenViewModel.MessageKey)) UpdateNotice();
     }
 
@@ -223,8 +233,10 @@ public sealed partial class LockScreenPage : ArcPage {
     private void Notice_Closed(InfoBar sender, InfoBarClosedEventArgs args) => Notice.Visibility = Visibility.Collapsed;
 
     private void UpdateControls() {
-        bool enabled = _lifetime != null && !_picking && !_viewModel.IsBusy;
+        bool enabled = _lifetime != null && !_picking && !_viewModel.IsBusy && _previewLoad == null;
         ChooseImage.IsEnabled = Refresh.IsEnabled = WindowsSettings.IsEnabled = enabled;
+        Apply.IsEnabled = enabled && _viewModel.CanApply;
+        UnsavedStatus.Visibility = _viewModel.HasChanges ? Visibility.Visible : Visibility.Collapsed;
         RecentImages.IsEnabled = enabled;
         PreviewLoading.IsActive = _lifetime != null && (_previewLoad != null || _viewModel.IsBusy || _picking);
         PreviewLoading.Visibility = PreviewLoading.IsActive ? Visibility.Visible : Visibility.Collapsed;

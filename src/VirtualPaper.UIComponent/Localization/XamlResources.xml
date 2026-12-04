@@ -546,4 +546,6 @@
   <Resource Name="Ui_LockScreen_SupportedTypes.Text" Source="LockScreen_SupportedTypes" />
   <Resource Name="Ui_LockScreen_Recent.Text" Source="LockScreen_Recent" />
   <Resource Name="Ui_LockScreen_RecentEmpty.Text" Source="LockScreen_RecentEmpty" />
+  <Resource Name="Ui_LockScreen_Apply.Content" Source="Text_ApplyToLockBG" />
+  <Resource Name="Ui_LockScreen_Unsaved.Text" Source="EffectPreset_Modified" />
 </Resources>

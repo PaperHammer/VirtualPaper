@@ -2352,7 +2352,7 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Halos doux</value></data>
   <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Étoiles filantes</value></data>
   <data name="LockScreen_Tab" xml:space="preserve"><value>Écran de verrouillage</value></data>
-  <data name="LockScreen_Current" xml:space="preserve"><value>Arrière-plan actuel de l’écran de verrouillage</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Aperçu de l’écran de verrouillage</value></data>
   <data name="LockScreen_Refresh" xml:space="preserve"><value>Actualiser</value></data>
   <data name="LockScreen_Choose" xml:space="preserve"><value>Choisir une image</value></data>
   <data name="LockScreen_Explain" xml:space="preserve"><value>Les GIF sont affichés sous forme d’image fixe.</value></data>

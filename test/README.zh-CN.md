@@ -136,6 +136,8 @@ msbuild src/VirtualPaper.sln /t:Build /p:Configuration=Release '/p:Platform=Any 
 
 `test-atmosphere.cjs` 还会执行 `test-player-content.cjs`，使用无第三方依赖的 DOM 夹具测试实际默认播放器脚本，覆盖图片解码、视频首帧、iframe 文档就绪，启动及更新回执关联，加载错误与超时，旧内容保留，取消与过期加载，播放/静音/特效状态，过渡完成清理，以及连续 200 次混合类型切换后的资源回收。Core 的 `WallpaperControl_ModeTests.Reuse`、`UpdateReady` 和 `PlayerWebRuntimeTests` 检查三种布局下图片/视频/Web 的全部兼容组合、3D 页面边界、并行等待就绪、部分失败、缺失屏幕、取消、资源 URL 目录约束及旧 IPC 兼容。`test-depth-player.cjs` 同时验证 3D 原图与深度图就绪及首次绘制回执、暂停时的首帧、纹理和渲染器失败、超时、取消、迟到回调及重复切换后的计时器/GPU 对象回收。既有真实 UI 用例 `Application.WallpaperLibrary.BuiltInsApplyRenderAndClose` 还会在不关闭播放器的情况下连续切换内置集合，检查兼容类型的 PID 不变、非空画面及动态帧变化。`WpPlayerWebLifetimeTests` 覆盖进程启动前释放、各阶段等待结束及禁止再次启动。这些脚本和 Core 用例是无界面逻辑检查；实际浏览器解码和视觉平滑度仍由真实 UI 验收确认。
 
+`test-atmosphere.cjs` 同时调用 `test-time-perception.cjs`，验证实际四阶段时间插值、日出／日落目标、连续过渡、短白天、零过渡时长、受限色相和白平衡调整、旧配置兼容、用户滤镜保留、单个 SVG 滤镜复用、跨日计时及计时器替换／清理。关闭效果后必须还原用户滤镜。两个播放器宿主的默认参数必须一致。这些脚本断言独立于真实桌面验收执行。
+
 ### 单个真实 UI 模块或测试集
 
 以下独立 UI 入口用于模块开发，不替代安装包完整验收：

@@ -98,6 +98,16 @@ Add **stardust, snow, fireflies, meteors, rain, petals, or bokeh** to your wallp
   </tr>
 </table>
 
+### Time-aware wallpaper
+
+Enable **Time Perception** in a wallpaper's effects settings to let its brightness and color follow day, dusk, night, and dawn. Changes blend smoothly around sunrise and sunset, on top of your own effect settings.
+
+<p align="center">
+  <img src="resources/readme/time-perception/time-perception.gif" alt="The same landscape gradually dims and shifts color from day through dusk and night, then brightens again at dawn" width="800" />
+</p>
+
+*Accelerated illustration using AI-generated artwork. Actual changes happen gradually throughout the day.*
+
 ### Screen saver
 
 Use your desktop wallpaper, a library wallpaper, or a slideshow group as a screen saver on all displays or a selected display. Add animated effects, a clock, the date and the wallpaper title, with separate positions for the text. Preview your setup, choose when it starts, and exclude apps that should keep it from appearing.

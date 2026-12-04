@@ -283,10 +283,10 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                 sunset = sunsetLocal.ToString("HH:mm"),
                 transitionMinutes = 30,
                 phases = new {
-                    night = new { brightness = -0.3, hue = 220, saturate = -0.2 },
-                    dawn = new { brightness = 0.1, hue = 30, saturate = 0.3 },
-                    day = new { brightness = 0.0, hue = 0, saturate = 0.0 },
-                    dusk = new { brightness = -0.1, hue = 20, saturate = 0.2 },
+                    night = new { brightness = -0.30, hue = 0, saturate = -0.15, warmth = -0.55 },
+                    dawn = new { brightness = -0.01, hue = 0, saturate = 0.02, warmth = 0.40 },
+                    day = new { brightness = 0.0, hue = 0, saturate = 0.0, warmth = 0.0 },
+                    dusk = new { brightness = -0.06, hue = 0, saturate = 0.05, warmth = 0.85 },
                 }
             };
 

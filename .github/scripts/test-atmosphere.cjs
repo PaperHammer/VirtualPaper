@@ -242,4 +242,5 @@ for (const preset of [8, 9]) {
     }
 }
 console.log('Atmosphere: defaults, presets, config dispatch, pause/visibility, resize/DPI, frame limit and disposal passed.');
+require('./test-time-perception.cjs');
 require('./test-player-content.cjs')().catch(error => { console.error(error); process.exitCode = 1; });

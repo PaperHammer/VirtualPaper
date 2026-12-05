@@ -63,6 +63,18 @@ Use your own images, GIFs, videos, and Web wallpapers. Keep them together in you
 
 Import wallpaper packages through the library. Open editable `.vpd` image projects and `.vpw` Web projects in the creation workspace.
 
+### Wallpaper slideshow
+
+Organize library wallpapers into groups, add several wallpapers at once, and enable or disable individual items without removing them. A group of built-in wallpapers is included to get you started.
+
+Open **Screen controls**, choose a group, and set a switching interval in seconds, minutes, or hours. Play in order or randomly, move to the previous or next wallpaper, and pause or resume the slideshow. Slideshows also follow your wallpaper playback rules.
+
+<p align="center">
+  <img src="resources/readme/wallpaper-loop/groups.png" alt="Wallpaper slideshow groups with stacked thumbnails and individual wallpaper enable controls" width="960" />
+</p>
+
+[Group selection and playback controls](resources/readme/wallpaper-loop/README.md)
+
 ### Parallax effects
 
 Choose **regular parallax** to tilt the whole picture with your mouse, or **depth parallax** to move foreground and background by different amounts. Both views below use the same image and mouse movement; depth parallax uses the Standard preset.
@@ -73,7 +85,7 @@ Depth is estimated locally. Depth wallpapers also support slow automatic movemen
 
 ### Atmosphere effects
 
-Add **stardust, snow, fireflies, meteors, rain, petals, or bokeh** to your wallpaper. Choose a style and adjust the intensity. The effects work with images, videos, 3D wallpapers, and Web wallpapers.
+Add **stardust, snow, fireflies, meteors, rain, petals, bokeh, mist, or light shafts** to your wallpaper. Choose a style and adjust the intensity. Use light or cool mist for a softer scene, or morning light and moonlight for gentle beams. The effects work with images, videos, 3D wallpapers, and Web wallpapers.
 
 <table>
   <tr>
@@ -118,6 +130,14 @@ Use your desktop wallpaper, a library wallpaper, or a slideshow group as a scree
 
 [More screen saver previews and settings](resources/readme/screen-saver/README.md)
 
+### Lock screen pictures
+
+Open the library's **Lock screen** tab and choose a picture from your wallpaper library, a local file, or your five recent pictures. Preview your choice, then select **Set as lock screen** to apply it. An **Unsaved** marker shows when the selection differs from the current picture; leaving the page discards an unapplied selection.
+
+Supports **JPEG, PNG, BMP, and GIF**; GIFs appear as still pictures. After changing the lock screen in Windows settings, select **Refresh** to update the preview.
+
+Use the link to Windows lock screen settings to switch to **Windows Spotlight** or a **slideshow**.
+
 ### Playback controls
 
 - Choose whether wallpapers keep playing or pause when a fullscreen or focused app is running.
@@ -129,7 +149,7 @@ Use your desktop wallpaper, a library wallpaper, or a slideshow group as a scree
 - **Edit pictures.** Work with layers, brushes, selections, and image effects.
 - **Make Web wallpapers.** Edit your project and see the result in a live preview.
 - **Improve image quality.** Enlarge small images, restore details, or try a different look with reference-image style transfer.
-- **Match your desktop.** Choose a light or dark interface and set a library image as your Windows lock screen background.
+- **Match your desktop.** Choose a light or dark interface.
 
 <img src="resources/readme/editor-light-mica.jpg" alt="VirtualPaper image editor with an original blue mountain and lake drawing, brush settings, palette, and layers" width="760" />
 

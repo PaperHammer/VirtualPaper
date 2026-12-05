@@ -120,6 +120,12 @@ msbuild src/VirtualPaper.sln /t:Build /p:Configuration=Release '/p:Platform=Any 
 
 Use Developer PowerShell so `msbuild` is available. The solution's platform mapping must be preserved; standalone host builds with a different architecture can leave mismatched dependency copies.
 
+Application plugins share output directories across configurations. Before returning to VS debugging after a Release/MSIX run, rebuild the complete Debug solution. An incremental build can leave a Release `resources.pri` beside Debug UI assemblies:
+
+```powershell
+msbuild src/VirtualPaper.sln /t:Rebuild /p:Configuration=Debug '/p:Platform=Any CPU' /m
+```
+
 | Job ID | Project |
 | --- | --- |
 | `test-artifacts` | `VirtualPaper.ReleaseBuildData.Test` |

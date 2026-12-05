@@ -120,6 +120,12 @@ msbuild src/VirtualPaper.sln /t:Build /p:Configuration=Release '/p:Platform=Any 
 
 请在 Developer PowerShell 中使用 `msbuild`。应保留解决方案的平台映射；单独以不同架构构建宿主可能留下不匹配的依赖副本。
 
+应用插件目录由不同构建配置共用。完成 Release/MSIX 验收后，回到 VS 调试前应完整重建 Debug 解决方案。增量构建可能留下 Debug UI 程序集与 Release `resources.pri` 混用的状态：
+
+```powershell
+msbuild src/VirtualPaper.sln /t:Rebuild /p:Configuration=Debug '/p:Platform=Any CPU' /m
+```
+
 | Job ID | 项目 |
 | --- | --- |
 | `test-artifacts` | `VirtualPaper.ReleaseBuildData.Test` |

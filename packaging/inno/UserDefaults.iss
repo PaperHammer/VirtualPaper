@@ -1,9 +1,9 @@
-; Copy missing user files. Core conservatively merges supported defaults on startup.
 #ifndef UserDefaultsSource
   #define UserDefaultsSource "..\..\src\VirtualPaper\bin\Release\net10.0-windows10.0.19041.0\UserDefaults"
 #endif
 
 [Files]
+; Copy missing user files. Core conservatively merges supported defaults on startup.
 Source: "{#UserDefaultsSource}\*.json"; DestDir: "{code:GetUserDefaultsDir}"; Flags: onlyifdoesntexist uninsneveruninstall
 
 [Code]

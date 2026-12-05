@@ -1,8 +1,12 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml.Hosting;
 using VirtualPaper.UIComponent.Utils;
 using VirtualPaper.UIComponent.Layout;
+using VirtualPaper.UIComponent.Styles;
+using VirtualPaper.IntelligentPanel.Views.SuperResolutionComp;
 using VirtualPaper.UIOperationTest.Infrastructure;
 using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
 
@@ -100,8 +104,57 @@ internal static class InterfaceAnimationTests {
             Check(!flyout.AreOpenCloseAnimationsEnabled, "Unloading one owner restored a shared flyout too early");
             UiAnimation.Policy.SetRequested(true);
             Check(flyout.AreOpenCloseAnimationsEnabled, "Re-enabling animation did not restore the shared flyout default");
+
+            // 模拟 Loaded 时宽度尚未就绪，随后完成布局；动画应补启动，不能永久停在原位置
+            var comparison = new ImageCompareSlider { Width = 0, Height = 80, AutoAnimate = true };
+            page.TestSurface.Child = comparison;
+            await context.WaitAsync(() => comparison.IsLoaded);
+            await context.WaitForLayoutAsync();
+            var image = Descendants<Image>(comparison).Single(item => item.Name == "AfterImage");
+            var clip = (InsetClip)ElementCompositionPreview.GetElementVisual(image).Clip;
+            Check(clip.TryGetAnimationController("RightInset") == null, "A zero-width comparison started an animation");
+            comparison.Width = 240;
+            await context.WaitAsync(() => clip.TryGetAnimationController("RightInset") != null,
+                "Start comparison animation after its size becomes available");
+            UiAnimation.Policy.SetRequested(false);
+            Check(clip.TryGetAnimationController("RightInset") == null, "Disabling animation did not stop the comparison");
+            UiAnimation.Policy.SetRequested(true);
+            Check(clip.TryGetAnimationController("RightInset") != null, "Re-enabling animation did not restart the comparison");
+            page.TestSurface.Child = null;
+            await context.WaitAsync(() => !comparison.IsLoaded);
+            Check(clip.TryGetAnimationController("RightInset") == null, "Unloading retained a comparison animation");
+            page.TestSurface.Child = comparison;
+            await context.WaitAsync(() => comparison.IsLoaded && clip.TryGetAnimationController("RightInset") != null,
+                "Restart comparison animation after reloading");
+            comparison.AutoAnimate = false;
+            comparison.SplitRatio = 0.5;
+            comparison.Width = 300;
+            await context.WaitForLayoutAsync();
+            Check(clip.TryGetAnimationController("RightInset") == null
+                && Math.Abs(clip.RightInset - comparison.ActualWidth / 2) < 1,
+                "Manual comparison started moving after resize");
+
+            // 真实介绍页选择独立播放，全局动画关闭时也应自动演示；不修改全局偏好
+            UiAnimation.Policy.SetRequested(false);
+            var introduction = new SuperResolutionIntroduction();
+            page.TestSurface.Child = introduction;
+            await context.WaitAsync(() => introduction.IsLoaded);
+            await context.WaitForLayoutAsync();
+            var demo = Descendants<ImageCompareSlider>(introduction).Single();
+            var demoImage = Descendants<Image>(demo).Single(item => item.Name == "AfterImage");
+            var demoClip = (InsetClip)ElementCompositionPreview.GetElementVisual(demoImage).Clip;
+            Check(demo.AutoAnimate && !demo.FollowAnimationSettings && !UiAnimation.IsEnabled,
+                "Introduction autoplay changed the global animation preference");
+            await context.WaitAsync(() => demoClip.TryGetAnimationController("RightInset") != null,
+                "Play introduction independently of interface animations");
+            page.TestSurface.Child = null;
+            await context.WaitAsync(() => !demo.IsLoaded);
+            Check(demoClip.TryGetAnimationController("RightInset") == null,
+                "Unloading the independent introduction retained its animation");
             context.Evidence["ExpanderImmediateStateChevronToggleAndUnloadVerified"] = true;
             context.Evidence["AnimationEnabledFastPathStaticIconReuseAndFlyoutRestoreVerified"] = true;
+            context.Evidence["ComparisonAutoAnimationSizeReloadPolicyAndManualModeVerified"] = true;
+            context.Evidence["IntroductionAutoplayIndependentOfInterfaceAnimations"] = true;
         }
         finally {
             page.TestSurface.Child = null;

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
@@ -9,6 +10,7 @@ using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Utils.Interfaces;
 using VirtualPaper.IntelligentPanel.ViewModels;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.UIComponent.Data;
 using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
@@ -30,6 +32,11 @@ namespace VirtualPaper.IntelligentPanel.Views.SuperResolutionComp {
         public SuperResolutionAddTask() {
             InitializeComponent();
             _viewModel = AppServiceLocator.Services.GetRequiredService<SuperResolutionAddTaskViewModel>();
+            resolutionPresetComboBox.ItemsSource = Consts.ResolutionPresets.Select(preset => $"{preset.Name} · {preset.Width} × {preset.Height}").ToArray();
+            foreach (int frameRate in Consts.FrameRates) outputFrameRateComboBox.Items.Add($"{frameRate} fps");
+            mag2xRadio.Content = $"{Consts.Scale2x}×";
+            mag4xRadio.Content = $"{Consts.Scale4x}×";
+            mag8xRadio.Content = $"{Consts.Scale8x}×";
             this.DataContext = _viewModel;
         }
 

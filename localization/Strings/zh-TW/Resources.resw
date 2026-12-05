@@ -2392,8 +2392,24 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>保留原色</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度：{0} · 保留原色：{1} · GPU 增強：{2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>輸出：{0} × {1} · GPU：{2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>選擇圖片或 MP4 影片</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 影片會逐格增強並保留音訊，處理可能需要較長時間。</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× 會分兩級增強，需要更多時間和記憶體。</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>選擇圖片或影片</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>影片會逐格增強並保留音訊，處理可能需要較長時間。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>目前輸出尺寸無法使用，請降低倍率或選擇較小的素材。</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖曳分隔線，比較原始素材與處理結果。</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>影片比較顯示首格，播放結果可查看完整影片。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>播放結果</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>影片輸出單邊最多 {0} 像素，總計約 {1:F1} 百萬像素。請降低倍率或選擇較小素材。</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>目前格式、尺寸或影格率無法編碼。請降低輸出尺寸或影格率；6K/8K 請使用 MP4、MOV 或 MKV 素材。</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>輸出影格率</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>保持原始</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>影格率：{0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>所有支援的檔案</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>圖片</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>影片</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>提高影格率時，AI 可產生中間畫面；關閉補幀則重複畫面。</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>依倍率</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>依解析度</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 補幀</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>輸出尺寸</value></data>
 </root>

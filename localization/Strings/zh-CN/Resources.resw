@@ -2386,8 +2386,24 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>保留原色</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>强度：{0} · 保留原色：{1} · GPU 增强：{2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>输出：{0} × {1} · GPU：{2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>选择图片或 MP4 视频</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 视频会逐帧增强并保留音频，处理可能需要较长时间。</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× 会分两级增强，需要更多时间和内存。</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>选择图片或视频</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>视频会逐帧增强并保留音频，处理可能需要较长时间。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>当前输出尺寸不可用，请降低倍率或选择较小的素材。</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖动分割线，对比原始素材与处理结果。</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>视频对比显示首帧，播放结果可查看完整视频。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>播放结果</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>视频输出单边最多 {0} 像素，总计约 {1:F1} 百万像素。请降低倍率或选择较小素材。</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>当前格式、尺寸或帧率无法编码。请降低输出尺寸或帧率；6K/8K 请使用 MP4、MOV 或 MKV 素材。</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>输出帧率</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>保持原始</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>帧率：{0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>全部支持的文件</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>图片</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>视频</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>提高帧率时，AI 可生成中间画面；关闭插帧则重复画面。</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>按倍率</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>按分辨率</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 插帧</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>输出尺寸</value></data>
 </root>

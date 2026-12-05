@@ -2373,8 +2373,24 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Originalfarben beibehalten</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Stärke: {0} · Originalfarben: {1} · GPU-Verbesserung: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Ausgabe: {0} × {1} · GPU: {2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Bild oder MP4-Video auswählen</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4-Videos werden Bild für Bild verbessert; der Ton bleibt erhalten. Die Verarbeitung kann länger dauern.</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× nutzt zwei Verbesserungsstufen und benötigt mehr Zeit und Arbeitsspeicher.</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Bild oder Video auswählen</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Videos werden Bild für Bild verbessert; der Ton bleibt erhalten. Die Verarbeitung kann länger dauern.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Diese Ausgabegröße ist nicht verfügbar. Wählen Sie eine kleinere Skalierung oder Quelldatei.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Ziehen Sie die Trennlinie, um Original und Ergebnis zu vergleichen.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Der Videovergleich zeigt das erste Bild. Spielen Sie das Ergebnis ab, um das gesamte Video anzusehen.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Ergebnis abspielen</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Videoausgabe: höchstens {0} Pixel je Seite und insgesamt etwa {1:F1} MP. Kleineren Faktor oder kleinere Quelle wählen.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>Format, Größe oder Bildrate werden nicht unterstützt. Ausgabegröße oder Bildrate verringern. Für 6K/8K MP4, MOV oder MKV verwenden.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Ausgabe-Bildrate</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Wie Quelle</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>Bildrate: {0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Alle unterstützten Dateien</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Bilder</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Videos</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>Bei höherer Bildrate erzeugt KI Zwischenbilder; ohne KI werden Bilder wiederholt.</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>Nach Faktor</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>Nach Auflösung</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>KI-Zwischenbilder</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Ausgabegröße</value></data>
 </root>

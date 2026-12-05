@@ -33,8 +33,6 @@
                         <Setter Target="ModeOptions.(Grid.Column)" Value="2"/>
                         <Setter Target="OutputSize.(Grid.Row)" Value="2"/>
                         <Setter Target="OutputSize.(Grid.Column)" Value="2"/>
-                        <Setter Target="OutputSizeWarning.(Grid.Row)" Value="2"/>
-                        <Setter Target="OutputSizeWarning.(Grid.Column)" Value="2"/>
                         <Setter Target="ModeHint.(Grid.Row)" Value="3"/>
                     </VisualState.Setters>
                 </VisualState>
@@ -144,6 +142,10 @@
                     FontSize="14"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
             </StackPanel>
+            <TextBlock AutomationProperties.AutomationId="Intelligent.SuperResolution.SourceFps"
+                Text="{x:Bind _viewModel.SourceFrameRateText, Mode=OneWay}" FontSize="14"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Visibility="{x:Bind _viewModel.SourceFrameRateText, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=HasValue}"/>
         </StackPanel>
 
         <Grid x:Name="ConnectorPanel"
@@ -238,16 +240,24 @@
                     Visibility="{x:Bind _viewModel.IsSuperResolutionMode, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
 
                     <TextBlock
-                        l:Uids.Uid="Ui_Intelligent_Enhance_Magnification_Text"
+                        l:Uids.Uid="Ui_Intelligent_Enhance_OutputSizing_Text"
                         TextWrapping="Wrap"
                         FontSize="13"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 
-                    <StackPanel Orientation="Horizontal" Spacing="8">
+                    <ComboBox SelectedIndex="{x:Bind _viewModel.SelectedSizeModeIndex, Mode=TwoWay}"
+                        AutomationProperties.AutomationId="Intelligent.SuperResolution.SizeMode" HorizontalAlignment="Stretch">
+                        <ComboBoxItem l:Uids.Uid="Ui_Intelligent_Enhance_ByScale_Content"/>
+                        <ComboBoxItem l:Uids.Uid="Ui_Intelligent_Enhance_ByResolution_Content"/>
+                    </ComboBox>
+                    <ComboBox x:Name="resolutionPresetComboBox" SelectedIndex="{x:Bind _viewModel.SelectedResolutionPreset, Mode=TwoWay}"
+                        AutomationProperties.AutomationId="Intelligent.SuperResolution.ResolutionPreset" HorizontalAlignment="Stretch"
+                        Visibility="{x:Bind _viewModel.IsResolutionSizeMode, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8"
+                        Visibility="{x:Bind _viewModel.IsScaleSizeMode, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
                         <RadioButton x:Name="mag2xRadio"
                             AutomationProperties.AutomationId="Intelligent.SuperResolution.2x"
                             GroupName="Magnification"
-                            Content="2×"
                             MinWidth="60"
                             IsChecked="{x:Bind _viewModel.IsMag2x, Mode=TwoWay}"
                             Checked="Magnification_Changed"
@@ -255,58 +265,81 @@
                         <RadioButton x:Name="mag4xRadio"
                             AutomationProperties.AutomationId="Intelligent.SuperResolution.4x"
                             GroupName="Magnification"
-                            Content="4×"
                             MinWidth="60"
                             IsChecked="{x:Bind _viewModel.IsMag4x, Mode=TwoWay}"
                             Checked="Magnification_Changed"
                             Style="{ThemeResource DefaultToggleButtonStyle}"/>
                         <RadioButton x:Name="mag8xRadio"
                             AutomationProperties.AutomationId="Intelligent.SuperResolution.8x"
-                            GroupName="Magnification" Content="8×" MinWidth="60"
+                            GroupName="Magnification" MinWidth="60"
                             IsChecked="{x:Bind _viewModel.IsMag8x, Mode=TwoWay}"
                             IsEnabled="{x:Bind _viewModel.CanUse8x, Mode=OneWay}"
                             Visibility="{x:Bind _viewModel.ShowGpuOptions, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
                             Style="{ThemeResource DefaultToggleButtonStyle}"/>
                     </StackPanel>
-                    <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_HighScaleHint"
-                        FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Visibility="{x:Bind _viewModel.IsMag8x, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+                </StackPanel>
+                <StackPanel Spacing="6"
+                    Visibility="{x:Bind _viewModel.IsVideoSource, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_FrameRate_Text" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                        <ComboBox x:Name="outputFrameRateComboBox" Grid.Column="1" MinWidth="144"
+                            AutomationProperties.AutomationId="Intelligent.SuperResolution.OutputFps"
+                            SelectedIndex="{x:Bind _viewModel.SelectedFrameRateIndex, Mode=TwoWay}">
+                            <ComboBoxItem l:Uids.Uid="Ui_Intelligent_Enhance_KeepFrameRate_Content"/>
+                        </ComboBox>
+                    </Grid>
+                    <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_FrameRateHint_Text"
+                        FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <CheckBox IsChecked="{x:Bind _viewModel.UseFrameInterpolation, Mode=TwoWay}"
+                        AutomationProperties.AutomationId="Intelligent.SuperResolution.Interpolation"
+                        Visibility="{x:Bind _viewModel.CanInterpolateFrameRate, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
+                        <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_Interpolation_Text" TextWrapping="Wrap"/>
+                    </CheckBox>
                 </StackPanel>
             </StackPanel>
         </Border>
 
-        <Border x:Name="OutputSize" Grid.Row="6" Margin="0,6,0,0" MaxWidth="420"
-            Padding="12,8"
-            CornerRadius="8"
-            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
-            Visibility="{x:Bind _viewModel.OutputResolutionText, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=HasValue}">
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <Grid ColumnSpacing="8">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <FontIcon
-                        Glyph="&#xE809;"
-                        FontSize="14"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                    <TextBlock
-                        l:Uids.Uid="Ui_Intelligent_Enhance_Output_Text"
-                        Grid.Column="1" TextWrapping="Wrap"
+        <StackPanel x:Name="OutputSize" Grid.Row="6" Margin="0,6,0,0" MaxWidth="420" Spacing="8">
+            <Border
+                Padding="12,8"
+                CornerRadius="8"
+                Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                Visibility="{x:Bind _viewModel.OutputResolutionText, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=HasValue}">
+                <Grid ColumnSpacing="12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <FontIcon
+                            Glyph="&#xE809;"
+                            FontSize="14"
+                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                        <TextBlock
+                            l:Uids.Uid="Ui_Intelligent_Enhance_Output_Text"
+                            Grid.Column="1" TextWrapping="Wrap"
+                            FontSize="13"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </Grid>
+                    <TextBlock Grid.Column="1" VerticalAlignment="Center"
+                        AutomationProperties.AutomationId="Intelligent.SuperResolution.OutputSize"
+                        Text="{x:Bind _viewModel.OutputResolutionText, Mode=OneWay}"
                         FontSize="13"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
+                    <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Margin="0,6,0,0"
+                        AutomationProperties.AutomationId="Intelligent.SuperResolution.EncoderCheck"
+                        IsIndeterminate="True"
+                        Visibility="{x:Bind _viewModel.IsCheckingVideoEncoder, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
                 </Grid>
-                <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                    AutomationProperties.AutomationId="Intelligent.SuperResolution.OutputSize"
-                    Text="{x:Bind _viewModel.OutputResolutionText, Mode=OneWay}"
-                    FontSize="13"
-                    FontWeight="SemiBold"
-                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-            </Grid>
-        </Border>
+            </Border>
 
-        <TextBlock x:Name="OutputSizeWarning" Grid.Row="6" Margin="12,14,12,8" MaxWidth="396"
-            l:Uids.Uid="Ui_Intelligent_Enhance_OutputSizeWarning" FontSize="12" TextWrapping="Wrap"
-            Foreground="{ThemeResource SystemFillColorCautionBrush}"
-            Visibility="{x:Bind _viewModel.HasOutputSizeWarning, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+            <InfoBar x:Name="OutputSizeWarning" IsClosable="False" Severity="Warning"
+                AutomationProperties.AutomationId="Intelligent.SuperResolution.OutputWarning"
+                IsOpen="{x:Bind _viewModel.HasOutputSizeWarning, Mode=OneWay}"
+                Message="{x:Bind _viewModel.OutputSizeWarningText, Mode=OneWay}"
+                Visibility="{x:Bind _viewModel.HasOutputSizeWarning, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+        </StackPanel>
 
         <Grid x:Name="ModeHint" Grid.Row="7" Grid.ColumnSpan="3"
             Padding="10,8"

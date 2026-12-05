@@ -2373,8 +2373,24 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Conserver les couleurs d’origine</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensité : {0} · Couleurs d’origine : {1} · Amélioration GPU : {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Sortie : {0} × {1} · GPU : {2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choisir une image ou une vidéo MP4</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Les vidéos MP4 sont améliorées image par image en conservant le son. Le traitement peut être long.</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× utilise deux étapes d’amélioration et demande plus de temps et de mémoire.</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choisir une image ou une vidéo</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Les vidéos sont améliorées image par image en conservant le son. Le traitement peut être long.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Cette taille de sortie est indisponible. Choisissez un facteur inférieur ou une source plus petite.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Faites glisser le séparateur pour comparer l’original et le résultat.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>La comparaison vidéo affiche la première image. Lancez la lecture pour voir la vidéo complète.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Lire le résultat</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Sortie vidéo : jusqu’à {0} pixels par côté et environ {1:F1} Mpx au total. Réduisez le facteur ou choisissez une source plus petite.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>Ce format, cette taille ou cette cadence ne peuvent être encodés. Réduisez la taille ou la cadence. Pour la 6K/8K, utilisez MP4, MOV ou MKV.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Cadence de sortie</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Comme la source</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} i/s</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>Cadence : {0:0.###} → {1:0.###} i/s</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Tous les fichiers pris en charge</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Images</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Vidéos</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>Pour augmenter la cadence, l’IA crée des images intermédiaires ; sinon, les images sont répétées.</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>Par facteur</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>Par résolution</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>Interpolation par IA</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Taille de sortie</value></data>
 </root>

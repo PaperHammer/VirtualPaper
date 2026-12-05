@@ -14,8 +14,10 @@ using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
+using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.Inference;
+using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
 using VirtualPaper.UIComponent.Utils;
@@ -56,9 +58,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             var taskItem = new SuperResolutionTaskItem(data);
             taskItem.RemoveCommand = new RelayCommand(() => RemoveTask(taskItem), () => !taskItem.IsPreserving);
-            taskItem.PreviewCommand = new RelayCommand(() => PreviewResult(taskItem), () => taskItem.IsCompleted);
+            taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted);
             taskItem.SaveCommand = new RelayCommand(async () => await SaveResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
-            taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
+            taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving && CanImportResult(taskItem.Data.ResultFilePath));
 
             Tasks.Add(taskItem);
             taskItem.Execution = ProcessTaskAsync(taskItem);
@@ -89,38 +91,46 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 var data = taskItem.Data;
                 using var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
                     .AcquireAsync(data.UseGpu, ct);
+                bool isVideo = VideoSuperResolution.IsSupportedInput(data.SourceFilePath);
+                using var interpolation = isVideo && data.UseFrameInterpolation
+                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<IFrameInterpolator>>().AcquireAsync(data.UseGpu, ct)
+                    : null;
                 ct.ThrowIfCancellationRequested();
                 taskItem.Status = TaskStatus.Running;
                 tempDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
                 Directory.CreateDirectory(tempDir);
                 taskItem.WorkingDirectory = tempDir;
 
-                string ext = data.IsVideo ? ".mp4" : Path.GetExtension(data.SourceFilePath);
+                string ext = Path.GetExtension(data.SourceFilePath);
                 string tmpOutPath_realesrgan = Path.Combine(tempDir, $"upscaled{ext}");
+                string? sourcePreview = null, resultPreview = null;
 
                 var superResolution = model.Model;
                 using (taskItem.ObserveInference(superResolution)) {
+                    using var interpolationObservation = interpolation == null ? null : taskItem.ObserveInference(interpolation.Model);
                     await Task.Run(() => {
                         ct.ThrowIfCancellationRequested();
 
                         superResolution.LoadModel();
+                        interpolation?.Model.LoadModel();
 
                         ct.ThrowIfCancellationRequested();
                     }, ct);
-                    if (data.IsVideo) {
+                    if (isVideo) {
                         taskItem.IsIndeterminate = false;
                         var progress = new Progress<double>(value => taskItem.Progress = value);
                         await VideoSuperResolution.RunAsync(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
-                            data.TargetWidth, data.TargetHeight, progress, ct);
-                        string sourcePreview = Path.Combine(tempDir, "source-preview.png"), resultPreview = Path.Combine(tempDir, "result-preview.png");
+                            data.TargetWidth, data.TargetHeight, progress, ct, data.OutputFrameRate, interpolation?.Model);
+                        sourcePreview = Path.Combine(tempDir, "source-preview.png");
+                        resultPreview = Path.Combine(tempDir, "result-preview.png");
                         await VideoSuperResolution.ReadInfoAsync(data.SourceFilePath, sourcePreview, ct);
                         await VideoSuperResolution.ReadInfoAsync(tmpOutPath_realesrgan, resultPreview, ct);
-                        data.SetVideoPreviews(sourcePreview, resultPreview);
                     }
-                    else await Task.Run(() => SuperResolutionPipeline.RunAndSave(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
+                    else await Task.Run(() => ImageSuperResolution.RunAndSave(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
                         data.Width, data.Height, data.TargetWidth, data.TargetHeight, ct), ct);
                     ct.ThrowIfCancellationRequested();
                     data.SetResult(tmpOutPath_realesrgan);
+                    data.SetPreviews(sourcePreview, resultPreview);
                 }
 
                 ct.ThrowIfCancellationRequested();
@@ -192,21 +202,37 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        private async void PreviewResult(SuperResolutionTaskItem taskItem) {
-            if (string.IsNullOrEmpty(taskItem.Data.ResultFilePath)) {
-                GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
-                return;
-            }
+        internal async Task PreviewResultAsync(SuperResolutionTaskItem taskItem) {
+            if (_isPreviewing || _disposed) return;
+            _isPreviewing = true;
+            try {
+                if (!taskItem.IsCompleted || !File.Exists(taskItem.SourcePreviewPath) || !File.Exists(taskItem.ResultPreviewPath)
+                    || !File.Exists(taskItem.Data.ResultFilePath)) {
+                    GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
+                    return;
+                }
 
-            var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
-                PanelContracts.WpSettings.Id,
-                PanelContracts.WpSettings.Action_PreviewFile,
-                new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
+                if (!await AppServiceLocator.Services.GetRequiredService<IIntelligentTaskDialogs>().ShowComparisonAsync(taskItem)) return;
 
-            if (!found) {
-                GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
-                ArcLog.GetLogger<SuperResolutionViewModel>().Error("WpSettings panel is not available for previewing file.");
+                // 非 MP4 结果保持原容器，由系统关联的播放器打开，不创建格式转换副本
+                if (VideoSuperResolution.IsSupportedInput(taskItem.ResultFilePath) && !CanImportResult(taskItem.ResultFilePath)) {
+                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(taskItem.ResultFilePath!);
+                    if (!await Windows.System.Launcher.LaunchFileAsync(file)) throw new InvalidOperationException("The video could not be opened in the associated player.");
+                    return;
+                }
+
+                var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
+                    PanelContracts.WpSettings.Id,
+                    PanelContracts.WpSettings.Action_PreviewFile,
+                    new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
+
+                if (!found) {
+                    GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
+                    ArcLog.GetLogger<SuperResolutionViewModel>().Error("WpSettings panel is not available for previewing file.");
+                }
             }
+            catch (Exception ex) { ArcLog.GetLogger<SuperResolutionViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally { _isPreviewing = false; }
         }
 
         private async Task SaveResultAsync(SuperResolutionTaskItem taskItem) {
@@ -283,7 +309,11 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             HasTasks = Tasks.Count > 0;
         }
 
+        internal static bool CanImportResult(string? path) => !VideoSuperResolution.IsSupportedInput(path)
+            || string.Equals(Path.GetExtension(path), ".mp4", StringComparison.OrdinalIgnoreCase);
+
         private bool _disposed;
+        private bool _isPreviewing;
         public void Dispose() {
             if (_disposed) return;
 

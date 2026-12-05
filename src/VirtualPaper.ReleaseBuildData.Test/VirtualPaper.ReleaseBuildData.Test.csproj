@@ -9,6 +9,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="..\..\resources\ffmpeg\build.json" LogicalName="VirtualPaper.FfmpegRecipe.json" />
+    <EmbeddedResource Include="..\VirtualPaper.ML\Tools\FFmpeg\build.json" LogicalName="VirtualPaper.FfmpegBuild.json" />
     <Compile Include="..\..\test\LocalizedTestStrings.cs" Link="Support\LocalizedTestStrings.cs" />
     <EmbeddedResource Include="..\..\localization\LanguageCatalog.json" LogicalName="VirtualPaper.LanguageCatalog.json" />
     <EmbeddedResource Include="..\..\localization\ResourceMappings.xml" LogicalName="VirtualPaper.ResourceMappings.xml" />

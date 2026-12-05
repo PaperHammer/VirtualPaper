@@ -8,6 +8,7 @@ using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 
 namespace VirtualPaper.ML.SuperResolution {
+    /// <summary>图片与视频帧共用的 Real-ESRGAN 推理模型</summary>
     public class Realesrgan : InferenceModel, ISuperResolution {
         public string ModelPath { get; private set; } = null!;
 

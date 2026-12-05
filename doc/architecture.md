@@ -141,6 +141,8 @@ Core 注册的 `LoopModeFactory.CreateAsync(groupId)` 从用户配置读取分�
 
 `OnnxInferenceSession` 在初始化时只针对明确的 DirectML／设备故障创建 CPU 会话；执行时还处理 ONNX 原生 `RuntimeException`（算子兼容错误可能没有设备名），释放旧会话并完整重试本次模型调用一次。取消、明确的无效参数／模型错误和普通文件错误继续向调用方传播；CPU 重试仍失败则直接返回错误，不再次重试。每种模型的 GPU 故障记录保留到本次 UI 退出，避免重复尝试故障设备。`InferenceState` 分开记录全局许可、实际设备和选择原因（关闭、CPU 偏好、模型不支持、GPU 偏好或 GPU 故障）；只有 GPU 故障才标记 CPU 回退。任务卡片通过阶段订阅累计 CPU／GPU，混合任务显示 CPU + GPU，并保留故障回退说明；关闭硬件加速时隐藏设备状态，阶段结束解除订阅并保留结果状态。风格迁移的后续超分失败只重试超分，不重做已经完成的风格迁移。
 
+`VirtualPaper.ML/SuperResolution` 中，`Image/ImageSuperResolution.cs` 负责图片和视频单帧的多级增强；`Video/VideoSuperResolution.cs` 负责视频逐帧处理，并使用同目录的 Windows／FFmpeg 编码与封装组件。根目录保留共用的 `SuperResolutionSizing` 尺寸计算、`Consts` 档位定义和 `Realesrgan` 推理模型；模型权重继续位于 `ai_models`，加载与打包路径保持一致。
+
 ## 主 UI 界面动画
 
 主 UI 的“性能 → 界面动画”统一控制导航、主题切换、壁纸卡片、智能演示及接入共享样式的控件过渡。沿用 `NavigationAnimationsEnabled` JSON/RPC 字段以保留旧偏好；界面和 ViewModel 使用 `InterfaceAnimationsEnabled` 表达扩大后的范围。`UiAnimationPolicy` 合并应用偏好与 Windows 动画设置，`UiAnimation` 将系统通知调度回 UI 线程，关闭 UI 时解除监听。

@@ -2373,8 +2373,24 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>元の色を維持</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度: {0} · 元の色: {1} · GPU 補正: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>出力: {0} × {1} · GPU: {2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>画像または MP4 動画を選択</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 動画をフレーム単位で高画質化し、音声を保持します。処理には時間がかかる場合があります。</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× は2段階で高画質化するため、時間とメモリがより多く必要です。</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>画像または動画を選択</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>動画をフレーム単位で高画質化し、音声を保持します。処理には時間がかかる場合があります。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>この出力サイズは利用できません。倍率を下げるか、小さい素材を選択してください。</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>境界線をドラッグして元の素材と処理結果を比較します。</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>動画の比較には最初のフレームを表示します。動画全体は結果を再生して確認できます。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>結果を再生</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>動画出力は各辺 {0} ピクセル、合計約 {1:F1} メガピクセルまでです。倍率を下げるか、小さい素材を選択してください。</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>この形式、サイズ、フレームレートではエンコードできません。出力サイズまたはフレームレートを下げてください。6K/8K には MP4、MOV、MKV を使用してください。</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>出力フレームレート</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>元のまま</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>フレームレート：{0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>対応するすべてのファイル</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>画像</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>動画</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>フレームレートを上げる際に AI が中間フレームを生成します。オフの場合はフレームを繰り返します。</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>倍率で指定</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>解像度で指定</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI フレーム補間</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>出力サイズ</value></data>
 </root>

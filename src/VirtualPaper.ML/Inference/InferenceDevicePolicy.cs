@@ -40,8 +40,9 @@ public sealed class InferenceDevicePolicy {
 
 /// <summary>深度模型实例虽短暂，失败记录仍按模型类型保留到本次 UI 退出。</summary>
 public sealed class InferenceDevicePolicies(bool hardwareAccelerationEnabled) {
-    // 超分的最小输入块也有 512×512，计算较重；其余两条当前流程优先避免 GPU 冷启动成本。
+    // 超分和插帧计算较重；深度与风格当前优先避免 GPU 冷启动成本。
     public InferenceDevicePolicy SuperResolution { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.GpuPreferred);
+    public InferenceDevicePolicy FrameInterpolation { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.GpuPreferred);
     public InferenceDevicePolicy StyleTransfer { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.CpuPreferred);
     public InferenceDevicePolicy DepthEstimate { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.CpuPreferred);
 }

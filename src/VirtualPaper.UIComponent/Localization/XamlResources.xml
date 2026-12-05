@@ -1,9 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
-  <Resource Name="Ui_Intelligent_Enhance_HighScaleHint.Text" Source="Intelligent_Enhance_HighScaleHint" />
+  <Resource Name="Ui_Intelligent_Enhance_ByScale_Content.Content" Source="Intelligent_Enhance_ByScale" />
+  <Resource Name="Ui_Intelligent_Enhance_ByResolution_Content.Content" Source="Intelligent_Enhance_ByResolution" />
+  <Resource Name="Ui_Intelligent_Enhance_Interpolation_Text.Text" Source="Intelligent_Enhance_Interpolation" />
+  <Resource Name="Ui_Intelligent_Enhance_OutputSizing_Text.Text" Source="Intelligent_Enhance_OutputSizing" />
+  <Resource Name="Ui_Intelligent_Enhance_CompareHint.Text" Source="Intelligent_Enhance_CompareHint" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoCompareHint.Text" Source="Intelligent_Enhance_VideoCompareHint" />
   <Resource Name="Ui_Intelligent_Enhance_OutputSizeWarning.Text" Source="Intelligent_Enhance_OutputSizeWarning" />
   <Resource Name="Ui_Intelligent_Enhance_Import_AutomationProperties_Name.AutomationProperties.Name" Source="Intelligent_Enhance_Import" />
+  <Resource Name="Ui_Intelligent_Enhance_FrameRate_Text.Text" Source="Intelligent_Enhance_FrameRate" />
+  <Resource Name="Ui_Intelligent_Enhance_KeepFrameRate_Content.Content" Source="Intelligent_Enhance_KeepFrameRate" />
+  <Resource Name="Ui_Intelligent_Enhance_FrameRateHint_Text.Text" Source="Intelligent_Enhance_FrameRateHint" />
   <Resource Name="Ui_Intelligent_Enhance_Import_Text.Text" Source="Intelligent_Enhance_Import" />
   <Resource Name="Ui_Intelligent_Enhance_VideoHint.Text" Source="Intelligent_Enhance_VideoHint" />
   <Resource Name="Ui_StyleTransfer_Options.Text" Source="Intelligent_Style_Options" />

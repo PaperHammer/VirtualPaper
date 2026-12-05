@@ -10,14 +10,12 @@
 
     <Grid x:Name="RootGrid">
         <Image x:Name="BeforeImage"
-               Source="{x:Bind BeforeImageSourceKey, Converter={StaticResource ResourceKeyToImageConverter}}"
-               Stretch="UniformToFill"
+               Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
 
         <Image x:Name="AfterImage"
-               Source="{x:Bind AfterImageSourceKey, Converter={StaticResource ResourceKeyToImageConverter}}"
-               Stretch="UniformToFill"
+               Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
 

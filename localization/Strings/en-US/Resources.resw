@@ -2386,8 +2386,24 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Keep original colors</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Strength: {0} · Original colors: {1} · GPU enhancement: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Output: {0} × {1} · GPU: {2}</value></data>
-  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or MP4 video</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 videos are enhanced frame by frame with audio retained. Processing may take a long time.</value></data>
-  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× uses two enhancement stages and needs more time and memory.</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or video</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Videos are enhanced frame by frame with audio retained. Processing may take a long time.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>This output size is unavailable. Choose a lower scale or a smaller source.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Drag the divider to compare the original and result.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Video comparison shows the first frame. Play the result to view the full video.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Play result</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Video output: up to {0} pixels per edge and about {1:F1} MP in total. Choose a lower scale or a smaller source.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>This format, size or frame rate cannot be encoded. Lower the output size or FPS. For 6K/8K, choose MP4, MOV or MKV input.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Output frame rate</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Same as source</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>Frame rate: {0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>All supported files</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Images</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Videos</value></data>
+  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>When increasing FPS, AI generates intermediate frames; otherwise frames are repeated.</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>By scale</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>By resolution</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI frame interpolation</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Output size</value></data>
 </root>

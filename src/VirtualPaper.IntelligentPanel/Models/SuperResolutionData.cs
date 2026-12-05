@@ -1,7 +1,10 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using VirtualPaper.Common.Utils.Files;
+using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Video;
 
 namespace VirtualPaper.IntelligentPanel.Models {
     public class SuperResolutionData : IIntelliData {
@@ -12,9 +15,9 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFileExt { get; }
         public uint Width { get; }
         public uint Height { get; }
-        public bool IsVideo => Path.GetExtension(SourceFilePath).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
-        public string? SourcePreviewPath { get; private set; }
-        public string? ResultPreviewPath { get; private set; }
+        // 未指定独立预览时使用素材路径，界面仅解码其中可显示的图片
+        public string SourcePreviewPath => _sourcePreviewPath ?? SourceFilePath;
+        public string? ResultPreviewPath => _resultPreviewPath ?? ResultFilePath;
 
         /// <summary>
         /// 增强模式
@@ -36,7 +39,14 @@ namespace VirtualPaper.IntelligentPanel.Models {
         /// </summary>
         public uint TargetHeight { get; }
 
+        /// <summary>实际输出尺寸，视频编码时可能在右侧和底部各补齐一像素</summary>
+        public (uint Width, uint Height) OutputSize { get; }
+
         public bool UseGpu { get; }
+        public double? SourceFrameRate { get; }
+        public int? OutputFrameRate { get; }
+        public bool UseFrameInterpolation { get; }
+        public int? ResolutionPreset { get; }
 
         // ── 结果 ──
         public string? ResultFilePath { get; private set; }
@@ -54,9 +64,12 @@ namespace VirtualPaper.IntelligentPanel.Models {
             int magnification,
             uint targetWidth,
             uint targetHeight,
-            bool useGpu = true) {
-            if (mode == EnhanceMode.SuperResolution && magnification == 8 && !useGpu)
+            bool useGpu = true, double? sourceFrameRate = null, int? outputFrameRate = null,
+            bool useFrameInterpolation = false, int? resolutionPreset = null) {
+            if (mode == EnhanceMode.SuperResolution && resolutionPreset == null && magnification == Consts.Scale8x && !useGpu)
                 throw new ArgumentException("8x enhancement requires GPU acceleration to be selected.", nameof(useGpu));
+            if (outputFrameRate is { } frameRate && !Consts.FrameRates.Contains(frameRate)) throw new ArgumentOutOfRangeException(nameof(outputFrameRate));
+            if (resolutionPreset is { } preset && (preset < 0 || preset >= Consts.ResolutionPresets.Count)) throw new ArgumentOutOfRangeException(nameof(resolutionPreset));
             SourceFilePath = sourceFilePath;
             SourceFileSize = sourceFileSize;
             SourceFileExt = sourceFileExt;
@@ -66,22 +79,31 @@ namespace VirtualPaper.IntelligentPanel.Models {
             Magnification = magnification;
             TargetWidth = targetWidth;
             TargetHeight = targetHeight;
+            OutputSize = VideoSuperResolution.IsSupportedInput(sourceFilePath)
+                && VideoSuperResolution.TryGetOutputSize(targetWidth, targetHeight, out uint outputWidth, out uint outputHeight)
+                ? (outputWidth, outputHeight) : (targetWidth, targetHeight);
             UseGpu = useGpu;
-            SourcePreviewPath = IsVideo ? null : sourceFilePath;
-            ResultResolution = $"{TargetWidth} * {TargetHeight}";
+            SourceFrameRate = sourceFrameRate;
+            OutputFrameRate = outputFrameRate;
+            UseFrameInterpolation = useFrameInterpolation;
+            ResolutionPreset = resolutionPreset;
+            ResultResolution = $"{OutputSize.Width} * {OutputSize.Height}";
             ResultFileExt = SourceFileExt;
         }
 
         public void SetResult(string resultFilePath) {
             ResultFilePath = resultFilePath;
             ResultFileExt = Path.GetExtension(resultFilePath);
-            if (!IsVideo) ResultPreviewPath = resultFilePath;
+            _resultPreviewPath = null;
             ResultFileSize = FileUtil.GetFileSize(resultFilePath);
         }
 
-        public void SetVideoPreviews(string source, string result) {
-            SourcePreviewPath = source;
-            ResultPreviewPath = result;
+        public void SetPreviews(string? source, string? result) {
+            _sourcePreviewPath = source;
+            _resultPreviewPath = result;
         }
+
+        private string? _sourcePreviewPath;
+        private string? _resultPreviewPath;
     }
 }

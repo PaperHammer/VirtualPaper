@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using VirtualPaper.UIComponent.Utils;
 
 namespace VirtualPaper.UIComponent.Styles {
@@ -20,7 +21,7 @@ namespace VirtualPaper.UIComponent.Styles {
         }
         public static readonly DependencyProperty BeforeImageSourceKeyProperty =
             DependencyProperty.Register(nameof(BeforeImageSourceKey), typeof(string),
-                typeof(ImageCompareSlider), new PropertyMetadata(null));
+                typeof(ImageCompareSlider), new PropertyMetadata(null, OnImageSourceChanged));
 
         public string AfterImageSourceKey {
             get => (string)GetValue(AfterImageSourceKeyProperty);
@@ -28,7 +29,35 @@ namespace VirtualPaper.UIComponent.Styles {
         }
         public static readonly DependencyProperty AfterImageSourceKeyProperty =
             DependencyProperty.Register(nameof(AfterImageSourceKey), typeof(string),
-                typeof(ImageCompareSlider), new PropertyMetadata(null));
+                typeof(ImageCompareSlider), new PropertyMetadata(null, OnImageSourceChanged));
+
+        public ImageSource? BeforeImageSource {
+            get => (ImageSource?)GetValue(BeforeImageSourceProperty);
+            set => SetValue(BeforeImageSourceProperty, value);
+        }
+        public static readonly DependencyProperty BeforeImageSourceProperty = DependencyProperty.Register(
+            nameof(BeforeImageSource), typeof(ImageSource), typeof(ImageCompareSlider), new PropertyMetadata(null, OnImageSourceChanged));
+
+        public ImageSource? AfterImageSource {
+            get => (ImageSource?)GetValue(AfterImageSourceProperty);
+            set => SetValue(AfterImageSourceProperty, value);
+        }
+        public static readonly DependencyProperty AfterImageSourceProperty = DependencyProperty.Register(
+            nameof(AfterImageSource), typeof(ImageSource), typeof(ImageCompareSlider), new PropertyMetadata(null, OnImageSourceChanged));
+
+        public Stretch ImageStretch {
+            get => (Stretch)GetValue(ImageStretchProperty);
+            set => SetValue(ImageStretchProperty, value);
+        }
+        public static readonly DependencyProperty ImageStretchProperty = DependencyProperty.Register(
+            nameof(ImageStretch), typeof(Stretch), typeof(ImageCompareSlider), new PropertyMetadata(Stretch.UniformToFill));
+
+        public double SplitRatio {
+            get => (double)GetValue(SplitRatioProperty);
+            set => SetValue(SplitRatioProperty, value);
+        }
+        public static readonly DependencyProperty SplitRatioProperty = DependencyProperty.Register(
+            nameof(SplitRatio), typeof(double), typeof(ImageCompareSlider), new PropertyMetadata(0d, OnSplitRatioChanged));
 
         public bool AutoAnimate {
             get => (bool)GetValue(AutoAnimateProperty);
@@ -38,6 +67,14 @@ namespace VirtualPaper.UIComponent.Styles {
             DependencyProperty.Register(nameof(AutoAnimate), typeof(bool),
                 typeof(ImageCompareSlider),
                 new PropertyMetadata(true, OnAutoAnimateChanged));
+
+        public bool FollowAnimationSettings {
+            get => (bool)GetValue(FollowAnimationSettingsProperty);
+            set => SetValue(FollowAnimationSettingsProperty, value);
+        }
+        public static readonly DependencyProperty FollowAnimationSettingsProperty = DependencyProperty.Register(
+            nameof(FollowAnimationSettings), typeof(bool), typeof(ImageCompareSlider),
+            new PropertyMetadata(true, OnFollowAnimationSettingsChanged));
 
         public TimeSpan AnimationDuration {
             get => (TimeSpan)GetValue(AnimationDurationProperty);
@@ -69,39 +106,59 @@ namespace VirtualPaper.UIComponent.Styles {
         #region Lifecycle
 
         private void OnLoaded(object sender, RoutedEventArgs e) {
+            RefreshImages();
             EnsureComposition();
             ApplyStaticPosition(_currentRatio);
+            ResumeAutoAnimation();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e) {
             StopCompositionAnimation();
         }
 
-        public void SetAnimationsEnabled(bool enabled) {
-            _animationsEnabled = enabled;
-            StopCompositionAnimation();
-            ApplyStaticPosition(_currentRatio);
-            if (enabled && AutoAnimate && !_isDragging) {
-                if (_isFirstLoad) {
-                    _isFirstLoad = false;
-                    StartCompositionAnimation(_currentRatio, true, PauseDuration);
-                }
-                else StartCompositionAnimation(_currentRatio, _lastDirectionIsRight);
-            }
+        private static void OnImageSourceChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
+            ((ImageCompareSlider)sender).RefreshImages();
+
+        private void RefreshImages() {
+            if (BeforeImage == null || AfterImage == null) return;
+            BeforeImage.Source = BeforeImageSource ?? ResourceImage(BeforeImageSourceKey);
+            AfterImage.Source = AfterImageSource ?? ResourceImage(AfterImageSourceKey);
         }
+
+        private static ImageSource? ResourceImage(string? key) => !string.IsNullOrEmpty(key)
+            && Application.Current.Resources.TryGetValue(key, out var image) ? image as ImageSource : null;
+
+        private static void OnSplitRatioChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) {
+            var slider = (ImageCompareSlider)sender;
+            double value = (double)args.NewValue;
+            if (!double.IsFinite(value)) return;
+            slider.StopCompositionAnimation();
+            slider._currentRatio = Math.Clamp(value, 0, 1);
+            slider.ApplyStaticPosition(slider._currentRatio);
+            slider.ResumeAutoAnimation();
+        }
+
+        public void SetAnimationsEnabled(bool enabled) {
+            // 功能演示可独立自动播放，其余用途仍遵循界面动画偏好
+            _animationsEnabled = !FollowAnimationSettings || enabled;
+            if (!_animationsEnabled) {
+                StopCompositionAnimation();
+                ApplyStaticPosition(_currentRatio);
+            }
+            else ResumeAutoAnimation();
+        }
+
+        private static void OnFollowAnimationSettingsChanged(DependencyObject sender, DependencyPropertyChangedEventArgs args) =>
+            ((ImageCompareSlider)sender).SetAnimationsEnabled(UiAnimation.IsEnabled);
 
         private void OnSizeChanged(object sender, SizeChangedEventArgs e) {
             _width = (float)e.NewSize.Width;
             _height = (float)e.NewSize.Height;
 
             if (_afterClip != null) {
-                if (_animRunning) {
-                    StopCompositionAnimation();
-                    StartCompositionAnimation(_currentRatio, _lastDirectionIsRight);
-                }
-                else {
-                    ApplyStaticPosition(_currentRatio);
-                }
+                StopCompositionAnimation();
+                ApplyStaticPosition(_currentRatio);
+                ResumeAutoAnimation();
             }
         }
 
@@ -144,6 +201,13 @@ namespace VirtualPaper.UIComponent.Styles {
         #endregion
 
         #region Composition Animation (自动 - 匀速)
+
+        private void ResumeAutoAnimation() {
+            if (_animRunning) return;
+            // 加载和尺寸可能先后就绪；未成功启动前保留首次延迟，手动预览不启动动画
+            StartCompositionAnimation(_currentRatio, _isFirstLoad || _lastDirectionIsRight,
+                _isFirstLoad ? PauseDuration : null);
+        }
 
         /// <summary>
         /// 从指定 ratio 位置开始动画，并指定初始方向。
@@ -251,6 +315,7 @@ namespace VirtualPaper.UIComponent.Styles {
             _dividerVisual!.StartAnimation("Offset.X", dividerAnim);
 
             _animRunning = true;
+            _isFirstLoad = false;
             _animTotalSec = totalSec;
             _animStartTime = DateTime.UtcNow;
             _lastDirectionIsRight = goRightFirst;
@@ -310,7 +375,7 @@ namespace VirtualPaper.UIComponent.Styles {
         private static void OnAutoAnimateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) {
             var self = (ImageCompareSlider)d;
             if ((bool)e.NewValue) {
-                self.StartCompositionAnimation(self._currentRatio, self._lastDirectionIsRight);
+                self.ResumeAutoAnimation();
             }
             else {
                 self.StopCompositionAnimation();
@@ -362,8 +427,12 @@ namespace VirtualPaper.UIComponent.Styles {
 
         private void UpdatePositionFromPointer(PointerRoutedEventArgs e) {
             var point = e.GetCurrentPoint(RootGrid);
-            _currentRatio = Math.Clamp(point.Position.X / _width, 0, 1);
-            ApplyStaticPosition(_currentRatio);
+            double ratio = Math.Clamp(point.Position.X / _width, 0, 1);
+            if (SplitRatio == ratio) {
+                _currentRatio = ratio;
+                ApplyStaticPosition(ratio);
+            }
+            else SplitRatio = ratio;
         }
 
         #endregion

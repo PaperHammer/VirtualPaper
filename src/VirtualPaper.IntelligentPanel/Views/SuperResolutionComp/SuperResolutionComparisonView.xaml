@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="VirtualPaper.IntelligentPanel.Views.SuperResolutionComp.SuperResolutionComparisonView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="using:WinUI3Localizer"
+    xmlns:styles="using:VirtualPaper.UIComponent.Styles">
+    <StackPanel Spacing="12" AutomationProperties.AutomationId="Intelligent.SuperResolution.Comparison">
+        <Grid ColumnSpacing="16">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock l:Uids.Uid="Ui_Intelligent_Task_Scr_Img_Text" FontWeight="SemiBold"/>
+                <TextBlock x:Name="SourceMetadata" FontSize="12" TextWrapping="Wrap"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </StackPanel>
+            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                <TextBlock l:Uids.Uid="Ui_Text_Result_Text" FontWeight="SemiBold" HorizontalAlignment="Right"/>
+                <TextBlock x:Name="ResultMetadata" FontSize="12" TextWrapping="Wrap" TextAlignment="Right"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+            </StackPanel>
+        </Grid>
+        <Border CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
+            <Viewbox x:Name="PreviewViewport" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="480">
+                <styles:ImageCompareSlider x:Name="Comparison" AutoAnimate="False" SplitRatio="0.5" ImageStretch="Uniform"
+                    AutomationProperties.AutomationId="Intelligent.SuperResolution.ComparisonSlider"/>
+            </Viewbox>
+        </Border>
+        <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_CompareHint" FontSize="12" TextWrapping="Wrap"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+        <TextBlock x:Name="VideoHint" l:Uids.Uid="Ui_Intelligent_Enhance_VideoCompareHint"
+            FontSize="12" TextWrapping="Wrap" Visibility="Collapsed"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+    </StackPanel>
+</UserControl>

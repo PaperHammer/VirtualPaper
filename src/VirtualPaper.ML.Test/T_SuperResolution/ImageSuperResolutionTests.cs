@@ -1,16 +1,41 @@
 using OpenCvSharp;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution;
 
 [TestClass]
-public class SuperResolutionPipelineTests {
+public class ImageSuperResolutionTests {
     private string _root = null!;
     [TestInitialize]
     public void Setup() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-scale-" + Guid.NewGuid().ToString("N"))).FullName;
     [TestCleanup]
     public void Cleanup() => Directory.Delete(_root, recursive: true);
+
+    [TestMethod]
+    [DataRow(1920u, 1080u, 0, 2560u, 1440u)]
+    [DataRow(1920u, 1080u, 1, 3840u, 2160u)]
+    [DataRow(1920u, 1080u, 2, 6144u, 3456u)]
+    [DataRow(1920u, 1080u, 3, 7680u, 4320u)]
+    [DataRow(1080u, 1920u, 3, 4320u, 7680u)]
+    [DataRow(800u, 600u, 0, 1920u, 1440u)]
+    [DataRow(2400u, 1000u, 1, 3840u, 1600u)]
+    public void ResolutionPreset_FitsTheBoxWithoutCroppingOrStretching(uint width, uint height, int preset, uint expectedWidth, uint expectedHeight) {
+        Assert.IsTrue(SuperResolutionSizing.TryGetPresetTargetSize(width, height, preset, out uint w, out uint h));
+        Assert.AreEqual(expectedWidth, w); Assert.AreEqual(expectedHeight, h);
+    }
+
+    [TestMethod]
+    public void NonPowerOfTwoTarget_UsesBoundedStagesAndRemovesEveryIntermediate() {
+        string input = Source(), output = Path.Combine(_root, "preset.png");
+        using var engine = new FrameModel();
+        ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 640, 480);
+        Assert.HasCount(3, engine.Calls);
+        using var actual = Cv2.ImRead(output);
+        Assert.AreEqual(new Size(640, 480), actual.Size());
+        Assert.HasCount(2, Directory.GetFiles(_root));
+    }
 
     [TestMethod]
     [DataRow(1, 1)]
@@ -21,7 +46,7 @@ public class SuperResolutionPipelineTests {
         string input = Source(), output = Path.Combine(_root, "result.png");
         byte[] original = File.ReadAllBytes(input);
         using var engine = new FrameModel();
-        SuperResolutionPipeline.RunAndSave(engine, input, output, 32, 24, (uint)(32 * scale), (uint)(24 * scale));
+        ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, (uint)(32 * scale), (uint)(24 * scale));
         Assert.HasCount(stages, engine.Calls);
         if (scale == 8) {
             Assert.AreEqual(new Size(64, 48), engine.Calls[0].Size);
@@ -43,8 +68,8 @@ public class SuperResolutionPipelineTests {
         using var lifetime = new CancellationTokenSource();
         using var engine = new FrameModel { CancelAfterFirst = cancel ? lifetime : null, FailOnSecond = !cancel };
         if (cancel) Assert.Throws<OperationCanceledException>(() =>
-            SuperResolutionPipeline.RunAndSave(engine, input, output, 32, 24, 256, 192, lifetime.Token));
-        else Assert.Throws<IOException>(() => SuperResolutionPipeline.RunAndSave(engine, input, output, 32, 24, 256, 192));
+            ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 256, 192, lifetime.Token));
+        else Assert.Throws<IOException>(() => ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 256, 192));
         Assert.HasCount(cancel ? 1 : 2, engine.Calls);
         Assert.HasCount(1, Directory.GetFiles(_root));
         Assert.IsTrue(File.Exists(input)); Assert.IsFalse(File.Exists(output));
@@ -59,7 +84,7 @@ public class SuperResolutionPipelineTests {
         byte[] original = File.ReadAllBytes(source);
         using var model = new Realesrgan(); model.LoadModel(path);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        SuperResolutionPipeline.RunAndSave(model, source, output, 32, 24, 256, 192, timeout.Token);
+        ImageSuperResolution.RunAndSave(model, source, output, 32, 24, 256, 192, timeout.Token);
         using var actual = Cv2.ImRead(output);
         Assert.AreEqual(new Size(256, 192), actual.Size());
         CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
@@ -72,7 +97,7 @@ public class SuperResolutionPipelineTests {
     [DataRow(2000u, 2000u, 8)]
     [DataRow(100u, 100u, 16)]
     public void InvalidOrOversizedTargets_AreRejectedWithoutOverflow(uint width, uint height, int scale) {
-        Assert.IsFalse(SuperResolutionPipeline.TryGetTargetSize(width, height, scale, out uint w, out uint h));
+        Assert.IsFalse(SuperResolutionSizing.TryGetTargetSize(width, height, scale, out uint w, out uint h));
         Assert.AreEqual(0u, w); Assert.AreEqual(0u, h);
     }
 

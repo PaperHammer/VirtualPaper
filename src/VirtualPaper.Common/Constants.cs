@@ -127,6 +127,7 @@ namespace VirtualPaper.Common {
             public static string ML_StyleTransfer_AI_Models => Path.Combine(ML_StyleTransfer, "ai_models");
             public static string ML_SuperResolution => Path.Combine(ML, "SuperResolution");
             public static string ML_SuperResolution_AI_Models => Path.Combine(ML_SuperResolution, "ai_models");
+            public static string ML_FrameInterpolation_AI_Models => Path.Combine(ML, "FrameInterpolation", "ai_models");
             public static string PlayerWeb => Path.Combine("Plugins", "PlayerWeb");
             //public static string PlayerWeb => Path.Combine("Plugins", "PlayerWeb", "win-x64");
             public static string ScrSaver => Path.Combine("Plugins", "ScrSaver");
@@ -225,6 +226,8 @@ namespace VirtualPaper.Common {
             public const string Settings_Perforemance_System__statuMechanism_per = nameof(Settings_Perforemance_System__statuMechanism_per);
             public const string Text_AspectRatio = nameof(Text_AspectRatio);
             public const string Text_Cancel = nameof(Text_Cancel);
+            public const string Text_Close = nameof(Text_Close);
+            public const string Text_Preview = nameof(Text_Preview);
             public const string Text_Confirm = nameof(Text_Confirm);
             public const string Text_Adjust = nameof(Text_Adjust);
             public const string Text_Details = nameof(Text_Details);
@@ -304,6 +307,16 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Style_Type_Ukiyoe = nameof(Intelligent_Style_Type_Ukiyoe);
             public const string Intelligent_Style_TaskParameters = nameof(Intelligent_Style_TaskParameters);
             public const string Intelligent_Enhance_TaskParameters = nameof(Intelligent_Enhance_TaskParameters);
+            public const string Intelligent_Enhance_TaskFrameRates = nameof(Intelligent_Enhance_TaskFrameRates);
+            public const string Intelligent_Enhance_Interpolation = nameof(Intelligent_Enhance_Interpolation);
+            public const string Intelligent_Enhance_FrameRateValue = nameof(Intelligent_Enhance_FrameRateValue);
+            public const string Intelligent_Enhance_VideoEncoderWarning = nameof(Intelligent_Enhance_VideoEncoderWarning);
+            public const string Intelligent_Enhance_VideoOutputLimit = nameof(Intelligent_Enhance_VideoOutputLimit);
+            public const string Intelligent_Enhance_OutputSizeWarning = nameof(Intelligent_Enhance_OutputSizeWarning);
+            public const string Intelligent_Enhance_AllFiles = nameof(Intelligent_Enhance_AllFiles);
+            public const string Intelligent_Enhance_ImageFiles = nameof(Intelligent_Enhance_ImageFiles);
+            public const string Intelligent_Enhance_VideoFiles = nameof(Intelligent_Enhance_VideoFiles);
+            public const string Intelligent_Enhance_PlayResult = nameof(Intelligent_Enhance_PlayResult);
             public const string Intelligent_Backend_Gpu = nameof(Intelligent_Backend_Gpu);
             public const string Intelligent_Backend_Cpu = nameof(Intelligent_Backend_Cpu);
             public const string Intelligent_Backend_Mixed = nameof(Intelligent_Backend_Mixed);

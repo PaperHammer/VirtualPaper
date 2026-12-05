@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using VirtualPaper.Common;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent.Utils;
 
@@ -29,13 +30,17 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public int Magnification => Data.Magnification;
         public string ModeText => Data.Mode switch {
             EnhanceMode.QualityRestore => LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_QualityRestore),
-            EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} x{Magnification}",
+            EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} "
+                + (Data.ResolutionPreset is int preset ? Consts.ResolutionPresets[preset].Name : $"x{Magnification}"),
             _ => string.Empty
         };
         public string ParametersText => string.Format(CultureInfo.CurrentCulture,
             LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters),
-            Data.TargetWidth, Data.TargetHeight,
-            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off));
+            Data.OutputSize.Width, Data.OutputSize.Height,
+            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off))
+            + (Data.SourceFrameRate is { } sourceFps ? Environment.NewLine + string.Format(CultureInfo.CurrentCulture,
+                LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskFrameRates), sourceFps, Data.OutputFrameRate ?? sourceFps) : string.Empty)
+            + (Data.UseFrameInterpolation ? " · " + LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_Interpolation) : string.Empty);
         #endregion
 
         #region task status

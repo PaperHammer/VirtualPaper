@@ -32,6 +32,18 @@ OpenCvSharp original: licenses/OpenCvSharp.LICENSE.txt
 Native OpenCV binaries and their embedded dependencies must also retain their
 own required notices; the wrapper's license is not a substitute for those terms.
 
+FFmpeg — the FFmpeg developers and contributors
+Version: 9.1, custom x64 container-copy/HEVC hardware build; LGPL 2.1 or later.
+Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+Original: licenses/FFmpeg.LGPL-2.1.txt
+Build recipe: resources/ffmpeg/build.json and .github/scripts/Build-Ffmpeg.ps1
+in the VirtualPaper source repository. The bundled Tools/FFmpeg/build.json
+records the source checksum, compiler, configure flags and executable checksum.
+No external codec libraries, GPL or nonfree components are enabled.
+The executable copies container streams and provides HEVC hardware encoding.
+AI inference remains in the application; lower-resolution encoding also uses
+Windows media APIs. NVIDIA header notices are retained separately below.
+
 Monaco Editor — Microsoft and contributors
 Version: 0.55.1
 Source: https://github.com/microsoft/monaco-editor
@@ -120,3 +132,18 @@ vp-luminous-flow — original Canvas animation code by VirtualPaper, GPLv3.
 Its individual notice distinguishes animation code from separately licensed media.
 
 See licenses/wallpapers/<folder>/NOTICE.txt for each item's original statements.
+
+RIFE v4.25 (local frame-interpolation model) — hzwer (Zhewei Huang)
+Copyright (c) 2021 hzwer. License: MIT.
+Upstream: https://github.com/hzwer/Practical-RIFE
+ONNX conversion: AmusementClub/vs-mlrt.
+Bundled model: Plugins/ML/FrameInterpolation/ai_models/rife_v4.25.onnx.
+ONNX source: https://huggingface.co/kortique/photoview-ai-models/resolve/db2b050bcecf5c9b9398b92dd4fba38f573c9ae6/permissive/rife_v4.25.onnx
+SHA-256: 084f56a0c1e49f404d7a0a171b62a5d49078efdb02fea14d969069e604c60fe9.
+Original license: licenses/RIFE.MIT.txt.
+
+NVIDIA codec headers — NVIDIA Corporation and individual header contributors
+Source: https://github.com/FFmpeg/nv-codec-headers/tree/n13.0.19.0
+Original header copyright/license notices: licenses/NV-CODEC-LICENSE.txt,
+also beside the prebuilt FFmpeg executable. The application uses the user's
+installed GPU driver; it does not redistribute a CUDA toolkit or NVIDIA driver.

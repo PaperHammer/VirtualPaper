@@ -24,6 +24,8 @@ using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.DepthEstimate;
 using VirtualPaper.ML.DepthEstimate.Interfaces;
 using VirtualPaper.ML.Inference;
+using VirtualPaper.ML.FrameInterpolation;
+using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.SuperResolution;
@@ -165,6 +167,8 @@ namespace VirtualPaper.UI {
                     services.GetRequiredService<InferenceDevicePolicies>().StyleTransfer))
                 .AddSingleton<IInferenceModelProvider<ISuperResolution>>(services => new InferenceModelPool<ISuperResolution>(
                     services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy)))
+                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(services => new InferenceModelPool<IFrameInterpolator>(
+                    services.GetRequiredService<InferenceDevicePolicies>().FrameInterpolation, policy => new Rife(policy)))
 
                 .AddTransient<Workloads.Creation.StaticImg.MainPage>()
                 .AddTransient<Workloads.Creation.WebBackdrop.MainPage>()

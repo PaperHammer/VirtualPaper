@@ -2373,4 +2373,6 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Originalfarben beibehalten</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Stärke: {0} · Originalfarben: {1} · GPU-Verbesserung: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Ausgabe: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Bild oder MP4-Video auswählen</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4-Videos werden Bild für Bild verbessert; der Ton bleibt erhalten. Die Verarbeitung kann länger dauern.</value></data>
 </root>

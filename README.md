@@ -159,6 +159,8 @@ Save your work as an editable project. Export images as PNG, BMP, JPEG, or JPEG 
 
 AI image tools process pictures locally on your PC. Results and processing time depend on the image and your hardware.
 
+Image enhancement also accepts MP4 videos. Frames are processed locally, with MP4 output and audio retained. Preview, export, or add the result to your wallpaper library. Longer videos can take considerable time.
+
 **Style transfer**
 
 <table>

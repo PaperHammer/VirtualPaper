@@ -2373,4 +2373,6 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Manter cores originais</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensidade: {0} · Cores originais: {1} · Melhoria com GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Saída: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Escolher uma imagem ou vídeo MP4</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Vídeos MP4 são aprimorados quadro a quadro, preservando o áudio. O processamento pode levar bastante tempo.</value></data>
 </root>

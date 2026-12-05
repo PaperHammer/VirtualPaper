@@ -2392,4 +2392,6 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>保留原色</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度：{0} · 保留原色：{1} · GPU 增強：{2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>輸出：{0} × {1} · GPU：{2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>選擇圖片或 MP4 影片</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 影片會逐格增強並保留音訊，處理可能需要較長時間。</value></data>
 </root>

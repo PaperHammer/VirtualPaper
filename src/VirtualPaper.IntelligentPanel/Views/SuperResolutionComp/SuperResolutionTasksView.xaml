@@ -196,7 +196,7 @@
                                             Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                                             <Image x:Name="sourceImage" Stretch="Uniform"
-                                                Source="{x:Bind SourceFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
+                                                Source="{x:Bind SourcePreviewPath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
                                         </Border>
                                         <Border Grid.Row="1" Grid.Column="1" x:Name="resultImageBorder"
                                             AutomationProperties.AutomationId="Intelligent.Task.ResultPreview"
@@ -204,7 +204,7 @@
                                             Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                                             <Image x:Name="resultImage" Stretch="Uniform"
-                                                Source="{x:Bind ResultFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
+                                                Source="{x:Bind ResultPreviewPath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
                                         </Border>
                                         <TextBlock Grid.Row="2" Grid.Column="0"
                                             AutomationProperties.AutomationId="Intelligent.Task.SourceMetadata"

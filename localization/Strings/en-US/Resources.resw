@@ -2386,4 +2386,6 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Keep original colors</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Strength: {0} · Original colors: {1} · GPU enhancement: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Output: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or MP4 video</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 videos are enhanced frame by frame with audio retained. Processing may take a long time.</value></data>
 </root>

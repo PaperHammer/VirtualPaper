@@ -10,18 +10,21 @@ using VirtualPaper.UIComponent.Utils;
 namespace VirtualPaper.IntelligentPanel.Models {
     public partial class SuperResolutionTaskItem : IntelligentTaskItem {
         public SuperResolutionData Data { get; }
+        internal string? WorkingDirectory { get; set; }
         public Guid Id => Data.Id;
 
         #region data
         public string SourceFilePath => Data.SourceFilePath;
         public string SourceFileSize => Data.SourceFileSize;
         public string SourceFileExt => Data.SourceFileExt;
+        public string? SourcePreviewPath => Data.SourcePreviewPath;
+        public string? ResultPreviewPath => Data.ResultPreviewPath;
         public string SourceResolution => $"{Data.Width} * {Data.Height}";
 
         public string? ResultFilePath => Data.ResultFilePath;
         public string? ResultResolution => $"{Data.TargetWidth} * {Data.TargetHeight}";
         public string? ResultFileSize => Data.ResultFileSize;
-        public string? ResultFileExt => Data.SourceFileExt;
+        public string? ResultFileExt => Data.ResultFileExt;
 
         public int Magnification => Data.Magnification;
         public string ModeText => Data.Mode switch {
@@ -167,6 +170,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         /// 数据完成后刷新 UI 绑定
         /// </summary>
         public void NotifyResultChanged() {
+            OnPropertyChanged(nameof(SourcePreviewPath));
+            OnPropertyChanged(nameof(ResultPreviewPath));
             OnPropertyChanged(nameof(ResultFilePath));
             OnPropertyChanged(nameof(ResultResolution));
             OnPropertyChanged(nameof(ResultFileSize));

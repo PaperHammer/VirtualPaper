@@ -32,6 +32,23 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             Assert.IsFalse(_vm.IsNextEnable);
         }
 
+        [TestMethod]
+        public async Task Mp4Source_IsCapturedWithItsOwnTargetAndGpuChoice() {
+            var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
+            _vm.IntelligentCTS = completion;
+            SetSourceFile(@"C:\test\video.MP4", 320, 240);
+            _vm.SourceFileSize = "1 MB"; _vm.SourceFileExt = ".mp4";
+            _vm.IsMag4x = true;
+            await _vm.OnNextStepClickedAsync();
+            var data = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(3)))!;
+            _vm.Clean();
+            Assert.IsTrue(data.IsVideo);
+            Assert.AreEqual(1280u, data.TargetWidth); Assert.AreEqual(960u, data.TargetHeight);
+            Assert.IsFalse(data.UseGpu);
+            Assert.IsNull(data.SourcePreviewPath, "A video must not be passed to the bitmap decoder before its thumbnail is available.");
+            Assert.IsNull(_vm.SourcePreviewPath); Assert.IsFalse(_vm.IsVideo);
+        }
+
         // 模式互斥
 
         [TestMethod]

@@ -2373,4 +2373,6 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Conserver les couleurs d’origine</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensité : {0} · Couleurs d’origine : {1} · Amélioration GPU : {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Sortie : {0} × {1} · GPU : {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choisir une image ou une vidéo MP4</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Les vidéos MP4 sont améliorées image par image en conservant le son. Le traitement peut être long.</value></data>
 </root>

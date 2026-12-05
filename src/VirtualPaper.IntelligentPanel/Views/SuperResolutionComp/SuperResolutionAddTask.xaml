@@ -77,7 +77,7 @@
             <Button x:Name="sourceImageBorder" Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                 AutomationProperties.AutomationId="Intelligent.SuperResolution.Source"
                 AutomationProperties.HelpText="{x:Bind _viewModel.SourceFilePath, Mode=OneWay}"
-                l:Uids.Uid="Ui_Intelligent_Task_Scr_Img_Import_AutomationProperties_Name"
+                l:Uids.Uid="Ui_Intelligent_Enhance_Import_AutomationProperties_Name"
                 MaxWidth="400"
                 HorizontalAlignment="Stretch"
                 Height="250"
@@ -102,7 +102,7 @@
                             HorizontalAlignment="Center"
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                         <TextBlock
-                            l:Uids.Uid="Ui_Intelligent_Task_Scr_Img_Import_Text"
+                            l:Uids.Uid="Ui_Intelligent_Enhance_Import_Text"
                             TextWrapping="Wrap" TextAlignment="Center"
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                             FontSize="14"/>
@@ -110,7 +110,7 @@
 
                     <Image x:Name="sourceImage"
                         Stretch="UniformToFill"
-                        Source="{x:Bind _viewModel.SourceFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}" />
+                        Source="{x:Bind _viewModel.SourcePreviewPath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}" />
                 </Grid>
             </Button>
         </Grid>
@@ -301,11 +301,10 @@
                 FontSize="13"
                 VerticalAlignment="Top"
                 Margin="0,2,0,0"/>
-            <TextBlock
-                l:Uids.Uid="Ui_Intelligent_Enhance_Tip_Text"
-                Grid.Column="1"
-                FontSize="12"
-                TextWrapping="Wrap"/>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_Tip_Text" FontSize="12" TextWrapping="Wrap"/>
+                <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_VideoHint" FontSize="12" TextWrapping="Wrap"/>
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="8" Grid.ColumnSpan="3" Padding="16" CornerRadius="8" Margin="0,8,0,0"

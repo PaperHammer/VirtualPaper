@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
+  <Resource Name="Ui_Intelligent_Enhance_Import_AutomationProperties_Name.AutomationProperties.Name" Source="Intelligent_Enhance_Import" />
+  <Resource Name="Ui_Intelligent_Enhance_Import_Text.Text" Source="Intelligent_Enhance_Import" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoHint.Text" Source="Intelligent_Enhance_VideoHint" />
   <Resource Name="Ui_StyleTransfer_Options.Text" Source="Intelligent_Style_Options" />
   <Resource Name="Ui_StyleTransfer_Strength.Text" Source="Intelligent_Style_Strength" />
   <Resource Name="Ui_StyleTransfer_StrengthSlider.AutomationProperties.Name" Source="Intelligent_Style_Strength" />

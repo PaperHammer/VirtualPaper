@@ -14,6 +14,7 @@ using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.SuperResolution.Interfaces;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
@@ -92,8 +93,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 taskItem.Status = TaskStatus.Running;
                 tempDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
                 Directory.CreateDirectory(tempDir);
+                taskItem.WorkingDirectory = tempDir;
 
-                string ext = Path.GetExtension(data.SourceFilePath);
+                string ext = data.IsVideo ? ".mp4" : Path.GetExtension(data.SourceFilePath);
                 string tmpOutPath_realesrgan = Path.Combine(tempDir, $"upscaled{ext}");
 
                 var superResolution = model.Model;
@@ -104,18 +106,21 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                         superResolution.LoadModel();
 
                         ct.ThrowIfCancellationRequested();
-
-                        superResolution.RunAndSave(
-                            data.SourceFilePath,
-                            tmpOutPath_realesrgan,
-                            (uint)data.TargetWidth,
-                            (uint)data.TargetHeight,
-                            ct);
-
-                        ct.ThrowIfCancellationRequested();
-
-                        data.SetResult(tmpOutPath_realesrgan);
                     }, ct);
+                    if (data.IsVideo) {
+                        taskItem.IsIndeterminate = false;
+                        var progress = new Progress<double>(value => taskItem.Progress = value);
+                        await VideoSuperResolution.RunAsync(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
+                            data.TargetWidth, data.TargetHeight, progress, ct);
+                        string sourcePreview = Path.Combine(tempDir, "source-preview.png"), resultPreview = Path.Combine(tempDir, "result-preview.png");
+                        await VideoSuperResolution.ReadInfoAsync(data.SourceFilePath, sourcePreview, ct);
+                        await VideoSuperResolution.ReadInfoAsync(tmpOutPath_realesrgan, resultPreview, ct);
+                        data.SetVideoPreviews(sourcePreview, resultPreview);
+                    }
+                    else await Task.Run(() => superResolution.RunAndSave(data.SourceFilePath, tmpOutPath_realesrgan,
+                        data.TargetWidth, data.TargetHeight, ct), ct);
+                    ct.ThrowIfCancellationRequested();
+                    data.SetResult(tmpOutPath_realesrgan);
                 }
 
                 ct.ThrowIfCancellationRequested();
@@ -182,7 +187,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             // 对于已完成的任务，结果文件也需要清理
             if (taskItem.IsCompleted && taskItem.Data.ResultFilePath != null) {
-                _ = FileUtil.TryDeleteFileAsync(taskItem.Data.ResultFilePath);
+                if (taskItem.WorkingDirectory != null) _ = FileUtil.TryDeleteDirectoryAsync(taskItem.WorkingDirectory);
+                else _ = FileUtil.TryDeleteFileAsync(taskItem.Data.ResultFilePath);
             }
         }
 
@@ -217,12 +223,12 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 return false;
             }
 
-            var suggestFilename = Path.GetFileName(taskItem.SourceFilePath);
+            var suggestFilename = Path.GetFileNameWithoutExtension(taskItem.SourceFilePath) + taskItem.ResultFileExt;
             var saveFile = await WindowsStoragePickers.PickSaveFileAsync(
                 WindowConsts.WindowHandle,
                 suggestFilename,
                 new Dictionary<string, string[]>() {
-                    [taskItem.SourceFileExt[..1].ToUpper()] = [taskItem.SourceFileExt]
+                    [taskItem.ResultFileExt![1..].ToUpperInvariant()] = [taskItem.ResultFileExt!]
                 }
             );
 
@@ -283,7 +289,10 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             Tasks.CollectionChanged -= OnTasksCollectionChanged;
             LanguageUtil.LanguageUpdated -= OnLanguageUpdated;
-            foreach (var task in Tasks) task.Cts.Cancel();
+            foreach (var task in Tasks) {
+                task.Cts.Cancel();
+                if (task.IsCompleted && task.WorkingDirectory != null) _ = FileUtil.TryDeleteDirectoryAsync(task.WorkingDirectory);
+            }
             Tasks.Clear();
             _disposed = true;
         }

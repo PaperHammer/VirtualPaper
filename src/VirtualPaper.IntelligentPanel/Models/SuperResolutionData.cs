@@ -12,6 +12,9 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFileExt { get; }
         public uint Width { get; }
         public uint Height { get; }
+        public bool IsVideo => Path.GetExtension(SourceFilePath).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
+        public string? SourcePreviewPath { get; private set; }
+        public string? ResultPreviewPath { get; private set; }
 
         /// <summary>
         /// 增强模式
@@ -62,13 +65,21 @@ namespace VirtualPaper.IntelligentPanel.Models {
             TargetWidth = targetWidth;
             TargetHeight = targetHeight;
             UseGpu = useGpu;
+            SourcePreviewPath = IsVideo ? null : sourceFilePath;
             ResultResolution = $"{TargetWidth} * {TargetHeight}";
             ResultFileExt = SourceFileExt;
         }
 
         public void SetResult(string resultFilePath) {
             ResultFilePath = resultFilePath;
+            ResultFileExt = Path.GetExtension(resultFilePath);
+            if (!IsVideo) ResultPreviewPath = resultFilePath;
             ResultFileSize = FileUtil.GetFileSize(resultFilePath);
+        }
+
+        public void SetVideoPreviews(string source, string result) {
+            SourcePreviewPath = source;
+            ResultPreviewPath = result;
         }
     }
 }

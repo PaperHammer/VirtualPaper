@@ -2373,4 +2373,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Сохранить исходные цвета</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Сила: {0} · Исходные цвета: {1} · Улучшение на GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Выбрать изображение или видео MP4</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Видео MP4 улучшаются покадрово с сохранением звука. Обработка может занять длительное время.</value></data>
 </root>

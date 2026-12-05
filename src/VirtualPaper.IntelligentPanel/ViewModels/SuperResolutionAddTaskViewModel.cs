@@ -1,10 +1,12 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.Storage;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
@@ -20,6 +22,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         }
 
         public bool ShowGpuOptions { get; }
+        public string? SourcePreviewPath => _sourcePreviewPath ?? (IsVideo ? null : SourceFilePath);
+        public bool IsVideo => Path.GetExtension(SourceFilePath)?.Equals(".mp4", StringComparison.OrdinalIgnoreCase) == true;
         public bool UseGpu {
             get => _useGpu;
             set {
@@ -97,6 +101,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             set {
                 _sourceFilePath = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(SourcePreviewPath));
+                OnPropertyChanged(nameof(IsVideo));
                 UpdateOutputResolutionText();
                 UpdateNextEnable();
             }
@@ -243,34 +249,63 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
         #region actions
         public async Task SelectSourceImageAsync() {
-            var storage = await WindowsStoragePickers.PickFilesAsync(
-                WindowConsts.WindowHandle,
-                [.. FileFilter.FileTypeToExtension[FileType.FImageAI]]);
-            if (storage == null || storage.Length < 1) return;
+            if (_isSelectingSource) return;
+            _isSelectingSource = true;
+            using var selection = new CancellationTokenSource();
+            _sourceSelection = selection;
+            try {
+                var storage = await WindowsStoragePickers.PickFilesAsync(
+                    WindowConsts.WindowHandle,
+                    [.. FileFilter.FileTypeToExtension[FileType.FImageAI], ".mp4"]);
+                if (storage == null || storage.Length < 1) return;
 
-            string filePath = storage[0].Path;
+                string filePath = storage[0].Path;
 
-            if (FileFilter.GetFileTypeFroImageAI(filePath) != FileType.FImageAI) {
-                GlobalMessageUtil.ShowError(LanguageUtil.GetI18n(Constants.I18n.Text_Error_InvalidFile));
-                return;
-            }            
+                bool video = Path.GetExtension(filePath).Equals(".mp4", StringComparison.OrdinalIgnoreCase);
+                if (FileFilter.GetFileTypeFroImageAI(filePath) != (video ? FileType.FVideo : FileType.FImageAI)) {
+                    GlobalMessageUtil.ShowError(LanguageUtil.GetI18n(Constants.I18n.Text_Error_InvalidFile));
+                    return;
+                }
 
-            SourceFilePath = filePath;
-            SourceFileExt = Path.GetExtension(filePath)?.ToLower();
-            SourceFileSize = FileUtil.GetFileSize(filePath);
+                uint width, height;
+                string? preview = null;
+                if (video) {
+                    Directory.CreateDirectory(Constants.CommonPaths.TempDir);
+                    preview = Path.Combine(Constants.CommonPaths.TempDir, $"video-preview-{Guid.NewGuid():N}.png");
+                    try {
+                        var info = await VideoSuperResolution.ReadInfoAsync(filePath, preview, selection.Token);
+                        selection.Token.ThrowIfCancellationRequested();
+                        width = info.Width; height = info.Height;
+                    }
+                    catch { _ = FileUtil.TryDeleteFileAsync(preview); throw; }
+                }
+                else (width, height) = await FileUtil.GetImageResolutionAsync(filePath).WaitAsync(selection.Token);
+                selection.Token.ThrowIfCancellationRequested();
+                if (_ownedPreview != null) _ = FileUtil.TryDeleteFileAsync(_ownedPreview);
+                _ownedPreview = preview;
+                _sourcePreviewPath = preview ?? filePath;
+                _sourceFileWidth = width;
+                _sourceFileHeight = height;
+                SourceFilePath = filePath;
+                SourceFileExt = Path.GetExtension(filePath)?.ToLowerInvariant();
+                SourceFileSize = FileUtil.GetFileSize(filePath);
+                SourceFileResolution = $"{width} * {height}";
 
-            var (width, height) = await FileUtil.GetImageResolutionAsync(filePath);
-            _sourceFileWidth = width;
-            _sourceFileHeight = height;
-            SourceFileResolution = $"{width} * {height}";
-
-            UpdateOutputResolutionText();
-            UpdateNextEnable();
+                UpdateOutputResolutionText();
+                UpdateNextEnable();
+            }
+            catch (OperationCanceledException) when (selection.IsCancellationRequested) { }
+            catch (Exception ex) { GlobalMessageUtil.ShowException(ex); }
+            finally { _sourceSelection = null; _isSelectingSource = false; }
         }
         #endregion
 
         #region clean
         public void Clean() {
+            _sourceSelection?.Cancel();
+            _sourcePreviewPath = null;
+            if (_ownedPreview != null) _ = FileUtil.TryDeleteFileAsync(_ownedPreview);
+            _ownedPreview = null;
             SourceFilePath = null;
             SourceFileSize = null;
             SourceFileExt = null;
@@ -290,5 +325,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         #endregion
 
         private bool _useGpu;
+        private string? _ownedPreview, _sourcePreviewPath;
+        private bool _isSelectingSource;
+        private CancellationTokenSource? _sourceSelection;
     }
 }

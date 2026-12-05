@@ -33,6 +33,8 @@
                         <Setter Target="ModeOptions.(Grid.Column)" Value="2"/>
                         <Setter Target="OutputSize.(Grid.Row)" Value="2"/>
                         <Setter Target="OutputSize.(Grid.Column)" Value="2"/>
+                        <Setter Target="OutputSizeWarning.(Grid.Row)" Value="2"/>
+                        <Setter Target="OutputSizeWarning.(Grid.Column)" Value="2"/>
                         <Setter Target="ModeHint.(Grid.Row)" Value="3"/>
                     </VisualState.Setters>
                 </VisualState>
@@ -65,7 +67,7 @@
             FontWeight="SemiBold"
             HorizontalAlignment="Center"/>
 
-        <Grid Grid.Row="1" MaxWidth="420" HorizontalAlignment="Stretch" Margin="0,6,0,0">
+        <Grid Grid.Row="1" MaxWidth="420" HorizontalAlignment="Stretch" VerticalAlignment="Center" Margin="0,6,0,0">
             <Rectangle
                 RadiusX="14"
                 RadiusY="14"
@@ -258,7 +260,17 @@
                             IsChecked="{x:Bind _viewModel.IsMag4x, Mode=TwoWay}"
                             Checked="Magnification_Changed"
                             Style="{ThemeResource DefaultToggleButtonStyle}"/>
+                        <RadioButton x:Name="mag8xRadio"
+                            AutomationProperties.AutomationId="Intelligent.SuperResolution.8x"
+                            GroupName="Magnification" Content="8×" MinWidth="60"
+                            IsChecked="{x:Bind _viewModel.IsMag8x, Mode=TwoWay}"
+                            IsEnabled="{x:Bind _viewModel.CanUse8x, Mode=OneWay}"
+                            Visibility="{x:Bind _viewModel.ShowGpuOptions, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
+                            Style="{ThemeResource DefaultToggleButtonStyle}"/>
                     </StackPanel>
+                    <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_HighScaleHint"
+                        FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Visibility="{x:Bind _viewModel.IsMag8x, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -290,6 +302,11 @@
                     Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
             </Grid>
         </Border>
+
+        <TextBlock x:Name="OutputSizeWarning" Grid.Row="6" Margin="12,14,12,8" MaxWidth="396"
+            l:Uids.Uid="Ui_Intelligent_Enhance_OutputSizeWarning" FontSize="12" TextWrapping="Wrap"
+            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+            Visibility="{x:Bind _viewModel.HasOutputSizeWarning, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
 
         <Grid x:Name="ModeHint" Grid.Row="7" Grid.ColumnSpan="3"
             Padding="10,8"

@@ -2375,4 +2375,6 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Sortie : {0} × {1} · GPU : {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choisir une image ou une vidéo MP4</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Les vidéos MP4 sont améliorées image par image en conservant le son. Le traitement peut être long.</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× utilise deux étapes d’amélioration et demande plus de temps et de mémoire.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Cette taille de sortie est indisponible. Choisissez un facteur inférieur ou une source plus petite.</value></data>
 </root>

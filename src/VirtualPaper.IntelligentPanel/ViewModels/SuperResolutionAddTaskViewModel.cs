@@ -22,6 +22,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         }
 
         public bool ShowGpuOptions { get; }
+        public bool CanUse8x => ShowGpuOptions && UseGpu;
+        public bool HasOutputSizeWarning => !string.IsNullOrEmpty(SourceFilePath) && _sourceFileWidth > 0
+            && _sourceFileHeight > 0 && !TryGetTargetSize(out _, out _);
         public string? SourcePreviewPath => _sourcePreviewPath ?? (IsVideo ? null : SourceFilePath);
         public bool IsVideo => Path.GetExtension(SourceFilePath)?.Equals(".mp4", StringComparison.OrdinalIgnoreCase) == true;
         public bool UseGpu {
@@ -31,6 +34,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (_useGpu == value) return;
                 _useGpu = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(CanUse8x));
+                if (!value && IsMag8x) IsMag4x = true;
             }
         }
 
@@ -57,21 +62,17 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         public async Task OnNextStepClickedAsync() {
             if (string.IsNullOrEmpty(SourceFilePath)) return;
 
-            uint targetWidth, targetHeight;
+            if (!TryGetTargetSize(out uint targetWidth, out uint targetHeight)) return;
             EnhanceMode mode;
             int magnification;
 
             if (IsQualityRestoreMode) {
                 mode = EnhanceMode.QualityRestore;
                 magnification = 1;
-                targetWidth = _sourceFileWidth;
-                targetHeight = _sourceFileHeight;
             }
             else {
                 mode = EnhanceMode.SuperResolution;
                 magnification = SelectedMagnification;
-                targetWidth = _sourceFileWidth * (uint)magnification;
-                targetHeight = _sourceFileHeight * (uint)magnification;
             }
 
             var input = new SuperResolutionData(
@@ -182,6 +183,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (value) {
                     _isMag4x = false;
                     OnPropertyChanged(nameof(IsMag4x));
+                    _isMag8x = false;
+                    OnPropertyChanged(nameof(IsMag8x));
                     SelectedMagnification = 2;
                 }
             }
@@ -197,12 +200,29 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (value) {
                     _isMag2x = false;
                     OnPropertyChanged(nameof(IsMag2x));
+                    _isMag8x = false;
+                    OnPropertyChanged(nameof(IsMag8x));
                     SelectedMagnification = 4;
                 }
             }
         }
 
         private int _selectedMagnification = 2;
+        private bool _isMag8x;
+        public bool IsMag8x {
+            get => _isMag8x;
+            set {
+                if (_isMag8x == value || value && !CanUse8x) return;
+                _isMag8x = value;
+                OnPropertyChanged();
+                if (value) {
+                    _isMag2x = _isMag4x = false;
+                    OnPropertyChanged(nameof(IsMag2x)); OnPropertyChanged(nameof(IsMag4x));
+                    SelectedMagnification = 8;
+                }
+            }
+        }
+
         public int SelectedMagnification {
             get { return _selectedMagnification; }
             private set {
@@ -223,27 +243,24 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         }
 
         private void UpdateOutputResolutionText() {
-            if (_sourceFileWidth == 0 || _sourceFileHeight == 0) {
+            OnPropertyChanged(nameof(HasOutputSizeWarning));
+            if (!TryGetTargetSize(out uint width, out uint height)) {
                 OutputResolutionText = null;
                 return;
             }
-
-            if (IsQualityRestoreMode) {
-                OutputResolutionText = $"{_sourceFileWidth} * {_sourceFileHeight}";
-            }
-            else {
-                uint w = _sourceFileWidth * (uint)SelectedMagnification;
-                uint h = _sourceFileHeight * (uint)SelectedMagnification;
-                OutputResolutionText = $"{w} * {h}";
-            }
+            OutputResolutionText = $"{width} * {height}";
         }
+
+        private bool TryGetTargetSize(out uint width, out uint height) =>
+            SuperResolutionPipeline.TryGetTargetSize(_sourceFileWidth, _sourceFileHeight,
+                IsQualityRestoreMode ? 1 : SelectedMagnification, out width, out height)
+            && (!IsVideo || width % 2 == 0 && height % 2 == 0);
         #endregion
 
         #region validation
         private void UpdateNextEnable() {
             IsNextEnable = !string.IsNullOrEmpty(SourceFilePath)
-                && _sourceFileWidth > 0
-                && _sourceFileHeight > 0;
+                && TryGetTargetSize(out _, out _) && (SelectedMagnification != 8 || IsQualityRestoreMode || CanUse8x);
         }
         #endregion
 
@@ -317,6 +334,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             IsSuperResolutionMode = true;
             IsMag2x = true;
             IsMag4x = false;
+            IsMag8x = false;
 
             OutputResolutionText = null;
             IsNextEnable = false;

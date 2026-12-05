@@ -2375,4 +2375,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Выбрать изображение или видео MP4</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Видео MP4 улучшаются покадрово с сохранением звука. Обработка может занять длительное время.</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× использует два этапа улучшения и требует больше времени и памяти.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Этот размер недоступен. Уменьшите масштаб или выберите исходный файл меньшего размера.</value></data>
 </root>

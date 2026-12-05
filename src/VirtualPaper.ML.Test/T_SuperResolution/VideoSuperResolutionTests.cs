@@ -19,18 +19,19 @@ public class VideoSuperResolutionTests {
     public void Cleanup() => Directory.Delete(_root, recursive: true);
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task Video_PreservesFramesDurationAndAudio(bool audio) {
+    [DataRow(false, 2)]
+    [DataRow(true, 2)]
+    [DataRow(false, 8)]
+    public async Task Video_PreservesFramesDurationAndAudio(bool audio, int scale) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = await CreateVideoAsync(audio, timeout.Token);
         byte[] original = File.ReadAllBytes(source);
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "result.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token);
+        await VideoSuperResolution.RunAsync(model, source, output, (uint)(320 * scale), (uint)(240 * scale), token: timeout.Token);
         var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
-        Assert.AreEqual(640u, info.Width); Assert.AreEqual(480u, info.Height);
-        Assert.AreEqual(18, model.Runs); Assert.AreEqual(18, info.FrameCount);
+        Assert.AreEqual((uint)(320 * scale), info.Width); Assert.AreEqual((uint)(240 * scale), info.Height);
+        Assert.AreEqual(scale == 8 ? 36 : 18, model.Runs); Assert.AreEqual(18, info.FrameCount);
         Assert.AreEqual(30d, info.FramesPerSecond, 0.1);
         Assert.AreEqual(600d, info.Duration.TotalMilliseconds, 150);
         Assert.AreEqual(audio, info.HasAudio);

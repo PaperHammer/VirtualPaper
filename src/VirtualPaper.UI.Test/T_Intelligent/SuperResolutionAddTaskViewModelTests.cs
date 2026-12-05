@@ -49,6 +49,43 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             Assert.IsNull(_vm.SourcePreviewPath); Assert.IsFalse(_vm.IsVideo);
         }
 
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task EightTimes_RequiresGpuAndResetsWhenGpuIsUnchecked(bool acceleration) {
+            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(acceleration));
+            SetSourceFile(@"C:\test\image.png", 320, 240);
+            _vm.SourceFileExt = ".png"; _vm.SourceFileSize = "1 MB";
+            _vm.IsMag8x = true;
+            Assert.AreEqual(acceleration, _vm.IsMag8x);
+            Assert.AreEqual(acceleration ? 8 : 2, _vm.SelectedMagnification);
+            if (!acceleration) return;
+            Assert.AreEqual("2560 * 1920", _vm.OutputResolutionText);
+            Assert.IsFalse(_vm.IsMag2x); Assert.IsFalse(_vm.IsMag4x);
+            var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
+            _vm.IntelligentCTS = completion;
+            await _vm.OnNextStepClickedAsync();
+            var data = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(3)))!;
+            Assert.AreEqual(8, data.Magnification); Assert.IsTrue(data.UseGpu);
+            _vm.UseGpu = false;
+            Assert.IsFalse(_vm.CanUse8x); Assert.IsFalse(_vm.IsMag8x); Assert.IsTrue(_vm.IsMag4x);
+            Assert.AreEqual("1280 * 960", _vm.OutputResolutionText);
+            _vm.UseGpu = true; _vm.IsMag8x = true;
+            _vm.Clean();
+            Assert.IsTrue(_vm.IsMag2x); Assert.IsFalse(_vm.IsMag8x);
+        }
+
+        [TestMethod]
+        public void OversizedOutput_DisablesSubmissionAndShowsWarning() {
+            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
+            SetSourceFile(@"C:\test\large.png", 2000, 2000);
+            _vm.IsMag8x = true;
+            Assert.IsFalse(_vm.IsNextEnable); Assert.IsNull(_vm.OutputResolutionText);
+            Assert.IsTrue(_vm.HasOutputSizeWarning);
+            _vm.IsMag2x = true;
+            Assert.IsTrue(_vm.IsNextEnable); Assert.IsFalse(_vm.HasOutputSizeWarning);
+        }
+
         // 模式互斥
 
         [TestMethod]

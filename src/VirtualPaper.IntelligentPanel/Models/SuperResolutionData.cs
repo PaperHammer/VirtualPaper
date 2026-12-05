@@ -55,6 +55,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
             uint targetWidth,
             uint targetHeight,
             bool useGpu = true) {
+            if (mode == EnhanceMode.SuperResolution && magnification == 8 && !useGpu)
+                throw new ArgumentException("8x enhancement requires GPU acceleration to be selected.", nameof(useGpu));
             SourceFilePath = sourceFilePath;
             SourceFileSize = sourceFileSize;
             SourceFileExt = sourceFileExt;

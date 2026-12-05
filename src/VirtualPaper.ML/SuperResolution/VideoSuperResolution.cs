@@ -99,7 +99,7 @@ public static class VideoSuperResolution {
             if ((uint)frame.Width != info.Width || (uint)frame.Height != info.Height)
                 throw new InvalidDataException("The video frame dimensions changed during decoding.");
             if (!frame.ImWrite(inputFrame)) throw new IOException("The video frame could not be saved.");
-            model.RunAndSave(inputFrame, outputFrame, width, height, token);
+            SuperResolutionPipeline.RunAndSave(model, inputFrame, outputFrame, info.Width, info.Height, width, height, token);
             token.ThrowIfCancellationRequested();
             using var enhanced = Cv2.ImRead(outputFrame);
             if (enhanced.Empty() || enhanced.Width != width || enhanced.Height != height)

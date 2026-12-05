@@ -2388,4 +2388,6 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>输出：{0} × {1} · GPU：{2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>选择图片或 MP4 视频</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 视频会逐帧增强并保留音频，处理可能需要较长时间。</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× 会分两级增强，需要更多时间和内存。</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>当前输出尺寸不可用，请降低倍率或选择较小的素材。</value></data>
 </root>

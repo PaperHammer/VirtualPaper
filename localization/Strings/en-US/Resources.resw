@@ -2388,4 +2388,6 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Output: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or MP4 video</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 videos are enhanced frame by frame with audio retained. Processing may take a long time.</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× uses two enhancement stages and needs more time and memory.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>This output size is unavailable. Choose a lower scale or a smaller source.</value></data>
 </root>

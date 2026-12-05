@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
+  <Resource Name="Ui_Intelligent_Enhance_HighScaleHint.Text" Source="Intelligent_Enhance_HighScaleHint" />
+  <Resource Name="Ui_Intelligent_Enhance_OutputSizeWarning.Text" Source="Intelligent_Enhance_OutputSizeWarning" />
   <Resource Name="Ui_Intelligent_Enhance_Import_AutomationProperties_Name.AutomationProperties.Name" Source="Intelligent_Enhance_Import" />
   <Resource Name="Ui_Intelligent_Enhance_Import_Text.Text" Source="Intelligent_Enhance_Import" />
   <Resource Name="Ui_Intelligent_Enhance_VideoHint.Text" Source="Intelligent_Enhance_VideoHint" />

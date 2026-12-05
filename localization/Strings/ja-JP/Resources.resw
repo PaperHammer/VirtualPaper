@@ -2375,4 +2375,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>出力: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>画像または MP4 動画を選択</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>MP4 動画をフレーム単位で高画質化し、音声を保持します。処理には時間がかかる場合があります。</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× は2段階で高画質化するため、時間とメモリがより多く必要です。</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>この出力サイズは利用できません。倍率を下げるか、小さい素材を選択してください。</value></data>
 </root>

@@ -2375,4 +2375,6 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Salida: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Elegir una imagen o un vídeo MP4</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Los vídeos MP4 se mejoran fotograma a fotograma y conservan el audio. El procesamiento puede tardar bastante.</value></data>
+  <data name="Intelligent_Enhance_HighScaleHint" xml:space="preserve"><value>8× utiliza dos etapas de mejora y requiere más tiempo y memoria.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Este tamaño de salida no está disponible. Elige una escala menor o un archivo más pequeño.</value></data>
 </root>

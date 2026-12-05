@@ -117,8 +117,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                         await VideoSuperResolution.ReadInfoAsync(tmpOutPath_realesrgan, resultPreview, ct);
                         data.SetVideoPreviews(sourcePreview, resultPreview);
                     }
-                    else await Task.Run(() => superResolution.RunAndSave(data.SourceFilePath, tmpOutPath_realesrgan,
-                        data.TargetWidth, data.TargetHeight, ct), ct);
+                    else await Task.Run(() => SuperResolutionPipeline.RunAndSave(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
+                        data.Width, data.Height, data.TargetWidth, data.TargetHeight, ct), ct);
                     ct.ThrowIfCancellationRequested();
                     data.SetResult(tmpOutPath_realesrgan);
                 }

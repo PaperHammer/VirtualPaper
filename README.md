@@ -161,6 +161,8 @@ AI image tools process pictures locally on your PC. Results and processing time 
 
 Image enhancement also accepts MP4 videos. Frames are processed locally, with MP4 output and audio retained. Preview, export, or add the result to your wallpaper library. Longer videos can take considerable time.
 
+Select GPU processing to enable 8× enlargement. This uses two enhancement stages and requires more time and memory; oversized outputs are rejected before processing.
+
 **Style transfer**
 
 <table>

@@ -10,10 +10,10 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.Files;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
+using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.Models.Mvvm;
@@ -93,48 +93,48 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 Directory.CreateDirectory(tempDir);
 
                 string ext = Path.GetExtension(data.SourceFilePath);
-                string tmpOutPath_style = Path.Combine(tempDir, $"styled{ext}");
-                string tmpOutPath_realesrgan = Path.Combine(tempDir, $"upscaled{ext}");
+                string tmpOutPath_style = Path.Combine(tempDir, "styled.png");
+                string tmpOutPath_realesrgan = Path.Combine(tempDir, "upscaled.png");
+                string resultPath = Path.Combine(tempDir, $"result{ext}");
 
-                var adain = AppServiceLocator.Services.GetRequiredService<IStyleTransfer>();
-                using (taskItem.ObserveInference(adain)) {
+                if (data.Strength == 0) {
+                    // 零强度保留原始文件，既不加载模型，也不经过高清重建
                     await Task.Run(() => {
                         ct.ThrowIfCancellationRequested();
-
-                        adain.LoadModel();
-
+                        File.Copy(data.SourceFilePath, resultPath);
+                        // 安装包中的只读素材也可作为输入，生成的临时结果仍需能够正常清理
+                        File.SetAttributes(resultPath, FileAttributes.Normal);
                         ct.ThrowIfCancellationRequested();
-
-                        adain.RunAndSave(
-                            data.SourceFilePath,
-                            data.StyleFilePath,
-                            tmpOutPath_style,
-                            ct: ct);
                     }, ct);
                 }
+                else {
+                    var adain = AppServiceLocator.Services.GetRequiredService<IStyleTransfer>();
+                    using (taskItem.ObserveInference(adain)) {
+                        await Task.Run(() => {
+                            ct.ThrowIfCancellationRequested();
+                            adain.LoadModel();
+                            ct.ThrowIfCancellationRequested();
+                            adain.RunAndSave(data.SourceFilePath, data.StyleFilePath, tmpOutPath_style, alpha: data.Strength, ct: ct);
+                        }, ct);
+                    }
 
-                using var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
-                    .AcquireAsync(data.UseGpu, ct);
-                var superResolution = model.Model;
-                using (taskItem.ObserveInference(superResolution)) {
-                    await Task.Run(() => {
-                        ct.ThrowIfCancellationRequested();
-                        superResolution.LoadModel();
-
-                        ct.ThrowIfCancellationRequested();
-
-                        superResolution.RunAndSave(
-                            tmpOutPath_style,
-                            tmpOutPath_realesrgan,
-                            (uint)data.Width,
-                            (uint)data.Height,
-                            ct);
-
-                        ct.ThrowIfCancellationRequested();
-
-                        data.SetResultAsync(tmpOutPath_realesrgan).Wait();
-                    }, ct);
+                    // 风格迁移后固定通过超分恢复原图尺寸，GPU 选项只决定此阶段的设备
+                    using (var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
+                        .AcquireAsync(data.UseGpu, ct)) {
+                        var superResolution = model.Model;
+                        using (taskItem.ObserveInference(superResolution)) {
+                            await Task.Run(() => {
+                                ct.ThrowIfCancellationRequested();
+                                superResolution.LoadModel();
+                                ct.ThrowIfCancellationRequested();
+                                superResolution.RunAndSave(tmpOutPath_style, tmpOutPath_realesrgan, data.Width, data.Height, ct);
+                            }, ct);
+                        }
+                    }
+                    resultPath = await Task.Run(() => StyleTransferImageProcessing.SaveResult(
+                        data.SourceFilePath, tmpOutPath_realesrgan, resultPath, data.PreserveColor, ct), ct);
                 }
+                await data.SetResultAsync(resultPath);
 
                 ct.ThrowIfCancellationRequested();
 
@@ -142,6 +142,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 taskItem.Status = TaskStatus.RanToCompletion;
 
                 _ = FileUtil.TryDeleteFileAsync(tmpOutPath_style);
+                _ = FileUtil.TryDeleteFileAsync(tmpOutPath_realesrgan);
             }
             catch (OperationCanceledException) {
                 taskItem.Status = TaskStatus.Canceled;
@@ -237,12 +238,12 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 return false;
             }
 
-            var suggestFilename = Path.GetFileName(taskItem.SourceFilePath);
+            var suggestFilename = Path.GetFileNameWithoutExtension(taskItem.SourceFilePath) + taskItem.ResultFileExt;
             var saveFile = await WindowsStoragePickers.PickSaveFileAsync(
                 WindowConsts.WindowHandle,
                 suggestFilename,
                 new Dictionary<string, string[]>() {
-                    [taskItem.SourceFileExt[..1].ToUpper()] = [taskItem.SourceFileExt]
+                    [taskItem.ResultFileExt![1..].ToUpper()] = [taskItem.ResultFileExt!]
                 }
             );
 

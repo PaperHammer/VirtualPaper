@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -24,6 +25,12 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string? StyleName => Data.StyleNameKey != null ? LanguageUtil.GetI18n(Data.StyleNameKey) : Data.StyleName;
         public string StyleFileSize => Data.StyleFileSize;
         public string StyleFileExt => Data.StyleFileExt;
+
+        public string ParametersText => string.Format(CultureInfo.CurrentCulture,
+            LanguageUtil.GetI18n(Constants.I18n.Intelligent_Style_TaskParameters),
+            Data.Strength.ToString("P0", CultureInfo.CurrentCulture),
+            LanguageUtil.GetI18n(Data.PreserveColor ? Constants.I18n.Text_On : Constants.I18n.Text_Off),
+            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off));
 
         public string? ResultFilePath => Data.ResultFilePath;
         public string? ResultResolution => Data.ResultResolution;
@@ -114,6 +121,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         internal void RefreshLanguage() {
             OnPropertyChanged(nameof(StyleName));
+            OnPropertyChanged(nameof(ParametersText));
             OnPropertyChanged(nameof(StatusText));
             RefreshPreservation();
             RefreshBackend();

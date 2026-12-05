@@ -2368,4 +2368,9 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Tipos compatibles:</value></data>
   <data name="LockScreen_Recent" xml:space="preserve"><value>Usadas recientemente</value></data>
   <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Aquí aparecen las imágenes aplicadas con VirtualPaper.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Opciones de estilo</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Intensidad del estilo</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Conservar colores originales</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensidad: {0} · Colores originales: {1} · Mejora con GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Salida: {0} × {1} · GPU: {2}</value></data>
 </root>

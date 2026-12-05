@@ -68,6 +68,13 @@ namespace VirtualPaper.IntelligentPanel.Views.StyleTransferComp {
             await _viewModel.SelectStyleImageAsync();
         }
 
+        private void StyleOption_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e) {
+            if (sender is not FrameworkElement { DataContext: StyleOptionItem style }) return;
+            _viewModel.SelectedStyle = style;
+            styleGalleryFlyout.Hide();
+            e.Handled = true;
+        }
+
         private void CleanupImageResources() {
             if (sourceImage != null) {
                 sourceImage.Source = null;

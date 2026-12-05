@@ -2368,4 +2368,9 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Types pris en charge :</value></data>
   <data name="LockScreen_Recent" xml:space="preserve"><value>Images récentes</value></data>
   <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Les images appliquées avec VirtualPaper apparaissent ici.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Options de style</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Intensité du style</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Conserver les couleurs d’origine</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensité : {0} · Couleurs d’origine : {1} · Amélioration GPU : {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Sortie : {0} × {1} · GPU : {2}</value></data>
 </root>

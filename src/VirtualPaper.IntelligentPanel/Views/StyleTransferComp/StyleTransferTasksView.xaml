@@ -32,7 +32,8 @@
             <ListView.ItemTemplate>
                 <DataTemplate x:DataType="lcl_models:StyleTransferTaskItem">
                     <Grid AutomationProperties.AutomationId="Intelligent.StyleTransfer.Task"
-                        AutomationProperties.Name="{x:Bind SourceFilePath}">
+                        AutomationProperties.Name="{x:Bind SourceFilePath}"
+                        AutomationProperties.ItemStatus="{x:Bind BackendText, Mode=OneWay}">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
@@ -88,6 +89,9 @@
                                                     MaxLines="1"
                                                     VerticalAlignment="Center"/>
                                             </Grid>
+                                            <TextBlock AutomationProperties.AutomationId="Intelligent.Task.Parameters"
+                                                Text="{x:Bind ParametersText, Mode=OneWay}" FontSize="12" TextWrapping="Wrap"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                         </StackPanel>
 
                                         <StackPanel
@@ -109,11 +113,6 @@
                                                     ToolTipService.ToolTip="{x:Bind FailureReason, Mode=OneWay}"
                                                     Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                                     Visibility="{x:Bind IsFailed, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
-                                                <TextBlock AutomationProperties.AutomationId="Intelligent.Task.Backend"
-                                                    Text="{x:Bind BackendText, Mode=OneWay}" FontSize="12"
-                                                    TextWrapping="Wrap" MaxWidth="240"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                                    Visibility="{x:Bind HasBackendInfo, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
                                                 <Border CornerRadius="4" Padding="6 2" HorizontalAlignment="Left"
                                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                                     Visibility="{x:Bind IsCompleted, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
@@ -175,218 +174,88 @@
                             </layout:ArcExpander.Header>
 
                             <layout:ArcExpander.Content>
-                                <StackPanel
-                                    Padding="16,12"
-                                    MinHeight="120"
-                                    Spacing="10">
+                                <StackPanel Padding="16,12" MinHeight="120" Spacing="12">
                                     <TextBlock Text="{x:Bind FailureReason, Mode=OneWay}" TextWrapping="Wrap"
                                         IsTextSelectionEnabled="True" Foreground="{ThemeResource SystemFillColorCriticalBrush}"
                                         Visibility="{x:Bind IsFailed, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
-                                    <Grid VerticalAlignment="Center" HorizontalAlignment="Center">
+                                    <Grid HorizontalAlignment="Stretch" ColumnSpacing="16" RowSpacing="8"
+                                        AutomationProperties.AutomationId="Intelligent.Task.PreviewRow">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="8"/>
-                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
-
-                                        <StackPanel HorizontalAlignment="Center" Spacing="6">
-
-                                            <TextBlock 
-                                                l:Uids.Uid="Ui_Intelligent_Task_Scr_Img_Text"
-                                                FontSize="16"
-                                                FontWeight="SemiBold"
-                                                HorizontalAlignment="Center"/>
-
-                                            <Grid>
-                                                <Rectangle
-                                                    RadiusX="14"
-                                                    RadiusY="14"
-                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
-                                                    StrokeThickness="1.5"
-                                                    StrokeDashArray="4 3"
-                                                    Fill="Transparent"/>
-
-                                                <Border x:Name="sourceImageBorder"
-                                                    Width="400"
-                                                    Height="250"
-                                                    Margin="10"
-                                                    CornerRadius="10"
-                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                    BorderThickness="1">
-                                                    <Image x:Name="sourceImage"
-                                                        Stretch="UniformToFill"
-                                                        Source="{x:Bind SourceFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}" />
-                                                </Border>
-                                            </Grid>
-
-                                            <StackPanel 
-                                                Orientation="Horizontal"
-                                                HorizontalAlignment="Center"
-                                                Spacing="16">
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE809;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock 
-                                                        Text="{x:Bind SourceResolution}" 
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xEB05;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock 
-                                                        Text="{x:Bind SourceFileSize, Mode=OneWay}" 
-                                                        FontSize="14"
-                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                </StackPanel>
-                                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                                    <FontIcon Glyph="&#xE8A5;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    <TextBlock 
-                                                        Text="{x:Bind SourceFileExt, Mode=OneWay}" 
-                                                        FontSize="14" 
-                                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </StackPanel>
-
-                                        <StackPanel 
-                                            Grid.Column="2"
-                                            VerticalAlignment="Center"
-                                            HorizontalAlignment="Center"
-                                            Spacing="6">
-
-                                            <Grid HorizontalAlignment="Stretch">
-                                                <TextBlock 
-                                                    l:Uids.Uid="Ui_Intelligent_Task_Style_Text"
-                                                    FontSize="16"
-                                                    FontWeight="SemiBold"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"/>
-                                            </Grid>
-
-                                            <Grid>
-                                                <Rectangle
-                                                    RadiusX="14"
-                                                    RadiusY="14"
-                                                    Stroke="{ThemeResource AccentFillColorDefaultBrush}"
-                                                    StrokeThickness="1.5"
-                                                    StrokeDashArray="4 3"
-                                                    Fill="Transparent"/>
-
-                                                <Border x:Name="styleImageBorder"
-                                                    Width="300"
-                                                    Height="250"
-                                                    Margin="10"
-                                                    CornerRadius="10"
-                                                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                    BorderThickness="1">
-                                                    <Image x:Name="styleImage"
-                                                        Stretch="UniformToFill"
-                                                        Source="{x:Bind StyleFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}" />
-                                                </Border>
-                                            </Grid>
-
-                                            <StackPanel HorizontalAlignment="Center">
-                                                <StackPanel 
-                                                    Orientation="Horizontal"
-                                                    HorizontalAlignment="Center"
-                                                    Spacing="16">
-                                                    <StackPanel Orientation="Horizontal" Spacing="4">
-                                                        <FontIcon Glyph="&#xE790;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <Grid>
-                                                            <TextBlock x:Name="styleName"
-                                                                Text="{x:Bind StyleName, Mode=OneWay}"
-                                                                Visibility="{x:Bind StyleName, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=HasValue}"
-                                                                FontSize="14"
-                                                                MaxWidth="120"
-                                                                TextTrimming="CharacterEllipsis"
-                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                            <TextBlock x:Name="styleNameFallback"
-                                                                l:Uids.Uid="Ui_Intelligent_Task_Style_Img_Import_Text"
-                                                                Visibility="{x:Bind StyleName, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=!HasValue}"
-                                                                FontSize="14"
-                                                                MaxWidth="120"
-                                                                TextTrimming="CharacterEllipsis"
-                                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                                        </Grid>
-                                                    </StackPanel>
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <FontIcon Glyph="&#xEB05;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <TextBlock 
-                                                            Text="{x:Bind StyleFileSize, Mode=OneWay}" 
-                                                            FontSize="14"
-                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    </StackPanel>
-                                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                                        <FontIcon Glyph="&#xE8A5;" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                        <TextBlock 
-                                                            Text="{x:Bind StyleFileExt, Mode=OneWay}" 
-                                                            FontSize="14" 
-                                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </StackPanel>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="200"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Column="0" l:Uids.Uid="Ui_Intelligent_Task_Scr_Img_Text"
+                                            FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" l:Uids.Uid="Ui_Intelligent_Task_Style_Text"
+                                            FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        <TextBlock Grid.Column="2" l:Uids.Uid="Ui_Text_Result_Text"
+                                            FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"/>
+                                        <Border Grid.Row="1" Grid.Column="0" x:Name="sourceImageBorder"
+                                            AutomationProperties.AutomationId="Intelligent.Task.SourcePreview"
+                                            CornerRadius="8" BorderThickness="1"
+                                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                            <Image x:Name="sourceImage" Stretch="Uniform"
+                                                Source="{x:Bind SourceFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="1" x:Name="styleImageBorder"
+                                            AutomationProperties.AutomationId="Intelligent.Task.StylePreview"
+                                            CornerRadius="8" BorderThickness="1"
+                                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                            <Image x:Name="styleImage" Stretch="Uniform"
+                                                Source="{x:Bind StyleFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
+                                        </Border>
+                                        <Border Grid.Row="1" Grid.Column="2" x:Name="resultImageBorder"
+                                            AutomationProperties.AutomationId="Intelligent.Task.ResultPreview"
+                                            CornerRadius="8" BorderThickness="1"
+                                            Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                                            <Image x:Name="resultImage" Stretch="Uniform"
+                                                Source="{x:Bind ResultFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}"/>
+                                        </Border>
+                                        <TextBlock Grid.Row="2" Grid.Column="0"
+                                            AutomationProperties.AutomationId="Intelligent.Task.SourceMetadata"
+                                            FontSize="12" LineHeight="18" TextWrapping="Wrap" TextAlignment="Center"
+                                            IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                            <Run l:Uids.Uid="Ui_Text_Resolution_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind SourceResolution, Mode=OneWay}"/>
+                                            <LineBreak/>
+                                            <Run l:Uids.Uid="Ui_Text_FileSize_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind SourceFileSize, Mode=OneWay}"/>
+                                            <Run Text=" · "/><Run l:Uids.Uid="Ui_Text_FileExtension_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind SourceFileExt, Mode=OneWay}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Row="2" Grid.Column="1"
+                                            AutomationProperties.AutomationId="Intelligent.Task.StyleMetadata"
+                                            FontSize="12" LineHeight="18" TextWrapping="Wrap" TextAlignment="Center"
+                                            IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                                            <Run Text="{x:Bind StyleName, Mode=OneWay}"/>
+                                            <LineBreak/>
+                                            <Run l:Uids.Uid="Ui_Text_FileSize_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind StyleFileSize, Mode=OneWay}"/>
+                                            <Run Text=" · "/><Run l:Uids.Uid="Ui_Text_FileExtension_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind StyleFileExt, Mode=OneWay}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Row="2" Grid.Column="2"
+                                            AutomationProperties.AutomationId="Intelligent.Task.ResultMetadata"
+                                            FontSize="12" LineHeight="18" TextWrapping="Wrap" TextAlignment="Center"
+                                            IsTextSelectionEnabled="True" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Visibility="{x:Bind ResultFilePath, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=HasValue}">
+                                            <Run l:Uids.Uid="Ui_Text_Resolution_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind ResultResolution, Mode=OneWay}"/>
+                                            <LineBreak/>
+                                            <Run l:Uids.Uid="Ui_Text_FileSize_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind ResultFileSize, Mode=OneWay}"/>
+                                            <Run Text=" · "/><Run l:Uids.Uid="Ui_Text_FileExtension_Text"/>
+                                            <Run Text=" "/><Run Text="{x:Bind ResultFileExt, Mode=OneWay}"/>
+                                        </TextBlock>
                                     </Grid>
-
-                                    <StackPanel HorizontalAlignment="Center" Spacing="6">
-
-                                        <TextBlock 
-                                            l:Uids.Uid="Ui_Text_Result_Text"
-                                            FontSize="16"
-                                            FontWeight="SemiBold"
-                                            HorizontalAlignment="Center"/>
-
-                                        <Grid>
-                                            <Rectangle
-                                                RadiusX="14"
-                                                RadiusY="14"
-                                                Stroke="{ThemeResource AccentFillColorDefaultBrush}"
-                                                StrokeThickness="1.5"
-                                                StrokeDashArray="4 3"
-                                                Fill="Transparent"/>
-
-                                            <Border x:Name="resultImageBorder"
-                                                Width="400"
-                                                Height="250"
-                                                Margin="10"
-                                                CornerRadius="10"
-                                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                                                BorderThickness="1">
-                                                <Image x:Name="resultImage"
-                                                    Stretch="UniformToFill"
-                                                    Source="{x:Bind ResultFilePath, Mode=OneWay, Converter={StaticResource StringToImageSourceConverter}}" />
-                                            </Border>
-                                        </Grid>
-
-                                        <StackPanel 
-                                            Orientation="Horizontal"
-                                            HorizontalAlignment="Center"
-                                            Spacing="16">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <FontIcon Glyph="&#xE809;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                                <TextBlock 
-                                                    Text="{x:Bind ResultResolution, Mode=OneWay}" 
-                                                    FontSize="14"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <FontIcon Glyph="&#xEB05;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                                <TextBlock 
-                                                    Text="{x:Bind ResultFileSize, Mode=OneWay}" 
-                                                    FontSize="14"
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <FontIcon Glyph="&#xE8A5;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                                                <TextBlock 
-                                                    Text="{x:Bind ResultFileExt, Mode=OneWay}" 
-                                                    FontSize="14" 
-                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                            </StackPanel>
-                                        </StackPanel>
-                                    </StackPanel>
                                 </StackPanel>
                             </layout:ArcExpander.Content>
                         </layout:ArcExpander>

@@ -54,6 +54,16 @@ internal static class IntelligentFeedbackTests {
                             AutomationProperties.GetAutomationId(text) == "Intelligent.Task.Status"
                             && text.Text == LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Failed)),
                             "Task failure status did not follow the selected language");
+                        string parameters = failed is StyleTransferTaskItem styleTask
+                            ? styleTask.ParametersText : ((SuperResolutionTaskItem)failed).ParametersText;
+                        Check(FeedbackTestWindow.Descendants<TextBlock>(view).Any(text =>
+                            AutomationProperties.GetAutomationId(text) == "Intelligent.Task.Parameters"
+                            && ReferenceEquals(text.DataContext, failed) && text.Text == parameters
+                            && text.Visibility == Visibility.Visible && text.TextWrapping == TextWrapping.Wrap),
+                            "Task parameters did not follow the submitted options or selected language");
+                        Check(!FeedbackTestWindow.Descendants<TextBlock>(view).Any(text =>
+                            AutomationProperties.GetAutomationId(text) == "Intelligent.Task.Backend"),
+                            "Task rows must not show CPU/GPU backend badges");
                         var expander = FeedbackTestWindow.Descendants<Expander>(view).Single(item => ReferenceEquals(item.DataContext, failed));
                         expander.IsExpanded = true;
                         await context.WaitForLayoutAsync();

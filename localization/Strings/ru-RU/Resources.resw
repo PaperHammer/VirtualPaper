@@ -2368,4 +2368,9 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Форматы:</value></data>
   <data name="LockScreen_Recent" xml:space="preserve"><value>Недавние изображения</value></data>
   <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Здесь появятся изображения, установленные через VirtualPaper.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Параметры стиля</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Интенсивность стиля</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Сохранить исходные цвета</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Сила: {0} · Исходные цвета: {1} · Улучшение на GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
 </root>

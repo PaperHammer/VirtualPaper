@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -28,6 +29,10 @@ namespace VirtualPaper.IntelligentPanel.Models {
             EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} x{Magnification}",
             _ => string.Empty
         };
+        public string ParametersText => string.Format(CultureInfo.CurrentCulture,
+            LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters),
+            Data.TargetWidth, Data.TargetHeight,
+            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off));
         #endregion
 
         #region task status
@@ -113,6 +118,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         internal void RefreshLanguage() {
             OnPropertyChanged(nameof(ModeText));
+            OnPropertyChanged(nameof(ParametersText));
             OnPropertyChanged(nameof(StatusText));
             RefreshPreservation();
             RefreshBackend();

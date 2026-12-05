@@ -15,6 +15,22 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         internal ResettableCompletionSource<IIntelliData?>? IntelligentCTS { get; set; }
 
         public bool ShowGpuOptions { get; }
+        public double Strength {
+            get => _strength;
+            set {
+                if (!double.IsFinite(value)) return;
+                value = Math.Clamp(value, 0, 100);
+                if (_strength == value) return;
+                _strength = value;
+                OnPropertyChanged(); OnPropertyChanged(nameof(StrengthText)); OnPropertyChanged(nameof(CanUseEnhancementGpu));
+            }
+        }
+        public string StrengthText => $"{Strength:0}%";
+        public bool PreserveColor {
+            get => _preserveColor;
+            set { if (_preserveColor == value) return; _preserveColor = value; OnPropertyChanged(); }
+        }
+        public bool CanUseEnhancementGpu => ShowGpuOptions && Strength > 0;
         public bool UseGpu {
             get => _useGpu;
             set {
@@ -52,7 +68,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             var input = new StyleTransferData(
                 SourceFilePath, SourceFileSize!, SourceFileExt!, _sourceFileWidth, _sourceFileHeight,
                 imgFilePath, SelectedStyle.Name, SelectedStyle.FileSize ?? string.Empty, SelectedStyle.FileExt ?? string.Empty,
-                SelectedStyle.NameKey, UseGpu);
+                SelectedStyle.NameKey, UseGpu, (float)(Strength / 100), PreserveColor);
             IntelligentCTS?.TrySetResult(input);
         }
 
@@ -231,10 +247,14 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             SourceFileResolution = null;      
             IsNextEnable = false;
             UseGpu = ShowGpuOptions;
+            Strength = 100;
+            PreserveColor = false;
         }
 
         internal StyleOptionItem[] StyleOptions = null!;
         private uint _sourceFileWidth, _sourceFileHeight;
         private bool _useGpu;
+        private double _strength = 100;
+        private bool _preserveColor;
     }
 }

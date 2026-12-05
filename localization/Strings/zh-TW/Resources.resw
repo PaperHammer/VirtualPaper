@@ -2387,4 +2387,9 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>支援類型：</value></data>
   <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用</value></data>
   <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>透過 VirtualPaper 套用的圖片會顯示在這裡。</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>風格選項</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>風格強度</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>保留原色</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度：{0} · 保留原色：{1} · GPU 增強：{2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>輸出：{0} × {1} · GPU：{2}</value></data>
 </root>

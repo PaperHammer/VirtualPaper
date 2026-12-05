@@ -302,6 +302,8 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Style_Type_ColoredPencil = nameof(Intelligent_Style_Type_ColoredPencil);
             public const string Intelligent_Style_Type_OutlineDrawing = nameof(Intelligent_Style_Type_OutlineDrawing);
             public const string Intelligent_Style_Type_Ukiyoe = nameof(Intelligent_Style_Type_Ukiyoe);
+            public const string Intelligent_Style_TaskParameters = nameof(Intelligent_Style_TaskParameters);
+            public const string Intelligent_Enhance_TaskParameters = nameof(Intelligent_Enhance_TaskParameters);
             public const string Intelligent_Backend_Gpu = nameof(Intelligent_Backend_Gpu);
             public const string Intelligent_Backend_Cpu = nameof(Intelligent_Backend_Cpu);
             public const string Intelligent_Backend_Mixed = nameof(Intelligent_Backend_Mixed);

@@ -18,6 +18,53 @@ public class TaskExecutionTests {
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
+    public async Task ZeroStyleStrength_DoesNotLoadEitherModelAndKeepsOriginalBytes(bool readOnlySource) {
+        await using var fixture = new Fixture(style: true);
+        fixture.Engine.FailureStage = "load";
+        var item = fixture.Add(strength: 0, readOnlySource: readOnlySource);
+        await item.Execution.WaitAsync(TimeSpan.FromSeconds(8));
+        Assert.IsTrue(item.IsCompleted);
+        Assert.IsEmpty(fixture.Engine.StyleStrengths);
+        Assert.IsEmpty(fixture.Engine.GpuRequests);
+        CollectionAssert.AreEqual(fixture.InputBytes, File.ReadAllBytes(Fixture.Result(item)!));
+        Assert.AreEqual(readOnlySource, (File.GetAttributes(Fixture.Source(item)) & FileAttributes.ReadOnly) != 0);
+        Assert.IsFalse((File.GetAttributes(Fixture.Result(item)!) & FileAttributes.ReadOnly) != 0);
+    }
+
+    [TestMethod]
+    public async Task InvalidEnhancedOutput_CleansStyleTaskFilesAndAllowsNextTask() {
+        await using var fixture = new Fixture(style: true);
+        fixture.Engine.CorruptNextEnhancedOutput = true;
+        var failed = fixture.Add();
+        await failed.Execution.WaitAsync(TimeSpan.FromSeconds(8));
+        Assert.AreEqual(TaskStatus.Faulted, Fixture.Status(failed));
+        Assert.IsFalse(failed.IsTemporaryResult);
+        Assert.IsEmpty(Directory.GetDirectories(Constants.CommonPaths.TempDir), "Invalid model output must be cleaned after finalization fails.");
+        CollectionAssert.AreEqual(fixture.InputBytes, File.ReadAllBytes(Fixture.Source(failed)));
+        var next = fixture.Add();
+        await next.Execution.WaitAsync(TimeSpan.FromSeconds(8));
+        Assert.IsTrue(next.IsCompleted, "Finalization failure must return the concurrency permit.");
+        using var result = new Bitmap(Fixture.Result(next)!);
+        Assert.AreEqual(2, result.Width);
+        Assert.AreEqual(2, result.Height);
+    }
+
+    [TestMethod]
+    public async Task StyleOptions_AlwaysEnhanceAfterTransfer_AndRestoreAlpha() {
+        await using var fixture = new Fixture(style: true);
+        var item = fixture.Add(strength: 0.4f, preserveColor: true, useGpu: false);
+        await item.Execution.WaitAsync(TimeSpan.FromSeconds(8));
+        Assert.IsTrue(item.IsCompleted);
+        CollectionAssert.AreEqual(new[] { 0.4f }, fixture.Engine.StyleStrengths.ToArray());
+        CollectionAssert.AreEqual(new[] { false }, fixture.Engine.GpuRequests.ToArray());
+        Assert.AreEqual(1, fixture.Engine.Runs, "Even a small source must pass through enhancement after style transfer.");
+        using var result = new Bitmap(Fixture.Result(item)!);
+        Assert.AreEqual(2, result.Width); Assert.AreEqual(2, result.Height);
+        Assert.AreEqual(0, result.GetPixel(1, 0).A);
+    }
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     public async Task EachTask_ForwardsItsOwnGpuChoice_ToTheEnhancementStage(bool style) {
         await using var fixture = new Fixture(style);
         var cpu = fixture.Add(useGpu: false);
@@ -48,7 +95,8 @@ public class TaskExecutionTests {
             Assert.AreEqual(style ? 2 : 4, output.Width);
             Assert.AreEqual(style ? 2 : 4, output.Height);
             CollectionAssert.AreEqual(fixture.InputBytes, File.ReadAllBytes(Fixture.Source(item)));
-            if (style) await WaitAsync(() => !File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "styled.png")));
+            if (style) await WaitAsync(() => !File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "styled.png"))
+                && !File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "upscaled.png")));
         }
     }
 
@@ -168,11 +216,13 @@ public class TaskExecutionTests {
             AppServiceLocator.Services = _services;
         }
 
-        public IntelligentTaskItem Add(bool useGpu = true) {
+        public IntelligentTaskItem Add(bool useGpu = true, float strength = 1, bool preserveColor = false, bool readOnlySource = false) {
             string path = Path.Combine(_root, $"source-{_next++}.png");
             File.WriteAllBytes(path, InputBytes);
+            if (readOnlySource) File.SetAttributes(path, FileAttributes.ReadOnly);
             bool added = _style
-                ? _styles.AddTask(new StyleTransferData(path, "100 B", ".png", 2, 2, path, "Test", "100 B", ".png", useGpu: useGpu))
+                ? _styles.AddTask(new StyleTransferData(path, "100 B", ".png", 2, 2, path, "Test", "100 B", ".png", useGpu: useGpu,
+                    strength: strength, preserveColor: preserveColor))
                 : _super.AddTask(new SuperResolutionData(path, "100 B", ".png", 2, 2, EnhanceMode.SuperResolution, 2, 4, 4, useGpu));
             Assert.IsTrue(added);
             IntelligentTaskItem item = _style ? _styles.Tasks[^1] : _super.Tasks[^1];
@@ -195,6 +245,7 @@ public class TaskExecutionTests {
                 _services.Dispose(); Engine.Dispose();
                 AppServiceLocator.Services = _previous!;
                 Constants.CommonPaths.TestRootDir = _oldRoot; Constants.IsTestMode = _oldMode;
+                foreach (var item in _items) File.SetAttributes(Source(item), FileAttributes.Normal);
                 Directory.Delete(_root, recursive: true);
             }
         }
@@ -207,6 +258,7 @@ public class TaskExecutionTests {
 
     private sealed class Engine(bool hold) : IStyleTransfer, ISuperResolution, IInferenceModelProvider<ISuperResolution> {
         public ConcurrentQueue<bool> GpuRequests { get; } = new();
+        public ConcurrentQueue<float> StyleStrengths { get; } = new();
         public Task<InferenceModelLease<ISuperResolution>> AcquireAsync(bool useGpu, CancellationToken token = default) {
             token.ThrowIfCancellationRequested();
             GpuRequests.Enqueue(useGpu);
@@ -220,10 +272,12 @@ public class TaskExecutionTests {
         public int MaximumActive => Volatile.Read(ref _maximum);
         public int Runs => Volatile.Read(ref _runs);
         public string? FailureStage { get; set; }
+        public bool CorruptNextEnhancedOutput { get; set; }
         public ConcurrentDictionary<string, string> Directories { get; } = new(StringComparer.OrdinalIgnoreCase);
         public void Release() => _release.Set();
         public void LoadModel(string? path = null) => FailIfRequested("load", null);
         public string RunAndSave(string input, string style, string output, float alpha = 1, int contentSize = 512, int styleSize = 512, CancellationToken ct = default) {
+            StyleStrengths.Enqueue(alpha);
             Directories[input] = Path.GetDirectoryName(output)!;
             FailIfRequested("style", output);
             ct.ThrowIfCancellationRequested(); File.Copy(input, output, true); return output;
@@ -238,6 +292,11 @@ public class TaskExecutionTests {
             try {
                 FailIfRequested("upscale", output);
                 _release.Wait(ct); ct.ThrowIfCancellationRequested();
+                if (CorruptNextEnhancedOutput) {
+                    CorruptNextEnhancedOutput = false;
+                    File.WriteAllText(output, "invalid enhanced output");
+                    return output;
+                }
                 using var source = new Bitmap(input);
                 using var scaled = new Bitmap(source, checked((int)width), checked((int)height));
                 scaled.Save(output, ImageFormat.Png); return output;

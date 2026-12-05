@@ -2368,4 +2368,9 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>지원 형식:</value></data>
   <data name="LockScreen_Recent" xml:space="preserve"><value>최근 사용</value></data>
   <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>VirtualPaper에서 적용한 이미지가 여기에 표시됩니다.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>스타일 옵션</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>스타일 강도</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>원본 색상 유지</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>강도: {0} · 원본 색상: {1} · GPU 향상: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>출력: {0} × {1} · GPU: {2}</value></data>
 </root>

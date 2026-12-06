@@ -2424,5 +2424,23 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>Unable to play this comparison. Preview the result separately.</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Estimating… · {0} elapsed</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>~{0} left · {1} elapsed</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Time taken: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}m {1}s</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}h {1}m {2}s</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>Compare</value></data>
 </root>

@@ -2411,5 +2411,23 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>Не удалось воспроизвести сравнение. Откройте просмотр результата.</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Оценка… · прошло {0}</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>Осталось ~{0} · прошло {1}</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Затрачено: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0} с</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0} мин {1} с</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0} ч {1} мин {2} с</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>Сравнить</value></data>
 </root>

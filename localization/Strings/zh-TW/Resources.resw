@@ -2430,5 +2430,23 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>無法播放此比較，請另行預覽處理結果。</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>估算中 · 已用 {0}</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>預計剩餘約 {0} · 已用 {1}</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>耗時 {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}分{1}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}時{1}分{2}秒</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>比較</value></data>
 </root>

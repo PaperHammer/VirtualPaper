@@ -2411,5 +2411,23 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>No se puede reproducir esta comparación. Abra la vista previa del resultado.</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Calculando… · {0} transcurridos</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>Quedan ~{0} · {1} transcurridos</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Duración: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0} h {1} min {2} s</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>Comparar</value></data>
 </root>

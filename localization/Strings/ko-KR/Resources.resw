@@ -2411,5 +2411,23 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>비교 영상을 재생할 수 없습니다. 결과를 따로 미리 보세요.</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>예상 시간 계산 중 · {0} 경과</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>약 {0} 남음 · {1} 경과</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>소요 시간: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}초</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}분 {1}초</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}시간 {1}분 {2}초</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>비교</value></data>
 </root>

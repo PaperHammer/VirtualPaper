@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using VirtualPaper.Common;
@@ -25,6 +26,44 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public abstract bool IsProcessing { get; }
         public abstract bool IsCompleted { get; }
         protected abstract void NotifyCommandsCanExecuteChanged();
+
+        internal virtual TaskTimingKey? TimingKey => null;
+        public bool HasTiming => _timing.Snapshot().Started;
+        public string TimingText {
+            get {
+                var timing = _timing.Snapshot();
+                if (!timing.Started) return string.Empty;
+                string elapsed = FormatDuration(timing.Elapsed);
+                if (!IsProcessing) return string.Format(CultureInfo.CurrentCulture,
+                    LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_ElapsedTime), elapsed);
+                return timing.Remaining is { } remaining
+                    ? string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_TimeRemaining),
+                        FormatDuration(remaining, roundUp: true), elapsed)
+                    : string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_TimeEstimating), elapsed);
+            }
+        }
+
+        internal static string FormatDuration(TimeSpan duration, bool roundUp = false) {
+            // 剩余时间向上取整；已用时间取完整秒，再统一进位，避免出现 60 秒或跨日归零
+            long seconds = Math.Max(0, (long)(roundUp ? Math.Ceiling(duration.TotalSeconds) : Math.Floor(duration.TotalSeconds)));
+            if (seconds >= 3600) return string.Format(CultureInfo.CurrentCulture,
+                LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_DurationHours), seconds / 3600, seconds / 60 % 60, seconds % 60);
+            if (seconds >= 60) return string.Format(CultureInfo.CurrentCulture,
+                LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_DurationMinutes), seconds / 60, seconds % 60);
+            return string.Format(CultureInfo.CurrentCulture,
+                LanguageUtil.GetI18n(Constants.I18n.Intelligent_Task_DurationSeconds), seconds);
+        }
+
+        protected void UpdateTaskTiming() {
+            if (IsProcessing) _timing.Start(TimingKey);
+            else _timing.Stop(IsCompleted);
+            OnPropertyChanged(nameof(HasTiming));
+            RefreshTiming();
+        }
+
+        protected void ReportTimingProgress(double value) => _timing.ReportProgress(value);
+        internal void BeginProgressTiming() => _timing.BeginProgress();
+        internal void RefreshTiming() => OnPropertyChanged(nameof(TimingText));
 
         public string FailureReason => _failureReason;
 
@@ -110,6 +149,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         }
 
         private string _failureReason = string.Empty;
+        private readonly TaskTiming _timing = new();
         private bool _hasBackendInfo;
         private bool _usedCpu;
         private bool _usedGpu;

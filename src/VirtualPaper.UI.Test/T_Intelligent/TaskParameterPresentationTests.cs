@@ -20,6 +20,12 @@ public class TaskParameterPresentationTests {
         [Constants.I18n.Intelligent_Enhance_TaskParameters] = "Output={0}×{1}; GPU={2}",
         [Constants.I18n.Intelligent_Enhance_TaskFrameRates] = "FPS: {0:0.###} → {1:0.###}",
         [Constants.I18n.Intelligent_Enhance_Interpolation] = "AI interpolation",
+        [Constants.I18n.Intelligent_Task_TimeEstimating] = "Estimating; elapsed={0}",
+        [Constants.I18n.Intelligent_Task_TimeRemaining] = "Remaining={0}; elapsed={1}",
+        [Constants.I18n.Intelligent_Task_ElapsedTime] = "Elapsed={0}",
+        [Constants.I18n.Intelligent_Task_DurationSeconds] = "{0}s",
+        [Constants.I18n.Intelligent_Task_DurationMinutes] = "{0}m {1}s",
+        [Constants.I18n.Intelligent_Task_DurationHours] = "{0}h {1}m {2}s",
         [Constants.I18n.Text_On] = "On",
         [Constants.I18n.Text_Off] = "Off"
     };
@@ -85,6 +91,69 @@ public class TaskParameterPresentationTests {
             + (interpolate ? " · AI interpolation" : string.Empty), task.ParametersText);
         Assert.DoesNotContain('\n', task.ParametersText);
         Assert.DoesNotContain('\r', task.ParametersText);
+    }
+
+    [TestMethod]
+    [DataRow(false, TaskStatus.RanToCompletion)]
+    [DataRow(true, TaskStatus.RanToCompletion)]
+    [DataRow(false, TaskStatus.Faulted)]
+    [DataRow(true, TaskStatus.Faulted)]
+    [DataRow(false, TaskStatus.Canceled)]
+    [DataRow(true, TaskStatus.Canceled)]
+    public void Timing_StartsOnlyWhenProcessing_AndRefreshesFinishedLanguage(bool style, TaskStatus finishedStatus) {
+        var enhancement = new SuperResolutionTaskItem(new SuperResolutionData("source.png", "", ".png", 43, 21,
+            EnhanceMode.QualityRestore, 1, 43, 21, false));
+        var transfer = new StyleTransferTaskItem(new StyleTransferData("source.png", "", ".png", 43, 21,
+            "style.png", "style", "", ".png"));
+        using var enhancementCancellation = enhancement.Cts;
+        using var transferCancellation = transfer.Cts;
+        IntelligentTaskItem task = style ? transfer : enhancement;
+        Assert.IsFalse(task.HasTiming); Assert.AreEqual(string.Empty, task.TimingText);
+        if (style) transfer.Status = TaskStatus.WaitingToRun; else enhancement.Status = TaskStatus.WaitingToRun;
+        Assert.IsFalse(task.HasTiming);
+        if (style) transfer.Status = TaskStatus.Running; else enhancement.Status = TaskStatus.Running;
+        Assert.IsTrue(task.HasTiming); StringAssert.Contains(task.TimingText, "elapsed=");
+        if (style) transfer.Status = finishedStatus; else enhancement.Status = finishedStatus;
+        string finished = task.TimingText;
+        StringAssert.StartsWith(finished, "Elapsed=");
+        task.RefreshTiming();
+        Assert.AreEqual(finished, task.TimingText);
+        _strings[Constants.I18n.Intelligent_Task_ElapsedTime] = "耗时={0}";
+        _strings[Constants.I18n.Intelligent_Task_DurationSeconds] = "{0}秒";
+        _strings[Constants.I18n.Intelligent_Task_DurationMinutes] = "{0}分{1}秒";
+        _strings[Constants.I18n.Intelligent_Task_DurationHours] = "{0}时{1}分{2}秒";
+        if (style) transfer.RefreshLanguage(); else enhancement.RefreshLanguage();
+        StringAssert.StartsWith(task.TimingText, "耗时=");
+        StringAssert.EndsWith(task.TimingText, "秒");
+    }
+
+    [TestMethod]
+    [DataRow(-1d, false, "0s")]
+    [DataRow(0d, false, "0s")]
+    [DataRow(0.9d, false, "0s")]
+    [DataRow(0.01d, true, "1s")]
+    [DataRow(59.9d, false, "59s")]
+    [DataRow(59.01d, true, "1m 0s")]
+    [DataRow(60d, false, "1m 0s")]
+    [DataRow(61d, false, "1m 1s")]
+    [DataRow(1644d, false, "27m 24s")]
+    [DataRow(3599d, false, "59m 59s")]
+    [DataRow(3599.1d, true, "1h 0m 0s")]
+    [DataRow(3600d, false, "1h 0m 0s")]
+    [DataRow(3723d, false, "1h 2m 3s")]
+    [DataRow(90061d, false, "25h 1m 1s")]
+    public void Duration_UsesHourMinuteSecondUnitsAndCarriesAfterRounding(double seconds, bool roundUp, string expected) =>
+        Assert.AreEqual(expected, IntelligentTaskItem.FormatDuration(TimeSpan.FromSeconds(seconds), roundUp));
+
+    [TestMethod]
+    public void Duration_UsesLocalizedUnitsWhenLanguageChanges() {
+        var duration = TimeSpan.FromSeconds(3723);
+        Assert.AreEqual("1h 2m 3s", IntelligentTaskItem.FormatDuration(duration));
+        _strings[Constants.I18n.Intelligent_Task_DurationSeconds] = "{0}秒";
+        _strings[Constants.I18n.Intelligent_Task_DurationMinutes] = "{0}分{1}秒";
+        _strings[Constants.I18n.Intelligent_Task_DurationHours] = "{0}时{1}分{2}秒";
+        Assert.AreEqual("1时2分3秒", IntelligentTaskItem.FormatDuration(duration));
+        Assert.AreEqual("27分24秒", IntelligentTaskItem.FormatDuration(TimeSpan.FromSeconds(1644)));
     }
 
     [TestMethod]

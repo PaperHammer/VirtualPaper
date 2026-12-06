@@ -116,6 +116,7 @@
                                                             Visibility="{x:Bind IsProcessing, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=!}"/>
                                                     </Grid>
                                                 </ContentControl>
+                                                <comp:TaskTimingText/>
                                                 <TextBlock AutomationProperties.AutomationId="Intelligent.Task.FailureReason"
                                                     Text="{x:Bind FailureReason, Mode=OneWay}" FontSize="12"
                                                     TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" MaxWidth="240"

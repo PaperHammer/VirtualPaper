@@ -308,6 +308,12 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Style_Type_Ukiyoe = nameof(Intelligent_Style_Type_Ukiyoe);
             public const string Intelligent_Style_TaskParameters = nameof(Intelligent_Style_TaskParameters);
             public const string Intelligent_Enhance_TaskParameters = nameof(Intelligent_Enhance_TaskParameters);
+            public const string Intelligent_Task_TimeEstimating = nameof(Intelligent_Task_TimeEstimating);
+            public const string Intelligent_Task_TimeRemaining = nameof(Intelligent_Task_TimeRemaining);
+            public const string Intelligent_Task_ElapsedTime = nameof(Intelligent_Task_ElapsedTime);
+            public const string Intelligent_Task_DurationSeconds = nameof(Intelligent_Task_DurationSeconds);
+            public const string Intelligent_Task_DurationMinutes = nameof(Intelligent_Task_DurationMinutes);
+            public const string Intelligent_Task_DurationHours = nameof(Intelligent_Task_DurationHours);
             public const string Intelligent_Enhance_TaskFrameRates = nameof(Intelligent_Enhance_TaskFrameRates);
             public const string Intelligent_Enhance_Interpolation = nameof(Intelligent_Enhance_Interpolation);
             public const string Intelligent_Enhance_FrameRateValue = nameof(Intelligent_Enhance_FrameRateValue);

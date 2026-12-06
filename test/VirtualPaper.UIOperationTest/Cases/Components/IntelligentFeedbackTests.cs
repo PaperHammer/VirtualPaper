@@ -120,6 +120,11 @@ internal static class IntelligentFeedbackTests {
                         await context.WaitForLayoutAsync();
                         Check(indicator.IsActive && indicator.IsIndeterminate && indicator.Visibility == Visibility.Visible,
                             "Running tasks must show a continuously animated activity ring");
+                        var taskTiming = FeedbackTestWindow.Descendants<TaskTimingText>(view).Single(control =>
+                            ReferenceEquals(control.DataContext, failed));
+                        Check(failed.HasTiming && taskTiming.Visibility == Visibility.Visible
+                            && FeedbackTestWindow.Descendants<TextBlock>(taskTiming).Single().Text == failed.TimingText,
+                            "Running tasks must show the shared time estimate and elapsed time");
                         var status = FeedbackTestWindow.Descendants<ContentControl>(view).Single(control =>
                             AutomationProperties.GetAutomationId(control) == "Intelligent.Task.Status"
                             && ReferenceEquals(control.DataContext, failed));
@@ -132,6 +137,8 @@ internal static class IntelligentFeedbackTests {
                             Check(!indicator.IsActive && indicator.Visibility == Visibility.Collapsed
                                 && FeedbackTestWindow.Descendants<TextBlock>(status).Single().Visibility == Visibility.Visible,
                                 "Only running tasks should animate; settled and queued tasks keep their text status");
+                            Check(FeedbackTestWindow.Descendants<TextBlock>(taskTiming).Single().Text == failed.TimingText,
+                                "Finished tasks must retain their measured elapsed time");
                         }
                     }
                 }

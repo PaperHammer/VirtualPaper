@@ -134,6 +134,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                     }, ct);
 
                     taskItem.IsIndeterminate = !isVideo;
+                    taskItem.BeginProgressTiming();
                     var progress = new Progress<double>(value => taskItem.Progress = value);
                     await _pipeline.RunAsync(superResolution, data.SourceFilePath, outputPath,
                         data.TargetWidth, data.TargetHeight, progress: progress, outputFrameRate: data.OutputFrameRate,

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using VirtualPaper.Common;
+using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent.Utils;
 
@@ -39,12 +40,15 @@ namespace VirtualPaper.IntelligentPanel.Models {
         #endregion
 
         #region task status
+        internal override TaskTimingKey? TimingKey => new(Data.Strength == 0 ? "StyleCopy" : "StyleTransfer",
+            Data.UseGpu, Data.Width, Data.Height, Data.Width, Data.Height);
         private TaskStatus _status = TaskStatus.Created;
         public TaskStatus Status {
             get => _status;
             set {
                 if (_status == value) return;
                 _status = value;
+                UpdateTaskTiming();
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(IsPending));
@@ -89,7 +93,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         private double _progress;
         public double Progress {
             get => _progress;
-            set { if (_progress == value) return; _progress = value; OnPropertyChanged(); }
+            set { if (_progress == value) return; _progress = value; ReportTimingProgress(value); OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -125,6 +129,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
             OnPropertyChanged(nameof(StatusText));
             RefreshPreservation();
             RefreshBackend();
+            RefreshTiming();
         }
 
         protected override void NotifyCommandsCanExecuteChanged() {

@@ -2411,5 +2411,23 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
     <value>Dieser Vergleich kann nicht wiedergegeben werden. Öffnen Sie die Ergebnisvorschau.</value>
   </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Schätzung… · {0} vergangen</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>Noch ca. {0} · {1} vergangen</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Dauer: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0} h {1} min {2} s</value>
+  </data>
   <data name="Text_Compare" xml:space="preserve"><value>Vergleichen</value></data>
 </root>

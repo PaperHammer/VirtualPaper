@@ -1,11 +1,6 @@
 {
-  "fingerprint": "507D17626CA5DDD508F6394E50B5E88A585ABCFDB962A757E3E9ED09A33A7BA9303B5B608D390906451D29C5FA7DE31F5A84C94674176E484E3688BE074FDD82",
-  "nvCodec": {
-    "version": "13.0.19.0",
-    "sourceUrl": "https://codeload.github.com/FFmpeg/nv-codec-headers/tar.gz/refs/tags/n13.0.19.0",
-    "sourceSha256": "86d15d1a7c0ac73a0eafdfc57bebfeba7da8264595bf531cf4d8db1c22940116"
-  },
-  "version": "9.1",
+  "sourceUrl": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+  "sourceSha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
   "configure": [
     "--target-os=mingw32",
     "--arch=x86_64",
@@ -18,24 +13,21 @@
     "--disable-everything",
     "--enable-ffmpeg",
     "--disable-ffplay",
-    "--disable-ffprobe",
     "--disable-doc",
     "--disable-debug",
     "--enable-small",
     "--disable-network",
     "--disable-autodetect",
     "--disable-iconv",
-    "--disable-x86asm",
     "--disable-avdevice",
-    "--disable-swscale",
     "--disable-swresample",
     "--enable-static",
     "--disable-shared",
     "--disable-pthreads",
     "--enable-w32threads",
     "--enable-protocol=file,pipe",
-    "--enable-demuxer=rawvideo,mov,matroska,avi,asf,aac,mp3,wav",
-    "--enable-muxer=mp4,mov,matroska,avi,asf,tgp,tg2",
+    "--enable-demuxer=rawvideo,mov,matroska,avi,asf,aac,mp3,wav,srt,ffmetadata,image2",
+    "--enable-muxer=mp4,mov,matroska,avi,asf,tgp,tg2,rawvideo",
     "--enable-parser=aac,h264,hevc,mpeg4video,mpegaudio,opus,vp8,vp9,vorbis,vc1",
     "--enable-bsf=aac_adtstoasc,h264_mp4toannexb,hevc_mp4toannexb,extract_extradata,mpeg4_unpack_bframes",
     "--extra-cflags=-ffunction-sections",
@@ -43,15 +35,45 @@
     "--extra-ldflags=-Wl,--gc-sections",
     "--enable-ffnvcodec",
     "--enable-nvenc",
-    "--enable-encoder=hevc_nvenc",
-    "--enable-decoder=rawvideo"
+    "--enable-gpl",
+    "--enable-version3",
+    "--enable-swscale",
+    "--enable-filter=scale,format,null,transpose,hflip,vflip,rotate",
+    "--enable-libx264",
+    "--enable-libx265",
+    "--pkg-config-flags=--static",
+    "--enable-encoder=h264_nvenc,hevc_nvenc,h264_mf,hevc_mf,libx264,libx265,rawvideo",
+    "--enable-ffprobe",
+    "--enable-decoder=rawvideo,h264,hevc,mpeg4,mjpeg,wmv1,wmv2,wmv3,vc1,h263,h263p,msmpeg4v1,msmpeg4v2,msmpeg4v3,mpeg1video,mpeg2video,vp8,vp9,bmp,gif",
+    "--enable-mediafoundation"
   ],
+  "x265": {
+    "version": "4.2",
+    "sourceUrl": "https://download.videolan.org/videolan/x265/x265_4.2.tar.gz",
+    "sourceSha256": "40b1ea0453e0309f0eba934e0ddf533f8f6295966679e8894e8f1c1c8d5e1210"
+  },
+  "fingerprint": "16BFCA12EB20282E073A86A9C5E467149F73CF8D636FC6DFD0F69A3AD0ECFCBE724B657C9713B43BCE0FCAAEC4A4F335F6151612D68E1053AE0F407424EECE77",
+  "nvCodec": {
+    "version": "13.0.19.0",
+    "sourceUrl": "https://codeload.github.com/FFmpeg/nv-codec-headers/tar.gz/refs/tags/n13.0.19.0",
+    "sourceSha256": "86d15d1a7c0ac73a0eafdfc57bebfeba7da8264595bf531cf4d8db1c22940116"
+  },
+  "sha256": "0AD07390534EA3EAAFAE0434466E889020821CEDA9B0B40C6CC082845536D3A1",
+  "ffprobeSha256": "9BCADA41E1F4E0AC338F03816E73AD5A0323694BE56E5074E190741065269F72",
   "compiler": "gcc.exe (x86_64-posix-seh-rev0, Built by MinGW-Builds project) 16.1.0",
-  "sha256": "6998B26D2F110BEB82D4FB2EA0587B4EB448C4E9725B8C43869D19D6807509B6",
-  "sourceSha256": "1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433",
-  "sourceUrl": "https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz",
+  "x264": {
+    "version": "c24e06c2e184345ceb33eb20a15d1024d9fd3497",
+    "sourceUrl": "https://codeload.github.com/mirror/x264/tar.gz/c24e06c2e184345ceb33eb20a15d1024d9fd3497",
+    "sourceSha256": "090d730e867fc63631782a1287974635d1237d0fa7c6fd1d09fd543620a56689"
+  },
   "pkgConfig": {
     "url": "https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-pkgconf-1~3.0.9-1-any.pkg.tar.zst",
     "sha256": "493f658b5bf66df7d7be4e47b5e14ef360029dd111ad329b8247018ff513d455"
+  },
+  "version": "9.1",
+  "nasm": {
+    "version": "2.16.03",
+    "sourceUrl": "https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/nasm-2.16.03-win64.zip",
+    "sourceSha256": "3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6"
   }
 }

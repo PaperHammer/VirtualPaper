@@ -8,9 +8,9 @@
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 
-	<!-- Prebuilt, reviewed container-copy/HEVC tool. Application builds never compile or download FFmpeg. -->
+	<!-- Prebuilt, reviewed container-copy/hardware/software encoding tool. Application builds never compile or download FFmpeg. -->
 	<ItemGroup>
-		<Content Include="Tools\FFmpeg\ffmpeg.exe;Tools\FFmpeg\COPYING.LGPLv2.1;Tools\FFmpeg\NV-CODEC-LICENSE.txt;Tools\FFmpeg\build.json">
+		<Content Include="Tools\FFmpeg\ffmpeg.exe;Tools\FFmpeg\ffprobe.exe;Tools\FFmpeg\COPYING.LGPLv2.1;Tools\FFmpeg\COPYING.GPLv3;Tools\FFmpeg\X264-LICENSE.txt;Tools\FFmpeg\X265-LICENSE.txt;Tools\FFmpeg\NV-CODEC-LICENSE.txt;Tools\FFmpeg\build.json">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
 		</Content>

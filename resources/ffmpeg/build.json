@@ -14,24 +14,21 @@
     "--disable-everything",
     "--enable-ffmpeg",
     "--disable-ffplay",
-    "--disable-ffprobe",
     "--disable-doc",
     "--disable-debug",
     "--enable-small",
     "--disable-network",
     "--disable-autodetect",
     "--disable-iconv",
-    "--disable-x86asm",
     "--disable-avdevice",
-    "--disable-swscale",
     "--disable-swresample",
     "--enable-static",
     "--disable-shared",
     "--disable-pthreads",
     "--enable-w32threads",
     "--enable-protocol=file,pipe",
-    "--enable-demuxer=rawvideo,mov,matroska,avi,asf,aac,mp3,wav",
-    "--enable-muxer=mp4,mov,matroska,avi,asf,tgp,tg2",
+    "--enable-demuxer=rawvideo,mov,matroska,avi,asf,aac,mp3,wav,srt,ffmetadata,image2",
+    "--enable-muxer=mp4,mov,matroska,avi,asf,tgp,tg2,rawvideo",
     "--enable-parser=aac,h264,hevc,mpeg4video,mpegaudio,opus,vp8,vp9,vorbis,vc1",
     "--enable-bsf=aac_adtstoasc,h264_mp4toannexb,hevc_mp4toannexb,extract_extradata,mpeg4_unpack_bframes",
     "--extra-cflags=-ffunction-sections",
@@ -39,8 +36,17 @@
     "--extra-ldflags=-Wl,--gc-sections",
     "--enable-ffnvcodec",
     "--enable-nvenc",
-    "--enable-encoder=hevc_nvenc",
-    "--enable-decoder=rawvideo"
+    "--enable-gpl",
+    "--enable-version3",
+    "--enable-swscale",
+    "--enable-filter=scale,format,null,transpose,hflip,vflip,rotate",
+    "--enable-libx264",
+    "--enable-libx265",
+    "--pkg-config-flags=--static",
+    "--enable-encoder=h264_nvenc,hevc_nvenc,h264_mf,hevc_mf,libx264,libx265,rawvideo",
+    "--enable-ffprobe",
+    "--enable-decoder=rawvideo,h264,hevc,mpeg4,mjpeg,wmv1,wmv2,wmv3,vc1,h263,h263p,msmpeg4v1,msmpeg4v2,msmpeg4v3,mpeg1video,mpeg2video,vp8,vp9,bmp,gif",
+    "--enable-mediafoundation"
   ],
   "nvCodec": {
     "version": "13.0.19.0",
@@ -50,5 +56,20 @@
   "pkgConfig": {
     "url": "https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-pkgconf-1~3.0.9-1-any.pkg.tar.zst",
     "sha256": "493f658b5bf66df7d7be4e47b5e14ef360029dd111ad329b8247018ff513d455"
+  },
+  "x264": {
+    "version": "c24e06c2e184345ceb33eb20a15d1024d9fd3497",
+    "sourceUrl": "https://codeload.github.com/mirror/x264/tar.gz/c24e06c2e184345ceb33eb20a15d1024d9fd3497",
+    "sourceSha256": "090d730e867fc63631782a1287974635d1237d0fa7c6fd1d09fd543620a56689"
+  },
+  "x265": {
+    "version": "4.2",
+    "sourceUrl": "https://download.videolan.org/videolan/x265/x265_4.2.tar.gz",
+    "sourceSha256": "40b1ea0453e0309f0eba934e0ddf533f8f6295966679e8894e8f1c1c8d5e1210"
+  },
+  "nasm": {
+    "version": "2.16.03",
+    "sourceUrl": "https://www.nasm.us/pub/nasm/releasebuilds/2.16.03/win64/nasm-2.16.03-win64.zip",
+    "sourceSha256": "3ee4782247bcb874378d02f7eab4e294a84d3d15f3f6ee2de2f47a46aa7226e6"
   }
 }

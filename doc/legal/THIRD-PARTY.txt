@@ -33,16 +33,22 @@ Native OpenCV binaries and their embedded dependencies must also retain their
 own required notices; the wrapper's license is not a substitute for those terms.
 
 FFmpeg — the FFmpeg developers and contributors
-Version: 9.1, custom x64 container-copy/HEVC hardware build; LGPL 2.1 or later.
+Version: 9.1, custom x64 FFmpeg/FFprobe decoding, container-copy and hardware/software encoding build; GPL 3 or later.
 Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
-Original: licenses/FFmpeg.LGPL-2.1.txt
+Originals: licenses/FFmpeg.GPL-3.0.txt and licenses/FFmpeg.LGPL-2.1.txt
 Build recipe: resources/ffmpeg/build.json and .github/scripts/Build-Ffmpeg.ps1
 in the VirtualPaper source repository. The bundled Tools/FFmpeg/build.json
-records the source checksum, compiler, configure flags and executable checksum.
-No external codec libraries, GPL or nonfree components are enabled.
-The executable copies container streams and provides HEVC hardware encoding.
-AI inference remains in the application; lower-resolution encoding also uses
-Windows media APIs. NVIDIA header notices are retained separately below.
+records each source URL/checksum, compiler, configure flags and both executable checksums.
+The build includes x264 and x265 under GPL and enables no nonfree components.
+AI inference remains in the application. NVIDIA header notices are retained below.
+
+x264 — VideoLAN and contributors
+Pinned source: https://github.com/mirror/x264/tree/c24e06c2e184345ceb33eb20a15d1024d9fd3497
+License: GPL 2 or later. Original: licenses/x264.GPL-2.0.txt.
+
+x265 4.2 — MulticoreWare, Inc. and contributors
+Source: https://download.videolan.org/videolan/x265/x265_4.2.tar.gz
+License: GPL 2 or later. Original: licenses/x265.GPL-2.0.txt.
 
 Monaco Editor — Microsoft and contributors
 Version: 0.55.1

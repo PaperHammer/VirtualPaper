@@ -141,7 +141,19 @@ Core 注册的 `LoopModeFactory.CreateAsync(groupId)` 从用户配置读取分�
 
 `OnnxInferenceSession` 在初始化时只针对明确的 DirectML／设备故障创建 CPU 会话；执行时还处理 ONNX 原生 `RuntimeException`（算子兼容错误可能没有设备名），释放旧会话并完整重试本次模型调用一次。取消、明确的无效参数／模型错误和普通文件错误继续向调用方传播；CPU 重试仍失败则直接返回错误，不再次重试。每种模型的 GPU 故障记录保留到本次 UI 退出，避免重复尝试故障设备。`InferenceState` 分开记录全局许可、实际设备和选择原因（关闭、CPU 偏好、模型不支持、GPU 偏好或 GPU 故障）；只有 GPU 故障才标记 CPU 回退。任务卡片通过阶段订阅累计 CPU／GPU，混合任务显示 CPU + GPU，并保留故障回退说明；关闭硬件加速时隐藏设备状态，阶段结束解除订阅并保留结果状态。风格迁移的后续超分失败只重试超分，不重做已经完成的风格迁移。
 
-`VirtualPaper.ML/SuperResolution` 中，`Image/ImageSuperResolution.cs` 负责图片和视频单帧的多级增强；`Video/VideoSuperResolution.cs` 负责视频逐帧处理，并使用同目录的 Windows／FFmpeg 编码与封装组件。根目录保留共用的 `SuperResolutionSizing` 尺寸计算、`Consts` 档位定义和 `Realesrgan` 推理模型；模型权重继续位于 `ai_models`，加载与打包路径保持一致。
+`SuperResolutionPipeline.RunAsync` 是图片与视频共用的文件增强入口，通过构造注入组合 `ImageEnhancementPipeline` 与 `VideoEnhancementPipeline`，三者由 UI DI 统一注册；任务、选取素材和缩略图共用这个组合对象，视频读取与预检使用其 `Video` 子管线。各处理入口统一使用 `inputPath`／`outputPath`、`targetWidth`／`targetHeight`、进度及最后的取消令牌，视频专有参数通过命名参数传递；界面仅设置进度模式并调用统一处理入口。`VirtualPaper.ML/SuperResolution` 的视频处理只有一条主链路：读取源视频 → 内存帧超分／插帧 → 编码并复制原有轨道 → 校验临时成品 → 提交最终文件。`VideoEnhancementPipeline` 组合 `IVideoReader`、既有 AI 模型和 `VideoEncoderSelector`，统一管理时间轴、取消与提交；不再生成逐帧 PNG 或静音中间视频。任务拿到并发名额后，先校验源文件、输出参数与图像头／视频清单及首帧，随后才获取模型租约并加载权重；视频清单在本次任务中复用，首帧仅在内存校验，不生成对比 PNG，失败或取消的校验不占用模型。`FfmpegVideoReader` 使用随包 FFprobe 读取媒体清单，FFmpeg 解码指定主视频轨，独占进程并填充复用的 BGR 帧。ASF／WMV 额外用最多 64 个包的时间拟合校准猜测帧率；ASF 编码禁用 B 帧，避免负 DTS 导致封装器整体平移时间轴。`ImageEnhancementPipeline.RunAsync` 负责图片文件的异步处理，`ImageSuperResolution` 管理图片与视频帧共用的内存多级增强及中间帧释放；`Realesrgan.RunAndSave` 保留既有单次推理语义，图像任务按需通过多级增强入口调用。
+
+智能任务的 `TaskTiming` 使用单调时钟记录从实际开始处理到结束的耗时，排队、导出和入库不计入。视频根据实际进度估算剩余时间，图片与风格迁移参考本次会话中同类、同尺寸、同 GPU 选择的成功任务；无样本或旧估计过期时显示估算中及已用时间。历史最多保存 64 组数值，不持久化路径或任务引用。两侧复用 `TaskTimingText`，仅在已加载且处理中的控件上每秒刷新，结束、卸载或重新绑定时解除时钟与任务订阅；实际耗时不依赖界面计时器。
+
+倍率 1× 与质量修复分开：1× 不获取超分模型，图片保留原始编码与透明通道，视频仅按需插帧、编码和复制原轨道；质量修复仍逐帧增强并回到原尺寸。统一入口以缺省超分模型表达跳过增强，要求目标与源尺寸一致，视频继续沿用偶数尺寸补齐。剩余时间从首个有效进度建立基准，第二个有效进度后再估算，避免把首帧冷启动耗时外推至整段视频。
+
+超分对比直接使用原始素材与结果文件：图片仍按长边 2048 像素限制预览解码；视频通过两个 `MediaPlayerElement` 复用分割线裁剪，并由 `VideoComparisonPlayback` 的同一个 `MediaTimelineController` 同步播放、暂停与按时间跳转。原视频始终静音，默认播放结果音频，可独立关闭。关闭弹窗会解绑控件、媒体事件、媒体源并释放播放器；系统解码不支持时显示提示，可单独打开普通结果预览，库不支持的容器交给关联播放器。任务列表缩略图独立异步读取，不依赖任务处理生成的预览文件。
+
+`FfmpegVideoEncoder` 是唯一编码实现，按 NVENC → Windows Media Foundation 硬件编码 → x264／x265 软件编码的顺序选择参数后端。增强帧经管道输入，原文件其他视频、音频、字幕、附件／数据轨及章节、元数据直接复制到同一临时容器；仅明确不支持的编码后端允许回退，素材、模型、文件和取消异常直接传播。FFprobe 扫描成品包数并核对主视频尺寸／帧率／帧数／时长／像素比例、已知颜色信息、其他轨道的格式／时序／标记与元数据以及章节；封装器生成的编码信息允许更新，用户元数据仍须保留。未通过则清理临时文件，不改动源文件，也不覆盖已有目标。推理链路只接受 8-bit SDR，拒绝 HDR／高位深输入，避免未经声明的精度损失。
+
+`VideoEnhancementRules` 集中格式、尺寸与帧规则。全局硬件加速控制视频编码，独立于任务 AI 的 GPU 选择；关闭时直接使用软件编码，保持目标尺寸与帧率。CPU 推理的 4K／8K 视频任务显示非阻断耗时提示。当前应用仍是 Windows 产品；读取、编码不再依赖 OpenCV/MSMF 或 WinRT 转码，后端结构为后续平台适配保留接口。
+
+根目录保留共用的 `SuperResolutionSizing` 尺寸计算、`Consts` 档位定义和 `Realesrgan` 推理模型；模型权重继续位于 `ai_models`，加载与打包路径保持一致。
 
 ## 主 UI 界面动画
 

@@ -14,10 +14,16 @@
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
 
+        <ContentPresenter x:Name="BeforeContentPresenter" Content="{x:Bind BeforeContent, Mode=OneWay}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+
         <Image x:Name="AfterImage"
                Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
+
+        <ContentPresenter x:Name="AfterContentPresenter" Content="{x:Bind AfterContent, Mode=OneWay}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 
         <!-- 
             分割线容器：

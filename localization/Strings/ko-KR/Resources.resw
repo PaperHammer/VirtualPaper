@@ -2380,8 +2380,8 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>동영상은 오디오를 유지하며 처리에 시간이 더 걸립니다.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>이 출력 크기는 사용할 수 없습니다. 배율을 낮추거나 더 작은 파일을 선택하세요.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>구분선을 드래그하여 원본과 처리 결과를 비교하세요.</value></data>
-  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>동영상 비교에는 첫 프레임이 표시됩니다. 전체 동영상은 결과를 재생하여 확인하세요.</value></data>
-  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>결과 재생</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>두 동영상을 동기화하여 재생합니다. 기본적으로 결과 동영상의 오디오를 재생합니다.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>결과 미리 보기</value></data>
   <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>동영상 출력은 한 변당 {0}픽셀, 전체 약 {1:F1}메가픽셀까지 지원합니다. 배율을 낮추거나 더 작은 원본을 선택하세요.</value></data>
   <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>이 형식, 크기 또는 프레임 속도로 인코딩할 수 없습니다. 출력 크기나 프레임 속도를 낮추세요. 6K/8K에는 MP4, MOV 또는 MKV를 사용하세요.</value></data>
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>출력 프레임 속도</value></data>
@@ -2396,4 +2396,20 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 프레임 보간</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>출력 크기</value></data>
   <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>CPU로 고해상도 동영상을 처리하면 시간이 오래 걸릴 수 있습니다.</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>재생</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>일시 중지</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>결과 오디오</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>재생 위치</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>비교 영상을 재생할 수 없습니다. 결과를 따로 미리 보세요.</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>비교</value></data>
 </root>

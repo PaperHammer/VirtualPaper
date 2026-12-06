@@ -21,11 +21,31 @@
         </Grid>
         <Border CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
             Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}">
-            <Viewbox x:Name="PreviewViewport" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="480">
+            <Viewbox x:Name="PreviewViewport" Stretch="Uniform" StretchDirection="DownOnly" MaxHeight="660">
                 <styles:ImageCompareSlider x:Name="Comparison" AutoAnimate="False" SplitRatio="0.5" ImageStretch="Uniform"
                     AutomationProperties.AutomationId="Intelligent.SuperResolution.ComparisonSlider"/>
             </Viewbox>
         </Border>
+        <Grid x:Name="VideoControls" Visibility="Collapsed" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button x:Name="PlayPauseButton" IsEnabled="False" Click="PlayPause_Click"
+                AutomationProperties.AutomationId="Intelligent.SuperResolution.ComparePlayPause">
+                <FontIcon x:Name="PlayPauseIcon" Glyph="&#xE768;" FontSize="16"/>
+            </Button>
+            <Slider x:Name="PlaybackPosition" IsEnabled="False" Grid.Column="1" VerticalAlignment="Center"
+                ValueChanged="PlaybackPosition_ValueChanged" StepFrequency="0.1"
+                l:Uids.Uid="Ui_Intelligent_Enhance_PlaybackPosition"
+                AutomationProperties.AutomationId="Intelligent.SuperResolution.ComparePosition"/>
+            <TextBlock x:Name="PlaybackTime" Grid.Column="2" VerticalAlignment="Center" FontSize="12"/>
+            <ToggleButton x:Name="ResultAudio" IsEnabled="False" Grid.Column="3" IsChecked="True" Click="ResultAudio_Click"
+                l:Uids.Uid="Ui_Intelligent_Enhance_ResultAudio"
+                AutomationProperties.AutomationId="Intelligent.SuperResolution.CompareAudio"/>
+        </Grid>
+        <InfoBar x:Name="PlaybackError" IsOpen="False" IsClosable="False" Severity="Warning"
+            l:Uids.Uid="Ui_Intelligent_Enhance_VideoPreviewUnavailable"/>
         <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_CompareHint" FontSize="12" TextWrapping="Wrap"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
         <TextBlock x:Name="VideoHint" l:Uids.Uid="Ui_Intelligent_Enhance_VideoCompareHint"

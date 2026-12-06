@@ -21,10 +21,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFileSize => Data.SourceFileSize;
         public string SourceFileExt => Data.SourceFileExt;
         public string SourceResolution => $"{Data.Width} * {Data.Height}";
-        public string SourcePreviewPath => Data.SourcePreviewPath;
 
         public string? ResultFilePath => Data.ResultFilePath;
-        public string? ResultPreviewPath => Data.ResultPreviewPath;
         public string? ResultResolution => $"{Data.TargetWidth} * {Data.TargetHeight}";
         public string? ResultFileSize => Data.ResultFileSize;
         public string? ResultFileExt => Data.ResultFileExt;
@@ -117,6 +115,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         #region commands
         public ICommand? PreviewCommand { get; set; }
+        public ICommand? CompareCommand { get; set; }
         public ICommand? ImportCommand { get; set; }
         public ICommand? SaveCommand { get; set; }
         public ICommand? RemoveCommand { get; set; }
@@ -137,6 +136,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         protected override void NotifyCommandsCanExecuteChanged() {
             (RemoveCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (PreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            (CompareCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (ImportCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (SaveCommand as RelayCommand)?.RaiseCanExecuteChanged();
         }
@@ -178,8 +178,6 @@ namespace VirtualPaper.IntelligentPanel.Models {
         /// </summary>
         public void NotifyResultChanged() {
             OnPropertyChanged(nameof(ResultFilePath));
-            OnPropertyChanged(nameof(SourcePreviewPath));
-            OnPropertyChanged(nameof(ResultPreviewPath));
             OnPropertyChanged(nameof(ResultResolution));
             OnPropertyChanged(nameof(ResultFileSize));
             OnPropertyChanged(nameof(ResultFileExt));

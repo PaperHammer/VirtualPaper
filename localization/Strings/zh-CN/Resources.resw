@@ -2393,8 +2393,8 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>视频逐帧处理并保留音频，耗时较长。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>当前输出尺寸不可用，请降低倍率或选择较小的素材。</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖动分割线，对比原始素材与处理结果。</value></data>
-  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>视频对比显示首帧，播放结果可查看完整视频。</value></data>
-  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>播放结果</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>两个视频同步播放，默认播放处理后视频的音频。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>预览结果</value></data>
   <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>视频输出单边最多 {0} 像素，总计约 {1:F1} 百万像素。请降低倍率或选择较小素材。</value></data>
   <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>当前格式、尺寸或帧率无法编码。请降低输出尺寸或帧率；6K/8K 请使用 MP4、MOV 或 MKV 素材。</value></data>
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>输出帧率</value></data>
@@ -2409,4 +2409,20 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 插帧</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>输出尺寸</value></data>
   <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>使用 CPU 处理高分辨率视频可能需要较长时间。</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>播放</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>结果音频</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>播放进度</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>无法播放此对比，请单独预览处理结果。</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>对比</value></data>
 </root>

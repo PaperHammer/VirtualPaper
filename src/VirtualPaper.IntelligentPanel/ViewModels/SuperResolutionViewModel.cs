@@ -60,6 +60,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             var taskItem = new SuperResolutionTaskItem(data);
             taskItem.RemoveCommand = new RelayCommand(() => RemoveTask(taskItem), () => !taskItem.IsPreserving);
             taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted);
+            taskItem.CompareCommand = new RelayCommand(async () => await CompareResultAsync(taskItem), () => taskItem.IsCompleted);
             taskItem.SaveCommand = new RelayCommand(async () => await SaveResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
             taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving && CanImportResult(taskItem.Data.ResultFilePath));
 
@@ -140,13 +141,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
                     ct.ThrowIfCancellationRequested();
                     data.SetResult(outputPath);
-                    if (isVideo) {
-                        string sourcePreview = Path.Combine(tempDir, "source-preview.png");
-                        string resultPreview = Path.Combine(tempDir, "result-preview.png");
-                        await _pipeline.Video.ReadInfoAsync(data.SourceFilePath, sourcePreview, ct);
-                        await _pipeline.Video.ReadInfoAsync(outputPath, resultPreview, ct);
-                        data.SetPreviews(sourcePreview, resultPreview);
-                    }
                 }
 
                 ct.ThrowIfCancellationRequested();
@@ -218,29 +212,44 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        internal async Task PreviewResultAsync(SuperResolutionTaskItem taskItem) {
-            if (_isPreviewing || _disposed) return;
-            _isPreviewing = true;
+        internal async Task CompareResultAsync(SuperResolutionTaskItem taskItem) {
+            if (_isComparing || _disposed) return;
+            _isComparing = true;
             try {
-                if (!taskItem.IsCompleted || !File.Exists(taskItem.SourcePreviewPath) || !File.Exists(taskItem.ResultPreviewPath)
-                    || !File.Exists(taskItem.Data.ResultFilePath)) {
+                if (!taskItem.IsCompleted || !File.Exists(taskItem.SourceFilePath) || !File.Exists(taskItem.ResultFilePath)) {
                     GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
                     return;
                 }
 
-                if (!await AppServiceLocator.Services.GetRequiredService<IIntelligentTaskDialogs>().ShowComparisonAsync(taskItem)) return;
+                if (await AppServiceLocator.Services.GetRequiredService<IIntelligentTaskDialogs>().ShowComparisonAsync(taskItem))
+                    await PreviewResultAsync(taskItem);
+            }
+            catch (Exception ex) { ArcLog.GetLogger<SuperResolutionViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally { _isComparing = false; }
+        }
 
-                // 非 MP4 结果保持原容器，由系统关联的播放器打开，不创建格式转换副本
+        internal async Task PreviewResultAsync(SuperResolutionTaskItem taskItem) {
+            if (_isPreviewing || _disposed) return;
+            _isPreviewing = true;
+            try {
+                // 结果预览不依赖源文件；对比时才需要两份素材都可读取
+                if (!taskItem.IsCompleted || !File.Exists(taskItem.ResultFilePath)) {
+                    GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
+                    return;
+                }
+
+                // 普通预览不支持的容器仍使用系统关联播放器，不生成转换副本
                 if (VideoEnhancementRules.IsSupportedInput(taskItem.ResultFilePath) && !CanImportResult(taskItem.ResultFilePath)) {
                     var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(taskItem.ResultFilePath!);
-                    if (!await Windows.System.Launcher.LaunchFileAsync(file)) throw new InvalidOperationException("The video could not be opened in the associated player.");
+                    if (!await Windows.System.Launcher.LaunchFileAsync(file))
+                        throw new InvalidOperationException("The video could not be opened in the associated player.");
                     return;
                 }
 
                 var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
                     PanelContracts.WpSettings.Id,
                     PanelContracts.WpSettings.Action_PreviewFile,
-                    new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
+                    new PreviewFileArgs(taskItem.ResultFilePath!, ArcPageContextManager.GetContext<Intelligent>()));
 
                 if (!found) {
                     GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
@@ -330,6 +339,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
         private bool _disposed;
         private bool _isPreviewing;
+        private bool _isComparing;
         public void Dispose() {
             if (_disposed) return;
 

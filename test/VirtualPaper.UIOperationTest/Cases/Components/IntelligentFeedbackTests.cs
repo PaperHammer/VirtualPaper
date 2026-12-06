@@ -28,6 +28,10 @@ internal static class IntelligentFeedbackTests {
             EnhanceMode.SuperResolution, 2, 16, 16)) { Status = status };
         StyleTransferTaskItem StyleItem(TaskStatus status) => new(new StyleTransferData(source, "1 KB", ".png", 8, 8,
             source, "Custom style", "1 KB", ".png")) { Status = status };
+        static void SetStatus(IntelligentTaskItem task, TaskStatus status) {
+            if (task is SuperResolutionTaskItem enhancement) enhancement.Status = status;
+            else ((StyleTransferTaskItem)task).Status = status;
+        }
         var superFailed = SuperItem(TaskStatus.Faulted);
         var styleFailed = StyleItem(TaskStatus.Faulted);
         superFailed.SetFailureReason(new IOException(reason));
@@ -65,9 +69,9 @@ internal static class IntelligentFeedbackTests {
                             "Canceled tasks displayed a failure reason or the failed task lost its reason");
                         var brief = reasonBlocks.Single(text => text.Visibility == Visibility.Visible);
                         Check(brief.Text == reason && brief.MaxLines == 2, "Failure summary is incomplete or unbounded");
-                        Check(FeedbackTestWindow.Descendants<TextBlock>(view).Any(text =>
-                            AutomationProperties.GetAutomationId(text) == "Intelligent.Task.Status"
-                            && text.Text == LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Failed)),
+                        Check(FeedbackTestWindow.Descendants<ContentControl>(view).Any(status =>
+                            AutomationProperties.GetAutomationId(status) == "Intelligent.Task.Status"
+                            && AutomationProperties.GetName(status) == LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Failed)),
                             "Task failure status did not follow the selected language");
                         string parameters = failed is StyleTransferTaskItem styleTask
                             ? styleTask.ParametersText : ((SuperResolutionTaskItem)failed).ParametersText;
@@ -82,6 +86,19 @@ internal static class IntelligentFeedbackTests {
                         if (failed is SuperResolutionTaskItem) {
                             Check(!FeedbackTestWindow.Descendants<Expander>(view).Any(), "Enhancement rows must not expand");
                             Check(ToolTipService.GetToolTip(brief) as string == reason, "Plain rows must retain the full failure tooltip");
+                            var buttons = FeedbackTestWindow.Descendants<Button>(view).Where(button =>
+                                ReferenceEquals(button.DataContext, failed)).ToArray();
+                            string[] actions = ["Preview", "Compare", "Import"];
+                            for (int column = 0; column < actions.Length; column++) {
+                                var button = buttons.Single(item => AutomationProperties.GetAutomationId(item) == "Intelligent.Task." + actions[column]);
+                                Check(Grid.GetRow(button) == 0 && Grid.GetColumn(button) == column
+                                    && double.IsNaN(button.Height) && button.Content is TextBlock label
+                                    && label.TextWrapping == TextWrapping.Wrap && !label.IsTextTrimmed,
+                                    "Preview, Compare and Import must share the first row and wrap localized labels without truncation");
+                            }
+                            Check(buttons.Single(item => AutomationProperties.GetAutomationId(item) == "Intelligent.Task.Compare")
+                                .Content is TextBlock compareLabel && compareLabel.Text == LanguageUtil.GetI18n(Constants.I18n.Text_Compare),
+                                "Compare label must follow the selected language");
                         }
                         else {
                             var expander = FeedbackTestWindow.Descendants<Expander>(view).Single(item => ReferenceEquals(item.DataContext, failed));
@@ -91,6 +108,30 @@ internal static class IntelligentFeedbackTests {
                                 text.Text == reason && text.IsTextSelectionEnabled);
                             Check(full.Text == reason && full.MaxLines == 0 && !full.IsTextTrimmed,
                                 "Expanded failure details were truncated or could not be selected");
+                        }
+                        Check(!FeedbackTestWindow.Descendants<ProgressBar>(view).Any(),
+                            "Task rows must not retain the old footer progress bars");
+                        var indicator = FeedbackTestWindow.Descendants<ProgressRing>(view).Single(ring =>
+                            AutomationProperties.GetAutomationId(ring) == "Intelligent.Task.Progress"
+                            && ReferenceEquals(ring.DataContext, failed));
+                        Check(!indicator.IsActive && indicator.Visibility == Visibility.Collapsed,
+                            "Failed task must not animate a processing ring");
+                        SetStatus(failed, TaskStatus.Running);
+                        await context.WaitForLayoutAsync();
+                        Check(indicator.IsActive && indicator.IsIndeterminate && indicator.Visibility == Visibility.Visible,
+                            "Running tasks must show a continuously animated activity ring");
+                        var status = FeedbackTestWindow.Descendants<ContentControl>(view).Single(control =>
+                            AutomationProperties.GetAutomationId(control) == "Intelligent.Task.Status"
+                            && ReferenceEquals(control.DataContext, failed));
+                        Check(AutomationProperties.GetName(status) == LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Processing)
+                            && FeedbackTestWindow.Descendants<TextBlock>(status).Single().Visibility == Visibility.Collapsed,
+                            "Processing must remain accessible without displaying the old status text");
+                        foreach (var state in new[] { TaskStatus.WaitingToRun, TaskStatus.RanToCompletion, TaskStatus.Faulted }) {
+                            SetStatus(failed, state);
+                            await context.WaitForLayoutAsync();
+                            Check(!indicator.IsActive && indicator.Visibility == Visibility.Collapsed
+                                && FeedbackTestWindow.Descendants<TextBlock>(status).Single().Visibility == Visibility.Visible,
+                                "Only running tasks should animate; settled and queued tasks keep their text status");
                         }
                     }
                 }
@@ -123,13 +164,35 @@ internal static class IntelligentFeedbackTests {
                         && Math.Abs(clip.RightInset - slider.ActualWidth * (1 - position)) < 1,
                         "Comparison clipping did not follow the divider position");
                 }
-                comparison.ClearImages();
+                comparison.Dispose();
                 Check(slider.BeforeImageSource == null && slider.AfterImageSource == null,
                     "Closed comparison must release its image references");
             }
             finally { completed.Cts.Dispose(); }
+            // 视频缩略图走真实首帧解码，质量修复保持原尺寸也不能显示占位图
+            string videoSource = Path.Combine(context.Root, "thumbnail-video.mp4");
+            using (var writer = new OpenCvSharp.VideoWriter(videoSource, OpenCvSharp.VideoCaptureAPIs.MSMF,
+                OpenCvSharp.FourCC.FromString("H264"), 30, new OpenCvSharp.Size(320, 240))) {
+                Check(writer.IsOpened(), "Create the video thumbnail fixture");
+                using var frame = new OpenCvSharp.Mat(240, 320, OpenCvSharp.MatType.CV_8UC3, new OpenCvSharp.Scalar(40, 70, 150));
+                for (int index = 0; index < 3; index++) writer.Write(frame);
+            }
+            var videoTask = new SuperResolutionTaskItem(new SuperResolutionData(videoSource, "1 KB", ".mp4", 320, 240,
+                EnhanceMode.QualityRestore, 1, 320, 240)) { Status = TaskStatus.RanToCompletion };
+            try {
+                var videoView = new SuperResolutionTasksView { Tasks = [videoTask] };
+                page.ShowContent(videoView);
+                await context.WaitAsync(() => FeedbackTestWindow.Descendants<MediaThumbnail>(videoView).Any(thumbnail =>
+                    FeedbackTestWindow.Descendants<Image>(thumbnail).Any(image => image.Source != null)
+                    && FeedbackTestWindow.Descendants<FontIcon>(thumbnail).Single().Visibility == Visibility.Collapsed),
+                    "Render a quality-restoration video task's actual first-frame thumbnail");
+                page.ShowContent(null);
+            }
+            finally { videoTask.Cts.Dispose(); }
             context.Evidence["FailureDetailsPreservedAcrossLanguagesAndThemes"] = true;
+            context.Evidence["QualityRestoreVideoThumbnailDecoded"] = true;
             context.Evidence["EnhancementRowsRemainPlainAndComparisonClippingUpdates"] = true;
+            context.Evidence["TaskActivityRingsFollowLifecycle"] = true;
             context.Evidence["CanceledAndNewRowsDoNotShowOldFailures"] = true;
             context.Evidence["FixtureKind"] = "Production task controls and language-refresh owners with controlled task states";
         }

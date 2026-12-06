@@ -2380,8 +2380,8 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Le son est conservé ; les vidéos prennent plus de temps.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Cette taille de sortie est indisponible. Choisissez un facteur inférieur ou une source plus petite.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Faites glisser le séparateur pour comparer l’original et le résultat.</value></data>
-  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>La comparaison vidéo affiche la première image. Lancez la lecture pour voir la vidéo complète.</value></data>
-  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Lire le résultat</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Les deux vidéos sont synchronisées. Le son du résultat est activé par défaut.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Aperçu du résultat</value></data>
   <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Sortie vidéo : jusqu’à {0} pixels par côté et environ {1:F1} Mpx au total. Réduisez le facteur ou choisissez une source plus petite.</value></data>
   <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>Ce format, cette taille ou cette cadence ne peuvent être encodés. Réduisez la taille ou la cadence. Pour la 6K/8K, utilisez MP4, MOV ou MKV.</value></data>
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Cadence de sortie</value></data>
@@ -2396,4 +2396,20 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>Interpolation par IA</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Taille de sortie</value></data>
   <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Le traitement de vidéos haute résolution sur le processeur peut prendre du temps.</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>Lire</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>Son du résultat</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>Position de lecture</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>Impossible de lire cette comparaison. Ouvrez un aperçu du résultat.</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>Comparer</value></data>
 </root>

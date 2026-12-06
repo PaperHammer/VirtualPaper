@@ -228,6 +228,7 @@ namespace VirtualPaper.Common {
             public const string Text_Cancel = nameof(Text_Cancel);
             public const string Text_Close = nameof(Text_Close);
             public const string Text_Preview = nameof(Text_Preview);
+            public const string Text_Compare = nameof(Text_Compare);
             public const string Text_Confirm = nameof(Text_Confirm);
             public const string Text_Adjust = nameof(Text_Adjust);
             public const string Text_Details = nameof(Text_Details);
@@ -318,6 +319,11 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Enhance_ImageFiles = nameof(Intelligent_Enhance_ImageFiles);
             public const string Intelligent_Enhance_VideoFiles = nameof(Intelligent_Enhance_VideoFiles);
             public const string Intelligent_Enhance_PlayResult = nameof(Intelligent_Enhance_PlayResult);
+            public const string Intelligent_Enhance_Play = nameof(Intelligent_Enhance_Play);
+            public const string Intelligent_Enhance_Pause = nameof(Intelligent_Enhance_Pause);
+            public const string Intelligent_Enhance_ResultAudio = nameof(Intelligent_Enhance_ResultAudio);
+            public const string Intelligent_Enhance_PlaybackPosition = nameof(Intelligent_Enhance_PlaybackPosition);
+            public const string Intelligent_Enhance_VideoPreviewUnavailable = nameof(Intelligent_Enhance_VideoPreviewUnavailable);
             public const string Intelligent_Backend_Gpu = nameof(Intelligent_Backend_Gpu);
             public const string Intelligent_Backend_Cpu = nameof(Intelligent_Backend_Cpu);
             public const string Intelligent_Backend_Mixed = nameof(Intelligent_Backend_Mixed);

@@ -22,46 +22,16 @@ public class SuperResolutionPreviewTests {
     [TestMethod]
     [DataRow(".png")]
     [DataRow(".mp4")]
-    public void PreviewPaths_DefaultToTheMediaPaths(string extension) {
+    public void ReplacingResult_KeepsOriginalMediaAndUpdatesOutput(string extension) {
         var data = CreateData(extension);
-        Assert.AreEqual(data.SourceFilePath, data.SourcePreviewPath);
-        Assert.IsNull(data.ResultPreviewPath);
-        string output = Write("result" + extension);
-        data.SetResult(output);
-        Assert.AreEqual(output, data.ResultFilePath);
-        Assert.AreEqual(output, data.ResultPreviewPath);
-        Assert.AreEqual(extension, data.ResultFileExt);
-    }
-
-    [TestMethod]
-    [DataRow(".png")]
-    [DataRow(".mp4")]
-    public void IndependentPreviews_DoNotChangeMediaAndCanReturnToDefaults(string extension) {
-        var data = CreateData(extension);
-        string output = Write("result" + extension);
-        data.SetResult(output);
-        string sourcePreview = Write("source-thumb.png"), resultPreview = Write("result-thumb.png");
-        data.SetPreviews(sourcePreview, resultPreview);
-        Assert.AreEqual(sourcePreview, data.SourcePreviewPath);
-        Assert.AreEqual(resultPreview, data.ResultPreviewPath);
-        Assert.AreEqual(Path.Combine(_root, "source" + extension), data.SourceFilePath);
-        Assert.AreEqual(output, data.ResultFilePath);
-        data.SetPreviews(null, null);
-        Assert.AreEqual(data.SourceFilePath, data.SourcePreviewPath);
-        Assert.AreEqual(output, data.ResultPreviewPath);
-    }
-
-    [TestMethod]
-    [DataRow(".png")]
-    [DataRow(".mp4")]
-    public void ReplacingResult_DropsThePreviousResultPreview(string extension) {
-        var data = CreateData(extension);
+        string source = data.SourceFilePath;
         data.SetResult(Write("old" + extension));
-        data.SetPreviews(Write("source-thumb.png"), Write("old-thumb.png"));
         string output = Write("new" + extension);
         data.SetResult(output);
-        Assert.AreEqual(output, data.ResultPreviewPath);
-        Assert.AreEqual(Path.Combine(_root, "source-thumb.png"), data.SourcePreviewPath);
+        Assert.AreEqual(source, data.SourceFilePath);
+        Assert.AreEqual(output, data.ResultFilePath);
+        Assert.AreEqual(extension, data.ResultFileExt);
+        Assert.IsNotNull(data.ResultFileSize);
     }
 
     [TestMethod]

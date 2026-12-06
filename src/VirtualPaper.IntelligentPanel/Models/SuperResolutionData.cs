@@ -15,8 +15,6 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFileExt { get; }
         public uint Width { get; }
         public uint Height { get; }
-        public string SourcePreviewPath => _sourcePreviewPath ?? SourceFilePath;
-        public string? ResultPreviewPath => _resultPreviewPath ?? ResultFilePath;
         /// <summary>
         /// 增强模式
         /// </summary>
@@ -94,16 +92,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public void SetResult(string resultFilePath) {
             ResultFilePath = resultFilePath;
             ResultFileExt = Path.GetExtension(resultFilePath);
-            _resultPreviewPath = null;
             ResultFileSize = FileUtil.GetFileSize(resultFilePath);
         }
 
-        public void SetPreviews(string? source, string? result) {
-            _sourcePreviewPath = source;
-            _resultPreviewPath = result;
-        }
-
-        private string? _sourcePreviewPath;
-        private string? _resultPreviewPath;
     }
 }

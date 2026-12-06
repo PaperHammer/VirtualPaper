@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
+  <Resource Name="Ui_Intelligent_Enhance_ResultAudio.Content" Source="Intelligent_Enhance_ResultAudio" />
+  <Resource Name="Ui_Intelligent_Enhance_PlaybackPosition.AutomationProperties.Name" Source="Intelligent_Enhance_PlaybackPosition" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoPreviewUnavailable.Message" Source="Intelligent_Enhance_VideoPreviewUnavailable" />
   <Resource Name="Ui_Intelligent_Enhance_ByScale_Content.Content" Source="Intelligent_Enhance_ByScale" />
   <Resource Name="Ui_Intelligent_Enhance_ByResolution_Content.Content" Source="Intelligent_Enhance_ByResolution" />
   <Resource Name="Ui_Intelligent_Enhance_Interpolation_Text.Text" Source="Intelligent_Enhance_Interpolation" />
@@ -303,6 +306,7 @@
   <Resource Name="Ui_Text_Name_Text.Text" Source="Text_Name" />
   <Resource Name="Ui_Text_NoPreview_Text.Text" Source="Text_NoPreview" />
   <Resource Name="Ui_Text_Preview_Text.Text" Source="Text_Preview" />
+  <Resource Name="Ui_Text_Compare_Text.Text" Source="Text_Compare" />
   <Resource Name="Ui_Text_RemoveFromLib_Text.Text" Source="Text_RemoveFromLib" />
   <Resource Name="Ui_Text_Resolution_Text.Text" Source="Text_Resolution" />
   <Resource Name="Ui_Text_Restore_Content.Content" Source="Text_Restore" />

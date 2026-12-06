@@ -57,7 +57,7 @@
                                     </Grid.ColumnDefinitions>
 
                                     <comp:MediaThumbnail Width="96" Height="64" Margin="0,0,16,0" VerticalAlignment="Center"
-                                        SourcePath="{x:Bind SourcePreviewPath, Mode=OneWay}"
+                                        SourcePath="{x:Bind SourceFilePath, Mode=OneWay}"
                                         AutomationProperties.AutomationId="Intelligent.Task.Thumbnail"/>
 
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
@@ -97,13 +97,21 @@
                                         Margin="20,0,16,0"
                                         Spacing="2">
                                         <StackPanel Spacing="6">
-                                            <TextBlock
-                                                AutomationProperties.AutomationId="Intelligent.Task.Status"
-                                                Text="{x:Bind StatusText, Mode=OneWay}"
-                                                TextWrapping="Wrap" MaxWidth="240"
-                                                FontSize="14"
-                                                FontWeight="SemiBold"
-                                                Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"/>
+                                            <ContentControl AutomationProperties.AutomationId="Intelligent.Task.Status"
+                                                AutomationProperties.Name="{x:Bind StatusText, Mode=OneWay}"
+                                                IsTabStop="False" HorizontalContentAlignment="Center">
+                                                <Grid>
+                                                    <ProgressRing Width="24" Height="24" IsIndeterminate="True"
+                                                        AutomationProperties.AutomationId="Intelligent.Task.Progress"
+                                                        AutomationProperties.AccessibilityView="Raw"
+                                                        IsActive="{x:Bind IsProcessing, Mode=OneWay}"
+                                                        Visibility="{x:Bind IsProcessing, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+                                                    <TextBlock Text="{x:Bind StatusText, Mode=OneWay}"
+                                                        TextWrapping="Wrap" MaxWidth="240" FontSize="14" FontWeight="SemiBold"
+                                                        Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"
+                                                        Visibility="{x:Bind IsProcessing, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=!}"/>
+                                                </Grid>
+                                            </ContentControl>
                                             <TextBlock AutomationProperties.AutomationId="Intelligent.Task.FailureReason"
                                                 Text="{x:Bind FailureReason, Mode=OneWay}" FontSize="12"
                                                 TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" MaxWidth="240"
@@ -125,47 +133,44 @@
                                     <Grid Grid.Column="3"
                                         HorizontalAlignment="Right" VerticalAlignment="Center" ColumnSpacing="6" RowSpacing="6">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="104"/><ColumnDefinition Width="104"/><ColumnDefinition Width="104"/>
                                         </Grid.ColumnDefinitions>
                                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
 
                                         <input:ArcButton AutomationProperties.AutomationId="Intelligent.Task.Preview" Command="{x:Bind PreviewCommand}"
-                                            Height="32" MinHeight="32" MinWidth="132" Width="132" Padding="8,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                            <TextBlock l:Uids.Uid="Ui_Text_Preview_Text" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                            Height="Auto" MinHeight="32" Padding="8,4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                            <TextBlock l:Uids.Uid="Ui_Text_Preview_Text" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/>
                                         </input:ArcButton>
 
-                                        <input:ArcButton Grid.Column="1" AutomationProperties.AutomationId="Intelligent.Task.Import" Command="{x:Bind ImportCommand}"
-                                            Height="32" MinHeight="32" MinWidth="132" Width="132" Padding="8,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                            <TextBlock l:Uids.Uid="Ui_Text_ImportLib_Text" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        <input:ArcButton Grid.Column="1" AutomationProperties.AutomationId="Intelligent.Task.Compare" Command="{x:Bind CompareCommand}"
+                                            Height="Auto" MinHeight="32" Padding="8,4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                            <TextBlock l:Uids.Uid="Ui_Text_Compare_Text" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/>
                                         </input:ArcButton>
 
-                                        <input:ArcButton Grid.Row="1" AutomationProperties.AutomationId="Intelligent.Task.Save" Command="{x:Bind SaveCommand}"
-                                            Height="32" MinHeight="32" MinWidth="132" Width="132" Padding="8,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                            <TextBlock l:Uids.Uid="Ui_Text_Save_Text" FontSize="13" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                                        <input:ArcButton Grid.Column="2" AutomationProperties.AutomationId="Intelligent.Task.Import" Command="{x:Bind ImportCommand}"
+                                            Height="Auto" MinHeight="32" Padding="8,4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                            <TextBlock l:Uids.Uid="Ui_Text_ImportLib_Text" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/>
                                         </input:ArcButton>
 
-                                        <input:ArcButton
-                                            Grid.Row="1" Grid.Column="1" Height="32" MinHeight="32" MinWidth="132" Width="132" Padding="8,2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            AutomationProperties.AutomationId="Intelligent.Task.Remove"
-                                            Command="{x:Bind RemoveCommand}"
-                                            BorderBrush="#FFE0B0B0"
-                                            Background="#20FF4D6A"
-                                            Foreground="#FFD13438">
-                                            <TextBlock l:Uids.Uid="Ui_Text_Delete_Text" FontSize="13" Foreground="#FFD13438" TextTrimming="CharacterEllipsis" TextAlignment="Center" ToolTipService.ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                        </input:ArcButton>
+                                        <Grid Grid.Row="1" Grid.ColumnSpan="3" ColumnSpacing="6">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <input:ArcButton AutomationProperties.AutomationId="Intelligent.Task.Save" Command="{x:Bind SaveCommand}"
+                                                Height="Auto" MinHeight="32" Padding="8,4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                                <TextBlock l:Uids.Uid="Ui_Text_Save_Text" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"/>
+                                            </input:ArcButton>
+
+                                            <input:ArcButton Grid.Column="1"
+                                                Height="Auto" MinHeight="32" Padding="8,4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                AutomationProperties.AutomationId="Intelligent.Task.Remove"
+                                                Command="{x:Bind RemoveCommand}"
+                                                BorderBrush="#FFE0B0B0"
+                                                Background="#20FF4D6A"
+                                                Foreground="#FFD13438">
+                                                <TextBlock l:Uids.Uid="Ui_Text_Delete_Text" FontSize="13" Foreground="#FFD13438" TextWrapping="Wrap" TextAlignment="Center"/>
+                                            </input:ArcButton>
+                                        </Grid>
                                     </Grid>
                                 </Grid>
-
-                                <ProgressBar
-                                    Grid.Row="1"
-                                    IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}"
-                                    ShowError="{x:Bind IsShowError, Mode=OneWay}"
-                                    Value="{x:Bind Progress, Mode=OneWay}"
-                                    Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"
-                                    Height="3"
-                                    Width="360"
-                                    HorizontalAlignment="Right"
-                                    VerticalAlignment="Bottom"/>
                             </Grid>
                         </Border>
                     </Grid>

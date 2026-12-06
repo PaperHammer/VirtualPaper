@@ -10,6 +10,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:lcl_models="using:VirtualPaper.IntelligentPanel.Models"
     xmlns:input="using:VirtualPaper.UIComponent.Input"
+    xmlns:comp="using:VirtualPaper.IntelligentPanel.Views.Comp"
     mc:Ignorable="d">
 
     <Grid Margin="12">
@@ -100,13 +101,21 @@
                                             Margin="20,0,16,0"
                                             Spacing="2">
                                             <StackPanel Spacing="6">
-                                                <TextBlock
-                                                    AutomationProperties.AutomationId="Intelligent.Task.Status"
-                                                    Text="{x:Bind StatusText, Mode=OneWay}"
-                                                    TextWrapping="Wrap" MaxWidth="240"
-                                                    FontSize="14"
-                                                    FontWeight="SemiBold"
-                                                    Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"/>
+                                                <ContentControl AutomationProperties.AutomationId="Intelligent.Task.Status"
+                                                    AutomationProperties.Name="{x:Bind StatusText, Mode=OneWay}"
+                                                    IsTabStop="False" HorizontalContentAlignment="Center">
+                                                    <Grid>
+                                                        <ProgressRing Width="24" Height="24" IsIndeterminate="True"
+                                                            AutomationProperties.AutomationId="Intelligent.Task.Progress"
+                                                            AutomationProperties.AccessibilityView="Raw"
+                                                            IsActive="{x:Bind IsProcessing, Mode=OneWay}"
+                                                            Visibility="{x:Bind IsProcessing, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
+                                                        <TextBlock Text="{x:Bind StatusText, Mode=OneWay}"
+                                                            TextWrapping="Wrap" MaxWidth="240" FontSize="14" FontWeight="SemiBold"
+                                                            Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"
+                                                            Visibility="{x:Bind IsProcessing, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=!}"/>
+                                                    </Grid>
+                                                </ContentControl>
                                                 <TextBlock AutomationProperties.AutomationId="Intelligent.Task.FailureReason"
                                                     Text="{x:Bind FailureReason, Mode=OneWay}" FontSize="12"
                                                     TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxLines="2" MaxWidth="240"
@@ -159,17 +168,6 @@
                                             </input:ArcButton>
                                         </Grid>
                                     </Grid>
-
-                                    <ProgressBar
-                                        Grid.Row="1"
-                                        IsIndeterminate="{x:Bind IsIndeterminate, Mode=OneWay}"
-                                        ShowError="{x:Bind IsShowError, Mode=OneWay}"
-                                        Value="{x:Bind Progress, Mode=OneWay}"
-                                        Foreground="{x:Bind StatusColor, Mode=OneWay, Converter={StaticResource ByteArrayToBrushConverter}}"
-                                        Height="3"
-                                        Width="360"
-                                        HorizontalAlignment="Right"
-                                        VerticalAlignment="Bottom"/>
                                 </Grid>
                             </layout:ArcExpander.Header>
 

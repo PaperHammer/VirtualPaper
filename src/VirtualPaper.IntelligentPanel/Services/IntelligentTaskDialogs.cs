@@ -17,15 +17,15 @@ namespace VirtualPaper.IntelligentPanel.Services {
         public async Task<bool> ShowComparisonAsync(SuperResolutionTaskItem task) {
             bool video = VideoEnhancementRules.IsSupportedInput(task.ResultFilePath);
             var content = new SuperResolutionComparisonView(task, video);
-            var dialog = GlobalDialogUtils.CreateDialog(content, LanguageUtil.GetI18n(Constants.I18n.Text_Preview),
+            var dialog = GlobalDialogUtils.CreateDialog(content, LanguageUtil.GetI18n(Constants.I18n.Text_Compare),
                 LanguageUtil.GetI18n(video ? Constants.I18n.Intelligent_Enhance_PlayResult : Constants.I18n.Text_Close))!;
-            dialog.DialogWidth = video ? 1200 : 860;
-            dialog.DialogMaxWidth = video ? 1280 : 960;
-            dialog.DialogMaxHeight = video ? 900 : 756;
+            dialog.DialogWidth = 1200;
+            dialog.DialogMaxWidth = 1280;
+            dialog.DialogMaxHeight = 900;
             if (video) dialog.CloseButtonText = LanguageUtil.GetI18n(Constants.I18n.Text_Close);
             AutomationProperties.SetAutomationId(dialog, "Intelligent.SuperResolution.ComparisonDialog");
             try { return await dialog.ShowAsync() == ContentDialogResult.Primary && video; }
-            finally { content.ClearImages(); dialog.Content = null; }
+            finally { content.Dispose(); dialog.Content = null; }
         }
 
         public async Task<TaskCloseDecision> ConfirmCloseAsync(int activeCount, int temporaryCount, bool allowDontRemind) {

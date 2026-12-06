@@ -71,6 +71,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             var item = _vm.Tasks[0];
             Assert.IsNotNull(item.RemoveCommand, "RemoveCommand should not be null");
             Assert.IsNotNull(item.PreviewCommand, "PreviewCommand should not be null");
+            Assert.IsNotNull(item.CompareCommand, "CompareCommand should not be null");
             Assert.IsNotNull(item.SaveCommand, "SaveCommand should not be null");
             Assert.IsNotNull(item.ImportCommand, "ImportCommand should not be null");
         }

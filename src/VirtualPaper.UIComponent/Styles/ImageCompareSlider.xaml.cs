@@ -15,6 +15,21 @@ namespace VirtualPaper.UIComponent.Styles {
 
         #region Dependency Properties
 
+        // 视频对比复用相同的分割线与裁剪，图片演示仍使用原有图像属性
+        public UIElement? BeforeContent {
+            get => (UIElement?)GetValue(BeforeContentProperty);
+            set => SetValue(BeforeContentProperty, value);
+        }
+        public static readonly DependencyProperty BeforeContentProperty = DependencyProperty.Register(
+            nameof(BeforeContent), typeof(UIElement), typeof(ImageCompareSlider), new PropertyMetadata(null));
+
+        public UIElement? AfterContent {
+            get => (UIElement?)GetValue(AfterContentProperty);
+            set => SetValue(AfterContentProperty, value);
+        }
+        public static readonly DependencyProperty AfterContentProperty = DependencyProperty.Register(
+            nameof(AfterContent), typeof(UIElement), typeof(ImageCompareSlider), new PropertyMetadata(null));
+
         public string BeforeImageSourceKey {
             get => (string)GetValue(BeforeImageSourceKeyProperty);
             set => SetValue(BeforeImageSourceKeyProperty, value);
@@ -175,6 +190,7 @@ namespace VirtualPaper.UIComponent.Styles {
 
             _afterClip = _compositor.CreateInsetClip(0, 0, _width, 0);
             _afterVisual.Clip = _afterClip;
+            ElementCompositionPreview.GetElementVisual(AfterContentPresenter).Clip = _afterClip;
         }
 
         #endregion

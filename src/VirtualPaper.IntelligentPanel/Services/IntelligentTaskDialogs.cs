@@ -15,7 +15,7 @@ using VirtualPaper.UIComponent.Utils;
 namespace VirtualPaper.IntelligentPanel.Services {
     public sealed class IntelligentTaskDialogs : IIntelligentTaskDialogs {
         public async Task<bool> ShowComparisonAsync(SuperResolutionTaskItem task) {
-            bool video = VideoSuperResolution.IsSupportedInput(task.ResultFilePath);
+            bool video = VideoEnhancementRules.IsSupportedInput(task.ResultFilePath);
             var content = new SuperResolutionComparisonView(task, video);
             var dialog = GlobalDialogUtils.CreateDialog(content, LanguageUtil.GetI18n(Constants.I18n.Text_Preview),
                 LanguageUtil.GetI18n(video ? Constants.I18n.Intelligent_Enhance_PlayResult : Constants.I18n.Text_Close))!;

@@ -29,6 +29,8 @@ using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
+using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.AppUpdate;
 using VirtualPaper.UIComponent.Converters;
@@ -123,6 +125,10 @@ namespace VirtualPaper.UI {
                 .AddSingleton<ILockScreenService, WindowsLockScreenService>()
                 .AddSingleton<LibraryContentsViewModel>()
                 .AddSingleton<StyleTranferViewModel>()
+                .AddSingleton<ImageEnhancementPipeline>()
+                .AddSingleton(services => new VideoEnhancementPipeline(
+                    services.GetRequiredService<UiHardwareAccelerationPolicy>().IsEnabled))
+                .AddSingleton<SuperResolutionPipeline>()
                 .AddSingleton<SuperResolutionViewModel>()
                 .AddSingleton<IIntelligentTaskDialogs, IntelligentTaskDialogs>()
                 .AddSingleton<IAiUseNoticeService, AppSettingsPanel.Utils.AiUseNoticeService>()

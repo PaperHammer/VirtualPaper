@@ -1402,7 +1402,7 @@
     <value>스타일</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>라이브러리에 추가</value>
+    <value>가져오기</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>결과</value>
@@ -1452,8 +1452,11 @@
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>출력 해상도: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>해상도는 충분하지만 화질이 낮으면 '화질 복원'을, 해상도가 낮으면 '초해상도'를 사용하세요.</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>화질 복원: 해상도가 충분한 경우에 적합합니다.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>초해상도: 해상도가 낮은 경우에 적합합니다.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>파일이 손상되었을 수 있어 사용할 수 없습니다.</value>
@@ -2374,7 +2377,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>강도: {0} · 원본 색상: {1} · GPU 향상: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>출력: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>이미지 또는 동영상 선택</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>동영상을 프레임 단위로 개선하고 오디오는 유지합니다. 처리에 시간이 오래 걸릴 수 있습니다.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>동영상은 오디오를 유지하며 처리에 시간이 더 걸립니다.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>이 출력 크기는 사용할 수 없습니다. 배율을 낮추거나 더 작은 파일을 선택하세요.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>구분선을 드래그하여 원본과 처리 결과를 비교하세요.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>동영상 비교에는 첫 프레임이 표시됩니다. 전체 동영상은 결과를 재생하여 확인하세요.</value></data>
@@ -2384,13 +2387,13 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>출력 프레임 속도</value></data>
   <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>원본 유지</value></data>
   <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
-  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>프레임 속도: {0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
   <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>지원되는 모든 파일</value></data>
   <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>이미지</value></data>
   <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>동영상</value></data>
-  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>프레임 속도를 높이면 AI가 중간 프레임을 생성합니다. 끄면 프레임이 반복됩니다.</value></data>
   <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>배율 기준</value></data>
   <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>해상도 기준</value></data>
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 프레임 보간</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>출력 크기</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>CPU로 고해상도 동영상을 처리하면 시간이 오래 걸릴 수 있습니다.</value></data>
 </root>

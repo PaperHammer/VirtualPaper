@@ -13,8 +13,8 @@ using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
@@ -38,7 +38,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        public SuperResolutionViewModel() {
+        public SuperResolutionViewModel(SuperResolutionPipeline? pipeline = null) {
+            _pipeline = pipeline ?? new SuperResolutionPipeline();
             InitEvent();
         }
 
@@ -89,48 +90,63 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 ct.ThrowIfCancellationRequested();
 
                 var data = taskItem.Data;
-                using var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
-                    .AcquireAsync(data.UseGpu, ct);
-                bool isVideo = VideoSuperResolution.IsSupportedInput(data.SourceFilePath);
-                using var interpolation = isVideo && data.UseFrameInterpolation
-                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<IFrameInterpolator>>().AcquireAsync(data.UseGpu, ct)
-                    : null;
-                ct.ThrowIfCancellationRequested();
                 taskItem.Status = TaskStatus.Running;
+                // 排队结束后重新校验，文件可能已被删除或修改；校验失败不占用或切换模型
+                if (!File.Exists(data.SourceFilePath)) throw new FileNotFoundException("Input file not found.", data.SourceFilePath);
+                // 最终尺寸已包含倍率，图片和视频先共用尺寸校验，避免再次放大
+                if (!SuperResolutionSizing.TryGetTargetSize(data.TargetWidth, data.TargetHeight, 1, out _, out _))
+                    throw new ArgumentOutOfRangeException(nameof(data.TargetWidth), "The requested output size is invalid or too large.");
+                string ext = Path.GetExtension(data.SourceFilePath);
+
+                bool isVideo = VideoEnhancementRules.IsSupportedInput(data.SourceFilePath);
+                // 视频再补充更严格的编码尺寸、帧率与容器限制
+                if (isVideo) VideoEnhancementRules.ValidateOutputSettings(data.TargetWidth, data.TargetHeight, ext, data.OutputFrameRate);
+                // 在占用模型前验证可读性；视频清单与首帧校验随后复用于处理链路
+                if (!isVideo) await FileUtil.GetImageResolutionAsync(data.SourceFilePath);
+                var sourceInfo = isVideo ? await _pipeline.Video.ValidateSourceAsync(data.SourceFilePath, ct) : null;
+
+                ct.ThrowIfCancellationRequested();
                 tempDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
                 Directory.CreateDirectory(tempDir);
                 taskItem.WorkingDirectory = tempDir;
 
-                string ext = Path.GetExtension(data.SourceFilePath);
-                string tmpOutPath_realesrgan = Path.Combine(tempDir, $"upscaled{ext}");
-                string? sourcePreview = null, resultPreview = null;
+                string outputPath = Path.Combine(tempDir, $"upscaled{ext}");
+                ct.ThrowIfCancellationRequested();
+                using var model = data.RequiresSuperResolution
+                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>().AcquireAsync(data.UseGpu, ct)
+                    : null;
+                using var interpolation = isVideo && data.UseFrameInterpolation
+                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<IFrameInterpolator>>().AcquireAsync(data.UseGpu, ct)
+                    : null;
+                ct.ThrowIfCancellationRequested();
 
-                var superResolution = model.Model;
-                using (taskItem.ObserveInference(superResolution)) {
+                var superResolution = model?.Model;
+                using (superResolution == null ? null : taskItem.ObserveInference(superResolution)) {
                     using var interpolationObservation = interpolation == null ? null : taskItem.ObserveInference(interpolation.Model);
                     await Task.Run(() => {
                         ct.ThrowIfCancellationRequested();
 
-                        superResolution.LoadModel();
+                        superResolution?.LoadModel();
                         interpolation?.Model.LoadModel();
 
                         ct.ThrowIfCancellationRequested();
                     }, ct);
-                    if (isVideo) {
-                        taskItem.IsIndeterminate = false;
-                        var progress = new Progress<double>(value => taskItem.Progress = value);
-                        await VideoSuperResolution.RunAsync(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
-                            data.TargetWidth, data.TargetHeight, progress, ct, data.OutputFrameRate, interpolation?.Model);
-                        sourcePreview = Path.Combine(tempDir, "source-preview.png");
-                        resultPreview = Path.Combine(tempDir, "result-preview.png");
-                        await VideoSuperResolution.ReadInfoAsync(data.SourceFilePath, sourcePreview, ct);
-                        await VideoSuperResolution.ReadInfoAsync(tmpOutPath_realesrgan, resultPreview, ct);
-                    }
-                    else await Task.Run(() => ImageSuperResolution.RunAndSave(superResolution, data.SourceFilePath, tmpOutPath_realesrgan,
-                        data.Width, data.Height, data.TargetWidth, data.TargetHeight, ct), ct);
+
+                    taskItem.IsIndeterminate = !isVideo;
+                    var progress = new Progress<double>(value => taskItem.Progress = value);
+                    await _pipeline.RunAsync(superResolution, data.SourceFilePath, outputPath,
+                        data.TargetWidth, data.TargetHeight, progress: progress, outputFrameRate: data.OutputFrameRate,
+                        interpolator: interpolation?.Model, sourceInfo: sourceInfo, token: ct);
+
                     ct.ThrowIfCancellationRequested();
-                    data.SetResult(tmpOutPath_realesrgan);
-                    data.SetPreviews(sourcePreview, resultPreview);
+                    data.SetResult(outputPath);
+                    if (isVideo) {
+                        string sourcePreview = Path.Combine(tempDir, "source-preview.png");
+                        string resultPreview = Path.Combine(tempDir, "result-preview.png");
+                        await _pipeline.Video.ReadInfoAsync(data.SourceFilePath, sourcePreview, ct);
+                        await _pipeline.Video.ReadInfoAsync(outputPath, resultPreview, ct);
+                        data.SetPreviews(sourcePreview, resultPreview);
+                    }
                 }
 
                 ct.ThrowIfCancellationRequested();
@@ -215,7 +231,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (!await AppServiceLocator.Services.GetRequiredService<IIntelligentTaskDialogs>().ShowComparisonAsync(taskItem)) return;
 
                 // 非 MP4 结果保持原容器，由系统关联的播放器打开，不创建格式转换副本
-                if (VideoSuperResolution.IsSupportedInput(taskItem.ResultFilePath) && !CanImportResult(taskItem.ResultFilePath)) {
+                if (VideoEnhancementRules.IsSupportedInput(taskItem.ResultFilePath) && !CanImportResult(taskItem.ResultFilePath)) {
                     var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(taskItem.ResultFilePath!);
                     if (!await Windows.System.Launcher.LaunchFileAsync(file)) throw new InvalidOperationException("The video could not be opened in the associated player.");
                     return;
@@ -309,7 +325,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             HasTasks = Tasks.Count > 0;
         }
 
-        internal static bool CanImportResult(string? path) => !VideoSuperResolution.IsSupportedInput(path)
+        internal static bool CanImportResult(string? path) => !VideoEnhancementRules.IsSupportedInput(path)
             || string.Equals(Path.GetExtension(path), ".mp4", StringComparison.OrdinalIgnoreCase);
 
         private bool _disposed;
@@ -332,5 +348,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// </summary>
         private readonly SemaphoreSlim _concurrencyGate = new(MaxConcurrency, MaxConcurrency);
         private const int MaxConcurrency = 2;
+        private readonly SuperResolutionPipeline _pipeline;
     }
 }

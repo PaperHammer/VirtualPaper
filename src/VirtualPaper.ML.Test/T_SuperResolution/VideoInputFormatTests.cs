@@ -5,6 +5,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 
 [TestClass]
 public class VideoInputFormatTests {
+    private readonly VideoEnhancementPipeline _video = new();
     [TestMethod]
     [DataRow(30d, 60d)]
     [DataRow(60d, 30d)]
@@ -15,7 +16,7 @@ public class VideoInputFormatTests {
     public void FrameSampling_PreservesTimelineWithinOneOutputFrame(double sourceFps, double outputFps) {
         long previous = 0;
         for (int count = 0; count <= 121; count++) {
-            long output = VideoSuperResolution.GetOutputFrameCount(count, sourceFps, outputFps);
+            long output = VideoEnhancementRules.GetOutputFrameCount(count, sourceFps, outputFps);
             Assert.IsGreaterThanOrEqualTo(previous, output);
             double difference = output / outputFps - count / sourceFps;
             Assert.IsGreaterThanOrEqualTo(-1e-8, difference);
@@ -42,7 +43,7 @@ public class VideoInputFormatTests {
     [DataRow(8191u, 4607u, true)]
     [DataRow(8191u, 4609u, false)]
     public void VideoOutputLimit_AcceptsOddTargetsAndChecksPaddedEncodingBlocks(uint width, uint height, bool expected) =>
-        Assert.AreEqual(expected, VideoSuperResolution.IsOutputSizeSupported(width, height));
+        Assert.AreEqual(expected, VideoEnhancementRules.IsOutputSizeSupported(width, height));
 
     [TestMethod]
     [DataRow(641u, 480u, 642u, 480u)]
@@ -52,7 +53,7 @@ public class VideoInputFormatTests {
     [DataRow(1u, 1u, 2u, 2u)]
     [DataRow(8191u, 4607u, 8192u, 4608u)]
     public void EncodedSize_OnlyExtendsOddEdges(uint width, uint height, uint expectedWidth, uint expectedHeight) {
-        Assert.IsTrue(VideoSuperResolution.TryGetOutputSize(width, height, out uint w, out uint h));
+        Assert.IsTrue(VideoEnhancementRules.TryGetOutputSize(width, height, out uint w, out uint h));
         Assert.AreEqual(expectedWidth, w); Assert.AreEqual(expectedHeight, h);
     }
 
@@ -62,7 +63,7 @@ public class VideoInputFormatTests {
     [DataRow(uint.MaxValue, uint.MaxValue)]
     [DataRow(8191u, 4609u)]
     public void InvalidEncodedSize_IsRejectedWithoutOverflowOrPartialDimensions(uint width, uint height) {
-        Assert.IsFalse(VideoSuperResolution.TryGetOutputSize(width, height, out uint w, out uint h));
+        Assert.IsFalse(VideoEnhancementRules.TryGetOutputSize(width, height, out uint w, out uint h));
         Assert.AreEqual(0u, w); Assert.AreEqual(0u, h);
     }
 
@@ -77,7 +78,7 @@ public class VideoInputFormatTests {
         for (int y = 0; y < height; y++)
             for (int x = 0; x < width; x++) source.Set(y, x, new Vec3b((byte)(30 + x), (byte)(70 + y), 200));
         using var original = source.Clone(); using var padded = new Mat();
-        VideoSuperResolution.PadFrameToEvenSize(source, padded);
+        VideoEnhancementRules.PadFrameToEvenSize(source, padded);
         Assert.AreEqual(new Size(width + (width & 1), height + (height & 1)), padded.Size());
         Assert.AreEqual(0d, Cv2.Norm(source, original));
         for (int y = 0; y < padded.Height; y++) {
@@ -94,12 +95,12 @@ public class VideoInputFormatTests {
     [DataRow(double.NaN)]
     [DataRow(double.PositiveInfinity)]
     public async Task InvalidFrameRate_IsRejectedWithoutOpeningAnEncoder(double fps) =>
-        Assert.IsFalse(await VideoSuperResolution.CanEncodeAsync(320, 240, fps));
+        Assert.IsFalse(await _video.CanEncodeAsync(320, 240, fps));
 
     [TestMethod]
     public async Task CancelledEncoderCheck_DoesNotOpenTheEncoder() {
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();
-        await Assert.ThrowsAsync<OperationCanceledException>(() => VideoSuperResolution.CanEncodeAsync(320, 240, 30, cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _video.CanEncodeAsync(320, 240, 30, token: cancellation.Token));
     }
 
     [TestMethod]
@@ -112,7 +113,7 @@ public class VideoInputFormatTests {
     [DataRow("clip.asf")]
     [DataRow("clip.3gp")]
     [DataRow("clip.3g2")]
-    public void CommonVideoExtension_IsRecognized(string path) => Assert.IsTrue(VideoSuperResolution.IsSupportedInput(path));
+    public void CommonVideoExtension_IsRecognized(string path) => Assert.IsTrue(VideoEnhancementRules.IsSupportedInput(path));
 
     [TestMethod]
     [DataRow(null)]
@@ -122,14 +123,14 @@ public class VideoInputFormatTests {
     [DataRow("audio.mp3")]
     [DataRow("clip.webm")]
     [DataRow("clip.mp4.txt")]
-    public void NonVideoPath_IsNotRoutedToTheVideoPipeline(string? path) => Assert.IsFalse(VideoSuperResolution.IsSupportedInput(path));
+    public void NonVideoPath_IsNotRoutedToTheVideoPipeline(string? path) => Assert.IsFalse(VideoEnhancementRules.IsSupportedInput(path));
 
     [TestMethod]
     public async Task CancelledVideoRead_DoesNotOpenFilesOrCreatePreviews() {
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
-        await Assert.ThrowsAsync<OperationCanceledException>(() => VideoSuperResolution.ReadInfoAsync("missing.mkv", token: cancellation.Token));
-        await Assert.ThrowsAsync<OperationCanceledException>(() => VideoSuperResolution.ReadThumbnailAsync("missing.mkv", token: cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _video.ReadInfoAsync("missing.mkv", token: cancellation.Token));
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _video.ReadThumbnailAsync("missing.mkv", token: cancellation.Token));
     }
 
     [TestMethod]
@@ -139,6 +140,6 @@ public class VideoInputFormatTests {
     [DataRow(0, 20, 667, false)]
     public void DecoderCompletion_AcceptsEstimatedCountsButRejectsTruncation(int decoded, int reported, int milliseconds, bool expected) {
         var info = new VideoResolutionInfo(320, 240, 30, reported, TimeSpan.FromMilliseconds(milliseconds), true);
-        Assert.AreEqual(expected, VideoSuperResolution.HasReadExpectedFrames(decoded, info));
+        Assert.AreEqual(expected, VideoEnhancementRules.HasReadExpectedFrames(decoded, info));
     }
 }

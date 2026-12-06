@@ -311,6 +311,7 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Enhance_Interpolation = nameof(Intelligent_Enhance_Interpolation);
             public const string Intelligent_Enhance_FrameRateValue = nameof(Intelligent_Enhance_FrameRateValue);
             public const string Intelligent_Enhance_VideoEncoderWarning = nameof(Intelligent_Enhance_VideoEncoderWarning);
+            public const string Intelligent_Enhance_CpuProcessingHint = nameof(Intelligent_Enhance_CpuProcessingHint);
             public const string Intelligent_Enhance_VideoOutputLimit = nameof(Intelligent_Enhance_VideoOutputLimit);
             public const string Intelligent_Enhance_OutputSizeWarning = nameof(Intelligent_Enhance_OutputSizeWarning);
             public const string Intelligent_Enhance_AllFiles = nameof(Intelligent_Enhance_AllFiles);

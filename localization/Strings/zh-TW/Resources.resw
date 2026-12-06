@@ -1421,7 +1421,7 @@ Scale-down：尺寸與 None 或 Contain 中的一中方式相同，取決於哪�
     <value>風格</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>入庫</value>
+    <value>匯入</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>結果</value>
@@ -1471,8 +1471,11 @@ Scale-down：尺寸與 None 或 Contain 中的一中方式相同，取決於哪�
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>輸出解析度：</value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>畫質修復適用於解析度夠但畫質差的圖片；超分放大適用於解析度不足的圖片</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>畫質修復：適合解析度足夠的素材。</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>超分放大：適合解析度不足的素材。</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>檔案可能已經損壞，無法讀取</value>
@@ -2393,7 +2396,7 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度：{0} · 保留原色：{1} · GPU 增強：{2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>輸出：{0} × {1} · GPU：{2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>選擇圖片或影片</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>影片會逐格增強並保留音訊，處理可能需要較長時間。</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>影片逐格處理並保留音訊，耗時較長。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>目前輸出尺寸無法使用，請降低倍率或選擇較小的素材。</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖曳分隔線，比較原始素材與處理結果。</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>影片比較顯示首格，播放結果可查看完整影片。</value></data>
@@ -2403,13 +2406,13 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>輸出影格率</value></data>
   <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>保持原始</value></data>
   <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
-  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>影格率：{0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
   <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>所有支援的檔案</value></data>
   <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>圖片</value></data>
   <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>影片</value></data>
-  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>提高影格率時，AI 可產生中間畫面；關閉補幀則重複畫面。</value></data>
   <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>依倍率</value></data>
   <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>依解析度</value></data>
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 補幀</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>輸出尺寸</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>使用 CPU 處理高解析度影片可能需要較長時間。</value></data>
 </root>

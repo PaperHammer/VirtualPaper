@@ -1,4 +1,6 @@
 using OpenCvSharp;
+using System.Diagnostics;
+using System.Text.RegularExpressions;
 using VirtualPaper.ML.FrameInterpolation;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.SuperResolution;
@@ -15,6 +17,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 [DoNotParallelize]
 [TestCategory("Integration")]
 public class VideoSuperResolutionTests {
+    private readonly VideoEnhancementPipeline _video = new();
     public TestContext TestContext { get; set; } = null!;
     private string _root = null!;
     [TestInitialize]
@@ -27,6 +30,30 @@ public class VideoSuperResolutionTests {
             TestContext.WriteLine("Video failure evidence: " + evidence);
         }
         Directory.Delete(_root, recursive: true);
+    }
+
+    [TestMethod]
+    [DataRow(null, false, 18, 0)]
+    [DataRow(60, false, 36, 0)]
+    [DataRow(60, true, 36, 17)]
+    public async Task OneTimesVideo_ChangesFpsWithoutSuperResolutionAndKeepsSizeAudioAndReadableThumbnail(
+        int? fps, bool interpolate, int frames, int interpolations) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string source = await CreateVideoAsync(true, timeout.Token), output = Path.Combine(_root, "one-times.mp4");
+        byte[] original = File.ReadAllBytes(source);
+        using var middle = new ControlledInterpolator();
+        await _video.RunAsync(null, source, output, 320, 240, token: timeout.Token,
+            outputFrameRate: fps, interpolator: interpolate ? middle : null);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
+        Assert.AreEqual((320u, 240u), (info.Width, info.Height));
+        Assert.AreEqual((double)(fps ?? 30), info.FramesPerSecond, 0.01);
+        Assert.AreEqual(frames, info.FrameCount); Assert.AreEqual(interpolations, middle.Calls);
+        Assert.IsTrue(info.HasAudio);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
+        byte[] thumbnail = await _video.ReadThumbnailAsync(source, 192, timeout.Token);
+        using var decoded = Cv2.ImDecode(thumbnail, ImreadModes.Color);
+        Assert.AreEqual(new Size(192, 144), decoded.Size());
+        Assert.IsEmpty(Directory.GetDirectories(_root));
     }
 
     [TestMethod]
@@ -45,7 +72,7 @@ public class VideoSuperResolutionTests {
         rife.LoadModel(Path.Combine(AppContext.BaseDirectory, "Plugins", "ML", "FrameInterpolation", "ai_models", "rife_v4.25.onnx"));
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "moving-60.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, 192, 128, token: timeout.Token, outputFrameRate: 60, interpolator: rife);
+        await _video.RunAsync(model, source, output, 192, 128, token: timeout.Token, outputFrameRate: 60, interpolator: rife);
         using var capture = new VideoCapture(output); using var frame = new Mat();
         var centers = new List<double>();
         for (int i = 0; i < 3; i++) {
@@ -72,14 +99,51 @@ public class VideoSuperResolutionTests {
         string source = await CreateVideoAsync(true, timeout.Token);
         string output = Path.Combine(_root, "interpolation.mp4");
         using var model = new ResizeModel(); using var middle = new ControlledInterpolator();
-        await VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token,
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token,
             outputFrameRate: fps, interpolator: interpolate ? middle : null);
-        var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual((double)(fps ?? 30), info.FramesPerSecond, 0.01);
         Assert.AreEqual(frames, info.FrameCount); Assert.AreEqual(runs, model.Runs);
         Assert.AreEqual(interpolations, middle.Calls);
         Assert.IsTrue(info.HasAudio);
         Assert.AreEqual(0.6, info.Duration.TotalSeconds, 0.05);
+        Assert.IsEmpty(Directory.GetDirectories(_root));
+    }
+
+    [TestMethod]
+    [DataRow(2, false, false)]
+    [DataRow(3, false, false)]
+    [DataRow(2, true, false)]
+    [DataRow(2, false, true)]
+    public async Task Video_PreservesAllAudioTracksAndTheirLanguages(int audioTracks, bool softwareOnly, bool reuseSourceInfo) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string original = await CreateVideoAsync(true, timeout.Token);
+        string source = Path.Combine(_root, "multi-audio.mp4");
+        string[] languages = ["eng", "jpn", "fra"];
+        var arguments = new List<string> { "-i", original, "-map", "0:v:0" };
+        // 重复已编码的 AAC 音轨并分别标注语言，夹具不依赖额外的音频编码器
+        for (int i = 0; i < audioTracks; i++) arguments.AddRange(["-map", "0:a:0"]);
+        for (int i = 0; i < audioTracks; i++)
+            arguments.AddRange([$"-metadata:s:a:{i}", $"language={languages[i]}", $"-disposition:a:{i}", i == 1 ? "default" : "0"]);
+        arguments.AddRange(["-c", "copy", source]);
+        await RunMediaToolAsync(arguments, timeout.Token);
+        byte[] sourceBytes = File.ReadAllBytes(source);
+        using var model = new ResizeModel();
+        string output = Path.Combine(_root, "enhanced-multi-audio.mp4");
+        var pipeline = softwareOnly ? new VideoEnhancementPipeline(new VirtualPaper.ML.SuperResolution.Video.Readers.FfmpegVideoReader(),
+            new VideoEncoderSelector([new VirtualPaper.ML.SuperResolution.Video.Encoders.FfmpegVideoEncoder(VirtualPaper.ML.SuperResolution.Video.Encoders.FfmpegEncoderBackend.Software)]), allowHardwareAcceleration: false) : _video;
+        var sourceInfo = reuseSourceInfo ? await pipeline.ReadInfoAsync(source, token: timeout.Token) : null;
+        await pipeline.RunAsync(model, source, output, 640, 480, token: timeout.Token, sourceInfo: sourceInfo);
+
+        var before = await ReadAudioTracksAsync(source, "source-inspect.mp4", timeout.Token);
+        var after = await ReadAudioTracksAsync(output, "output-inspect.mp4", timeout.Token);
+        Assert.HasCount(audioTracks, before);
+        Assert.HasCount(audioTracks, after);
+        CollectionAssert.AreEqual(languages.Take(audioTracks).ToArray(), before.Select(track => track.Language).ToArray());
+        StringAssert.Contains(before[1].Description, "(default)");
+        // 读取实际文件中的每条音轨，核对数量、顺序、语言、编码参数及默认标记
+        CollectionAssert.AreEqual(before, after);
+        CollectionAssert.AreEqual(sourceBytes, File.ReadAllBytes(source));
         Assert.IsEmpty(Directory.GetDirectories(_root));
     }
 
@@ -92,7 +156,7 @@ public class VideoSuperResolutionTests {
         string source = await CreateVideoAsync(false, timeout.Token), output = Path.Combine(_root, "broken-middle.mp4");
         using var model = new ResizeModel();
         using var middle = new ControlledInterpolator { Cancel = cancel ? lifetime : null, Fail = !cancel };
-        var task = VideoSuperResolution.RunAsync(model, source, output, 641, 481, token: lifetime.Token, outputFrameRate: 60, interpolator: middle);
+        var task = _video.RunAsync(model, source, output, 641, 481, token: lifetime.Token, outputFrameRate: 60, interpolator: middle);
         if (cancel) await Assert.ThrowsAsync<OperationCanceledException>(() => task.WaitAsync(timeout.Token));
         else await Assert.ThrowsAsync<IOException>(() => task.WaitAsync(timeout.Token));
         Assert.AreEqual(1, model.Runs); Assert.AreEqual(1, middle.Calls);
@@ -105,8 +169,8 @@ public class VideoSuperResolutionTests {
         using var cut = new Mat(67, 113, MatType.CV_8UC3, Scalar.White);
         using var motion = first.Clone();
         using (var patch = new Mat(motion, new Rect(10, 10, 10, 10))) patch.SetTo(Scalar.White);
-        Assert.IsTrue(VideoSuperResolution.IsSceneCut(first, cut));
-        Assert.IsFalse(VideoSuperResolution.IsSceneCut(first, motion));
+        Assert.IsTrue(VideoEnhancementRules.IsSceneCut(first, cut));
+        Assert.IsFalse(VideoEnhancementRules.IsSceneCut(first, motion));
     }
 
     [TestMethod]
@@ -119,11 +183,11 @@ public class VideoSuperResolutionTests {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = await CreateVideoAsync(true, timeout.Token), output = Path.Combine(_root, "padded.mp4");
         byte[] original = File.ReadAllBytes(source);
-        Assert.IsTrue(await VideoSuperResolution.CanEncodeAsync(width, height, fps ?? 30, timeout.Token));
+        Assert.IsTrue(await _video.CanEncodeAsync(width, height, fps ?? 30, token: timeout.Token));
         using var model = new ResizeModel(); using var middle = new ControlledInterpolator();
-        await VideoSuperResolution.RunAsync(model, source, output, width, height, token: timeout.Token,
+        await _video.RunAsync(model, source, output, width, height, token: timeout.Token,
             outputFrameRate: fps, interpolator: interpolate ? middle : null);
-        var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(width + (width & 1), info.Width); Assert.AreEqual(height + (height & 1), info.Height);
         Assert.AreEqual(new Size(width, height), model.LastTargetSize);
         Assert.AreEqual(interpolate ? 35 : 18, model.Runs);
@@ -152,11 +216,11 @@ public class VideoSuperResolutionTests {
             using var image = new Mat(540, 960, MatType.CV_8UC3, new Scalar(30, 70, 150));
             for (int i = 0; i < 4; i++) writer.Write(image);
         }
-        Assert.IsTrue(await VideoSuperResolution.CanEncodeAsync(7680, 4320, 60, timeout.Token));
+        Assert.IsTrue(await _video.CanEncodeAsync(7680, 4320, 60, token: timeout.Token));
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "8k60.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, 7680, 4320, token: timeout.Token, outputFrameRate: 60);
-        var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        await _video.RunAsync(model, source, output, 7680, 4320, token: timeout.Token, outputFrameRate: 60);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(7680u, info.Width); Assert.AreEqual(4320u, info.Height);
         Assert.AreEqual(60d, info.FramesPerSecond, 0.01); Assert.AreEqual(4, info.FrameCount);
         Assert.AreEqual(8, model.Runs);
@@ -175,8 +239,8 @@ public class VideoSuperResolutionTests {
         byte[] original = File.ReadAllBytes(source);
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "result.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, (uint)(320 * scale), (uint)(240 * scale), token: timeout.Token);
-        var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        await _video.RunAsync(model, source, output, (uint)(320 * scale), (uint)(240 * scale), token: timeout.Token);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual((uint)(320 * scale), info.Width); Assert.AreEqual((uint)(240 * scale), info.Height);
         Assert.AreEqual(scale == 8 ? 36 : 18, model.Runs); Assert.AreEqual(18, info.FrameCount);
         Assert.AreEqual(30d, info.FramesPerSecond, 0.1);
@@ -189,8 +253,8 @@ public class VideoSuperResolutionTests {
     [TestMethod]
     public async Task SupportedEncoderCheck_DoesNotRunInference() {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        Assert.IsTrue(await VideoSuperResolution.CanEncodeAsync(320, 240, 30, timeout.Token));
-        Assert.IsFalse(await VideoSuperResolution.CanEncodeAsync(16384, 8640, 30, timeout.Token));
+        Assert.IsTrue(await _video.CanEncodeAsync(320, 240, 30, token: timeout.Token));
+        Assert.IsFalse(await _video.CanEncodeAsync(16384, 8640, 30, token: timeout.Token));
     }
 
     [TestMethod]
@@ -202,11 +266,11 @@ public class VideoSuperResolutionTests {
             using var frame = new Mat(540, 960, MatType.CV_8UC3, new Scalar(30, 70, 150));
             for (int i = 0; i < 4; i++) writer.Write(frame);
         }
-        Assert.IsTrue(await VideoSuperResolution.CanEncodeAsync(3840, 2160, 60, timeout.Token));
+        Assert.IsTrue(await _video.CanEncodeAsync(3840, 2160, 60, token: timeout.Token));
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "4k60.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, 3840, 2160, token: timeout.Token, outputFrameRate: 60);
-        var info = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        await _video.RunAsync(model, source, output, 3840, 2160, token: timeout.Token, outputFrameRate: 60);
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(3840u, info.Width); Assert.AreEqual(2160u, info.Height);
         Assert.AreEqual(60d, info.FramesPerSecond, 0.01);
         Assert.AreEqual(4, info.FrameCount); Assert.AreEqual(4, model.Runs);
@@ -222,11 +286,11 @@ public class VideoSuperResolutionTests {
         double sourceFps, int targetFps, bool audio, int expectedFrames, int expectedRuns) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = await CreateVideoAsync(audio, timeout.Token, sourceFps);
-        var before = await VideoSuperResolution.ReadInfoAsync(source, token: timeout.Token);
+        var before = await _video.ReadInfoAsync(source, token: timeout.Token);
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "frame-rate.mp4");
-        await VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token, outputFrameRate: targetFps);
-        var after = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token, outputFrameRate: targetFps);
+        var after = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual((double)targetFps, after.FramesPerSecond, 0.1);
         Assert.AreEqual(expectedFrames, after.FrameCount);
         Assert.AreEqual(expectedRuns, model.Runs);
@@ -246,7 +310,7 @@ public class VideoSuperResolutionTests {
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "result.mp4");
         await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            VideoSuperResolution.RunAsync(model, "missing.mp4", output, width, height));
+            _video.RunAsync(model, "missing.mp4", output, width, height));
         Assert.AreEqual(0, model.Runs);
         Assert.IsFalse(File.Exists(output));
         Assert.IsEmpty(Directory.GetDirectories(_root));
@@ -260,21 +324,23 @@ public class VideoSuperResolutionTests {
         using var model = new ResizeModel { CancelOnRun = cancel };
         string output = Path.Combine(_root, "cancelled.mp4");
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
-            VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: cancel.Token).WaitAsync(timeout.Token));
+            _video.RunAsync(model, source, output, 640, 480, token: cancel.Token).WaitAsync(timeout.Token));
         Assert.AreEqual(1, model.Runs);
         Assert.IsFalse(File.Exists(output));
         Assert.IsEmpty(Directory.GetDirectories(_root));
     }
 
     [TestMethod]
-    [DataRow(".mov", "mp4v")]
-    [DataRow(".mkv", "mp4v")]
-    [DataRow(".avi", "MJPG")]
-    [DataRow(".wmv", "WMV2")]
-    [DataRow(".asf", "WMV2")]
-    [DataRow(".3gp", "mp4v")]
-    [DataRow(".3g2", "mp4v")]
-    public async Task CommonContainer_DecodesEnhancesAndPreservesSource(string extension, string codec) {
+    [DataRow(".mov", "mp4v", false)]
+    [DataRow(".mkv", "mp4v", false)]
+    [DataRow(".avi", "MJPG", false)]
+    [DataRow(".wmv", "WMV2", false)]
+    [DataRow(".asf", "WMV2", false)]
+    [DataRow(".3gp", "mp4v", false)]
+    [DataRow(".3g2", "mp4v", false)]
+    [DataRow(".wmv", "WMV2", true)]
+    [DataRow(".avi", "MJPG", true)]
+    public async Task CommonContainer_DecodesEnhancesAndPreservesSource(string extension, string codec, bool softwareOnly) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = Path.Combine(_root, "source" + extension);
         using (var writer = new VideoWriter(source, VideoCaptureAPIs.FFMPEG, FourCC.FromString(codec), 30, new Size(160, 120))) {
@@ -286,16 +352,16 @@ public class VideoSuperResolutionTests {
         }
         byte[] original = File.ReadAllBytes(source);
         string preview = Path.Combine(_root, "preview.png");
-        var input = await VideoSuperResolution.ReadInfoAsync(source, preview, timeout.Token);
+        var input = await _video.ReadInfoAsync(source, preview, timeout.Token);
         Assert.AreEqual(160u, input.Width); Assert.AreEqual(120u, input.Height);
         Assert.AreEqual(6, input.FrameCount); Assert.IsFalse(input.HasAudio);
         using (var image = Cv2.ImRead(preview)) Assert.AreEqual(new Size(160, 120), image.Size());
-        byte[] thumbnail = await VideoSuperResolution.ReadThumbnailAsync(source, 96, timeout.Token);
+        byte[] thumbnail = await _video.ReadThumbnailAsync(source, 96, timeout.Token);
         using (var image = Cv2.ImDecode(thumbnail, ImreadModes.Color)) Assert.AreEqual(new Size(96, 72), image.Size());
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "result" + extension);
-        await VideoSuperResolution.RunAsync(model, source, output, 320, 240, token: timeout.Token);
-        var result = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        await (softwareOnly ? new VideoEnhancementPipeline(allowHardwareAcceleration: false) : _video).RunAsync(model, source, output, 320, 240, token: timeout.Token);
+        var result = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(320u, result.Width); Assert.AreEqual(240u, result.Height);
         Assert.AreEqual(6, result.FrameCount); Assert.AreEqual(6, model.Runs);
         using (var decoded = new VideoCapture(output)) {
@@ -324,13 +390,15 @@ public class VideoSuperResolutionTests {
         byte[] original = File.ReadAllBytes(source);
         string output = Path.Combine(_root, "m4v-result.m4v");
         using var model = new ResizeModel();
-        await VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token);
-        Assert.IsTrue((await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token)).HasAudio);
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token);
+        Assert.IsTrue((await _video.ReadInfoAsync(output, token: timeout.Token)).HasAudio);
         CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
     }
 
     [TestMethod]
-    public async Task WmvInput_PreservesAudioDuringEnhancement() {
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task WmvInput_PreservesAudioDuringEnhancement(bool softwareOnly) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string mp4 = await CreateVideoAsync(true, timeout.Token);
         var sourceFile = await (await StorageFolder.GetFolderFromPathAsync(_root).AsTask(timeout.Token))
@@ -347,15 +415,15 @@ public class VideoSuperResolutionTests {
             await preparation.TranscodeAsync().AsTask(timeout.Token);
         }
         CheckReleased("fixture");
-        var input = await VideoSuperResolution.ReadInfoAsync(sourceFile.Path, token: timeout.Token);
+        var input = await _video.ReadInfoAsync(sourceFile.Path, token: timeout.Token);
         CheckReleased("metadata");
         Assert.IsTrue(input.HasAudio);
         byte[] original = File.ReadAllBytes(sourceFile.Path);
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "wmv-result.wmv");
-        await VideoSuperResolution.RunAsync(model, sourceFile.Path, output, 640, 480, token: timeout.Token);
+        await (softwareOnly ? new VideoEnhancementPipeline(allowHardwareAcceleration: false) : _video).RunAsync(model, sourceFile.Path, output, 640, 480, token: timeout.Token);
         CheckReleased("enhancement");
-        var result = await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token);
+        var result = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.IsTrue(result.HasAudio);
         var originalProfile = await MediaEncodingProfile.CreateFromFileAsync(sourceFile).AsTask(timeout.Token);
         var outputProfile = await MediaEncodingProfile.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(output).AsTask(timeout.Token)).AsTask(timeout.Token);
@@ -377,13 +445,13 @@ public class VideoSuperResolutionTests {
         string source = await CreateVideoAsync(false, timeout.Token);
         string output = Path.Combine(_root, "retry.mp4");
         using (var broken = new ResizeModel { FailOnRun = 2 })
-            await Assert.ThrowsAsync<IOException>(() => VideoSuperResolution.RunAsync(broken, source, output, 640, 480, token: timeout.Token));
+            await Assert.ThrowsAsync<IOException>(() => _video.RunAsync(broken, source, output, 640, 480, token: timeout.Token));
         Assert.IsFalse(File.Exists(output));
         Assert.IsEmpty(Directory.GetDirectories(_root));
         using var model = new ResizeModel();
-        await VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token);
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token);
         Assert.AreEqual(18, model.Runs);
-        Assert.AreEqual(640u, (await VideoSuperResolution.ReadInfoAsync(output, token: timeout.Token)).Width);
+        Assert.AreEqual(640u, (await _video.ReadInfoAsync(output, token: timeout.Token)).Width);
     }
 
     [TestMethod]
@@ -391,7 +459,7 @@ public class VideoSuperResolutionTests {
         string output = Path.Combine(_root, "existing.mp4");
         File.WriteAllText(output, "existing");
         using var model = new ResizeModel();
-        await Assert.ThrowsAsync<IOException>(() => VideoSuperResolution.RunAsync(model, "missing.mp4", output, 128, 96));
+        await Assert.ThrowsAsync<IOException>(() => _video.RunAsync(model, "missing.mp4", output, 128, 96));
         Assert.AreEqual("existing", File.ReadAllText(output));
         Assert.AreEqual(0, model.Runs);
     }
@@ -402,9 +470,96 @@ public class VideoSuperResolutionTests {
         string source = await CreateVideoAsync(false, timeout.Token);
         string output = Path.Combine(_root, "race.mp4");
         using var model = new ResizeModel { CreateConflictingOutput = output };
-        await Assert.ThrowsAsync<IOException>(() => VideoSuperResolution.RunAsync(model, source, output, 640, 480, token: timeout.Token));
+        await Assert.ThrowsAsync<IOException>(() => _video.RunAsync(model, source, output, 640, 480, token: timeout.Token));
         Assert.AreEqual("Created by another operation", await File.ReadAllTextAsync(output, timeout.Token));
         Assert.IsEmpty(Directory.GetDirectories(_root));
+    }
+
+    [TestMethod]
+    [DataRow(".mp4")]
+    [DataRow(".mkv")]
+    public async Task UnifiedOutput_PreservesChaptersSubtitlesAttachmentsAndMetadata(string extension) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string original = await CreateVideoAsync(true, timeout.Token);
+        string metadata = Path.Combine(_root, "chapters.ffmeta"), subtitle = Path.Combine(_root, "captions.srt"), attachment = Path.Combine(_root, "notes.txt");
+        await File.WriteAllTextAsync(metadata, ";FFMETADATA1\ntitle=Keep this title\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=600\ntitle=Introduction\n", timeout.Token);
+        await File.WriteAllTextAsync(subtitle, "1\n00:00:00,050 --> 00:00:00,550\nHello world\n", timeout.Token);
+        await File.WriteAllTextAsync(attachment, "Keep this attachment", timeout.Token);
+        string source = Path.Combine(_root, "rich" + extension), output = Path.Combine(_root, "rich-enhanced" + extension);
+        var args = new List<string> { "-i", original, "-i", metadata };
+        if (extension == ".mkv") args.AddRange(["-i", subtitle]);
+        args.AddRange(["-map", "0", "-map_metadata", "1", "-map_chapters", "1", "-c", "copy"]);
+        if (extension == ".mkv") args.AddRange(["-map", "2:s:0", "-metadata:s:s:0", "language=eng", "-disposition:s:0", "forced", "-attach", attachment, "-metadata:s:t:0", "mimetype=text/plain"]);
+        args.Add(source); await RunMediaToolAsync(args, timeout.Token);
+        byte[] bytes = File.ReadAllBytes(source); using var model = new ResizeModel();
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token);
+        var before = await _video.ReadInfoAsync(source, token: timeout.Token); var after = await _video.ReadInfoAsync(output, token: timeout.Token);
+        Assert.HasCount(1, VideoResolutionInfo.Items(after.Media, "chapters"));
+        Assert.AreEqual("Keep this title", VideoResolutionInfo.Text(VideoResolutionInfo.Child(VideoResolutionInfo.Child(after.Media, "format"), "tags"), "title"));
+        Assert.AreEqual(before.CopiedStreams.Length, after.CopiedStreams.Length);
+        if (extension == ".mkv") {
+            Assert.IsTrue(after.CopiedStreams.Any(stream => VideoResolutionInfo.Text(stream, "codec_type") == "subtitle"));
+            Assert.IsTrue(after.CopiedStreams.Any(stream => VideoResolutionInfo.Text(stream, "codec_type") == "attachment"));
+        }
+        CollectionAssert.AreEqual(bytes, File.ReadAllBytes(source));
+        Assert.IsEmpty(Directory.GetDirectories(_root)); Assert.IsEmpty(Directory.GetFiles(_root, "*.png"));
+    }
+
+    [TestMethod]
+    [DataRow("rotation")]
+    [DataRow("offset")]
+    [DataRow("aspect")]
+    public async Task UnifiedOutput_PreservesDisplayAndTrackTiming(string change) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string original = await CreateVideoAsync(true, timeout.Token);
+        string source = Path.Combine(_root, "display.mp4"), output = Path.Combine(_root, "display-enhanced.mp4");
+        var args = new List<string>();
+        if (change == "rotation") args.AddRange(["-display_rotation:v:0", "90"]);
+        args.AddRange(["-i", original]);
+        if (change == "offset") args.AddRange(["-itsoffset", "0.2", "-i", original, "-map", "1:v:0", "-map", "0:a:0"]);
+        else args.AddRange(["-map", "0"]);
+        args.AddRange(["-c", "copy"]);
+        if (change == "aspect") args.AddRange(["-aspect:v:0", "2"]);
+        args.Add(source); await RunMediaToolAsync(args, timeout.Token);
+        var before = await _video.ReadInfoAsync(source, token: timeout.Token);
+        if (change == "rotation") { Assert.AreEqual(240u, before.Width); Assert.AreEqual(320u, before.Height); }
+        if (change == "offset") Assert.AreEqual(0.2, before.StartOffset, 0.002);
+        if (change == "aspect") Assert.AreEqual(1.5, before.PixelAspectRatio, 0.002);
+        using var model = new ResizeModel();
+        await _video.RunAsync(model, source, output, before.Width * 2, before.Height * 2, token: timeout.Token);
+        var after = await _video.ReadInfoAsync(output, token: timeout.Token);
+        Assert.AreEqual(before.Width * 2, after.Width); Assert.AreEqual(before.Height * 2, after.Height);
+        Assert.AreEqual(before.FrameCount, after.FrameCount);
+        Assert.AreEqual(before.PixelAspectRatio, after.PixelAspectRatio, 0.002);
+        Assert.AreEqual(before.StartOffset, after.StartOffset, 0.002);
+        Assert.IsEmpty(Directory.GetDirectories(_root));
+    }
+
+    private async Task<(string Language, string Description)[]> ReadAudioTracksAsync(string input, string probeName, CancellationToken token) {
+        // 独立读取 FFmpeg 的输入清单核对音轨，不依赖被测 FFprobe 清单解析逻辑
+        string details = await RunMediaToolAsync(["-i", input, "-map", "0:v:0", "-c", "copy", Path.Combine(_root, probeName)], token);
+        string inputDetails = details.Split("Output #0", StringSplitOptions.None)[0];
+        return Regex.Matches(inputDetails, @"Stream #0:\d+[^\r\n]*?\((?<language>eng|jpn|fra)\): Audio: (?<description>[^\r\n]+)")
+            .Select(match => (match.Groups["language"].Value, match.Groups["description"].Value)).ToArray();
+    }
+
+    private static async Task<string> RunMediaToolAsync(IEnumerable<string> arguments, CancellationToken token) {
+        var start = new ProcessStartInfo(FfmpegTools.ExecutablePath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (string argument in new[] { "-nostdin", "-hide_banner", "-n" }.Concat(arguments)) start.ArgumentList.Add(argument);
+        using var process = Process.Start(start) ?? throw new IOException("The media fixture tool could not be started.");
+        var errors = process.StandardError.ReadToEndAsync();
+        try {
+            await process.WaitForExitAsync(token);
+            string details = await errors;
+            Assert.AreEqual(0, process.ExitCode, details);
+            return details;
+        }
+        finally {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+            await process.WaitForExitAsync();
+            await errors;
+        }
     }
 
     private async Task<string> CreateVideoAsync(bool audio, CancellationToken token, double frameRate = 30) {
@@ -467,18 +622,16 @@ public class VideoSuperResolutionTests {
         public int FailOnRun { get; init; }
         public string? CreateConflictingOutput { get; init; }
         public void LoadModel(string? path = null) { }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) {
+        public Mat Run(Mat source, uint width, uint height, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested(); Runs++;
             LastTargetSize = new Size(width, height);
             if (Runs == 1 && CreateConflictingOutput != null) File.WriteAllText(CreateConflictingOutput, "Created by another operation");
-            if (Runs == FailOnRun) { File.WriteAllText(output, "partial frame"); throw new IOException("Controlled frame failure."); }
-            using var source = Cv2.ImRead(input);
-            using var resized = new Mat();
-            Cv2.Resize(source, resized, new Size(width, height));
-            resized.ImWrite(output);
-            CancelOnRun?.Cancel();
-            return output;
+            if (Runs == FailOnRun) throw new IOException("Controlled frame failure.");
+            var resized = new Mat(); Cv2.Resize(source, resized, new Size(width, height));
+            CancelOnRun?.Cancel(); return resized;
         }
+        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) =>
+            VirtualPaper.ML.SuperResolution.Image.ImageSuperResolution.RunAndSave(this, input, output, width, height, ct);
         public void Dispose() { }
     }
 }

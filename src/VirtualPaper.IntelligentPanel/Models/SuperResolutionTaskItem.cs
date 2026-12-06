@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using VirtualPaper.Common;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Video;
+using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent.Utils;
 
@@ -18,11 +20,11 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFilePath => Data.SourceFilePath;
         public string SourceFileSize => Data.SourceFileSize;
         public string SourceFileExt => Data.SourceFileExt;
-        public string? SourcePreviewPath => Data.SourcePreviewPath;
-        public string? ResultPreviewPath => Data.ResultPreviewPath;
         public string SourceResolution => $"{Data.Width} * {Data.Height}";
+        public string SourcePreviewPath => Data.SourcePreviewPath;
 
         public string? ResultFilePath => Data.ResultFilePath;
+        public string? ResultPreviewPath => Data.ResultPreviewPath;
         public string? ResultResolution => $"{Data.TargetWidth} * {Data.TargetHeight}";
         public string? ResultFileSize => Data.ResultFileSize;
         public string? ResultFileExt => Data.ResultFileExt;
@@ -38,7 +40,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
             LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters),
             Data.OutputSize.Width, Data.OutputSize.Height,
             LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off))
-            + (Data.SourceFrameRate is { } sourceFps ? Environment.NewLine + string.Format(CultureInfo.CurrentCulture,
+            + (Data.SourceFrameRate is { } sourceFps ? " · " + string.Format(CultureInfo.CurrentCulture,
                 LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskFrameRates), sourceFps, Data.OutputFrameRate ?? sourceFps) : string.Empty)
             + (Data.UseFrameInterpolation ? " · " + LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_Interpolation) : string.Empty);
         #endregion
@@ -175,9 +177,9 @@ namespace VirtualPaper.IntelligentPanel.Models {
         /// 数据完成后刷新 UI 绑定
         /// </summary>
         public void NotifyResultChanged() {
+            OnPropertyChanged(nameof(ResultFilePath));
             OnPropertyChanged(nameof(SourcePreviewPath));
             OnPropertyChanged(nameof(ResultPreviewPath));
-            OnPropertyChanged(nameof(ResultFilePath));
             OnPropertyChanged(nameof(ResultResolution));
             OnPropertyChanged(nameof(ResultFileSize));
             OnPropertyChanged(nameof(ResultFileExt));

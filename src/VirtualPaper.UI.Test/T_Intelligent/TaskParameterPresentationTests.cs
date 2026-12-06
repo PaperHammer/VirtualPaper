@@ -18,6 +18,8 @@ public class TaskParameterPresentationTests {
     private readonly Dictionary<string, string> _strings = new() {
         [Constants.I18n.Intelligent_Style_TaskParameters] = "Strength={0}; Colors={1}; GPU={2}",
         [Constants.I18n.Intelligent_Enhance_TaskParameters] = "Output={0}×{1}; GPU={2}",
+        [Constants.I18n.Intelligent_Enhance_TaskFrameRates] = "FPS: {0:0.###} → {1:0.###}",
+        [Constants.I18n.Intelligent_Enhance_Interpolation] = "AI interpolation",
         [Constants.I18n.Text_On] = "On",
         [Constants.I18n.Text_Off] = "Off"
     };
@@ -68,6 +70,21 @@ public class TaskParameterPresentationTests {
             EnhanceMode.SuperResolution, 2, 1024, 576, useGpu));
         using var cancellation = task.Cts;
         Assert.AreEqual($"Output=1024×576; GPU={expected}", task.ParametersText);
+    }
+
+    [TestMethod]
+    [DataRow(null, false, "29.97")]
+    [DataRow(24, false, "24")]
+    [DataRow(60, true, "60")]
+    public void VideoSummary_ListsFpsAndInterpolationInlineWithOutput(int? outputFps, bool interpolate, string expectedFps) {
+        var task = new SuperResolutionTaskItem(new SuperResolutionData("source.mp4", "", ".mp4", 512, 288,
+            EnhanceMode.SuperResolution, 2, 1024, 576, false, sourceFrameRate: 29.97,
+            outputFrameRate: outputFps, useFrameInterpolation: interpolate));
+        using var cancellation = task.Cts;
+        Assert.AreEqual($"Output=1024×576; GPU=Off · FPS: 29.97 → {expectedFps}"
+            + (interpolate ? " · AI interpolation" : string.Empty), task.ParametersText);
+        Assert.DoesNotContain('\n', task.ParametersText);
+        Assert.DoesNotContain('\r', task.ParametersText);
     }
 
     [TestMethod]

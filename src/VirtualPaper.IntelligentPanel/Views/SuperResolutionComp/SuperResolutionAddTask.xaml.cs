@@ -34,6 +34,7 @@ namespace VirtualPaper.IntelligentPanel.Views.SuperResolutionComp {
             _viewModel = AppServiceLocator.Services.GetRequiredService<SuperResolutionAddTaskViewModel>();
             resolutionPresetComboBox.ItemsSource = Consts.ResolutionPresets.Select(preset => $"{preset.Name} · {preset.Width} × {preset.Height}").ToArray();
             foreach (int frameRate in Consts.FrameRates) outputFrameRateComboBox.Items.Add($"{frameRate} fps");
+            mag1xRadio.Content = $"{Consts.Scale1x}×";
             mag2xRadio.Content = $"{Consts.Scale2x}×";
             mag4xRadio.Content = $"{Consts.Scale4x}×";
             mag8xRadio.Content = $"{Consts.Scale8x}×";

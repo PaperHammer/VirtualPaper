@@ -2,10 +2,13 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Utils.DI;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Video;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -70,18 +73,11 @@ public sealed partial class MediaThumbnail : UserControl {
     }
 
     private static async Task<IRandomAccessStream> ReadThumbnailAsync(StorageFile file, CancellationToken token) {
-        if (VideoSuperResolution.IsSupportedInput(file.Path)) {
-            byte[] bytes = await VideoSuperResolution.ReadThumbnailAsync(file.Path, token: token);
-            var stream = new InMemoryRandomAccessStream();
-            try {
-                using (var writer = new DataWriter(stream.GetOutputStreamAt(0))) {
-                    writer.WriteBytes(bytes);
-                    await writer.StoreAsync().AsTask(token);
-                }
-                stream.Seek(0);
-                return stream;
-            }
-            catch { stream.Dispose(); throw; }
+        if (VideoEnhancementRules.IsSupportedInput(file.Path)) {
+            var pipeline = AppServiceLocator.Services.GetService<SuperResolutionPipeline>() ?? new SuperResolutionPipeline();
+            byte[] bytes = await pipeline.Video.ReadThumbnailAsync(file.Path, token: token);
+            // 让随机访问流持有内存流直到图像解码结束，避免写入器关闭后提前释放底层流
+            return new MemoryStream(bytes, writable: false).AsRandomAccessStream();
         }
         return await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 192, ThumbnailOptions.ResizeThumbnail).AsTask(token);
     }

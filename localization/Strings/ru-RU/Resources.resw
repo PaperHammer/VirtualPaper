@@ -1402,7 +1402,7 @@
     <value>Стиль</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>Добавить в библиотеку</value>
+    <value>Импорт</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>Результат</value>
@@ -1452,8 +1452,11 @@
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>Разрешение результата: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>Используйте восстановление качества при достаточном разрешении и низком качестве; сверхразрешение — при недостаточном разрешении.</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>Восстановление качества: при достаточном разрешении.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>Сверхразрешение: при низком разрешении.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>Возможно, файл повреждён и не может быть использован.</value>
@@ -2374,7 +2377,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Сила: {0} · Исходные цвета: {1} · Улучшение на GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Выбрать изображение или видео</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Видео улучшаются покадрово с сохранением звука. Обработка может занять длительное время.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Видео сохраняет звук и обрабатывается дольше.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Этот размер недоступен. Уменьшите масштаб или выберите исходный файл меньшего размера.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Перетащите разделитель для сравнения оригинала и результата.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Для сравнения видео показан первый кадр. Воспроизведите результат, чтобы просмотреть видео целиком.</value></data>
@@ -2384,13 +2387,13 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Выходная частота кадров</value></data>
   <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Как в оригинале</value></data>
   <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} кадр/с</value></data>
-  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>Частота кадров: {0:0.###} → {1:0.###} кадр/с</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
   <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Все поддерживаемые файлы</value></data>
   <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Изображения</value></data>
   <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Видео</value></data>
-  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>При повышении частоты ИИ создаёт промежуточные кадры; без ИИ кадры повторяются.</value></data>
   <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>По масштабу</value></data>
   <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>По разрешению</value></data>
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>ИИ-интерполяция кадров</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Размер на выходе</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Обработка видео высокого разрешения на CPU может занять много времени.</value></data>
 </root>

@@ -10,6 +10,7 @@ using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.Models.Mvvm;
@@ -20,13 +21,16 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
     public partial class SuperResolutionAddTaskViewModel : ObservableObject {
         internal ResettableCompletionSource<IIntelliData?>? IntelligentCTS { get; set; }
 
-        public SuperResolutionAddTaskViewModel(UiHardwareAccelerationPolicy? acceleration = null) {
+
+        public SuperResolutionAddTaskViewModel(UiHardwareAccelerationPolicy? acceleration = null, SuperResolutionPipeline? pipeline = null) {
+            _pipeline = pipeline ?? new SuperResolutionPipeline(new ImageEnhancementPipeline(),
+                new VideoEnhancementPipeline(acceleration?.IsEnabled == true));
             ShowGpuOptions = acceleration?.IsEnabled == true;
             _useGpu = ShowGpuOptions;
         }
 
         public bool ShowGpuOptions { get; }
-        public bool IsVideoSource => VideoSuperResolution.IsSupportedInput(SourceFilePath);
+        public bool IsVideoSource => VideoEnhancementRules.IsSupportedInput(SourceFilePath);
         public string? SourceFrameRateText => _sourceVideoFrameRate is { } fps
             ? string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_FrameRateValue), fps) : null;
         public int SelectedFrameRateIndex {
@@ -68,13 +72,15 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
         public bool CanUse8x => ShowGpuOptions && UseGpu;
+        public bool HasCpuProcessingHint => IsVideoSource && !UseGpu
+            && TryGetTargetSize(out uint width, out uint height) && (ulong)width * height >= Consts.CpuProcessingHintMinPixels;
         public bool HasOutputSizeWarning => !string.IsNullOrEmpty(SourceFilePath) && _sourceFileWidth > 0
             && _sourceFileHeight > 0 && (!TryGetTargetSize(out _, out _) || _videoEncoderUnavailable);
         public string OutputSizeWarningText => _videoEncoderUnavailable
             ? LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_VideoEncoderWarning)
-            : VideoSuperResolution.IsSupportedInput(SourceFilePath)
+            : VideoEnhancementRules.IsSupportedInput(SourceFilePath)
                 ? string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_VideoOutputLimit),
-                    VideoSuperResolution.MaxOutputDimension, VideoSuperResolution.MaxOutputMacroblocks * 256d / 1_000_000)
+                    VideoEnhancementRules.MaxOutputDimension, VideoEnhancementRules.MaxOutputMacroblocks * 256d / 1_000_000)
                 : LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_OutputSizeWarning);
         public bool IsCheckingVideoEncoder {
             get => _isCheckingVideoEncoder;
@@ -90,6 +96,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(CanUse8x));
                 if (!value && IsMag8x) IsMag4x = true;
+                OnPropertyChanged(nameof(HasCpuProcessingHint));
             }
         }
 
@@ -117,13 +124,13 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             if (string.IsNullOrEmpty(SourceFilePath) || IsCheckingVideoEncoder || _videoEncoderUnavailable) return;
 
             if (!TryGetTargetSize(out uint targetWidth, out uint targetHeight)) return;
-            if (VideoSuperResolution.IsSupportedInput(SourceFilePath) && _sourceVideoFrameRate is { } frameRate) {
+            if (VideoEnhancementRules.IsSupportedInput(SourceFilePath) && _sourceVideoFrameRate is { } frameRate) {
                 using var check = new CancellationTokenSource();
                 _encoderValidation = check;
                 IsCheckingVideoEncoder = true;
                 try {
-                    bool supported = await VideoSuperResolution.CanEncodeAsync(targetWidth, targetHeight, OutputFrameRate ?? frameRate,
-                        check.Token, Path.GetExtension(SourceFilePath));
+                    bool supported = await _pipeline.Video.CanEncodeAsync(targetWidth, targetHeight, OutputFrameRate ?? frameRate,
+                        outputExtension: Path.GetExtension(SourceFilePath), token: check.Token);
                     check.Token.ThrowIfCancellationRequested();
                     if (!supported) {
                         _videoEncoderUnavailable = true;
@@ -249,6 +256,21 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         #endregion
 
         #region magnification
+        private bool _isMag1x;
+        public bool IsMag1x {
+            get => _isMag1x;
+            set {
+                if (_isMag1x == value) return;
+                _isMag1x = value;
+                OnPropertyChanged();
+                if (value) {
+                    _isMag2x = _isMag4x = _isMag8x = false;
+                    OnPropertyChanged(nameof(IsMag2x)); OnPropertyChanged(nameof(IsMag4x)); OnPropertyChanged(nameof(IsMag8x));
+                    SelectedMagnification = Consts.Scale1x;
+                }
+            }
+        }
+
         private bool _isMag2x = true;
         public bool IsMag2x {
             get { return _isMag2x; }
@@ -259,6 +281,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (value) {
                     _isMag4x = false;
                     OnPropertyChanged(nameof(IsMag4x));
+                    _isMag1x = false;
+                    OnPropertyChanged(nameof(IsMag1x));
                     _isMag8x = false;
                     OnPropertyChanged(nameof(IsMag8x));
                     SelectedMagnification = Consts.Scale2x;
@@ -276,6 +300,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 if (value) {
                     _isMag2x = false;
                     OnPropertyChanged(nameof(IsMag2x));
+                    _isMag1x = false;
+                    OnPropertyChanged(nameof(IsMag1x));
                     _isMag8x = false;
                     OnPropertyChanged(nameof(IsMag8x));
                     SelectedMagnification = Consts.Scale4x;
@@ -292,8 +318,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 _isMag8x = value;
                 OnPropertyChanged();
                 if (value) {
-                    _isMag2x = _isMag4x = false;
-                    OnPropertyChanged(nameof(IsMag2x)); OnPropertyChanged(nameof(IsMag4x));
+                    _isMag1x = _isMag2x = _isMag4x = false;
+                    OnPropertyChanged(nameof(IsMag1x)); OnPropertyChanged(nameof(IsMag2x)); OnPropertyChanged(nameof(IsMag4x));
                     SelectedMagnification = Consts.Scale8x;
                 }
             }
@@ -323,11 +349,12 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             _videoEncoderUnavailable = false;
             OnPropertyChanged(nameof(HasOutputSizeWarning));
             OnPropertyChanged(nameof(OutputSizeWarningText));
+            OnPropertyChanged(nameof(HasCpuProcessingHint));
             if (!TryGetTargetSize(out uint width, out uint height)) {
                 OutputResolutionText = null;
                 return;
             }
-            if (IsVideoSource) VideoSuperResolution.TryGetOutputSize(width, height, out width, out height);
+            if (IsVideoSource) VideoEnhancementRules.TryGetOutputSize(width, height, out width, out height);
             OutputResolutionText = $"{width} * {height}";
         }
 
@@ -336,7 +363,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 ? SuperResolutionSizing.TryGetPresetTargetSize(_sourceFileWidth, _sourceFileHeight, SelectedResolutionPreset, out width, out height)
                 : SuperResolutionSizing.TryGetTargetSize(_sourceFileWidth, _sourceFileHeight,
                     IsQualityRestoreMode ? 1 : SelectedMagnification, out width, out height);
-            return valid && (!IsVideoSource || VideoSuperResolution.IsOutputSizeSupported(width, height));
+            return valid && (!IsVideoSource || VideoEnhancementRules.IsOutputSizeSupported(width, height));
         }
         #endregion
 
@@ -361,7 +388,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
                 string filePath = storage[0].Path;
 
-                bool video = VideoSuperResolution.IsSupportedInput(filePath);
+                bool video = VideoEnhancementRules.IsSupportedInput(filePath);
                 // 视频由实际解码和媒体轨道读取校验；普通壁纸库的文件类型范围保持独立
                 if (!video && FileFilter.GetFileTypeFroImageAI(filePath) != FileType.FImageAI) {
                     GlobalMessageUtil.ShowError(LanguageUtil.GetI18n(Constants.I18n.Text_Error_InvalidFile));
@@ -375,7 +402,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                     Directory.CreateDirectory(Constants.CommonPaths.TempDir);
                     preview = Path.Combine(Constants.CommonPaths.TempDir, $"video-preview-{Guid.NewGuid():N}.png");
                     try {
-                        var info = await VideoSuperResolution.ReadInfoAsync(filePath, preview, selection.Token);
+                        var info = await _pipeline.Video.ReadInfoAsync(filePath, preview, selection.Token);
                         selection.Token.ThrowIfCancellationRequested();
                         width = info.Width; height = info.Height;
                         frameRate = info.FramesPerSecond;
@@ -404,7 +431,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
         internal static Dictionary<string, string[]> GetSourceFileTypeChoices() {
             string[] images = FileFilter.FileTypeToExtension[FileType.FImageAI];
-            string[] videos = VideoSuperResolution.SupportedInputExtensions.ToArray();
+            string[] videos = VideoEnhancementRules.SupportedInputExtensions.ToArray();
             return new() {
                 [LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_AllFiles)] = [.. images, .. videos],
                 [LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_ImageFiles)] = images,
@@ -433,6 +460,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             IsQualityRestoreMode = false;
             IsSuperResolutionMode = true;
             IsMag2x = true;
+            IsMag1x = false;
             IsMag4x = false;
             IsMag8x = false;
 
@@ -452,5 +480,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         private int _selectedFrameRateIndex;
         private int _selectedSizeModeIndex, _selectedResolutionPreset;
         private bool _useFrameInterpolation = true;
+        private readonly SuperResolutionPipeline _pipeline;
     }
 }

@@ -11,9 +11,9 @@
   <Resource Name="Ui_Intelligent_Enhance_Import_AutomationProperties_Name.AutomationProperties.Name" Source="Intelligent_Enhance_Import" />
   <Resource Name="Ui_Intelligent_Enhance_FrameRate_Text.Text" Source="Intelligent_Enhance_FrameRate" />
   <Resource Name="Ui_Intelligent_Enhance_KeepFrameRate_Content.Content" Source="Intelligent_Enhance_KeepFrameRate" />
-  <Resource Name="Ui_Intelligent_Enhance_FrameRateHint_Text.Text" Source="Intelligent_Enhance_FrameRateHint" />
   <Resource Name="Ui_Intelligent_Enhance_Import_Text.Text" Source="Intelligent_Enhance_Import" />
   <Resource Name="Ui_Intelligent_Enhance_VideoHint.Text" Source="Intelligent_Enhance_VideoHint" />
+  <Resource Name="Ui_Intelligent_Enhance_CpuProcessingHint.Message" Source="Intelligent_Enhance_CpuProcessingHint" />
   <Resource Name="Ui_StyleTransfer_Options.Text" Source="Intelligent_Style_Options" />
   <Resource Name="Ui_StyleTransfer_Strength.Text" Source="Intelligent_Style_Strength" />
   <Resource Name="Ui_StyleTransfer_StrengthSlider.AutomationProperties.Name" Source="Intelligent_Style_Strength" />
@@ -54,7 +54,8 @@
   <Resource Name="Ui_Intelligent_Enhance_QualityRestore_Text.Text" Source="Intelligent_Enhance_QualityRestore" />
   <Resource Name="Ui_Intelligent_Enhance_SuperResolution_Desc_Text.Text" Source="Intelligent_Enhance_SuperResolution_Desc" />
   <Resource Name="Ui_Intelligent_Enhance_SuperResolution_Text.Text" Source="Intelligent_Enhance_SuperResolution" />
-  <Resource Name="Ui_Intelligent_Enhance_Tip_Text.Text" Source="Intelligent_Enhance_Tip" />
+  <Resource Name="Ui_Intelligent_Enhance_QualityRestoreTip_Text.Text" Source="Intelligent_Enhance_QualityRestoreTip" />
+  <Resource Name="Ui_Intelligent_Enhance_SuperResolutionTip_Text.Text" Source="Intelligent_Enhance_SuperResolutionTip" />
   <Resource Name="Ui_Intelligent_Intro_Desc_Text.Text" Source="Intelligent_Intro_Desc" />
   <Resource Name="Ui_Intelligent_Intro_Title_Text.Text" Source="Intelligent_Intro_Title" />
   <Resource Name="Ui_Intelligent_Intro_Warning_Text.Text" Source="Intelligent_Intro_Warning" />

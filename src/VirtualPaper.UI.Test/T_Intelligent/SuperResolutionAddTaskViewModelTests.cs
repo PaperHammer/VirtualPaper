@@ -110,6 +110,35 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
         // 默认初始状态
 
         [TestMethod]
+        [DataRow(".png", false)]
+        [DataRow(".mp4", true)]
+        public async Task OneTimes_KeepsSourceSizeAndAllowsInterpolationWithoutSuperResolution(string extension, bool video) {
+            var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
+            _vm.IntelligentCTS = completion;
+            _vm.SetSourceSize(320, 240, video ? 30 : null); _vm.SourceFilePath = "source" + extension;
+            _vm.IsMag1x = true;
+            _vm.SelectedFrameRateIndex = 3;
+            Assert.IsTrue(_vm.IsNextEnable); Assert.IsTrue(_vm.IsMag1x);
+            Assert.IsFalse(_vm.IsMag2x || _vm.IsMag4x || _vm.IsMag8x);
+            Assert.AreEqual("320 * 240", _vm.OutputResolutionText);
+            await _vm.OnNextStepClickedAsync();
+            var data = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(5)))!;
+            Assert.AreEqual(1, data.Magnification); Assert.IsFalse(data.RequiresSuperResolution);
+            Assert.AreEqual((320u, 240u), (data.TargetWidth, data.TargetHeight));
+            Assert.AreEqual(video, data.UseFrameInterpolation);
+            Assert.AreEqual(video ? 60 : (int?)null, data.OutputFrameRate);
+            _vm.IsMag4x = true; Assert.IsFalse(_vm.IsMag1x);
+            _vm.IsMag1x = true;
+            _vm.IsQualityRestoreMode = true;
+            completion.Reset();
+            await _vm.OnNextStepClickedAsync();
+            var restored = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(5)))!;
+            Assert.IsTrue(restored.RequiresSuperResolution, "Quality restore must still enhance at the original size.");
+            _vm.Clean();
+            Assert.IsFalse(_vm.IsMag1x); Assert.IsTrue(_vm.IsMag2x);
+        }
+
+        [TestMethod]
         [Description("构造后默认应为 SuperResolution 模式，倍率为 2x")]
         public void Constructor_DefaultState_IsSuperResolutionAnd2x() {
             Assert.IsFalse(_vm.IsQualityRestoreMode);
@@ -148,7 +177,6 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             Assert.AreEqual(extension.ToLowerInvariant(), data.ResultFileExt);
             Assert.AreEqual(1280u, data.TargetWidth); Assert.AreEqual(960u, data.TargetHeight);
             Assert.IsFalse(data.UseGpu);
-            Assert.AreEqual(data.SourceFilePath, data.SourcePreviewPath);
             Assert.IsNull(_vm.SourcePreviewPath);
         }
 
@@ -265,6 +293,37 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             _vm.IsMag4x = true;
             Assert.IsTrue(_vm.IsNextEnable);
             Assert.IsFalse(_vm.HasOutputSizeWarning);
+            Assert.AreEqual("7680 * 4320", _vm.OutputResolutionText);
+        }
+
+        [TestMethod]
+        public void HighResolutionVideoCpuHint_FollowsTargetAndInferenceChoiceWithoutBlockingSubmission() {
+            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
+            SetSourceFile("source.mp4", 1920, 1080);
+            Assert.IsFalse(_vm.HasCpuProcessingHint); // GPU 推理，4K 输出
+            _vm.UseGpu = false;
+            Assert.IsTrue(_vm.HasCpuProcessingHint);
+            Assert.IsTrue(_vm.IsNextEnable);
+            _vm.IsQualityRestoreMode = true;
+            Assert.IsFalse(_vm.HasCpuProcessingHint); // 输出回到 1080p
+            _vm.IsQualityRestoreMode = false;
+            Assert.IsTrue(_vm.HasCpuProcessingHint);
+            _vm.UseGpu = true;
+            Assert.IsFalse(_vm.HasCpuProcessingHint);
+            SetSourceFile("source.png", 1920, 1080);
+            _vm.UseGpu = false;
+            Assert.IsFalse(_vm.HasCpuProcessingHint);
+            _vm.Clean();
+            Assert.IsFalse(_vm.HasCpuProcessingHint);
+        }
+
+        [TestMethod]
+        public void HardwareAccelerationDisabled_HighResolutionVideoRemainsAvailableWithCpuHint() {
+            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(false));
+            SetSourceFile("source.mp4", 3840, 2160);
+            Assert.IsFalse(_vm.UseGpu);
+            Assert.IsTrue(_vm.HasCpuProcessingHint);
+            Assert.IsTrue(_vm.IsNextEnable);
             Assert.AreEqual("7680 * 4320", _vm.OutputResolutionText);
         }
 

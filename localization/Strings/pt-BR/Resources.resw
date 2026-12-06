@@ -1402,7 +1402,7 @@ Comprimento: de 0 a 100 caracteres.</value>
     <value>Estilo</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>Adicionar à biblioteca</value>
+    <value>Importar</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>Resultado</value>
@@ -1452,8 +1452,11 @@ Comprimento: de 0 a 100 caracteres.</value>
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>Resolução de saída: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>Use Restaurar qualidade para imagens com resolução suficiente mas baixa qualidade, e Super-resolução para imagens com pouca resolução.</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>Restaurar qualidade: se a resolução for suficiente.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>Super-resolução: se a resolução for baixa.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>O arquivo pode estar corrompido e não pode ser usado.</value>
@@ -2374,7 +2377,7 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensidade: {0} · Cores originais: {1} · Melhoria com GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Saída: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Escolher imagem ou vídeo</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Vídeos são aprimorados quadro a quadro, preservando o áudio. O processamento pode levar bastante tempo.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Vídeos mantêm o áudio e levam mais tempo para processar.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Este tamanho de saída não está disponível. Escolha uma escala menor ou um arquivo menor.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Arraste o divisor para comparar o original e o resultado.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>A comparação de vídeo mostra o primeiro quadro. Reproduza o resultado para ver o vídeo completo.</value></data>
@@ -2384,13 +2387,13 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Taxa de quadros de saída</value></data>
   <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Igual à origem</value></data>
   <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
-  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>Taxa de quadros: {0:0.###} → {1:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
   <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Todos os arquivos compatíveis</value></data>
   <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Imagens</value></data>
   <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Vídeos</value></data>
-  <data name="Intelligent_Enhance_FrameRateHint" xml:space="preserve"><value>Ao aumentar os FPS, a IA gera quadros intermediários; sem IA, os quadros são repetidos.</value></data>
   <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>Por escala</value></data>
   <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>Por resolução</value></data>
   <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>Interpolação com IA</value></data>
   <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Tamanho de saída</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Processar vídeos de alta resolução na CPU pode levar bastante tempo.</value></data>
 </root>

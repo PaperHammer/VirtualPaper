@@ -6,6 +6,7 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution.Interfaces;
+using VirtualPaper.ML.SuperResolution.Image;
 
 namespace VirtualPaper.ML.SuperResolution {
     /// <summary>图片与视频帧共用的 Real-ESRGAN 推理模型</summary>
@@ -60,32 +61,29 @@ namespace VirtualPaper.ML.SuperResolution {
         ///   <item>立即取消：通过 <see cref="RunOptions.Terminate"/> 在下一个算子边界中止正在推理的 Tile。</item>
         /// </list>
         /// </summary>
-        public string RunAndSave(
-            string inputImagePath,
-            string outputFilePath,
-            uint targetWidth,
-            uint targetHeight,
-            CancellationToken ct = default) {
-
+        public string RunAndSave(string inputImagePath, string outputFilePath, uint targetWidth, uint targetHeight, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested();
-            var session = _session ?? throw new InvalidOperationException("ONNX Session is not initialized.");
-            return session.Execute(() => RunAndSaveCore(inputImagePath, outputFilePath, targetWidth, targetHeight, ct), ct);
+            _ = _session ?? throw new InvalidOperationException("ONNX Session is not initialized.");
+            if (!File.Exists(inputImagePath)) throw new FileNotFoundException("Input image not found.", inputImagePath);
+            using var source = Cv2.ImRead(inputImagePath, ImreadModes.Color);
+            using var result = Run(source, targetWidth, targetHeight, ct);
+            return ImageSuperResolution.Save(result, outputFilePath);
         }
 
-        private string RunAndSaveCore(string inputImagePath, string outputFilePath,
-            uint targetWidth, uint targetHeight, CancellationToken ct) {
-
+        /// <summary>输入为借用的 BGR 帧，返回由调用方释放的新帧，不改写输入</summary>
+        public Mat Run(Mat input, uint targetWidth, uint targetHeight, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested();
+            if (input.Empty() || input.Type() != MatType.CV_8UC3) throw new ArgumentException("An 8-bit BGR image is required.", nameof(input));
+            if (!SuperResolutionSizing.TryGetTargetSize(targetWidth, targetHeight, 1, out _, out _))
+                throw new ArgumentOutOfRangeException(nameof(targetWidth));
+            var session = _session ?? throw new InvalidOperationException("ONNX Session is not initialized.");
+            return session.Execute(() => RunCore(session, input, targetWidth, targetHeight, ct), ct);
+        }
 
-            if (_session == null) throw new InvalidOperationException("ONNX Session is not initialized.");
-            if (!File.Exists(inputImagePath)) throw new FileNotFoundException($"Input image not found: {inputImagePath}");
-
-            using var image = Cv2.ImRead(inputImagePath, ImreadModes.Color);
-            if (image.Empty())
-                throw new ArgumentException($"Failed to load image: {inputImagePath}");
-
-            // 转 RGB 后推理，最终写回时再转 BGR
-            Cv2.CvtColor(image, image, ColorConversionCodes.BGR2RGB);
+        private Mat RunCore(OnnxInferenceSession session, Mat input, uint targetWidth, uint targetHeight, CancellationToken ct) {
+            ct.ThrowIfCancellationRequested();
+            using var image = new Mat();
+            Cv2.CvtColor(input, image, ColorConversionCodes.BGR2RGB);
 
             int imgWidth = image.Width;
             int imgHeight = image.Height;
@@ -117,7 +115,7 @@ namespace VirtualPaper.ML.SuperResolution {
                 Parallel.ForEach(
                     tileInfos,
                     new ParallelOptions {
-                        MaxDegreeOfParallelism = _session.IsGpu ? 1 : MaxParallelTiles,
+                        MaxDegreeOfParallelism = session.IsGpu ? 1 : MaxParallelTiles,
                         CancellationToken = ct   // CT 取消后阻止新 Tile 启动，并统一抛 OCE
                     },
                     // 每个工作线程独享一块 ArrayPool 缓冲，避免并发写入同一 buffer
@@ -172,7 +170,7 @@ namespace VirtualPaper.ML.SuperResolution {
                         };
 
                         try {
-                            using var results = _session.Run(inputs, _outputNames, runOptions);
+                            using var results = session.Run(inputs, _outputNames, runOptions);
 
                             var outTensor = (DenseTensor<float>)results[0].AsTensor<float>();
                             ReadOnlySpan<float> outSpan = outTensor.Buffer.Span;
@@ -244,32 +242,12 @@ namespace VirtualPaper.ML.SuperResolution {
                 if (outputImage == null)
                     throw new InvalidOperationException("No tiles were processed; output image was never initialized.");
 
-                string? dir = Path.GetDirectoryName(outputFilePath);
-                if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
-                string extension = Path.GetExtension(outputFilePath).ToLowerInvariant();
-
-                {
-                    using var finalImage = new Mat();
-                    Cv2.Resize(outputImage, finalImage,
-                        new Size((int)targetWidth, (int)targetHeight),
-                        0, 0, InterpolationFlags.Linear);
-
-                    switch (extension) {
-                        case ".jpg":
-                        case ".jpeg":
-                            finalImage.ImWrite(outputFilePath, new ImageEncodingParam(ImwriteFlags.JpegQuality, 95));
-                            break;
-                        case ".webp":
-                            finalImage.ImWrite(outputFilePath, new ImageEncodingParam(ImwriteFlags.WebPQuality, 95));
-                            break;
-                        default:
-                            finalImage.ImWrite(outputFilePath);
-                            break;
-                    }
+                var result = new Mat();
+                try {
+                    Cv2.Resize(outputImage, result, new Size((int)targetWidth, (int)targetHeight), 0, 0, InterpolationFlags.Linear);
+                    return result;
                 }
-
-                return outputFilePath;
+                catch { result.Dispose(); throw; }
             }
             finally { outputImage?.Dispose(); }
         }

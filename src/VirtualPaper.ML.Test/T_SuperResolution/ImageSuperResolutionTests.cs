@@ -14,6 +14,29 @@ public class ImageSuperResolutionTests {
     public void Cleanup() => Directory.Delete(_root, recursive: true);
 
     [TestMethod]
+    public async Task OneTimesWithoutModel_CopiesOriginalBytesIncludingAlphaAndPreservesSource() {
+        string source = Path.Combine(_root, "transparent.png"), output = Path.Combine(_root, "copied.png");
+        using (var image = new Mat(24, 32, MatType.CV_8UC4, new Scalar(40, 70, 150, 80))) image.ImWrite(source);
+        byte[] original = File.ReadAllBytes(source);
+        await new SuperResolutionPipeline().RunAsync(null, source, output, 32, 24);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(output));
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
+        await Assert.ThrowsAsync<ArgumentException>(() => new SuperResolutionPipeline().RunAsync(null, source,
+            Path.Combine(_root, "wrong-size.png"), 64, 48));
+        Assert.HasCount(2, Directory.GetFiles(_root));
+    }
+
+    [TestMethod]
+    public void FrameWithoutModel_ClonesPixelsAndDoesNotShareSourceLifetime() {
+        using var source = new Mat(2, 4, MatType.CV_8UC3, new Scalar(40, 70, 150));
+        using var result = ImageSuperResolution.Run(null, source, 4, 2);
+        Assert.AreEqual(0d, Cv2.Norm(source, result));
+        result.SetTo(Scalar.Black);
+        Assert.AreEqual(new Vec3b(40, 70, 150), source.At<Vec3b>(0, 0));
+        Assert.Throws<ArgumentException>(() => ImageSuperResolution.Run(null, source, 8, 4));
+    }
+
+    [TestMethod]
     [DataRow(1920u, 1080u, 0, 2560u, 1440u)]
     [DataRow(1920u, 1080u, 1, 3840u, 2160u)]
     [DataRow(1920u, 1080u, 2, 6144u, 3456u)]
@@ -30,7 +53,7 @@ public class ImageSuperResolutionTests {
     public void NonPowerOfTwoTarget_UsesBoundedStagesAndRemovesEveryIntermediate() {
         string input = Source(), output = Path.Combine(_root, "preset.png");
         using var engine = new FrameModel();
-        ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 640, 480);
+        ImageSuperResolution.RunAndSave(engine, input, output, 640, 480);
         Assert.HasCount(3, engine.Calls);
         using var actual = Cv2.ImRead(output);
         Assert.AreEqual(new Size(640, 480), actual.Size());
@@ -38,21 +61,28 @@ public class ImageSuperResolutionTests {
     }
 
     [TestMethod]
-    [DataRow(1, 1)]
-    [DataRow(2, 1)]
-    [DataRow(4, 1)]
-    [DataRow(8, 2)]
-    public void Scale_UsesModelStagesAndKeepsSourceUnchanged(int scale, int stages) {
+    [DataRow(1, 1, false)]
+    [DataRow(2, 1, false)]
+    [DataRow(4, 1, false)]
+    [DataRow(8, 2, false)]
+    [DataRow(1, 1, true)]
+    [DataRow(2, 1, true)]
+    [DataRow(4, 1, true)]
+    [DataRow(8, 2, true)]
+    public async Task Scale_UsesModelStagesAndKeepsSourceUnchanged(int scale, int stages, bool unifiedEntry) {
         string input = Source(), output = Path.Combine(_root, "result.png");
         byte[] original = File.ReadAllBytes(input);
         using var engine = new FrameModel();
-        ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, (uint)(32 * scale), (uint)(24 * scale));
+        var progress = new ProgressRecorder();
+        if (unifiedEntry) await new SuperResolutionPipeline().RunAsync(engine, input, output, (uint)(32 * scale), (uint)(24 * scale), progress: progress);
+        else await new ImageEnhancementPipeline().RunAsync(engine, input, output, (uint)(32 * scale), (uint)(24 * scale), progress: progress);
+        CollectionAssert.AreEqual(new[] { 100d }, progress.Values);
         Assert.HasCount(stages, engine.Calls);
         if (scale == 8) {
             Assert.AreEqual(new Size(64, 48), engine.Calls[0].Size);
-            Assert.AreEqual(engine.Calls[0].Output, engine.Calls[1].Input);
+            Assert.AreSame(engine.Calls[0].Output, engine.Calls[1].Input);
             Assert.AreEqual(new Size(256, 192), engine.Calls[1].Size);
-            Assert.IsFalse(File.Exists(engine.Calls[0].Output));
+            Assert.IsTrue(engine.Calls[0].Output.IsDisposed);
         }
         using var actual = Cv2.ImRead(output);
         Assert.AreEqual(new Size(32 * scale, 24 * scale), actual.Size());
@@ -61,15 +91,21 @@ public class ImageSuperResolutionTests {
     }
 
     [TestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public void InterruptedHighScale_RemovesIntermediateAndDoesNotStartExtraWork(bool cancel) {
+    [DataRow(false, false)]
+    [DataRow(true, false)]
+    [DataRow(false, true)]
+    [DataRow(true, true)]
+    public async Task InterruptedHighScale_RemovesIntermediateAndDoesNotReportCompletion(bool cancel, bool unifiedEntry) {
         string input = Source(), output = Path.Combine(_root, "result.png");
         using var lifetime = new CancellationTokenSource();
         using var engine = new FrameModel { CancelAfterFirst = cancel ? lifetime : null, FailOnSecond = !cancel };
-        if (cancel) Assert.Throws<OperationCanceledException>(() =>
-            ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 256, 192, lifetime.Token));
-        else Assert.Throws<IOException>(() => ImageSuperResolution.RunAndSave(engine, input, output, 32, 24, 256, 192));
+        var progress = new ProgressRecorder();
+        var processing = unifiedEntry
+            ? new SuperResolutionPipeline().RunAsync(engine, input, output, 256, 192, progress: progress, token: lifetime.Token)
+            : new ImageEnhancementPipeline().RunAsync(engine, input, output, 256, 192, progress: progress, token: lifetime.Token);
+        if (cancel) await Assert.ThrowsAsync<OperationCanceledException>(() => processing);
+        else await Assert.ThrowsAsync<IOException>(() => processing);
+        Assert.IsEmpty(progress.Values);
         Assert.HasCount(cancel ? 1 : 2, engine.Calls);
         Assert.HasCount(1, Directory.GetFiles(_root));
         Assert.IsTrue(File.Exists(input)); Assert.IsFalse(File.Exists(output));
@@ -84,7 +120,7 @@ public class ImageSuperResolutionTests {
         byte[] original = File.ReadAllBytes(source);
         using var model = new Realesrgan(); model.LoadModel(path);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-        ImageSuperResolution.RunAndSave(model, source, output, 32, 24, 256, 192, timeout.Token);
+        ImageSuperResolution.RunAndSave(model, source, output, 256, 192, timeout.Token);
         using var actual = Cv2.ImRead(output);
         Assert.AreEqual(new Size(256, 192), actual.Size());
         CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
@@ -101,27 +137,51 @@ public class ImageSuperResolutionTests {
         Assert.AreEqual(0u, w); Assert.AreEqual(0u, h);
     }
 
+    [TestMethod]
+    [TestCategory("Integration")]
+    public void MemoryAndFileEntry_ProduceIdenticalPixelsAndDoNotMutateTheInput() {
+        string source = Source(), output = Path.Combine(_root, "same.png");
+        using var model = new Realesrgan(new(false));
+        model.LoadModel(Path.Combine(AppContext.BaseDirectory, "Plugins", "ML", "SuperResolution", "ai_models", "realesrgan_x4plus_dynamic.onnx"));
+        using var input = Cv2.ImRead(source); using var original = input.Clone();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        using var memory = ImageSuperResolution.Run(model, input, 64, 48, timeout.Token);
+        model.RunAndSave(source, output, 64, 48, timeout.Token);
+        using var file = Cv2.ImRead(output);
+        Assert.AreEqual(0d, Cv2.Norm(input, original)); Assert.AreEqual(0d, Cv2.Norm(memory, file));
+        Assert.HasCount(2, Directory.GetFiles(_root));
+    }
+
     private string Source() {
         string path = Path.Combine(_root, "source.png");
         using var image = new Mat(24, 32, MatType.CV_8UC3, new Scalar(60, 100, 140));
         image.ImWrite(path); return path;
     }
 
+    private sealed class ProgressRecorder : IProgress<double> {
+        public List<double> Values { get; } = [];
+        public void Report(double value) => Values.Add(value);
+    }
+
     private sealed class FrameModel : ISuperResolution {
         public string ModelPath => "controlled-stage-model";
-        public List<(string Input, string Output, Size Size)> Calls { get; } = [];
+        public List<(Mat Input, Mat Output, Size Size)> Calls { get; } = [];
         public CancellationTokenSource? CancelAfterFirst { get; init; }
         public bool FailOnSecond { get; init; }
         public void LoadModel(string? path = null) { }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) {
-            ct.ThrowIfCancellationRequested();
+        public Mat Run(Mat input, uint width, uint height, CancellationToken ct = default) {
+            ct.ThrowIfCancellationRequested(); var output = new Mat();
             Calls.Add((input, output, new Size(width, height)));
-            if (Calls.Count == 2 && FailOnSecond) throw new IOException("Controlled second-stage failure.");
-            using var source = Cv2.ImRead(input); using var resized = new Mat();
-            Cv2.Resize(source, resized, new Size(width, height)); resized.ImWrite(output);
-            if (Calls.Count == 1) CancelAfterFirst?.Cancel();
-            return output;
+            try {
+                if (Calls.Count == 2 && FailOnSecond) throw new IOException("Controlled second-stage failure.");
+                Cv2.Resize(input, output, new Size(width, height));
+                if (Calls.Count == 1) CancelAfterFirst?.Cancel();
+                return output;
+            }
+            catch { output.Dispose(); throw; }
         }
+        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) =>
+            ImageSuperResolution.RunAndSave(this, input, output, width, height, ct);
         public void Dispose() { }
     }
 }

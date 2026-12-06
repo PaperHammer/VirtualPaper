@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Moq;
+using OpenCvSharp;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Storage;
@@ -193,6 +194,17 @@ public class RecentFeaturesWorkflowTests {
         public bool Disposed { get; private set; }
         public Action<CancellationToken>? BeforeRun { get; init; }
         public void LoadModel(string? path = null) { }
+        public Mat Run(Mat input, uint width, uint height, CancellationToken ct = default) {
+            Runs++;
+            BeforeRun?.Invoke(ct);
+            ct.ThrowIfCancellationRequested();
+            var result = new Mat();
+            try {
+                Cv2.Resize(input, result, new OpenCvSharp.Size(checked((int)width), checked((int)height)));
+                return result;
+            }
+            catch { result.Dispose(); throw; }
+        }
         public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) {
             Runs++;
             BeforeRun?.Invoke(ct);

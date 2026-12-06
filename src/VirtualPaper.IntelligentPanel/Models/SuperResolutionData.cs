@@ -15,10 +15,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string SourceFileExt { get; }
         public uint Width { get; }
         public uint Height { get; }
-        // 未指定独立预览时使用素材路径，界面仅解码其中可显示的图片
         public string SourcePreviewPath => _sourcePreviewPath ?? SourceFilePath;
         public string? ResultPreviewPath => _resultPreviewPath ?? ResultFilePath;
-
         /// <summary>
         /// 增强模式
         /// </summary>
@@ -47,6 +45,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public int? OutputFrameRate { get; }
         public bool UseFrameInterpolation { get; }
         public int? ResolutionPreset { get; }
+        // 质量修复仍调用模型；只有倍率模式的 1× 直接保留原像素，可单独用于视频插帧
+        public bool RequiresSuperResolution => Mode == EnhanceMode.QualityRestore || ResolutionPreset.HasValue || Magnification != Consts.Scale1x;
 
         // ── 结果 ──
         public string? ResultFilePath { get; private set; }
@@ -79,8 +79,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
             Magnification = magnification;
             TargetWidth = targetWidth;
             TargetHeight = targetHeight;
-            OutputSize = VideoSuperResolution.IsSupportedInput(sourceFilePath)
-                && VideoSuperResolution.TryGetOutputSize(targetWidth, targetHeight, out uint outputWidth, out uint outputHeight)
+            OutputSize = VideoEnhancementRules.IsSupportedInput(sourceFilePath)
+                && VideoEnhancementRules.TryGetOutputSize(targetWidth, targetHeight, out uint outputWidth, out uint outputHeight)
                 ? (outputWidth, outputHeight) : (targetWidth, targetHeight);
             UseGpu = useGpu;
             SourceFrameRate = sourceFrameRate;

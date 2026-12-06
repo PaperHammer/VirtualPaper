@@ -1,10 +1,14 @@
 namespace VirtualPaper.ML.SuperResolution;
 
-/// <summary>图片与视频增强共用的倍率、分辨率和视频帧率档位</summary>
+/// <summary>图片与视频增强共用的档位与处理阈值</summary>
 public static class Consts {
+    public const int Scale1x = 1;
     public const int Scale2x = 2;
     public const int Scale4x = 4;
     public const int Scale8x = 8;
+
+    // 视频 CPU 耗时提示的最低输出像素数（4K）
+    public const ulong CpuProcessingHintMinPixels = 3840UL * 2160;
 
     public static IReadOnlyList<(string Name, uint Width, uint Height)> ResolutionPresets { get; } =
         Array.AsReadOnly<(string, uint, uint)>([

@@ -5,6 +5,8 @@ using Microsoft.Extensions.DependencyInjection;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.ThreadContext;
+using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.UIComponent.Utils;
 using VirtualPaper.UIOperationTest.Cases;
 using VirtualPaper.UIOperationTest.Infrastructure;
@@ -91,7 +93,9 @@ public partial class App : Application {
         else
             cases = cases.Where(test => !test.RequiresIntegrationEnvironment).ToArray();
         var results = new List<UiTestResult>();
-        using var hostServices = new ServiceCollection().BuildServiceProvider();
+        using var hostServices = new ServiceCollection()
+            .AddSingleton<IMediaEnhancementService, MediaEnhancementService>()
+            .BuildServiceProvider();
         AppServiceLocator.Services = hostServices;
         try {
             CrossThreadInvoker.Initialize(new UiSynchronizationContext());

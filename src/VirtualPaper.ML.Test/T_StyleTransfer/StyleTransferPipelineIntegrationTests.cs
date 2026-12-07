@@ -52,7 +52,7 @@ public class StyleTransferPipelineIntegrationTests {
             style.RunAndSave(sourcePath, sourcePath, styled, contentSize: 32, styleSize: 32);
             using var enhancement = new Realesrgan(); enhancement.LoadModel(enhancementModel);
             using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
-            enhancement.RunAndSave(styled, enhanced, 64, 48, timeout.Token);
+            VirtualPaper.ML.SuperResolution.Image.ImageSuperResolution.RunAndSave(enhancement, styled, enhanced, 64, 48, timeout.Token);
             string output = StyleTransferImageProcessing.SaveResult(sourcePath, enhanced, Path.Combine(root, "result.png"), true, timeout.Token);
             using var actual = Cv2.ImRead(output, ImreadModes.Unchanged);
             Assert.AreEqual(source.Size(), actual.Size());

@@ -29,7 +29,6 @@ using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.SuperResolution;
-using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.AppUpdate;
@@ -125,10 +124,9 @@ namespace VirtualPaper.UI {
                 .AddSingleton<ILockScreenService, WindowsLockScreenService>()
                 .AddSingleton<LibraryContentsViewModel>()
                 .AddSingleton<StyleTranferViewModel>()
-                .AddSingleton<ImageEnhancementPipeline>()
                 .AddSingleton(services => new VideoEnhancementPipeline(
                     services.GetRequiredService<UiHardwareAccelerationPolicy>().IsEnabled))
-                .AddSingleton<SuperResolutionPipeline>()
+                .AddSingleton<IMediaEnhancementService, MediaEnhancementService>()
                 .AddSingleton<SuperResolutionViewModel>()
                 .AddSingleton<IIntelligentTaskDialogs, IntelligentTaskDialogs>()
                 .AddSingleton<IAiUseNoticeService, AppSettingsPanel.Utils.AiUseNoticeService>()
@@ -171,7 +169,7 @@ namespace VirtualPaper.UI {
                     services.GetRequiredService<InferenceDevicePolicies>().DepthEstimate))
                 .AddSingleton<IStyleTransfer>(services => new AdaIn(
                     services.GetRequiredService<InferenceDevicePolicies>().StyleTransfer))
-                .AddSingleton<IInferenceModelProvider<ISuperResolution>>(services => new InferenceModelPool<ISuperResolution>(
+                .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(services => new InferenceModelPool<ISuperResolutionModel>(
                     services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy)))
                 .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(services => new InferenceModelPool<IFrameInterpolator>(
                     services.GetRequiredService<InferenceDevicePolicies>().FrameInterpolation, policy => new Rife(policy)))

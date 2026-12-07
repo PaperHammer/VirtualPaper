@@ -10,14 +10,10 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.Files;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
-using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.ML.SuperResolution.Video;
-using VirtualPaper.ML.Inference;
-using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
 using VirtualPaper.UIComponent.Utils;
@@ -38,8 +34,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        public SuperResolutionViewModel(SuperResolutionPipeline? pipeline = null) {
-            _pipeline = pipeline ?? new SuperResolutionPipeline();
+        public SuperResolutionViewModel(IMediaEnhancementService mediaEnhancement) {
+            ArgumentNullException.ThrowIfNull(mediaEnhancement);
+            _mediaEnhancement = mediaEnhancement;
             InitEvent();
         }
 
@@ -92,58 +89,25 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
                 var data = taskItem.Data;
                 taskItem.Status = TaskStatus.Running;
-                // 排队结束后重新校验，文件可能已被删除或修改；校验失败不占用或切换模型
-                if (!File.Exists(data.SourceFilePath)) throw new FileNotFoundException("Input file not found.", data.SourceFilePath);
-                // 最终尺寸已包含倍率，图片和视频先共用尺寸校验，避免再次放大
-                if (!SuperResolutionSizing.TryGetTargetSize(data.TargetWidth, data.TargetHeight, 1, out _, out _))
-                    throw new ArgumentOutOfRangeException(nameof(data.TargetWidth), "The requested output size is invalid or too large.");
-                string ext = Path.GetExtension(data.SourceFilePath);
-
-                bool isVideo = VideoEnhancementRules.IsSupportedInput(data.SourceFilePath);
-                // 视频再补充更严格的编码尺寸、帧率与容器限制
-                if (isVideo) VideoEnhancementRules.ValidateOutputSettings(data.TargetWidth, data.TargetHeight, ext, data.OutputFrameRate);
-                // 在占用模型前验证可读性；视频清单与首帧校验随后复用于处理链路
-                if (!isVideo) await FileUtil.GetImageResolutionAsync(data.SourceFilePath);
-                var sourceInfo = isVideo ? await _pipeline.Video.ValidateSourceAsync(data.SourceFilePath, ct) : null;
-
-                ct.ThrowIfCancellationRequested();
                 tempDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
-                Directory.CreateDirectory(tempDir);
                 taskItem.WorkingDirectory = tempDir;
-
-                string outputPath = Path.Combine(tempDir, $"upscaled{ext}");
-                ct.ThrowIfCancellationRequested();
-                using var model = data.RequiresSuperResolution
-                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>().AcquireAsync(data.UseGpu, ct)
-                    : null;
-                using var interpolation = isVideo && data.UseFrameInterpolation
-                    ? await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<IFrameInterpolator>>().AcquireAsync(data.UseGpu, ct)
-                    : null;
-                ct.ThrowIfCancellationRequested();
-
-                var superResolution = model?.Model;
-                using (superResolution == null ? null : taskItem.ObserveInference(superResolution)) {
-                    using var interpolationObservation = interpolation == null ? null : taskItem.ObserveInference(interpolation.Model);
-                    await Task.Run(() => {
-                        ct.ThrowIfCancellationRequested();
-
-                        superResolution?.LoadModel();
-                        interpolation?.Model.LoadModel();
-
-                        ct.ThrowIfCancellationRequested();
-                    }, ct);
-
-                    taskItem.IsIndeterminate = !isVideo;
-                    taskItem.BeginProgressTiming();
-                    var progress = new Progress<double>(value => taskItem.Progress = value);
-                    await _pipeline.RunAsync(superResolution, data.SourceFilePath, outputPath,
-                        data.TargetWidth, data.TargetHeight, progress: progress, outputFrameRate: data.OutputFrameRate,
-                        interpolator: interpolation?.Model, sourceInfo: sourceInfo, token: ct);
-
-                    ct.ThrowIfCancellationRequested();
-                    data.SetResult(outputPath);
-                }
-
+                string outputPath = Path.Combine(tempDir, $"upscaled{Path.GetExtension(data.SourceFilePath)}");
+                taskItem.IsIndeterminate = !VideoEnhancementRules.IsSupportedInput(data.SourceFilePath);
+                var progress = new Progress<MediaEnhancementProgress>(update => {
+                    if (update.Inference is { } state) taskItem.UpdateBackend(state);
+                    if (update.Percentage is { } value && taskItem.IsProcessing) {
+                        if (value == 0) taskItem.BeginProgressTiming();
+                        taskItem.Progress = value;
+                    }
+                });
+                await _mediaEnhancement.RunAsync(
+                    new(data.SourceFilePath, outputPath, data.TargetWidth, data.TargetHeight) {
+                        UseGpu = data.UseGpu,
+                        UseSuperResolution = data.RequiresSuperResolution,
+                        OutputFrameRate = data.OutputFrameRate,
+                        UseFrameInterpolation = data.UseFrameInterpolation
+                    }, progress, ct);
+                data.SetResult(outputPath);
                 ct.ThrowIfCancellationRequested();
 
                 taskItem.NotifyResultChanged();
@@ -170,6 +134,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// 任务被取消后的清理工作
         /// </summary>
         private static void CleanupTaskFiles(SuperResolutionTaskItem taskItem, string? tempDir) {
+            taskItem.WorkingDirectory = null;
             if (tempDir != null) {
                 try {
                     if (Directory.Exists(tempDir)) {
@@ -359,6 +324,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// </summary>
         private readonly SemaphoreSlim _concurrencyGate = new(MaxConcurrency, MaxConcurrency);
         private const int MaxConcurrency = 2;
-        private readonly SuperResolutionPipeline _pipeline;
+        private readonly IMediaEnhancementService _mediaEnhancement;
     }
 }

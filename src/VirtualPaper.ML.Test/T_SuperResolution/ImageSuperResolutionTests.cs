@@ -1,4 +1,6 @@
 using OpenCvSharp;
+using VirtualPaper.ML.Test.Infrastructure;
+using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Interfaces;
@@ -14,15 +16,118 @@ public class ImageSuperResolutionTests {
     public void Cleanup() => Directory.Delete(_root, recursive: true);
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task UnifiedEntry_RejectsSourceOrExistingOutputBeforeAcquiringModel(bool targetIsSource) {
+        string input = Source(), output = targetIsSource ? input : Path.Combine(_root, "existing.png");
+        if (!targetIsSource) File.WriteAllBytes(output, [10, 20, 30]);
+        byte[] sourceBytes = File.ReadAllBytes(input), outputBytes = File.ReadAllBytes(output);
+        using var model = new FrameModel();
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+
+        await Assert.ThrowsAsync<IOException>(() => new MediaEnhancementService(provider).RunAsync(new(input, output, 64, 48)));
+
+        Assert.AreEqual(0, provider.Acquisitions); Assert.AreEqual(0, model.LoadCount);
+        Assert.IsEmpty(model.Calls);
+        CollectionAssert.AreEqual(sourceBytes, File.ReadAllBytes(input));
+        CollectionAssert.AreEqual(outputBytes, File.ReadAllBytes(output));
+        Assert.HasCount(targetIsSource ? 1 : 2, Directory.GetFiles(_root));
+    }
+
+    [TestMethod]
+    [DataRow("success")]
+    [DataRow("load-failure")]
+    [DataRow("inference-failure")]
+    [DataRow("cancel")]
+    public async Task UnifiedEntry_AlwaysReleasesLeaseAndInferenceSubscriptions(string outcome) {
+        string input = Source(), output = Path.Combine(_root, "lifetime.png");
+        using var lifetime = new CancellationTokenSource();
+        using var model = new FrameModel {
+            FailLoading = outcome == "load-failure", FailOnSecond = outcome == "inference-failure",
+            CancelAfterFirst = outcome == "cancel" ? lifetime : null
+        };
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        var progress = new ProgressRecorder();
+        var operation = new MediaEnhancementService(provider).RunAsync(new(input, output, 256, 192), progress, lifetime.Token);
+        if (outcome == "success") await operation;
+        else if (outcome == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(() => operation);
+        else await Assert.ThrowsAsync<IOException>(() => operation);
+        Assert.AreEqual(1, provider.Acquisitions); Assert.AreEqual(1, provider.Releases);
+        Assert.IsFalse(model.IsDisposed);
+        Assert.IsNotEmpty(progress.States);
+        int count = progress.States.Count;
+        model.ChangeState(new(true, InferenceDevice.DirectML, InferenceSelectionReason.GpuPreferred));
+        Assert.HasCount(count, progress.States, "A completed operation must unsubscribe from a pooled model.");
+        if (outcome != "success") CollectionAssert.DoesNotContain(progress.Values, 100d);
+    }
+
+    [TestMethod]
+    public async Task EnhanceImage_LoadsModelAndUsesSharedStagesWithoutTakingOwnership() {
+        string input = Source(), output = Path.Combine(_root, "enhanced.png");
+        byte[] original = File.ReadAllBytes(input);
+        using var model = new FrameModel();
+
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        await new MediaEnhancementService(provider).RunAsync(new(input, output, 256, 192));
+        Assert.AreEqual(1, provider.Releases);
+
+        Assert.AreEqual(1, model.LoadCount);
+        Assert.HasCount(2, model.Calls);
+        Assert.IsTrue(model.Calls.All(call => call.Output.IsDisposed));
+        Assert.IsFalse(model.IsDisposed, "The caller retains ownership of the model or its lease.");
+        using var actual = Cv2.ImRead(output);
+        Assert.AreEqual(new Size(256, 192), actual.Size());
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task EnhanceImage_CancellationBeforeOrDuringLoad_DoesNotInferOrWrite(bool beforeLoad) {
+        string input = Source(), output = Path.Combine(_root, "canceled.png");
+        using var lifetime = new CancellationTokenSource();
+        using var model = new FrameModel { CancelAfterLoad = beforeLoad ? null : lifetime };
+        if (beforeLoad) lifetime.Cancel();
+
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        await Assert.ThrowsAsync<OperationCanceledException>(() => new MediaEnhancementService(provider)
+            .RunAsync(new(input, output, 64, 48), token: lifetime.Token));
+        Assert.AreEqual(beforeLoad ? 0 : 1, provider.Releases);
+
+        Assert.AreEqual(beforeLoad ? 0 : 1, model.LoadCount);
+        Assert.IsEmpty(model.Calls);
+        Assert.IsFalse(model.IsDisposed);
+        Assert.IsFalse(File.Exists(output));
+        Assert.HasCount(1, Directory.GetFiles(_root));
+    }
+
+    [TestMethod]
+    public async Task EnhanceImage_LoadFailure_DoesNotInferWriteOrDisposeCallerModel() {
+        string input = Source(), output = Path.Combine(_root, "failed.png");
+        byte[] original = File.ReadAllBytes(input);
+        using var model = new FrameModel { FailLoading = true };
+
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        await Assert.ThrowsAsync<IOException>(() => new MediaEnhancementService(provider).RunAsync(new(input, output, 64, 48)));
+        Assert.AreEqual(1, provider.Releases);
+
+        Assert.AreEqual(1, model.LoadCount);
+        Assert.IsEmpty(model.Calls);
+        Assert.IsFalse(model.IsDisposed);
+        Assert.IsFalse(File.Exists(output));
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(input));
+    }
+
+    [TestMethod]
     public async Task OneTimesWithoutModel_CopiesOriginalBytesIncludingAlphaAndPreservesSource() {
         string source = Path.Combine(_root, "transparent.png"), output = Path.Combine(_root, "copied.png");
         using (var image = new Mat(24, 32, MatType.CV_8UC4, new Scalar(40, 70, 150, 80))) image.ImWrite(source);
         byte[] original = File.ReadAllBytes(source);
-        await new SuperResolutionPipeline().RunAsync(null, source, output, 32, 24);
+        await new MediaEnhancementService().RunAsync(new(source, output, 32, 24) { UseSuperResolution = false });
         CollectionAssert.AreEqual(original, File.ReadAllBytes(output));
         CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
-        await Assert.ThrowsAsync<ArgumentException>(() => new SuperResolutionPipeline().RunAsync(null, source,
-            Path.Combine(_root, "wrong-size.png"), 64, 48));
+        await Assert.ThrowsAsync<ArgumentException>(() => new MediaEnhancementService().RunAsync(new(source,
+            Path.Combine(_root, "wrong-size.png"), 64, 48) { UseSuperResolution = false }));
         Assert.HasCount(2, Directory.GetFiles(_root));
     }
 
@@ -74,9 +179,13 @@ public class ImageSuperResolutionTests {
         byte[] original = File.ReadAllBytes(input);
         using var engine = new FrameModel();
         var progress = new ProgressRecorder();
-        if (unifiedEntry) await new SuperResolutionPipeline().RunAsync(engine, input, output, (uint)(32 * scale), (uint)(24 * scale), progress: progress);
-        else await new ImageEnhancementPipeline().RunAsync(engine, input, output, (uint)(32 * scale), (uint)(24 * scale), progress: progress);
-        CollectionAssert.AreEqual(new[] { 100d }, progress.Values);
+        if (unifiedEntry) await new MediaEnhancementService(new ModelProvider<ISuperResolutionModel>(engine))
+            .RunAsync(new(input, output, (uint)(32 * scale), (uint)(24 * scale)), progress);
+        else {
+            await Task.Run(() => ImageSuperResolution.RunAndSave(engine, input, output, (uint)(32 * scale), (uint)(24 * scale)));
+            progress.Report(new(Percentage: 100));
+        }
+        CollectionAssert.AreEqual(unifiedEntry ? new[] { 0d, 100d } : new[] { 100d }, progress.Values);
         Assert.HasCount(stages, engine.Calls);
         if (scale == 8) {
             Assert.AreEqual(new Size(64, 48), engine.Calls[0].Size);
@@ -101,11 +210,11 @@ public class ImageSuperResolutionTests {
         using var engine = new FrameModel { CancelAfterFirst = cancel ? lifetime : null, FailOnSecond = !cancel };
         var progress = new ProgressRecorder();
         var processing = unifiedEntry
-            ? new SuperResolutionPipeline().RunAsync(engine, input, output, 256, 192, progress: progress, token: lifetime.Token)
-            : new ImageEnhancementPipeline().RunAsync(engine, input, output, 256, 192, progress: progress, token: lifetime.Token);
+            ? new MediaEnhancementService(new ModelProvider<ISuperResolutionModel>(engine)).RunAsync(new(input, output, 256, 192), progress, lifetime.Token)
+            : Task.Run(() => ImageSuperResolution.RunAndSave(engine, input, output, 256, 192, lifetime.Token), lifetime.Token);
         if (cancel) await Assert.ThrowsAsync<OperationCanceledException>(() => processing);
         else await Assert.ThrowsAsync<IOException>(() => processing);
-        Assert.IsEmpty(progress.Values);
+        CollectionAssert.AreEqual(unifiedEntry ? new[] { 0d } : Array.Empty<double>(), progress.Values);
         Assert.HasCount(cancel ? 1 : 2, engine.Calls);
         Assert.HasCount(1, Directory.GetFiles(_root));
         Assert.IsTrue(File.Exists(input)); Assert.IsFalse(File.Exists(output));
@@ -139,14 +248,16 @@ public class ImageSuperResolutionTests {
 
     [TestMethod]
     [TestCategory("Integration")]
-    public void MemoryAndFileEntry_ProduceIdenticalPixelsAndDoNotMutateTheInput() {
+    public async Task MemoryAndFileEntry_ProduceIdenticalPixelsAndDoNotMutateTheInput() {
         string source = Source(), output = Path.Combine(_root, "same.png");
         using var model = new Realesrgan(new(false));
         model.LoadModel(Path.Combine(AppContext.BaseDirectory, "Plugins", "ML", "SuperResolution", "ai_models", "realesrgan_x4plus_dynamic.onnx"));
         using var input = Cv2.ImRead(source); using var original = input.Clone();
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         using var memory = ImageSuperResolution.Run(model, input, 64, 48, timeout.Token);
-        model.RunAndSave(source, output, 64, 48, timeout.Token);
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        await new MediaEnhancementService(provider).RunAsync(new(source, output, 64, 48) { UseGpu = false }, token: timeout.Token);
+        Assert.AreEqual(1, provider.Acquisitions); Assert.AreEqual(1, provider.Releases);
         using var file = Cv2.ImRead(output);
         Assert.AreEqual(0d, Cv2.Norm(input, original)); Assert.AreEqual(0d, Cv2.Norm(memory, file));
         Assert.HasCount(2, Directory.GetFiles(_root));
@@ -158,17 +269,30 @@ public class ImageSuperResolutionTests {
         image.ImWrite(path); return path;
     }
 
-    private sealed class ProgressRecorder : IProgress<double> {
+    private sealed class ProgressRecorder : IProgress<MediaEnhancementProgress> {
         public List<double> Values { get; } = [];
-        public void Report(double value) => Values.Add(value);
+        public List<InferenceState> States { get; } = [];
+        public void Report(MediaEnhancementProgress value) {
+            if (value.Percentage is { } percentage) Values.Add(percentage);
+            if (value.Inference is { } state) States.Add(state);
+        }
     }
 
-    private sealed class FrameModel : ISuperResolution {
-        public string ModelPath => "controlled-stage-model";
+    private sealed class FrameModel() : InferenceModel(new(true)), ISuperResolutionModel {
         public List<(Mat Input, Mat Output, Size Size)> Calls { get; } = [];
+        public int LoadCount { get; private set; }
+        public bool IsDisposed { get; private set; }
+        public bool FailLoading { get; init; }
+        public CancellationTokenSource? CancelAfterLoad { get; init; }
         public CancellationTokenSource? CancelAfterFirst { get; init; }
         public bool FailOnSecond { get; init; }
-        public void LoadModel(string? path = null) { }
+        public void ChangeState(InferenceState state) => ReportInferenceState(state);
+        public void LoadModel(string? path = null) {
+            LoadCount++;
+            if (FailLoading) throw new IOException("Controlled model loading failure.");
+            ChangeState(new(true, InferenceDevice.Cpu, InferenceSelectionReason.CpuPreferred));
+            CancelAfterLoad?.Cancel();
+        }
         public Mat Run(Mat input, uint width, uint height, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested(); var output = new Mat();
             Calls.Add((input, output, new Size(width, height)));
@@ -180,8 +304,6 @@ public class ImageSuperResolutionTests {
             }
             catch { output.Dispose(); throw; }
         }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) =>
-            ImageSuperResolution.RunAndSave(this, input, output, width, height, ct);
-        public void Dispose() { }
+        public void Dispose() => IsDisposed = true;
     }
 }

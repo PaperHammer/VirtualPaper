@@ -41,7 +41,7 @@ public sealed class VideoEnhancementPipeline {
     public Task<bool> CanEncodeAsync(uint targetWidth, uint targetHeight, double frameRate, string? outputExtension = null, CancellationToken token = default) =>
         _encoders.CanEncodeAsync(targetWidth, targetHeight, frameRate, token, outputExtension, _allowHardwareAcceleration);
 
-    public async Task RunAsync(ISuperResolution? model, string inputPath, string outputPath,
+    public async Task RunAsync(ISuperResolutionModel? model, string inputPath, string outputPath,
         uint targetWidth, uint targetHeight, IProgress<double>? progress = null,
         double? outputFrameRate = null, IFrameInterpolator? interpolator = null, VideoResolutionInfo? sourceInfo = null,
         CancellationToken token = default) {
@@ -81,7 +81,7 @@ public sealed class VideoEnhancementPipeline {
     }
 
     // 按需保留相邻源帧与增强结果；借出的 Mat 在下一次枚举前有效，由迭代器统一释放
-    private IEnumerable<Mat> ReadEnhancedFrames(ISuperResolution? model, string input, uint width, uint height, double outputFps,
+    private IEnumerable<Mat> ReadEnhancedFrames(ISuperResolutionModel? model, string input, uint width, uint height, double outputFps,
         VideoResolutionInfo info, FrameStreamState state, IProgress<double>? progress, CancellationToken token, IFrameInterpolator? interpolator) {
         // 不支持的后端可能重新枚举，每次读取都重置完成状态与输出帧计数
         state.Count = 0; state.IsComplete = false;

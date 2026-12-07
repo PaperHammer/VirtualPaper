@@ -1,4 +1,5 @@
 using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
@@ -128,8 +129,8 @@ public class IntelligentTaskCloseTests {
         : new SuperResolutionTaskItem(new SuperResolutionData("source.png", "1 KB", ".png", 64, 64, EnhanceMode.SuperResolution, 2, 128, 128)) { Status = TaskStatus.RanToCompletion };
 
     private sealed class Fixture : IDisposable {
-        public StyleTranferViewModel Style { get; } = new();
-        public SuperResolutionViewModel SuperResolution { get; } = new();
+        public StyleTranferViewModel Style { get; } = new(Mock.Of<IMediaEnhancementService>());
+        public SuperResolutionViewModel SuperResolution { get; } = new(Mock.Of<IMediaEnhancementService>());
         public Settings Settings { get; } = new();
         public Mock<IUserSettingsClient> Client { get; } = new();
         public Mock<IIntelligentTaskDialogs> Dialogs { get; } = new(MockBehavior.Strict);

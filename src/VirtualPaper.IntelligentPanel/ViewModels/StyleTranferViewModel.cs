@@ -15,7 +15,6 @@ using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using VirtualPaper.ML.Inference;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
 using VirtualPaper.UIComponent.Utils;
@@ -36,7 +35,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        public StyleTranferViewModel() {
+        public StyleTranferViewModel(IMediaEnhancementService mediaEnhancement) {
+            ArgumentNullException.ThrowIfNull(mediaEnhancement);
+            _mediaEnhancement = mediaEnhancement;
             InitEvent();
         }
 
@@ -119,18 +120,11 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                     }
 
                     // 风格迁移后固定通过超分恢复原图尺寸，GPU 选项只决定此阶段的设备
-                    using (var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
-                        .AcquireAsync(data.UseGpu, ct)) {
-                        var superResolution = model.Model;
-                        using (taskItem.ObserveInference(superResolution)) {
-                            await Task.Run(() => {
-                                ct.ThrowIfCancellationRequested();
-                                superResolution.LoadModel();
-                                ct.ThrowIfCancellationRequested();
-                                superResolution.RunAndSave(tmpOutPath_style, tmpOutPath_realesrgan, data.Width, data.Height, ct);
-                            }, ct);
-                        }
-                    }
+                    var progress = new Progress<MediaEnhancementProgress>(update => {
+                        if (update.Inference is { } state) taskItem.UpdateBackend(state);
+                    });
+                    await _mediaEnhancement.RunAsync(
+                        new(tmpOutPath_style, tmpOutPath_realesrgan, data.Width, data.Height) { UseGpu = data.UseGpu }, progress, ct);
                     resultPath = await Task.Run(() => StyleTransferImageProcessing.SaveResult(
                         data.SourceFilePath, tmpOutPath_realesrgan, resultPath, data.PreserveColor, ct), ct);
                 }
@@ -314,5 +308,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// </summary>
         private readonly SemaphoreSlim _concurrencyGate = new(MaxConcurrency, MaxConcurrency);
         private const int MaxConcurrency = 3;
+        private readonly IMediaEnhancementService _mediaEnhancement;
     }
 }

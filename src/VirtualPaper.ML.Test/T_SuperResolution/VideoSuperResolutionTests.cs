@@ -614,8 +614,7 @@ public class VideoSuperResolutionTests {
         public void Dispose() { }
     }
 
-    private sealed class ResizeModel : ISuperResolution {
-        public string ModelPath => "controlled-video-model";
+    private sealed class ResizeModel : ISuperResolutionModel {
         public int Runs { get; private set; }
         public Size LastTargetSize { get; private set; }
         public CancellationTokenSource? CancelOnRun { get; init; }
@@ -630,8 +629,6 @@ public class VideoSuperResolutionTests {
             var resized = new Mat(); Cv2.Resize(source, resized, new Size(width, height));
             CancelOnRun?.Cancel(); return resized;
         }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) =>
-            VirtualPaper.ML.SuperResolution.Image.ImageSuperResolution.RunAndSave(this, input, output, width, height, ct);
         public void Dispose() { }
     }
 }

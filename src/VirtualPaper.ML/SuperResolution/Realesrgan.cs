@@ -6,11 +6,10 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using VirtualPaper.ML.SuperResolution.Image;
 
 namespace VirtualPaper.ML.SuperResolution {
     /// <summary>图片与视频帧共用的 Real-ESRGAN 推理模型</summary>
-    public class Realesrgan : InferenceModel, ISuperResolution {
+    public class Realesrgan : InferenceModel, ISuperResolutionModel {
         public string ModelPath { get; private set; } = null!;
 
         public Realesrgan() : this(new InferenceDevicePolicy()) { }
@@ -51,23 +50,6 @@ namespace VirtualPaper.ML.SuperResolution {
                 _isLoaded = true;
             }
             catch { session.Dispose(); throw; }
-        }
-
-        /// <summary>
-        /// 对输入图像进行超分辨率放大并保存到指定路径。
-        /// <list type="bullet">
-        ///   <item>Tile 分块：固定 <see cref="TileSize"/>×<see cref="TileSize"/> 输入，内存恒定，ONNX 执行计划复用。</item>
-        ///   <item>CPU 最多并行 <see cref="MaxParallelTiles"/> 块；DirectML 会话串行执行。</item>
-        ///   <item>立即取消：通过 <see cref="RunOptions.Terminate"/> 在下一个算子边界中止正在推理的 Tile。</item>
-        /// </list>
-        /// </summary>
-        public string RunAndSave(string inputImagePath, string outputFilePath, uint targetWidth, uint targetHeight, CancellationToken ct = default) {
-            ct.ThrowIfCancellationRequested();
-            _ = _session ?? throw new InvalidOperationException("ONNX Session is not initialized.");
-            if (!File.Exists(inputImagePath)) throw new FileNotFoundException("Input image not found.", inputImagePath);
-            using var source = Cv2.ImRead(inputImagePath, ImreadModes.Color);
-            using var result = Run(source, targetWidth, targetHeight, ct);
-            return ImageSuperResolution.Save(result, outputFilePath);
         }
 
         /// <summary>输入为借用的 BGR 帧，返回由调用方释放的新帧，不改写输入</summary>
@@ -326,7 +308,7 @@ namespace VirtualPaper.ML.SuperResolution {
         }
 
         // ── 单例实例字段（仅 LoadModel 写入，之后只读）──────────────────────
-        // 所有 RunAndSave 调用的可变状态（outputImage、runOptions 等）均为方法内局部变量，
+        // 所有 Run 调用的可变状态（outputImage、runOptions 等）均为方法内局部变量，
         // 确保并发或串行的多次调用之间完全隔离，不存在数据污染风险。
         private readonly object _loadLock = new();
         private OnnxInferenceSession? _session;

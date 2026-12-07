@@ -14,7 +14,6 @@ using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Common.Utils.Storage.Adapter;
 using VirtualPaper.DataAssistor;
 using VirtualPaper.Grpc.Client.Interfaces;
-using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Cores;
@@ -33,16 +32,16 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private readonly IWallpaperControlClient _wallpapers;
         private readonly IUserSettingsClient _settings;
         private readonly IStoragePicker _picker;
-        private readonly Func<ISuperResolution> _createModel;
+        private readonly IMediaEnhancementService _mediaEnhancement;
         private IWpBasicData? _librarySource;
         internal string? LibrarySourceUid => _librarySource?.WallpaperUid;
         public event Action<IWpBasicData>? Imported;
         public IReadOnlyList<ScreenFitMonitor> Monitors { get; }
         public ScreenFitViewModel(IMonitorManagerClient monitors, IWallpaperControlClient wallpapers,
-            IUserSettingsClient settings, IStoragePicker picker, Func<ISuperResolution>? createModel = null) {
+            IUserSettingsClient settings, IStoragePicker picker, IMediaEnhancementService mediaEnhancement) {
+            ArgumentNullException.ThrowIfNull(mediaEnhancement);
             _monitors = monitors; _wallpapers = wallpapers; _settings = settings; _picker = picker;
-            // Own the inference session so disposing this operation cannot interrupt the existing task queue.
-            _createModel = createModel ?? (() => new Realesrgan());
+            _mediaEnhancement = mediaEnhancement;
             Monitors = monitors.Monitors.Where(m => m.Bounds.Width > 0 && m.Bounds.Height > 0)
                 .Select(m => new ScreenFitMonitor(m.DeviceId, $"{m.Content} · {m.Bounds.Width} × {m.Bounds.Height}", m.Bounds.Width, m.Bounds.Height)).ToList();
             _selectedMonitor = Monitors.FirstOrDefault(m => m.DeviceId == monitors.PrimaryMonitor?.DeviceId) ?? Monitors.FirstOrDefault();
@@ -159,11 +158,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                     tempDir = Path.Combine(Constants.CommonPaths.TempDir, "screen-fit-" + Guid.NewGuid().ToString("N"));
                     Directory.CreateDirectory(tempDir);
                     string output = Path.Combine(tempDir, Path.GetFileNameWithoutExtension(source) + "-enhanced.png");
-                    await Task.Run(() => {
-                        using var model = _createModel();
-                        model.LoadModel(); ct.ThrowIfCancellationRequested();
-                        model.RunAndSave(source, output, (uint)plan.OutputWidth, (uint)plan.OutputHeight, ct);
-                    }, ct);
+                    await _mediaEnhancement.RunAsync(
+                        new(source, output, (uint)plan.OutputWidth, (uint)plan.OutputHeight) { UseGpu = false }, token: ct);
                     source = output;
                     enhance = false;
                 }

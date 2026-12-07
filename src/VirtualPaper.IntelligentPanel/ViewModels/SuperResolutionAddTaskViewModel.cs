@@ -8,9 +8,8 @@ using System.Threading.Tasks;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.Files;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.ML.SuperResolution;
-using VirtualPaper.ML.SuperResolution.Image;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.Models.Mvvm;
@@ -21,10 +20,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
     public partial class SuperResolutionAddTaskViewModel : ObservableObject {
         internal ResettableCompletionSource<IIntelliData?>? IntelligentCTS { get; set; }
 
-
-        public SuperResolutionAddTaskViewModel(UiHardwareAccelerationPolicy? acceleration = null, SuperResolutionPipeline? pipeline = null) {
-            _pipeline = pipeline ?? new SuperResolutionPipeline(new ImageEnhancementPipeline(),
-                new VideoEnhancementPipeline(acceleration?.IsEnabled == true));
+        public SuperResolutionAddTaskViewModel(IMediaEnhancementService mediaEnhancement, UiHardwareAccelerationPolicy? acceleration = null) {
+            ArgumentNullException.ThrowIfNull(mediaEnhancement);
+            _mediaEnhancement = mediaEnhancement;
             ShowGpuOptions = acceleration?.IsEnabled == true;
             _useGpu = ShowGpuOptions;
         }
@@ -129,7 +127,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 _encoderValidation = check;
                 IsCheckingVideoEncoder = true;
                 try {
-                    bool supported = await _pipeline.Video.CanEncodeAsync(targetWidth, targetHeight, OutputFrameRate ?? frameRate,
+                    bool supported = await _mediaEnhancement.CanEncodeVideoAsync(targetWidth, targetHeight, OutputFrameRate ?? frameRate,
                         outputExtension: Path.GetExtension(SourceFilePath), token: check.Token);
                     check.Token.ThrowIfCancellationRequested();
                     if (!supported) {
@@ -402,7 +400,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                     Directory.CreateDirectory(Constants.CommonPaths.TempDir);
                     preview = Path.Combine(Constants.CommonPaths.TempDir, $"video-preview-{Guid.NewGuid():N}.png");
                     try {
-                        var info = await _pipeline.Video.ReadInfoAsync(filePath, preview, selection.Token);
+                        var info = await _mediaEnhancement.ReadVideoInfoAsync(filePath, preview, selection.Token);
                         selection.Token.ThrowIfCancellationRequested();
                         width = info.Width; height = info.Height;
                         frameRate = info.FramesPerSecond;
@@ -480,6 +478,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         private int _selectedFrameRateIndex;
         private int _selectedSizeModeIndex, _selectedResolutionPreset;
         private bool _useFrameInterpolation = true;
-        private readonly SuperResolutionPipeline _pipeline;
+        private readonly IMediaEnhancementService _mediaEnhancement;
     }
 }

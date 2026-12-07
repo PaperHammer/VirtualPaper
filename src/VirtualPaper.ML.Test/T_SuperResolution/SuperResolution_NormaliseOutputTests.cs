@@ -1,5 +1,6 @@
 using VirtualPaper.Common;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.Test.Infrastructure;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution {
@@ -8,7 +9,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
     // ====================================================================
     [TestClass]
     [TestCategory("Unit")]
-    public class Realesrgan_RunAndSaveExceptionTests {
+    public class ImageSuperResolution_FileExceptionTests {
         private Realesrgan _realesrgan = null!;
         private string _tempDir = null!;
         private string _testImagePath = null!;
@@ -34,16 +35,16 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
             string outputPath = Path.Combine(_tempDir, "out.jpg");
 
             Assert.Throws<InvalidOperationException>(
-                () => _realesrgan.RunAndSave(_testImagePath, outputPath, 256, 256));
+                () => ImageSuperResolution.RunAndSave(_realesrgan, _testImagePath, outputPath, 256, 256));
         }
 
         [TestMethod]
-        [Description("输入文件不存在时应抛出 InvalidOperationException（session 未初始化优先）")]
+        [Description("文件入口先校验输入文件，不依赖模型会话是否初始化")]
         public void RunAndSave_InputFileNotFound_ThrowsException() {
             string outputPath = Path.Combine(_tempDir, "out.jpg");
 
-            Assert.Throws<InvalidOperationException>(
-                () => _realesrgan.RunAndSave("C:\\nonexistent.jpg", outputPath, 256, 256));
+            Assert.Throws<FileNotFoundException>(
+                () => ImageSuperResolution.RunAndSave(_realesrgan, "C:\\nonexistent.jpg", outputPath, 256, 256));
         }
 
         [TestMethod]
@@ -54,8 +55,8 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
             string outputPath = Path.Combine(_tempDir, "out.jpg");
 
             Assert.Throws<OperationCanceledException>(
-                () => _realesrgan.RunAndSave(_testImagePath, outputPath, 256, 256,
-                    ct: cts.Token));
+                () => ImageSuperResolution.RunAndSave(_realesrgan, _testImagePath, outputPath, 256, 256,
+                    token: cts.Token));
         }
 
         [TestMethod]
@@ -65,7 +66,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
             string outputPath = Path.Combine(_tempDir, "out.jpg");
 
             Assert.Throws<InvalidOperationException>(
-                () => _realesrgan.RunAndSave(_testImagePath, outputPath, 256, 256));
+                () => ImageSuperResolution.RunAndSave(_realesrgan, _testImagePath, outputPath, 256, 256));
         }
 
         [TestMethod]
@@ -149,7 +150,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
 
             // 预跑一次推理，结果供多个只读测试方法共享
             _sharedJpegOutput = Path.Combine(_sharedTempDir, "shared_output.jpg");
-            _sharedJpegResult = _sharedRealesrgan.RunAndSave(_sharedTestImagePath, _sharedJpegOutput, 256, 256);
+            _sharedJpegResult = ImageSuperResolution.RunAndSave(_sharedRealesrgan, _sharedTestImagePath, _sharedJpegOutput, 256, 256);
         }
 
         [ClassCleanup]
@@ -216,7 +217,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution {
             string outputPath = Path.Combine(_instanceTempDir, "output.jpg");
 
             Assert.Throws<InvalidOperationException>(
-                () => sr.RunAndSave(_sharedTestImagePath, outputPath, 256, 256));
+                () => ImageSuperResolution.RunAndSave(sr, _sharedTestImagePath, outputPath, 256, 256));
         }
     }
 }

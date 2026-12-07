@@ -1,3 +1,5 @@
+using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
@@ -14,7 +16,7 @@ public class GpuTaskOptionsTests {
     [DataRow(true, true)]
     public async Task SuperResolution_CapturesChoice_AndHidesItWhenPermissionIsDisabled(bool enabled, bool requested) {
         var completion = new ResettableCompletionSource<IIntelliData?>();
-        var vm = new SuperResolutionAddTaskViewModel(new(enabled)) { IntelligentCTS = completion };
+        var vm = new SuperResolutionAddTaskViewModel(Mock.Of<IMediaEnhancementService>(), new(enabled)) { IntelligentCTS = completion };
         Assert.AreEqual(enabled, vm.ShowGpuOptions);
         Assert.AreEqual(enabled, vm.UseGpu, "GPU is recommended by default only when permission is enabled.");
         vm.UseGpu = requested;

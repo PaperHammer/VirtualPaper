@@ -5,7 +5,7 @@ namespace VirtualPaper.ML.SuperResolution.Image;
 
 /// <summary>图片与视频帧共用的内存增强，文件入口只负责读取和保存</summary>
 public static class ImageSuperResolution {
-    public static string RunAndSave(ISuperResolution? model, string input, string output, uint targetWidth, uint targetHeight, CancellationToken token = default) {
+    public static string RunAndSave(ISuperResolutionModel? model, string input, string output, uint targetWidth, uint targetHeight, CancellationToken token = default) {
         token.ThrowIfCancellationRequested();
         if (!File.Exists(input)) throw new FileNotFoundException("Input image not found.", input);
         if (model == null) {
@@ -37,7 +37,7 @@ public static class ImageSuperResolution {
     }
 
     /// <summary>借用源帧，返回调用方负责释放的新帧；这里只释放自身创建的中间结果</summary>
-    public static Mat Run(ISuperResolution? model, Mat source, uint targetWidth, uint targetHeight, CancellationToken token = default) {
+    public static Mat Run(ISuperResolutionModel? model, Mat source, uint targetWidth, uint targetHeight, CancellationToken token = default) {
         token.ThrowIfCancellationRequested();
         if (source.Empty() || source.Type() != MatType.CV_8UC3) throw new InvalidDataException("The source image is invalid.");
         if (!SuperResolutionSizing.TryGetTargetSize(targetWidth, targetHeight, 1, out _, out _))
@@ -68,7 +68,7 @@ public static class ImageSuperResolution {
             throw new ArgumentException("Processing without super resolution must keep the source dimensions.");
     }
 
-    private static Mat RunStage(ISuperResolution model, Mat source, uint width, uint height, CancellationToken token) {
+    private static Mat RunStage(ISuperResolutionModel model, Mat source, uint width, uint height, CancellationToken token) {
         var result = model.Run(source, width, height, token);
         try {
             token.ThrowIfCancellationRequested();

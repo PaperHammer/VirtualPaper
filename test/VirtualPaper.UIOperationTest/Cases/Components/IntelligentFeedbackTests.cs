@@ -1,4 +1,7 @@
 using Microsoft.UI.Xaml;
+using Microsoft.Extensions.DependencyInjection;
+using VirtualPaper.Common.Utils.DI;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Composition;
@@ -19,8 +22,9 @@ namespace VirtualPaper.UIOperationTest.Cases;
 internal static class IntelligentFeedbackTests {
     public static async Task RunAsync(UiTestContext context) {
         var page = await context.OpenAsync<LocalizationTestPage>(new());
-        using var super = new SuperResolutionViewModel();
-        using var style = new StyleTranferViewModel();
+        var enhancement = AppServiceLocator.Services.GetRequiredService<IMediaEnhancementService>();
+        using var super = new SuperResolutionViewModel(enhancement);
+        using var style = new StyleTranferViewModel(enhancement);
         string source = Path.Combine(context.Root, "source.png");
         WallpaperLibraryTests.WriteImage(source, 8, 8);
         string reason = "Unable to process the selected image. " + string.Concat(Enumerable.Repeat("Detailed failure information. ", 25));

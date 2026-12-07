@@ -1,6 +1,7 @@
 using OpenCvSharp;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Image;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution;
 
@@ -58,7 +59,7 @@ public class SuperResolutionTilingTests {
             using var model = new Realesrgan(new InferenceDevicePolicy(false));
             model.LoadModel(modelPath);
             for (int run = 0; run < 3; run++) {
-                Assert.AreEqual(output, model.RunAndSave(input, output, (uint)width, (uint)height));
+                Assert.AreEqual(output, ImageSuperResolution.RunAndSave(model, input, output, (uint)width, (uint)height));
                 using var result = Cv2.ImRead(output);
                 Assert.AreEqual(pattern.Size(), result.Size());
                 using var difference = new Mat();

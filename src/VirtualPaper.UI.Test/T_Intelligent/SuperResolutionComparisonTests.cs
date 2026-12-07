@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
@@ -25,7 +26,7 @@ public class SuperResolutionComparisonTests {
         _dialogs = new(MockBehavior.Strict);
         _services = new ServiceCollection().AddSingleton(_dialogs.Object).BuildServiceProvider();
         AppServiceLocator.Services = _services;
-        _viewModel = new();
+        _viewModel = new(Mock.Of<IMediaEnhancementService>());
     }
 
     [TestCleanup]

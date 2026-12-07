@@ -8,7 +8,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Imaging;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.DI;
-using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.ML.SuperResolution.Video;
 using Windows.Storage;
 using Windows.Storage.FileProperties;
@@ -74,9 +74,9 @@ public sealed partial class MediaThumbnail : UserControl {
     private static async Task<IRandomAccessStream> ReadThumbnailAsync(string path, CancellationToken token) {
         token.ThrowIfCancellationRequested();
         if (VideoEnhancementRules.IsSupportedInput(path)) {
-            // 视频解码直接使用路径，在首次等待前取得管线，避免退出后再访问已释放的服务容器
-            var pipeline = AppServiceLocator.Services.GetService<SuperResolutionPipeline>() ?? new SuperResolutionPipeline();
-            byte[] bytes = await pipeline.Video.ReadThumbnailAsync(path, token: token);
+            // 视频解码直接使用路径，在首次等待前取得服务，避免退出后再访问已释放的服务容器
+            var service = AppServiceLocator.Services.GetRequiredService<IMediaEnhancementService>();
+            byte[] bytes = await service.ReadVideoThumbnailAsync(path, token: token);
             // 让随机访问流持有内存流直到图像解码结束，避免写入器关闭后提前释放底层流
             return new MemoryStream(bytes, writable: false).AsRandomAccessStream();
         }

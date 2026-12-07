@@ -1,3 +1,5 @@
+using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
 
@@ -11,7 +13,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestInitialize]
         public void Setup() {
-            _vm = new StyleTranferViewModel();
+            _vm = new StyleTranferViewModel(Mock.Of<IMediaEnhancementService>());
         }
 
         [TestCleanup]

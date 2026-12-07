@@ -83,7 +83,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         internal IDisposable? ObserveInference(object model) => model is IInferenceStatusSource source
             ? new InferenceStatusSubscription(source, UpdateBackend, action => CrossThreadInvoker.InvokeOnUIThread(action)) : null;
 
-        private void UpdateBackend(InferenceState state) {
+        internal void UpdateBackend(InferenceState state) {
             if (!state.HardwareAccelerationEnabled || state.Device == InferenceDevice.Uninitialized) return;
             bool cpu = _usedCpu || state.Device == InferenceDevice.Cpu;
             bool gpu = _usedGpu || state.Device == InferenceDevice.DirectML;

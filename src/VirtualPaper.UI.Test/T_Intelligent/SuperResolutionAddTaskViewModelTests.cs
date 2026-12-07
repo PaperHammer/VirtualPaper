@@ -1,3 +1,5 @@
+using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.IntelligentPanel.ViewModels;
 
 namespace VirtualPaper.UI.Test.T_Intelligent {
@@ -11,7 +13,27 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestInitialize]
         public void Setup() {
-            _vm = new SuperResolutionAddTaskViewModel();
+            _vm = new SuperResolutionAddTaskViewModel(Mock.Of<IMediaEnhancementService>());
+        }
+
+        [TestMethod]
+        public async Task VideoPreflight_UsesTheInjectedServiceAndSelectedOutputSettings() {
+            var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
+            var service = new Mock<IMediaEnhancementService>(MockBehavior.Strict);
+            service.Setup(s => s.CanEncodeVideoAsync(320, 240, 60, ".mp4", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+            _vm = new SuperResolutionAddTaskViewModel(service.Object) { IntelligentCTS = completion };
+            _vm.SetSourceSize(320, 240, 30);
+            _vm.SourceFilePath = "source.mp4";
+            _vm.IsQualityRestoreMode = true;
+            _vm.SelectedFrameRateIndex = 3;
+
+            await _vm.OnNextStepClickedAsync();
+
+            var data = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(3)))!;
+            Assert.AreEqual(320u, data.TargetWidth); Assert.AreEqual(240u, data.TargetHeight);
+            Assert.AreEqual(60, data.OutputFrameRate);
+            service.Verify(s => s.CanEncodeVideoAsync(320, 240, 60, ".mp4", It.IsAny<CancellationToken>()), Times.Once);
+            service.VerifyNoOtherCalls();
         }
 
         [TestMethod]
@@ -114,7 +136,9 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
         [DataRow(".mp4", true)]
         public async Task OneTimes_KeepsSourceSizeAndAllowsInterpolationWithoutSuperResolution(string extension, bool video) {
             var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
-            _vm.IntelligentCTS = completion;
+            var service = new Mock<IMediaEnhancementService>(MockBehavior.Strict);
+            service.Setup(s => s.CanEncodeVideoAsync(320, 240, 60, ".mp4", It.IsAny<CancellationToken>())).ReturnsAsync(true);
+            _vm = new SuperResolutionAddTaskViewModel(service.Object) { IntelligentCTS = completion };
             _vm.SetSourceSize(320, 240, video ? 30 : null); _vm.SourceFilePath = "source" + extension;
             _vm.IsMag1x = true;
             _vm.SelectedFrameRateIndex = 3;
@@ -136,6 +160,8 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             Assert.IsTrue(restored.RequiresSuperResolution, "Quality restore must still enhance at the original size.");
             _vm.Clean();
             Assert.IsFalse(_vm.IsMag1x); Assert.IsTrue(_vm.IsMag2x);
+            service.Verify(s => s.CanEncodeVideoAsync(320, 240, 60, ".mp4", It.IsAny<CancellationToken>()), Times.Exactly(video ? 2 : 0));
+            service.VerifyNoOtherCalls();
         }
 
         [TestMethod]
@@ -228,7 +254,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
         [DataRow(false)]
         [DataRow(true)]
         public async Task EightTimes_RequiresGpuAndResetsWhenGpuIsUnchecked(bool acceleration) {
-            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(acceleration));
+            _vm = new(Mock.Of<IMediaEnhancementService>(), new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(acceleration));
             SetSourceFile(@"C:\test\image.png", 320, 240);
             _vm.SourceFileExt = ".png"; _vm.SourceFileSize = "1 MB";
             _vm.IsMag8x = true;
@@ -252,7 +278,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestMethod]
         public void OversizedOutput_DisablesSubmissionAndShowsWarning() {
-            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
+            _vm = new(Mock.Of<IMediaEnhancementService>(), new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
             SetSourceFile(@"C:\test\large.png", 2000, 2000);
             _vm.IsMag8x = true;
             Assert.IsFalse(_vm.IsNextEnable); Assert.IsNull(_vm.OutputResolutionText);
@@ -298,7 +324,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestMethod]
         public void HighResolutionVideoCpuHint_FollowsTargetAndInferenceChoiceWithoutBlockingSubmission() {
-            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
+            _vm = new(Mock.Of<IMediaEnhancementService>(), new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(true));
             SetSourceFile("source.mp4", 1920, 1080);
             Assert.IsFalse(_vm.HasCpuProcessingHint); // GPU 推理，4K 输出
             _vm.UseGpu = false;
@@ -319,7 +345,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestMethod]
         public void HardwareAccelerationDisabled_HighResolutionVideoRemainsAvailableWithCpuHint() {
-            _vm = new(new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(false));
+            _vm = new(Mock.Of<IMediaEnhancementService>(), new VirtualPaper.UIComponent.Utils.UiHardwareAccelerationPolicy(false));
             SetSourceFile("source.mp4", 3840, 2160);
             Assert.IsFalse(_vm.UseGpu);
             Assert.IsTrue(_vm.HasCpuProcessingHint);

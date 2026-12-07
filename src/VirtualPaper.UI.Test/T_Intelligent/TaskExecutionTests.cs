@@ -9,7 +9,6 @@ using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.SuperResolution;
-using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
@@ -334,7 +333,7 @@ public class TaskExecutionTests {
         private readonly bool _oldMode = Constants.IsTestMode;
         private readonly IServiceProvider? _previous = PreviousServices();
         private readonly ServiceProvider _services;
-        private readonly StyleTranferViewModel _styles = new();
+        private readonly StyleTranferViewModel _styles;
         private readonly SuperResolutionViewModel _super;
         private readonly List<IntelligentTaskItem> _items = [];
         private int _next;
@@ -354,15 +353,16 @@ public class TaskExecutionTests {
             InputBytes = File.ReadAllBytes(input);
             Engine = new Engine(hold);
             _services = new ServiceCollection()
-                .AddSingleton<ImageEnhancementPipeline>()
                 .AddSingleton(video ?? new VideoEnhancementPipeline())
-                .AddSingleton<SuperResolutionPipeline>()
+                .AddSingleton<IMediaEnhancementService, MediaEnhancementService>()
                 .AddSingleton<SuperResolutionViewModel>()
+                .AddSingleton<StyleTranferViewModel>()
                 .AddSingleton<IStyleTransfer>(Engine)
-                .AddSingleton<IInferenceModelProvider<ISuperResolution>>(Engine)
-                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(_ => interpolation ?? throw new AssertFailedException("Invalid input must not acquire interpolation."))
+                .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(Engine)
+                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(interpolation ?? new UnusedInterpolatorProvider())
                 .BuildServiceProvider();
             AppServiceLocator.Services = _services;
+            _styles = _services.GetRequiredService<StyleTranferViewModel>();
             _super = _services.GetRequiredService<SuperResolutionViewModel>();
         }
 
@@ -417,13 +417,18 @@ public class TaskExecutionTests {
         }
     }
 
-    private sealed class Engine(bool hold) : IStyleTransfer, ISuperResolution, IInferenceModelProvider<ISuperResolution> {
+    private sealed class UnusedInterpolatorProvider : IInferenceModelProvider<IFrameInterpolator> {
+        public Task<InferenceModelLease<IFrameInterpolator>> AcquireAsync(bool useGpu, CancellationToken token = default) =>
+            throw new AssertFailedException("Invalid input must not acquire interpolation.");
+    }
+
+    private sealed class Engine(bool hold) : IStyleTransfer, ISuperResolutionModel, IInferenceModelProvider<ISuperResolutionModel> {
         public ConcurrentQueue<bool> GpuRequests { get; } = new();
         public ConcurrentQueue<float> StyleStrengths { get; } = new();
-        public Task<InferenceModelLease<ISuperResolution>> AcquireAsync(bool useGpu, CancellationToken token = default) {
+        public Task<InferenceModelLease<ISuperResolutionModel>> AcquireAsync(bool useGpu, CancellationToken token = default) {
             token.ThrowIfCancellationRequested();
             GpuRequests.Enqueue(useGpu);
-            return Task.FromResult(new InferenceModelLease<ISuperResolution>(this, () => { }));
+            return Task.FromResult(new InferenceModelLease<ISuperResolutionModel>(this, () => { }));
         }
         private readonly ManualResetEventSlim _release = new(!hold);
         private int _active, _maximum, _runs, _failed, _loads;
@@ -453,20 +458,14 @@ public class TaskExecutionTests {
             try {
                 FailIfRequested("upscale", null);
                 _release.Wait(ct); ct.ThrowIfCancellationRequested();
+                if (CorruptNextEnhancedOutput) {
+                    CorruptNextEnhancedOutput = false;
+                    return new OpenCvSharp.Mat();
+                }
                 var result = new OpenCvSharp.Mat();
                 OpenCvSharp.Cv2.Resize(input, result, new OpenCvSharp.Size(width, height)); return result;
             }
             finally { Interlocked.Decrement(ref _active); }
-        }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) {
-            using var source = OpenCvSharp.Cv2.ImRead(input);
-            using var result = Run(source, width, height, ct);
-            if (CorruptNextEnhancedOutput) {
-                CorruptNextEnhancedOutput = false;
-                File.WriteAllText(output, "invalid enhanced output");
-            }
-            else result.ImWrite(output);
-            return output;
         }
         private void FailIfRequested(string stage, string? output) {
             if (FailureStage == stage && Interlocked.Exchange(ref _failed, 1) == 0) {

@@ -44,7 +44,8 @@ internal static class ModelInferenceTests {
         var timer = Stopwatch.StartNew();
         foreach (string input in inputs) {
             await Task.Run(() => {
-                ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
+                // 原生文件选择器会进入模态消息循环，用真实点击避免同步 UIA Invoke 等待它关闭
+                ApplicationUi.ClickPointerElement(owner, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
                 NativeFileDialog.OpenFile(ui, owner, input);
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.Task.Confirm", visible: true));
             });
@@ -163,7 +164,7 @@ internal static class ModelInferenceTests {
         // A second real result exercises confirmed suppression and persisted settings.
         await Task.Run(() => {
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
-            ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
+            ApplicationUi.ClickPointerElement(owner, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
             NativeFileDialog.OpenFile(ui, owner, inputs[0]);
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.Task.Confirm", visible: true));
         });

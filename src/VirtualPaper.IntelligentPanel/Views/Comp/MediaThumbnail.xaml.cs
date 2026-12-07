@@ -52,8 +52,7 @@ public sealed partial class MediaThumbnail : UserControl {
     private async Task LoadThumbnailAsync(string path, CancellationTokenSource loading) {
         var token = loading.Token;
         try {
-            var file = await StorageFile.GetFileFromPathAsync(Path.GetFullPath(path)).AsTask(token);
-            using IRandomAccessStream stream = await ReadThumbnailAsync(file, token);
+            using IRandomAccessStream stream = await ReadThumbnailAsync(Path.GetFullPath(path), token);
             var image = new BitmapImage { AutoPlay = false };
             await image.SetSourceAsync(stream).AsTask(token);
             // 虚拟化卸载或绑定到其他任务后，旧请求不能覆盖新的缩略图
@@ -72,13 +71,16 @@ public sealed partial class MediaThumbnail : UserControl {
         }
     }
 
-    private static async Task<IRandomAccessStream> ReadThumbnailAsync(StorageFile file, CancellationToken token) {
-        if (VideoEnhancementRules.IsSupportedInput(file.Path)) {
+    private static async Task<IRandomAccessStream> ReadThumbnailAsync(string path, CancellationToken token) {
+        token.ThrowIfCancellationRequested();
+        if (VideoEnhancementRules.IsSupportedInput(path)) {
+            // 视频解码直接使用路径，在首次等待前取得管线，避免退出后再访问已释放的服务容器
             var pipeline = AppServiceLocator.Services.GetService<SuperResolutionPipeline>() ?? new SuperResolutionPipeline();
-            byte[] bytes = await pipeline.Video.ReadThumbnailAsync(file.Path, token: token);
+            byte[] bytes = await pipeline.Video.ReadThumbnailAsync(path, token: token);
             // 让随机访问流持有内存流直到图像解码结束，避免写入器关闭后提前释放底层流
             return new MemoryStream(bytes, writable: false).AsRandomAccessStream();
         }
+        var file = await StorageFile.GetFileFromPathAsync(path).AsTask(token);
         return await file.GetThumbnailAsync(ThumbnailMode.SingleItem, 192, ThumbnailOptions.ResizeThumbnail).AsTask(token);
     }
 

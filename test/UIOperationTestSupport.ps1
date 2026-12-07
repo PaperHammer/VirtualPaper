@@ -180,6 +180,7 @@ function Get-RequiredExtendedUICases {
         'Application.EditorExit.WebCancelSaveAndDiscard'
         'Application.Intelligent.ConfigureCancelAndReopen'
         'Application.ModelInference.SuperResolutionQueueCancelSaveAndImport'
+        'Application.ModelInference.VideoInterpolateCompareAndClose'
         'Application.HardwareAcceleration.DeviceChoiceAndEnhancement'
         'Application.ScreenSaverLifecycle.NavigateNotifyCloseAndReopen'
         'Application.Rendering.DepthInferenceDrawPauseAndResume'

@@ -69,6 +69,7 @@ public partial class App : Application {
             new UiTestCase("Application.EditorExit.WebCancelSaveAndDiscard", EditorExitTests.WebAsync),
             new UiTestCase("Application.Intelligent.ConfigureCancelAndReopen", IntelligentTests.ConfigureCancelAndReopenAsync),
             new UiTestCase("Application.ModelInference.SuperResolutionQueueCancelSaveAndImport", ModelInferenceTests.RunAsync, true),
+            new UiTestCase("Application.ModelInference.VideoInterpolateCompareAndClose", VideoEnhancementTests.RunAsync, true),
             new UiTestCase("Application.HardwareAcceleration.DeviceChoiceAndEnhancement", HardwareAccelerationTests.DeviceChoiceAndEnhancementAsync, true),
             new UiTestCase("Application.ScreenSaverLifecycle.NavigateNotifyCloseAndReopen", ScreenSaverLifecycleTests.RunAsync, true),
             new UiTestCase("Application.Rendering.DepthInferenceDrawPauseAndResume", RenderingTests.RunAsync, true),

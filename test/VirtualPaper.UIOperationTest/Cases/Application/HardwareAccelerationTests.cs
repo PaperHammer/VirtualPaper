@@ -173,7 +173,7 @@ internal static class HardwareAccelerationTests {
                 var toggle = (TogglePattern)choice.GetCurrentPattern(TogglePattern.Pattern);
                 Check(toggle.Current.ToggleState == ToggleState.On, "GPU default was not restored before submitting the next task");
                 if (!task.UseGpu) toggle.Toggle();
-                ApplicationUi.Invoke(ApplicationUi.Find(root, prefix + "Source"));
+                ApplicationUi.ClickPointerElement(ui.MainWindowHandle, ApplicationUi.Find(root, prefix + "Source"));
                 NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, task.Input);
                 if (task.Style) {
                     ApplicationUi.Invoke(ApplicationUi.Find(root, prefix + "Style"));

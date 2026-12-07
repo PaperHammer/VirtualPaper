@@ -56,7 +56,7 @@ internal static class LocalizationLayoutTests {
                             await context.WaitForLayoutAsync();
                             var source = Descendants<Button>(form).Single(button =>
                                 Microsoft.UI.Xaml.Automation.AutomationProperties.GetAutomationId(button).EndsWith(".Source", StringComparison.Ordinal));
-                            var options = (FrameworkElement)form.FindName("OptionsPanel");
+                            var options = (FrameworkElement)form.FindName(form is StyleTransferAddTask ? "StylePreview" : "OptionsPanel");
                             var sourceBounds = Bounds(source, page);
                             var optionBounds = Bounds(options, page);
                             Check(width >= 1100 ? optionBounds.Left >= sourceBounds.Right - 1 : optionBounds.Top >= sourceBounds.Bottom - 1,
@@ -64,23 +64,31 @@ internal static class LocalizationLayoutTests {
                             CheckHorizontal(source, page);
                             CheckHorizontal(options, page);
                         }
-                        // Completed visual fixtures exercise the longest preservation label and all four actions.
+                        // 完成任务覆盖长保存状态，以及风格迁移四按钮、超分三加二按钮布局
                         string path = @"C:\Pictures\A very long wallpaper collection folder\Another long directory\source-wallpaper.png";
                         var style = new StyleTransferTaskItem(new StyleTransferData(path, "1 KB", ".png", 256, 144,
                             "style.png", "My custom style", "1 KB", ".png")) { Status = System.Threading.Tasks.TaskStatus.RanToCompletion };
                         var enhance = new SuperResolutionTaskItem(new SuperResolutionData(path, "1 KB", ".png", 256, 144,
                             EnhanceMode.SuperResolution, 4, 1024, 576)) { Status = System.Threading.Tasks.TaskStatus.RanToCompletion };
+                        using var styleLifetime = style.Cts;
+                        using var enhanceLifetime = enhance.Cts;
                         foreach (var tasks in new UserControl[] {
                             new StyleTransferTasksView { Tasks = new ObservableCollection<StyleTransferTaskItem> { style } },
                             new SuperResolutionTasksView { Tasks = new ObservableCollection<SuperResolutionTaskItem> { enhance } }
                         }) {
                             page.ShowContent(tasks);
-                            await context.WaitAsync(() => tasks.IsLoaded && Descendants<Expander>(tasks).Any());
+                            bool enhancement = tasks is SuperResolutionTasksView;
+                            int expectedActions = enhancement ? 5 : 4;
+                            await context.WaitAsync(() => tasks.IsLoaded && Descendants<ArcButton>(tasks).Count() == expectedActions);
                             await context.WaitForLayoutAsync();
-                            var actions = Descendants<ArcButton>(tasks).Take(4).ToArray();
-                            Check(actions.Length == 4, "Task actions are missing");
+                            Check(Descendants<Expander>(tasks).Any() != enhancement, "Task rows use the wrong expansion layout");
+                            var actions = Descendants<ArcButton>(tasks).ToArray();
                             var bounds = actions.Select(button => Bounds(button, page)).ToArray();
-                            Check(bounds.Max(rect => rect.Top) - bounds.Min(rect => rect.Top) < 2, "Task actions wrapped onto another row");
+                            int primaryCount = enhancement ? 3 : 4;
+                            var primary = bounds.Take(primaryCount).ToArray();
+                            Check(primary.Max(rect => rect.Top) - primary.Min(rect => rect.Top) < 2, "Primary task actions wrapped onto another row");
+                            if (enhancement) Check(Math.Abs(bounds[3].Top - bounds[4].Top) < 2
+                                && bounds[3].Top >= primary.Max(rect => rect.Bottom), "Save and Delete must share the second row");
                             foreach (var action in actions) {
                                 CheckHorizontal(action, page);
                                 Check(action.ActualWidth >= 32 && action.ActualHeight >= 32, "Task action hit area is too small");
@@ -93,7 +101,7 @@ internal static class LocalizationLayoutTests {
             }
             context.Evidence["LayoutSamples"] = samples;
             context.Evidence["IntroductionAspectRatioAndLayoutVerified"] = true;
-            context.Evidence["TaskFormsAndSingleRowActionsVerified"] = true;
+            context.Evidence["TaskFormsAndGroupedActionRowsVerified"] = true;
         }
         catch (Exception ex) {
             context.Evidence["LayoutFailure"] = ex.ToString();

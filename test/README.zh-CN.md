@@ -170,7 +170,7 @@ msbuild src/VirtualPaper.sln /t:Rebuild /p:Configuration=Debug '/p:Platform=Any 
 
 默认总超时为 180 秒，`-Suite Extended` 为 900 秒。可按需将 `-TimeoutSeconds` 设置为 30 至 900。报告旁的 `.artifacts` 目录会保留隔离设置和 Core/UI 日志，临时运行目录会被清理。
 
-标准测试集运行常规组件与应用用例，当前清单以 `VirtualPaper.UIOperationTest/App.xaml.cs` 为准。扩展测试集在此基础上增加真实模型推理与队列取消、CPU/GPU 设备选择和风格迁移后的高清处理、12 轮 UI 打开关闭及屏保页面通知，以及深度推理和渲染帧暂停、恢复检查。内置 3D 壁纸用例需要构建中的 Depth Anything 模型来校验缓存键，但不需要重新推理。扩展集的 Real-ESRGAN、AdaIN（含外部权重）和 Depth Anything 模型必须预先安装；缺失模型会使验收失败，不会静默缩减覆盖范围。CI 运行扩展测试集。真实空闲屏保测试仍需显式选择；锁屏和修改注册表仍不纳入测试。
+标准测试集运行常规组件与应用用例，当前清单以 `VirtualPaper.UIOperationTest/App.xaml.cs` 为准。扩展测试集在此基础上增加真实模型推理与队列取消、CPU/GPU 设备选择和风格迁移后的高清处理、1× 视频插帧至 60 FPS 及对比播放／普通结果预览、12 轮 UI 打开关闭及屏保页面通知，以及深度推理和渲染帧暂停、恢复检查。内置 3D 壁纸用例需要构建中的 Depth Anything 模型来校验缓存键，但不需要重新推理。扩展集的 Real-ESRGAN、RIFE、AdaIN（含外部权重）和 Depth Anything 模型必须预先安装；缺失模型会使验收失败，不会静默缩减覆盖范围。视频用例核对输出尺寸／帧率、大尺寸对比弹窗、进度跳转、结果音频控制、重开、源文件不变及正常退出后文件释放。带分类筛选的原生文件选择器通过真实点击打开，避免同步 UIA Invoke 等待模态窗口关闭而阻塞。CI 运行扩展测试集。真实空闲屏保测试仍需显式选择；锁屏和修改注册表仍不纳入测试。
 
 ### 没有可用桌面的机器
 
@@ -226,7 +226,7 @@ Core 测试通过隔离的本地 HTTP 服务验证单／多文件下载的字节
 
 `Localization.LiveText.RefreshAndPreserveState` 在正式组件上遍历清单内全部语种，最后恢复英文；预期文案独立读取目标语种资源，不以当前 localizer 的结果自证。检查画笔名称、预设风格、无名称提示、队列文字及窗口标题，并保留画笔参数、风格选择、输入路径和自定义名称。`Application.GeneralSettings.SaveLanguageThemeAndReopen` 还通过真实设置界面、Core RPC、JSON、UI 进程不变、完整导航悬浮提示及新增语种重开检查持久化和热切换。
 
-`Localization.LongText.IntelligentLayouts` 在德语、法语和俄语下，用亮／暗主题和宽／窄窗口检查正式介绍页、两种新建任务表单及完成任务卡片；断言预览比例、图文相对位置、表单上下排列、控件边界、按钮点击面积、操作保持同一行及文字未截断，并恢复测试宿主窗口大小。
+`Localization.LongText.IntelligentLayouts` 在德语、法语和俄语下，用亮／暗主题和宽／窄窗口检查正式介绍页、两种新建任务表单及完成任务卡片；断言预览比例、图文相对位置、表单上下排列、控件边界、按钮点击面积及文字未截断。风格迁移操作保持同一行；超分为上排三个主要操作、下排保存／删除，并恢复测试宿主窗口大小。
 
 真实智能配置用例还会在这三种语言、两种宽度下检查正式遮罩和底部按钮；现有扩展推理用例利用同一个真实推理结果，分别打开三种语言的关闭提醒，检查文字、复选框及操作按钮边界，取消关闭并保留会话，最后恢复英文，不重复进行推理。
 
@@ -519,7 +519,9 @@ Windows 聚焦／幻灯片模式由 Windows 管理。页面打开 `ms-settings:l
 ./test/Run-UIOperationTests.ps1 -Configuration Release -Module ModelInference -TimeoutSeconds 900
 ```
 
-缺少模型会失败，不自动下载，也不静默跳过。该用例关闭硬件加速并检查后端标记隐藏，验证 CPU ONNX 推理和基本队列行为；硬件加速选择由独立的 `HardwareAcceleration.DeviceChoiceAndEnhancement` 验证。两者均不验证主观画质或长时间压力。
+`Application.ModelInference.VideoInterpolateCompareAndClose` 使用随包 RIFE，执行 1× 视频从 24 到 60 FPS 的插帧。检查尺寸不变、完整输出帧数、源文件哈希、大尺寸对比弹窗、进度／音频控制、重新打开及独立的普通预览入口。正常退出后必须释放文件，且该素材不能出现缩略图告警。`-Module ModelInference` 会运行两个用例；使用完整用例名可单独运行。
+
+缺少模型会失败，不自动下载，也不静默跳过。队列用例关闭硬件加速并检查后端标记隐藏，验证 CPU ONNX 推理和基本队列行为。视频用例沿用常规加速偏好及受支持的 CPU 回退；硬件加速选择由独立的 `HardwareAcceleration.DeviceChoiceAndEnhancement` 验证。这些用例不验证主观画质或长时间压力。
 
 ### 屏保生命周期
 

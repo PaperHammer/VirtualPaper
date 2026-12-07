@@ -121,8 +121,8 @@ internal static class InterfaceAnimationTests {
             UiAnimation.Policy.SetRequested(true);
             Check(clip.TryGetAnimationController("RightInset") != null, "Re-enabling animation did not restart the comparison");
             page.TestSurface.Child = null;
-            await context.WaitAsync(() => !comparison.IsLoaded);
-            Check(clip.TryGetAnimationController("RightInset") == null, "Unloading retained a comparison animation");
+            await context.WaitAsync(() => !comparison.IsLoaded && clip.TryGetAnimationController("RightInset") == null,
+                "Stop comparison animation after unloading");
             page.TestSurface.Child = comparison;
             await context.WaitAsync(() => comparison.IsLoaded && clip.TryGetAnimationController("RightInset") != null,
                 "Restart comparison animation after reloading");
@@ -148,9 +148,8 @@ internal static class InterfaceAnimationTests {
             await context.WaitAsync(() => demoClip.TryGetAnimationController("RightInset") != null,
                 "Play introduction independently of interface animations");
             page.TestSurface.Child = null;
-            await context.WaitAsync(() => !demo.IsLoaded);
-            Check(demoClip.TryGetAnimationController("RightInset") == null,
-                "Unloading the independent introduction retained its animation");
+            await context.WaitAsync(() => !demo.IsLoaded && demoClip.TryGetAnimationController("RightInset") == null,
+                "Stop the independent introduction animation after unloading");
             context.Evidence["ExpanderImmediateStateChevronToggleAndUnloadVerified"] = true;
             context.Evidence["AnimationEnabledFastPathStaticIconReuseAndFlyoutRestoreVerified"] = true;
             context.Evidence["ComparisonAutoAnimationSizeReloadPolicyAndManualModeVerified"] = true;

@@ -56,7 +56,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             var taskItem = new SuperResolutionTaskItem(data);
             taskItem.RemoveCommand = new RelayCommand(() => RemoveTask(taskItem), () => !taskItem.IsPreserving);
-            taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted);
+            taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsOpeningPreview);
             taskItem.CompareCommand = new RelayCommand(async () => await CompareResultAsync(taskItem), () => taskItem.IsCompleted);
             taskItem.SaveCommand = new RelayCommand(async () => await SaveResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
             taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving && CanImportResult(taskItem.Data.ResultFilePath));
@@ -103,6 +103,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 await _mediaEnhancement.RunAsync(
                     new(data.SourceFilePath, outputPath, data.TargetWidth, data.TargetHeight) {
                         UseGpu = data.UseGpu,
+                        Quality = data.Quality,
                         UseSuperResolution = data.RequiresSuperResolution,
                         OutputFrameRate = data.OutputFrameRate,
                         UseFrameInterpolation = data.UseFrameInterpolation
@@ -195,8 +196,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         }
 
         internal async Task PreviewResultAsync(SuperResolutionTaskItem taskItem) {
-            if (_isPreviewing || _disposed) return;
+            if (_isPreviewing || _disposed || IsClosing || taskItem.IsClosing) return;
             _isPreviewing = true;
+            taskItem.IsOpeningPreview = true;
             try {
                 // 结果预览不依赖源文件；对比时才需要两份素材都可读取
                 if (!taskItem.IsCompleted || !File.Exists(taskItem.ResultFilePath)) {
@@ -223,7 +225,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 }
             }
             catch (Exception ex) { ArcLog.GetLogger<SuperResolutionViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
-            finally { _isPreviewing = false; }
+            finally { taskItem.IsOpeningPreview = false; _isPreviewing = false; }
         }
 
         private async Task SaveResultAsync(SuperResolutionTaskItem taskItem) {

@@ -2396,7 +2396,7 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度：{0} · 保留原色：{1} · GPU 增強：{2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>輸出：{0} × {1} · GPU：{2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>選擇圖片或影片</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>影片逐格處理並保留音訊，耗時較長。</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>影片處理目前為實驗性功能。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>目前輸出尺寸無法使用，請降低倍率或選擇較小的素材。</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖曳分隔線，比較原始素材與處理結果。</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>兩個影片同步播放，預設播放處理後影片的音訊。</value></data>
@@ -2449,4 +2449,16 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
     <value>{0}時{1}分{2}秒</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>比較</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>處理檔位</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>品質</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>快速</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>快速檔處理較快，細節修復較輕。</value>
+  </data>
 </root>

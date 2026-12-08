@@ -348,6 +348,20 @@
                         </StackPanel>
                     </StackPanel>
                     <StackPanel Spacing="6"
+                        Visibility="{x:Bind _viewModel.ShowVideoQualityOptions, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_ProcessingQuality_Text" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            <ComboBox Grid.Column="1" MinWidth="144" SelectedIndex="{x:Bind _viewModel.SelectedQualityIndex, Mode=TwoWay}"
+                                AutomationProperties.AutomationId="Intelligent.SuperResolution.Quality">
+                                <ComboBoxItem><TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_Quality_Text"/></ComboBoxItem>
+                                <ComboBoxItem><TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_Fast_Text"/></ComboBoxItem>
+                            </ComboBox>
+                        </Grid>
+                        <TextBlock l:Uids.Uid="Ui_Intelligent_Enhance_FastHint_Text" FontSize="12" TextWrapping="Wrap"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                    <StackPanel Spacing="6"
                         Visibility="{x:Bind _viewModel.IsVideoSource, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>

@@ -2377,7 +2377,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度: {0} · 元の色: {1} · GPU 補正: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>出力: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>画像または動画を選択</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>動画は音声を保持して処理するため、時間がかかります。</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>動画処理は現在、実験的な機能です。</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>この出力サイズは利用できません。倍率を下げるか、小さい素材を選択してください。</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>境界線をドラッグして元の素材と処理結果を比較します。</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>2つの動画を同期再生します。既定では処理後の音声を再生します。</value></data>
@@ -2430,4 +2430,16 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
     <value>{0}時間{1}分{2}秒</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>比較</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>処理設定</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>高品質</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>高速</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>高速モードは処理が速く、細部の補正は控えめです。</value>
+  </data>
 </root>

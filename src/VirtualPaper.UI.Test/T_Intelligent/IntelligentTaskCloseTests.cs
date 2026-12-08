@@ -124,6 +124,46 @@ public class IntelligentTaskCloseTests {
         fixture.Dialogs.VerifyNoOtherCalls();
     }
 
+    [TestMethod]
+    [DoNotParallelize]
+    public async Task CloseAnyway_CancelsImmediately_AndBoundsUnresponsiveSaveAndInferenceTogether() {
+        using var fixture = new Fixture();
+        var running = (SuperResolutionTaskItem)Item();
+        running.Status = TaskStatus.Running;
+        var unfinished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var unsaved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        running.Execution = unfinished.Task;
+        fixture.SuperResolution.Tasks.Add(running);
+        fixture.Style.Tasks.Add((StyleTransferTaskItem)Item(style: true));
+        fixture.Dialogs.Setup(d => d.ConfirmCloseAsync(1, 1, true)).ReturnsAsync(new TaskCloseDecision(true, true));
+        fixture.Client.Setup(c => c.SaveAsync<ISettings>()).Returns(unsaved.Task);
+        Assert.IsTrue(await fixture.Coordinator.CanCloseAsync());
+        var closing = fixture.Coordinator.CommitCloseAsync();
+        try {
+            Assert.IsTrue(running.Cts.IsCancellationRequested);
+            Assert.IsTrue(running.IsClosing);
+            Assert.IsTrue(fixture.SuperResolution.IsClosing);
+            // 保存和推理都不响应，关闭仍在同一轮有界清理后完成，不能串行累加两段超时
+            await closing.WaitAsync(TimeSpan.FromSeconds(4.5));
+            Assert.IsFalse(unfinished.Task.IsCompleted);
+            Assert.IsFalse(unsaved.Task.IsCompleted);
+        }
+        finally { unfinished.TrySetResult(); unsaved.TrySetResult(); }
+        fixture.Client.Verify(c => c.SaveAsync<ISettings>(), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task CloseAnyway_AFailingCancellationCallbackDoesNotPreventCancelingOtherTasks() {
+        using var fixture = new Fixture();
+        var first = Item(style: true); var second = Item();
+        fixture.Style.Tasks.Add((StyleTransferTaskItem)first);
+        fixture.SuperResolution.Tasks.Add((SuperResolutionTaskItem)second);
+        using var callback = first.Cts.Token.Register(() => throw new IOException("Controlled cancellation callback failure."));
+        await fixture.Coordinator.CommitCloseAsync();
+        Assert.IsTrue(first.Cts.IsCancellationRequested); Assert.IsTrue(second.Cts.IsCancellationRequested);
+        Assert.IsTrue(first.IsClosing); Assert.IsTrue(second.IsClosing);
+    }
+
     private static IntelligentTaskItem Item(bool style = false) => style
         ? new StyleTransferTaskItem(new StyleTransferData("source.png", "1 KB", ".png", 64, 64, "style.png", "Style", "1 KB", ".png")) { Status = TaskStatus.RanToCompletion }
         : new SuperResolutionTaskItem(new SuperResolutionData("source.png", "1 KB", ".png", 64, 64, EnhanceMode.SuperResolution, 2, 128, 128)) { Status = TaskStatus.RanToCompletion };

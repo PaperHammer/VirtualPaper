@@ -2377,7 +2377,7 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Stärke: {0} · Originalfarben: {1} · GPU-Verbesserung: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Ausgabe: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Bild oder Video auswählen</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Videos behalten den Ton und benötigen mehr Zeit.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Die Videoverarbeitung ist derzeit experimentell.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Diese Ausgabegröße ist nicht verfügbar. Wählen Sie eine kleinere Skalierung oder Quelldatei.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Ziehen Sie die Trennlinie, um Original und Ergebnis zu vergleichen.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Beide Videos werden synchron abgespielt. Standardmäßig ist der Ton des Ergebnisses aktiv.</value></data>
@@ -2430,4 +2430,16 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
     <value>{0} h {1} min {2} s</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Vergleichen</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Verarbeitung</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Qualität</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Schnell</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Schnell: kürzere Verarbeitung, dezentere Detailwiederherstellung.</value>
+  </data>
 </root>

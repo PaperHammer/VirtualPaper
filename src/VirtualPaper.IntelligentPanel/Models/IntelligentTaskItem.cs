@@ -22,6 +22,18 @@ namespace VirtualPaper.IntelligentPanel.Models {
         // 这些标记在 UI 线程上读写，用于阻止删除、关闭期间开始新的留存操作。
         internal bool IsRemoving { get; set; }
         internal bool IsClosing { get; set; }
+        private bool _isOpeningPreview;
+        public bool IsOpeningPreview {
+            get => _isOpeningPreview;
+            internal set {
+                if (_isOpeningPreview == value) return;
+                _isOpeningPreview = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(PreviewTextOpacity));
+                NotifyCommandsCanExecuteChanged();
+            }
+        }
+        public double PreviewTextOpacity => IsOpeningPreview ? 0 : 1;
         public abstract bool IsPending { get; }
         public abstract bool IsProcessing { get; }
         public abstract bool IsCompleted { get; }

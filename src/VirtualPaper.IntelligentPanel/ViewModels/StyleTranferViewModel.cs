@@ -57,7 +57,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             var taskItem = new StyleTransferTaskItem(data);
             taskItem.RemoveCommand = new RelayCommand(() => RemoveTask(taskItem), () => !taskItem.IsPreserving);
-            taskItem.PreviewCommand = new RelayCommand(() => PreviewResult(taskItem), () => taskItem.IsCompleted);
+            taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsOpeningPreview);
             taskItem.SaveCommand = new RelayCommand(async () => await SaveResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
             taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
 
@@ -201,21 +201,27 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        private async void PreviewResult(StyleTransferTaskItem taskItem) {
-            if (string.IsNullOrEmpty(taskItem.Data.ResultFilePath)) {
-                GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
-                return;
-            }
+        internal async Task PreviewResultAsync(StyleTransferTaskItem taskItem) {
+            if (_disposed || IsClosing || taskItem.IsClosing || taskItem.IsOpeningPreview) return;
+            taskItem.IsOpeningPreview = true;
+            try {
+                if (!taskItem.IsCompleted || string.IsNullOrEmpty(taskItem.Data.ResultFilePath)) {
+                    GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
+                    return;
+                }
 
-            var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
-                PanelContracts.WpSettings.Id,
-                PanelContracts.WpSettings.Action_PreviewFile,
-                new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
+                var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
+                    PanelContracts.WpSettings.Id,
+                    PanelContracts.WpSettings.Action_PreviewFile,
+                    new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
 
-            if (!found) {
-                GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
-                ArcLog.GetLogger<StyleTranferViewModel>().Error("WpSettings panel is not available for previewing file.");
+                if (!found) {
+                    GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
+                    ArcLog.GetLogger<StyleTranferViewModel>().Error("WpSettings panel is not available for previewing file.");
+                }
             }
+            catch (Exception ex) { ArcLog.GetLogger<StyleTranferViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally { taskItem.IsOpeningPreview = false; }
         }
 
         private async Task SaveResultAsync(StyleTransferTaskItem taskItem) {

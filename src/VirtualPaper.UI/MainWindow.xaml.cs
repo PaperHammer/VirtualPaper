@@ -127,31 +127,45 @@ namespace VirtualPaper.UI {
             bool initiateClose = Interlocked.Exchange(ref _isClosing, 1) == 0;
             if (initiateClose) {
                 _projectOpens.Stop();
-                try {
-                    // Arm Core's timeout only after all pages have agreed to close.
-                    await _commandsClient.NotifyUIClosingAsync();
-                }
-                catch (Exception ex) {
-                    // Core may already be stopping. A failed notification must not prevent closing.
-                    ArcLog.GetLogger<MainWindow>().Warn($"Could not notify Core that UI is closing: {ex.Message}");
-                }
             }
-            if (initiateClose) await CrossThreadInvoker.InvokeOnUIThreadAsync(() => _intelligentTasks.CommitCloseAsync());
-            if (closeResult != null) {
-                try {
-                    // The response stream must not prevent an approved close forever.
-                    await _twoWayClient.SendMessageAsync(closeResult).WaitAsync(TimeSpan.FromSeconds(2));
-                }
-                catch (Exception ex) {
-                    ArcLog.GetLogger<MainWindow>().Warn($"Could not send UI close result: {ex.Message}");
-                }
-            }
-            if (!initiateClose) return;
-            CrossThreadInvoker.InvokeOnUIThread(() => {
-                _isSafeToClose = true;
+            // 所有关闭确认已通过，先隐藏窗口，再并行取消任务和通知 Core
+            Task cleanup = initiateClose ? CrossThreadInvoker.InvokeOnUIThreadAsync(async () => {
                 this.Hide();
-                this.Close();
-            });
+                await _intelligentTasks.CommitCloseAsync();
+            }) : Task.CompletedTask;
+            Task handshake = Task.CompletedTask;
+            if (initiateClose) handshake = NotifyCoreClosingAsync(closeResult);
+            else if (closeResult != null) handshake = SendCloseResultAsync(closeResult);
+            try { await Task.WhenAll(cleanup, handshake); }
+            catch (Exception ex) { ArcLog.GetLogger<MainWindow>().Error(ex); }
+            finally {
+                // 已批准关闭，清理失败也不能留下不可见且无法再次关闭的窗口
+                if (initiateClose) CrossThreadInvoker.InvokeOnUIThread(() => {
+                    _isSafeToClose = true;
+                    this.Close();
+                });
+            }
+        }
+
+        private async Task NotifyCoreClosingAsync(TwoWayMessage? closeResult) {
+            try {
+                await _commandsClient.NotifyUIClosingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<MainWindow>().Warn($"Could not notify Core that UI is closing: {ex.Message}");
+            }
+            // 保留先通知 Core、后发送确认回执的顺序；它们与任务清理并行
+            if (closeResult != null) await SendCloseResultAsync(closeResult);
+        }
+
+        private async Task SendCloseResultAsync(TwoWayMessage closeResult) {
+            try {
+                // The response stream must not prevent an approved close forever.
+                await _twoWayClient.SendMessageAsync(closeResult).WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<MainWindow>().Warn($"Could not send UI close result: {ex.Message}");
+            }
         }
 
         private void InitWindowConst() {

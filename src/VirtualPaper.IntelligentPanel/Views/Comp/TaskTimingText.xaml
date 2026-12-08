@@ -5,8 +5,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     Loaded="OnLoaded" Unloaded="OnUnloaded" DataContextChanged="OnDataContextChanged"
     Visibility="{Binding HasTiming, Converter={StaticResource VisibilityByValueConverter}}">
-    <TextBlock Text="{Binding TimingText}" FontSize="12" MaxWidth="180"
+    <TextBlock Text="{Binding TimingText}" FontSize="12" MaxWidth="240"
         AutomationProperties.AutomationId="Intelligent.Task.Timing"
-        TextWrapping="Wrap" TextAlignment="Center"
+        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" TextAlignment="Center"
+        ToolTipService.ToolTip="{Binding TimingText}"
         Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
 </UserControl>

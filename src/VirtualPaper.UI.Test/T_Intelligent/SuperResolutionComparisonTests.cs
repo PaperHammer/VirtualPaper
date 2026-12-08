@@ -149,6 +149,8 @@ public class SuperResolutionComparisonTests {
             PanelContracts.WpSettings.Action_PreviewFile, _ => { opened++; return opened == 1 ? close.Task : Task.FromResult(true); });
         var first = _viewModel.PreviewResultAsync(task);
         try {
+            Assert.IsTrue(task.IsOpeningPreview);
+            Assert.AreEqual(0d, task.PreviewTextOpacity);
             await _viewModel.PreviewResultAsync(task).WaitAsync(TimeSpan.FromSeconds(3));
             Assert.AreEqual(1, opened);
         }
@@ -157,6 +159,8 @@ public class SuperResolutionComparisonTests {
             else close.TrySetResult(true);
             await first.WaitAsync(TimeSpan.FromSeconds(3));
         }
+        Assert.IsFalse(task.IsOpeningPreview);
+        Assert.AreEqual(1d, task.PreviewTextOpacity);
         await _viewModel.PreviewResultAsync(task);
         Assert.AreEqual(2, opened);
         _dialogs.Verify(service => service.ShowComparisonAsync(It.IsAny<SuperResolutionTaskItem>()), Times.Never);

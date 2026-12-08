@@ -2390,7 +2390,7 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Strength: {0} · Original colors: {1} · GPU enhancement: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Output: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or video</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Videos retain audio and take longer to process.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Video processing is currently experimental.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>This output size is unavailable. Choose a lower scale or a smaller source.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Drag the divider to compare the original and result.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Both videos play in sync. Audio comes from the result by default.</value></data>
@@ -2443,4 +2443,16 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
     <value>{0}h {1}m {2}s</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Fast: quicker processing with gentler detail recovery.</value>
+  </data>
 </root>

@@ -28,12 +28,14 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string? ResultFileExt => Data.ResultFileExt;
 
         public int Magnification => Data.Magnification;
-        public string ModeText => Data.Mode switch {
+        public string ModeText => (Data.Mode switch {
             EnhanceMode.QualityRestore => LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_QualityRestore),
             EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} "
                 + (Data.ResolutionPreset is int preset ? Consts.ResolutionPresets[preset].Name : $"x{Magnification}"),
             _ => string.Empty
-        };
+        }) + (Data.RequiresSuperResolution && VideoEnhancementRules.IsSupportedInput(SourceFilePath)
+            ? " · " + LanguageUtil.GetI18n(Data.Quality == EnhancementQuality.Fast
+                ? Constants.I18n.Intelligent_Enhance_Fast : Constants.I18n.Intelligent_Enhance_Quality) : string.Empty);
         public string ParametersText => string.Format(CultureInfo.CurrentCulture,
             LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters),
             Data.OutputSize.Width, Data.OutputSize.Height,

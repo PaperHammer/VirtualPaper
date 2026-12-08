@@ -2377,7 +2377,7 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensidad: {0} · Colores originales: {1} · Mejora con GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Salida: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Elegir una imagen o un vídeo</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Los vídeos conservan el audio y tardan más en procesarse.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>El procesamiento de vídeo es actualmente experimental.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Este tamaño de salida no está disponible. Elige una escala menor o un archivo más pequeño.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Arrastra el separador para comparar el original y el resultado.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Ambos vídeos se reproducen sincronizados. El audio del resultado está activo de forma predeterminada.</value></data>
@@ -2430,4 +2430,16 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
     <value>{0} h {1} min {2} s</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Comparar</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Procesamiento</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Calidad</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Rápido</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Rápido: menor tiempo y una restauración de detalles más suave.</value>
+  </data>
 </root>

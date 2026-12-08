@@ -29,6 +29,16 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
         public bool ShowGpuOptions { get; }
         public bool IsVideoSource => VideoEnhancementRules.IsSupportedInput(SourceFilePath);
+        public bool ShowVideoQualityOptions => IsVideoSource && (IsQualityRestoreMode || IsResolutionSizeMode || SelectedMagnification != Consts.Scale1x);
+        public int SelectedQualityIndex {
+            get => _selectedQualityIndex;
+            set {
+                if (value is < 0 or > 1 || _selectedQualityIndex == value) return;
+                _selectedQualityIndex = value;
+                OnPropertyChanged();
+            }
+        }
+        private int _selectedQualityIndex;
         public string? SourceFrameRateText => _sourceVideoFrameRate is { } fps
             ? string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_FrameRateValue), fps) : null;
         public int SelectedFrameRateIndex {
@@ -164,7 +174,8 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 targetWidth,
                 targetHeight,
                 UseGpu, _sourceVideoFrameRate, IsVideoSource ? OutputFrameRate : null,
-                CanInterpolateFrameRate && UseFrameInterpolation, IsResolutionSizeMode && !IsQualityRestoreMode ? SelectedResolutionPreset : null);
+                CanInterpolateFrameRate && UseFrameInterpolation, IsResolutionSizeMode && !IsQualityRestoreMode ? SelectedResolutionPreset : null,
+                SelectedQualityIndex == 1 ? EnhancementQuality.Fast : EnhancementQuality.Quality);
 
             IntelligentCTS?.TrySetResult(input);
         }
@@ -180,6 +191,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             get { return _sourceFilePath; }
             set {
                 _sourceFilePath = value;
+                if (!IsVideoSource) SelectedQualityIndex = 0;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(SourcePreviewPath));
                 OnPropertyChanged(nameof(SourceFrameRateText));
@@ -343,6 +355,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         }
 
         private void UpdateOutputResolutionText() {
+            OnPropertyChanged(nameof(ShowVideoQualityOptions));
             _encoderValidation?.Cancel(); // 素材、模式或倍率变化后不能提交旧的检查结果
             _videoEncoderUnavailable = false;
             OnPropertyChanged(nameof(HasOutputSizeWarning));
@@ -443,6 +456,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             _encoderValidation?.Cancel();
             _sourceVideoFrameRate = null;
             SelectedFrameRateIndex = 0;
+            SelectedQualityIndex = 0;
             SelectedSizeModeIndex = SelectedResolutionPreset = 0;
             UseFrameInterpolation = true;
             _sourcePreviewPath = null;

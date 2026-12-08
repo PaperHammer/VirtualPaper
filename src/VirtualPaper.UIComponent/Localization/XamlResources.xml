@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
+  <Resource Name="Ui_Intelligent_Enhance_ProcessingQuality_Text.Text" Source="Intelligent_Enhance_ProcessingQuality" />
+  <Resource Name="Ui_Intelligent_Enhance_Quality_Text.Text" Source="Intelligent_Enhance_Quality" />
+  <Resource Name="Ui_Intelligent_Enhance_Fast_Text.Text" Source="Intelligent_Enhance_Fast" />
+  <Resource Name="Ui_Intelligent_Enhance_FastHint_Text.Text" Source="Intelligent_Enhance_FastHint" />
   <Resource Name="Ui_Intelligent_Enhance_ResultAudio.Content" Source="Intelligent_Enhance_ResultAudio" />
   <Resource Name="Ui_Intelligent_Enhance_PlaybackPosition.AutomationProperties.Name" Source="Intelligent_Enhance_PlaybackPosition" />
   <Resource Name="Ui_Intelligent_Enhance_VideoPreviewUnavailable.Message" Source="Intelligent_Enhance_VideoPreviewUnavailable" />

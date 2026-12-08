@@ -2377,7 +2377,7 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensité : {0} · Couleurs d’origine : {1} · Amélioration GPU : {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Sortie : {0} × {1} · GPU : {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choisir une image ou une vidéo</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Le son est conservé ; les vidéos prennent plus de temps.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Le traitement vidéo est actuellement expérimental.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Cette taille de sortie est indisponible. Choisissez un facteur inférieur ou une source plus petite.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Faites glisser le séparateur pour comparer l’original et le résultat.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Les deux vidéos sont synchronisées. Le son du résultat est activé par défaut.</value></data>
@@ -2430,4 +2430,16 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
     <value>{0} h {1} min {2} s</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Comparer</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Traitement</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Qualité</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Rapide</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Rapide : traitement accéléré, restauration des détails plus légère.</value>
+  </data>
 </root>

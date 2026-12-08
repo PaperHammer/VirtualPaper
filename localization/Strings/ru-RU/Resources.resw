@@ -2377,7 +2377,7 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Сила: {0} · Исходные цвета: {1} · Улучшение на GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Выбрать изображение или видео</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Видео сохраняет звук и обрабатывается дольше.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Обработка видео пока является экспериментальной функцией.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Этот размер недоступен. Уменьшите масштаб или выберите исходный файл меньшего размера.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Перетащите разделитель для сравнения оригинала и результата.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Оба видео воспроизводятся синхронно. По умолчанию включён звук обработанного видео.</value></data>
@@ -2430,4 +2430,16 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
     <value>{0} ч {1} мин {2} с</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Сравнить</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Обработка</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Качество</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Быстро</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Быстрый режим: меньше времени, более мягкое восстановление деталей.</value>
+  </data>
 </root>

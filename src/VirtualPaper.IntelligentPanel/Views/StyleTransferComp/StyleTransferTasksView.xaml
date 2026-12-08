@@ -144,7 +144,13 @@
 
                                             <input:ArcButton Command="{x:Bind PreviewCommand}"
                                                 Height="Auto" MinHeight="32" MinWidth="76" MaxWidth="220" Padding="12,6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                                <TextBlock l:Uids.Uid="Ui_Text_Preview_Text" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"/>
+                                                <Grid>
+                                                    <TextBlock l:Uids.Uid="Ui_Text_Preview_Text" FontSize="14" TextWrapping="Wrap" TextAlignment="Center"
+                                                        Opacity="{x:Bind PreviewTextOpacity, Mode=OneWay}"/>
+                                                    <ProgressRing Width="16" Height="16" IsActive="{x:Bind IsOpeningPreview, Mode=OneWay}"
+                                                        Visibility="{x:Bind IsOpeningPreview, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
+                                                        AutomationProperties.AccessibilityView="Raw"/>
+                                                </Grid>
                                             </input:ArcButton>
 
                                             <input:ArcButton Grid.Column="1" Command="{x:Bind ImportCommand}"

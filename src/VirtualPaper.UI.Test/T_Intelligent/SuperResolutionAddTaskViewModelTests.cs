@@ -17,6 +17,53 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
         }
 
         [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task VideoFastQuality_IsCapturedPerTaskAndResetForImagesAndClean(bool restore) {
+            var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
+            _vm.IntelligentCTS = completion;
+            SetSourceFile("source.mp4", 320, 240);
+            _vm.IsQualityRestoreMode = restore;
+            Assert.AreEqual(0, _vm.SelectedQualityIndex);
+            Assert.IsTrue(_vm.ShowVideoQualityOptions);
+            _vm.SelectedQualityIndex = 1;
+            await _vm.OnNextStepClickedAsync();
+            var data = (VirtualPaper.IntelligentPanel.Models.SuperResolutionData)(await completion.Task.WaitAsync(TimeSpan.FromSeconds(3)))!;
+            Assert.AreEqual(VirtualPaper.ML.SuperResolution.EnhancementQuality.Fast, data.Quality);
+            _vm.SourceFilePath = "source.png";
+            Assert.IsFalse(_vm.ShowVideoQualityOptions);
+            Assert.AreEqual(0, _vm.SelectedQualityIndex);
+            _vm.SelectedQualityIndex = 1;
+            _vm.Clean();
+            Assert.AreEqual(0, _vm.SelectedQualityIndex);
+        }
+
+        [TestMethod]
+        public void VideoQuality_IsHiddenForInterpolationOnlyAndInvalidChoicesAreIgnored() {
+            SetSourceFile("source.mp4", 320, 240);
+            _vm.SelectedQualityIndex = 1;
+            _vm.SelectedQualityIndex = -1; _vm.SelectedQualityIndex = 2;
+            Assert.AreEqual(1, _vm.SelectedQualityIndex);
+            _vm.IsMag1x = true;
+            Assert.IsFalse(_vm.ShowVideoQualityOptions);
+            _vm.IsQualityRestoreMode = true;
+            Assert.IsTrue(_vm.ShowVideoQualityOptions);
+        }
+
+        [TestMethod]
+        [DataRow("source.png", 2, VirtualPaper.ML.SuperResolution.EnhancementQuality.Quality)]
+        [DataRow("source.mp4", 1, VirtualPaper.ML.SuperResolution.EnhancementQuality.Quality)]
+        [DataRow("source.mp4", 2, VirtualPaper.ML.SuperResolution.EnhancementQuality.Fast)]
+        public void TaskQuality_IsNormalizedToTheActualProcessing(string path, int scale, VirtualPaper.ML.SuperResolution.EnhancementQuality expected) {
+            var data = new VirtualPaper.IntelligentPanel.Models.SuperResolutionData(path, "1 KB", Path.GetExtension(path), 320, 240,
+                VirtualPaper.IntelligentPanel.Models.EnhanceMode.SuperResolution, scale, (uint)(320 * scale), (uint)(240 * scale),
+                quality: VirtualPaper.ML.SuperResolution.EnhancementQuality.Fast);
+            Assert.AreEqual(expected, data.Quality);
+            var item = new VirtualPaper.IntelligentPanel.Models.SuperResolutionTaskItem(data);
+            Assert.AreEqual(path.EndsWith(".mp4") && scale != 1, item.ModeText.Contains(" · ", StringComparison.Ordinal));
+        }
+
+        [TestMethod]
         public async Task VideoPreflight_UsesTheInjectedServiceAndSelectedOutputSettings() {
             var completion = new VirtualPaper.Common.Utils.ResettableCompletionSource<VirtualPaper.IntelligentPanel.Models.IIntelliData?>();
             var service = new Mock<IMediaEnhancementService>(MockBehavior.Strict);

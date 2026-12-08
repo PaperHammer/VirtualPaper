@@ -307,6 +307,10 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Style_Type_OutlineDrawing = nameof(Intelligent_Style_Type_OutlineDrawing);
             public const string Intelligent_Style_Type_Ukiyoe = nameof(Intelligent_Style_Type_Ukiyoe);
             public const string Intelligent_Style_TaskParameters = nameof(Intelligent_Style_TaskParameters);
+            public const string Intelligent_Enhance_ProcessingQuality = nameof(Intelligent_Enhance_ProcessingQuality);
+            public const string Intelligent_Enhance_Quality = nameof(Intelligent_Enhance_Quality);
+            public const string Intelligent_Enhance_Fast = nameof(Intelligent_Enhance_Fast);
+            public const string Intelligent_Enhance_FastHint = nameof(Intelligent_Enhance_FastHint);
             public const string Intelligent_Enhance_TaskParameters = nameof(Intelligent_Enhance_TaskParameters);
             public const string Intelligent_Task_TimeEstimating = nameof(Intelligent_Task_TimeEstimating);
             public const string Intelligent_Task_TimeRemaining = nameof(Intelligent_Task_TimeRemaining);

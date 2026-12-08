@@ -2377,7 +2377,7 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Intensidade: {0} · Cores originais: {1} · Melhoria com GPU: {2}</value></data>
   <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Saída: {0} × {1} · GPU: {2}</value></data>
   <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Escolher imagem ou vídeo</value></data>
-  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Vídeos mantêm o áudio e levam mais tempo para processar.</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>O processamento de vídeo é atualmente experimental.</value></data>
   <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Este tamanho de saída não está disponível. Escolha uma escala menor ou um arquivo menor.</value></data>
   <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Arraste o divisor para comparar o original e o resultado.</value></data>
   <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Os dois vídeos são reproduzidos em sincronia. O áudio do resultado é ativado por padrão.</value></data>
@@ -2430,4 +2430,16 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
     <value>{0} h {1} min {2} s</value>
   </data>
   <data name="Text_Compare" xml:space="preserve"><value>Comparar</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Processamento</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Qualidade</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Rápido</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Rápido: menor tempo de processamento e restauração mais leve.</value>
+  </data>
 </root>

@@ -39,6 +39,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public (uint Width, uint Height) OutputSize { get; }
 
         public bool UseGpu { get; }
+        public EnhancementQuality Quality { get; }
         public double? SourceFrameRate { get; }
         public int? OutputFrameRate { get; }
         public bool UseFrameInterpolation { get; }
@@ -63,7 +64,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
             uint targetWidth,
             uint targetHeight,
             bool useGpu = true, double? sourceFrameRate = null, int? outputFrameRate = null,
-            bool useFrameInterpolation = false, int? resolutionPreset = null) {
+            bool useFrameInterpolation = false, int? resolutionPreset = null, EnhancementQuality quality = EnhancementQuality.Quality) {
+            if (!Enum.IsDefined(quality)) throw new ArgumentOutOfRangeException(nameof(quality));
             if (mode == EnhanceMode.SuperResolution && resolutionPreset == null && magnification == Consts.Scale8x && !useGpu)
                 throw new ArgumentException("8x enhancement requires GPU acceleration to be selected.", nameof(useGpu));
             if (outputFrameRate is { } frameRate && !Consts.FrameRates.Contains(frameRate)) throw new ArgumentOutOfRangeException(nameof(outputFrameRate));
@@ -85,6 +87,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
             OutputFrameRate = outputFrameRate;
             UseFrameInterpolation = useFrameInterpolation;
             ResolutionPreset = resolutionPreset;
+            Quality = VideoEnhancementRules.IsSupportedInput(sourceFilePath) && RequiresSuperResolution ? quality : EnhancementQuality.Quality;
             ResultResolution = $"{OutputSize.Width} * {OutputSize.Height}";
             ResultFileExt = SourceFileExt;
         }

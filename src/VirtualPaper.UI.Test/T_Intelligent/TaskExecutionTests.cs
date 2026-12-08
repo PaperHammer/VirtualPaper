@@ -14,12 +14,49 @@ using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Video.Interfaces;
+using VirtualPaper.UIComponent.Utils;
+using VirtualPaper.UIComponent.Utils.PanelBus.WpSettingsArgs;
 
 namespace VirtualPaper.UI.Test.T_Intelligent;
 
 [TestClass]
 [DoNotParallelize]
 public class TaskExecutionTests {
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public async Task PreviewButton_IsDisabledAndShowsBusyStateUntilOpeningCompletes_ThenCanRetry(bool style, bool fail) {
+        await using var fixture = new Fixture(style);
+        var item = fixture.Add();
+        await item.Execution.WaitAsync(TimeSpan.FromSeconds(8));
+        Assert.IsTrue(item.IsCompleted);
+        var command = item is StyleTransferTaskItem styled ? styled.PreviewCommand! : ((SuperResolutionTaskItem)item).PreviewCommand!;
+        var opening = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int calls = 0;
+        PanelMessageCenter.RegisterAction<PreviewFileArgs, bool>(PanelContracts.WpSettings.Id,
+            PanelContracts.WpSettings.Action_PreviewFile, _ => { calls++; return calls == 1 ? opening.Task : Task.FromResult(true); });
+        try {
+            Assert.IsTrue(command.CanExecute(null));
+            command.Execute(null);
+            Assert.IsTrue(item.IsOpeningPreview); Assert.AreEqual(0d, item.PreviewTextOpacity);
+            Assert.IsFalse(command.CanExecute(null));
+            command.Execute(null);
+            Assert.AreEqual(1, calls);
+            if (fail) opening.TrySetException(new IOException("Controlled preview opening failure."));
+            else opening.TrySetResult(true);
+            await WaitAsync(() => !item.IsOpeningPreview);
+            Assert.AreEqual(1d, item.PreviewTextOpacity); Assert.IsTrue(command.CanExecute(null));
+            command.Execute(null);
+            await WaitAsync(() => calls == 2 && !item.IsOpeningPreview);
+        }
+        finally {
+            opening.TrySetResult(false);
+            PanelMessageCenter.UnregisterAction(PanelContracts.WpSettings.Id, PanelContracts.WpSettings.Action_PreviewFile);
+        }
+    }
+
     [TestMethod]
     [DataRow(false)]
     [DataRow(true)]

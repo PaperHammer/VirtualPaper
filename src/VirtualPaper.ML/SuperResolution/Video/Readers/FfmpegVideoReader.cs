@@ -7,9 +7,10 @@ namespace VirtualPaper.ML.SuperResolution.Video.Readers;
 
 /// <summary>同一套 FFmpeg 工具读取媒体清单、解码帧和生成缩略图</summary>
 public sealed class FfmpegVideoReader : IVideoReader {
-    public async Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default, bool countPackets = false) {
+    public async Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default,
+        bool countPackets = false, bool countDecodedFrames = false) {
         if (!VideoEnhancementRules.IsSupportedInput(path)) throw new NotSupportedException("The video container is not supported for enhancement.");
-        var info = VideoResolutionInfo.Parse(await FfmpegTools.ProbeAsync(path, countPackets, token).ConfigureAwait(false));
+        var info = VideoResolutionInfo.Parse(await FfmpegTools.ProbeAsync(path, countPackets, token, countDecodedFrames: countDecodedFrames).ConfigureAwait(false));
         // ASF 的帧率可能只是猜测，且流时长包含音频尾部；只采样最多 64 个视频包校准
         if (Path.GetExtension(path).ToLowerInvariant() is ".wmv" or ".asf")
             info = info.WithPacketTiming(await FfmpegTools.ProbeAsync(path, countPackets: false, token, sampleStream: info.PrimaryVideoIndex).ConfigureAwait(false));

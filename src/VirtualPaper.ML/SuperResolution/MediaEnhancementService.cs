@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.Inference;
@@ -11,13 +12,15 @@ namespace VirtualPaper.ML.SuperResolution;
 public sealed class MediaEnhancementService : IMediaEnhancementService {
     public MediaEnhancementService(IInferenceModelProvider<ISuperResolutionModel>? models = null,
         IInferenceModelProvider<IFrameInterpolator>? interpolators = null, VideoEnhancementPipeline? video = null,
-        bool allowHardwareAcceleration = true) {
-        _models = models; _interpolators = interpolators;
+        bool allowHardwareAcceleration = true,
+        [FromKeyedServices(EnhancementQuality.Fast)] IInferenceModelProvider<ISuperResolutionModel>? fastModels = null) {
+        _models = models; _fastModels = fastModels; _interpolators = interpolators;
         _video = video ?? new VideoEnhancementPipeline(allowHardwareAcceleration);
     }
 
     public async Task RunAsync(MediaEnhancementRequest request, IProgress<MediaEnhancementProgress>? progress = null, CancellationToken token = default) {
         ArgumentNullException.ThrowIfNull(request);
+        if (!Enum.IsDefined(request.Quality)) throw new ArgumentOutOfRangeException(nameof(request), "Unknown enhancement quality.");
         token.ThrowIfCancellationRequested();
         if (!File.Exists(request.InputPath)) throw new FileNotFoundException("Input file not found.", request.InputPath);
         if (!SuperResolutionSizing.TryGetTargetSize(request.TargetWidth, request.TargetHeight, 1, out _, out _))
@@ -41,8 +44,10 @@ public sealed class MediaEnhancementService : IMediaEnhancementService {
         token.ThrowIfCancellationRequested();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(request.OutputPath))!);
 
+        // 快速档仅作用于视频；图片、风格恢复和高清适配继续使用质量档
+        var models = isVideo && request.Quality == EnhancementQuality.Fast ? _fastModels : _models;
         using var model = request.UseSuperResolution
-            ? await (_models ?? throw new InvalidOperationException("A super-resolution model provider is required."))
+            ? await (models ?? throw new InvalidOperationException("The requested super-resolution model provider is unavailable."))
                 .AcquireAsync(request.UseGpu, token).ConfigureAwait(false) : null;
         using var interpolation = isVideo && request.UseFrameInterpolation
             ? await (_interpolators ?? throw new InvalidOperationException("A frame interpolation model provider is required."))
@@ -103,6 +108,7 @@ public sealed class MediaEnhancementService : IMediaEnhancementService {
     }
 
     private readonly IInferenceModelProvider<ISuperResolutionModel>? _models;
+    private readonly IInferenceModelProvider<ISuperResolutionModel>? _fastModels;
     private readonly IInferenceModelProvider<IFrameInterpolator>? _interpolators;
     private readonly VideoEnhancementPipeline _video;
 }

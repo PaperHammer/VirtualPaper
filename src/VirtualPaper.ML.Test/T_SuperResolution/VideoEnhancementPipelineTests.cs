@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using OpenCvSharp;
 using System.Text.Json;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
@@ -15,6 +16,128 @@ public class VideoEnhancementPipelineTests {
     private string _root = null!;
     [TestInitialize] public void Setup() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-pipeline-" + Guid.NewGuid().ToString("N"))).FullName;
     [TestCleanup] public void Cleanup() => Directory.Delete(_root, true);
+
+    [TestMethod]
+    [DataRow(EnhancementQuality.Quality, false)]
+    [DataRow(EnhancementQuality.Quality, true)]
+    [DataRow(EnhancementQuality.Fast, false)]
+    [DataRow(EnhancementQuality.Fast, true)]
+    public async Task VideoQuality_SelectsOnlyItsOwnModelAndReleasesTheLease(EnhancementQuality quality, bool useGpu) {
+        string input = Path.Combine(_root, "source.mp4"), output = Path.Combine(_root, "result.mp4");
+        File.WriteAllText(input, "video fixture");
+        using var qualityModel = new Model(); using var fastModel = new Model();
+        var qualityModels = new ModelProvider<ISuperResolutionModel>(qualityModel);
+        var fastModels = new ModelProvider<ISuperResolutionModel>(fastModel);
+        var reader = new Reader { ValidResult = true };
+        var encoder = new Encoder { Succeed = true };
+        using var services = new ServiceCollection()
+            .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(qualityModels)
+            .AddKeyedSingleton<IInferenceModelProvider<ISuperResolutionModel>>(EnhancementQuality.Fast, fastModels)
+            .AddSingleton(new VideoEnhancementPipeline(reader, new([encoder])))
+            .AddSingleton<IMediaEnhancementService, MediaEnhancementService>()
+            .BuildServiceProvider();
+        var service = services.GetRequiredService<IMediaEnhancementService>();
+
+        await service.RunAsync(new(input, output, 8, 4) { Quality = quality, UseGpu = useGpu });
+
+        bool fast = quality == EnhancementQuality.Fast;
+        Assert.AreEqual(fast ? 0 : 1, qualityModels.Acquisitions);
+        Assert.AreEqual(fast ? 1 : 0, fastModels.Acquisitions);
+        Assert.AreEqual(qualityModels.Acquisitions, qualityModels.Releases);
+        Assert.AreEqual(fastModels.Acquisitions, fastModels.Releases);
+        Assert.AreEqual(useGpu, (fast ? fastModels : qualityModels).LastUseGpu);
+        Assert.AreEqual(fast ? 1 : 0, fastModel.Loads);
+        Assert.IsGreaterThan(0, (fast ? fastModel : qualityModel).Runs);
+        Assert.IsFalse(qualityModel.IsDisposed); Assert.IsFalse(fastModel.IsDisposed);
+        Assert.IsTrue(File.Exists(output));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task FastVideoFailureOrCancellation_ReleasesItsLeaseWithoutLoadingQuality(bool cancel) {
+        string input = Path.Combine(_root, "source.mp4");
+        File.WriteAllText(input, "video fixture");
+        using var lifetime = new CancellationTokenSource();
+        using var qualityModel = new Model();
+        using var fastModel = new Model { FailLoading = !cancel, CancelAfterLoad = cancel ? lifetime : null };
+        var qualityModels = new ModelProvider<ISuperResolutionModel>(qualityModel);
+        var fastModels = new ModelProvider<ISuperResolutionModel>(fastModel);
+        var encoder = new Encoder();
+        var service = new MediaEnhancementService(qualityModels, video: new(new Reader(), new([encoder])), fastModels: fastModels);
+        var request = new MediaEnhancementRequest(input, Path.Combine(_root, "output.mp4"), 8, 4) { Quality = EnhancementQuality.Fast };
+
+        if (cancel) await Assert.ThrowsAsync<OperationCanceledException>(() => service.RunAsync(request, token: lifetime.Token));
+        else await Assert.ThrowsAsync<IOException>(() => service.RunAsync(request));
+
+        Assert.AreEqual(0, qualityModels.Acquisitions);
+        Assert.AreEqual(1, fastModels.Acquisitions); Assert.AreEqual(1, fastModels.Releases);
+        Assert.AreEqual(0, encoder.Calls);
+        Assert.IsFalse(File.Exists(request.OutputPath));
+    }
+
+    [TestMethod]
+    public async Task InterpolationOnly_DoesNotRequireEitherSuperResolutionProvider() {
+        string input = Path.Combine(_root, "source.mp4"), output = Path.Combine(_root, "output.mp4");
+        File.WriteAllText(input, "video fixture");
+        var reader = new Reader { ValidResult = true, ResultWidth = 4, ResultFrameRate = 60, ResultFrameCount = 4 };
+        var encoder = new Encoder { Succeed = true };
+        using var interpolator = new Interpolator();
+        var provider = new ModelProvider<IFrameInterpolator>(interpolator);
+        var service = new MediaEnhancementService(interpolators: provider, video: new(reader, new([encoder])));
+
+        await service.RunAsync(new(input, output, 4, 2) {
+            Quality = EnhancementQuality.Fast, UseSuperResolution = false, UseFrameInterpolation = true, OutputFrameRate = 60
+        });
+
+        Assert.AreEqual(1, provider.Acquisitions); Assert.AreEqual(1, provider.Releases);
+        Assert.AreEqual(4, encoder.FramesWritten);
+    }
+
+    [TestMethod]
+    public async Task UnavailableFastModel_FailsWithoutSilentlyUsingQuality() {
+        string input = Path.Combine(_root, "source.mp4"); File.WriteAllText(input, "video fixture");
+        using var model = new Model();
+        var qualityModels = new ModelProvider<ISuperResolutionModel>(model);
+        var encoder = new Encoder();
+        var service = new MediaEnhancementService(qualityModels, video: new(new Reader(), new([encoder])));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.RunAsync(new(input, Path.Combine(_root, "result.mp4"), 8, 4) {
+            Quality = EnhancementQuality.Fast
+        }));
+        Assert.AreEqual(0, qualityModels.Acquisitions); Assert.AreEqual(0, encoder.Calls);
+    }
+
+    [TestMethod]
+    [DataRow(true, 1, false)]
+    [DataRow(false, 2, false)]
+    [DataRow(true, 1, true)]
+    [DataRow(false, 2, true)]
+    public async Task DuplicateFrames_ReuseEnhancementButSinglePixelChangesStillRun(bool identical, int expectedRuns, bool oddSize) {
+        var reader = new Reader { ValidResult = true, FrameValues = identical ? [20, 20] : [20, 21],
+            ResultFrameRate = 60, ResultFrameCount = 4 };
+        var encoder = new Encoder { Succeed = true };
+        using var model = new Model();
+        await new VideoEnhancementPipeline(reader, new([encoder])).RunAsync(model, "source.mp4",
+            Path.Combine(_root, "output.mp4"), oddSize ? 7u : 8u, oddSize ? 3u : 4u, outputFrameRate: 60);
+        Assert.AreEqual(expectedRuns, model.Runs);
+        Assert.AreEqual(4, encoder.FramesWritten, "All output frames remain present even when inference is reused.");
+        CollectionAssert.AreEqual(identical ? new byte[] { 20, 20, 20, 20 } : [20, 20, 21, 21],
+            encoder.FramePixels.Select(pixel => pixel.Item0).ToArray(), "A changed frame must replace the cached pixels, including padded outputs.");
+        Assert.IsTrue(encoder.FramePixels.All(pixel => pixel.Item1 == 70 && pixel.Item2 == 150));
+        Assert.AreEqual(reader.Opens, reader.Disposals);
+    }
+
+    [TestMethod]
+    public async Task DuplicateFrameCache_DoesNotReuseASeparatedEarlierFrame() {
+        var reader = new Reader { ValidResult = true, FrameValues = [20, 21, 20], ResultFrameCount = 3 };
+        var encoder = new Encoder { Succeed = true };
+        using var model = new Model();
+        await new VideoEnhancementPipeline(reader, new([encoder])).RunAsync(model, "source.mp4",
+            Path.Combine(_root, "output.mp4"), 8, 4);
+        Assert.AreEqual(3, model.Runs);
+        Assert.AreEqual(3, encoder.FramesWritten);
+        CollectionAssert.AreEqual(new byte[] { 20, 21, 20 }, encoder.FramePixels.Select(pixel => pixel.Item0).ToArray());
+    }
 
     [TestMethod]
     [DataRow("acquire-failure")]
@@ -157,6 +280,7 @@ public class VideoEnhancementPipelineTests {
         Assert.AreEqual(4u, info.Width);
         Assert.AreEqual(1, reader.Reads); Assert.AreEqual(1, reader.Opens); Assert.AreEqual(1, reader.Disposals);
         CollectionAssert.AreEqual(new[] { false }, reader.PacketChecks);
+        CollectionAssert.AreEqual(new[] { true }, reader.DecodedFrameChecks);
         Assert.IsEmpty(Directory.GetFileSystemEntries(_root));
     }
 
@@ -276,19 +400,25 @@ public class VideoEnhancementPipelineTests {
         public int ResultFrameCount { get; init; } = 2;
         public bool Empty { get; init; }
         public bool WrongSize { get; init; }
+        public byte[] FrameValues { get; init; } = [20, 21];
         public int Reads { get; private set; }
         public List<bool> PacketChecks { get; } = [];
+        public List<bool> DecodedFrameChecks { get; } = [];
         public int Opens { get; private set; }
         public int Disposals { get; private set; }
-        public Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default, bool countPackets = false) {
+        public Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default,
+            bool countPackets = false, bool countDecodedFrames = false) {
             PacketChecks.Add(countPackets);
+            DecodedFrameChecks.Add(countDecodedFrames);
             if (InfoError != null) return Task.FromException<VideoResolutionInfo>(InfoError);
             bool result = countPackets && ValidResult;
             int width = result ? ResultWidth : 4;
             var media = JsonSerializer.SerializeToElement(new {
                 streams = new[] { new { index = 0, codec_type = "video", width, height = width / 2,
                     avg_frame_rate = result ? $"{ResultFrameRate}/1" : "30/1",
-                    nb_frames = result ? ResultFrameCount.ToString() : "2", duration = "0.0666667" } }
+                    nb_frames = result ? ResultFrameCount.ToString() : FrameValues.Length.ToString(),
+                    duration = ((result ? ResultFrameCount : FrameValues.Length) / (double)(result ? ResultFrameRate : 30))
+                        .ToString("R", System.Globalization.CultureInfo.InvariantCulture) } }
             });
             return Task.FromResult(VideoResolutionInfo.Parse(media));
         }
@@ -300,8 +430,9 @@ public class VideoEnhancementPipelineTests {
                 token.ThrowIfCancellationRequested();
                 owner.Reads++;
                 if (owner.Empty) return false;
-                if (_index++ == 2) return false;
+                if (_index == owner.FrameValues.Length) return false;
                 using var frame = new Mat(2, owner.WrongSize ? 2 : 4, MatType.CV_8UC3, new Scalar(20, 70, 150));
+                frame.Set(0, 0, new Vec3b(owner.FrameValues[_index++], 70, 150));
                 frame.CopyTo(destination); return true;
             }
             public void Dispose() => owner.Disposals++;
@@ -315,6 +446,8 @@ public class VideoEnhancementPipelineTests {
         public CancellationTokenSource? Cancellation { get; init; }
         public IOException Error { get; } = new("controlled encoding failure");
         public int Calls { get; private set; }
+        public int FramesWritten { get; private set; }
+        public List<Vec3b> FramePixels { get; } = [];
         public Size LastSize { get; private set; }
         public VideoEncodingOptions? ProbeOptions { get; private set; }
         public VideoEncodingOptions? EncodingOptions { get; private set; }
@@ -326,10 +459,18 @@ public class VideoEnhancementPipelineTests {
         public Task<bool> TryEncodeAsync(string output, VideoEncodingOptions options, IEnumerable<Mat> frames, CancellationToken token = default) {
             Calls++; EncodingOptions = options;
             using var source = frames.GetEnumerator(); Assert.IsTrue(source.MoveNext());
+            FramesWritten++;
+            FramePixels.Add(source.Current.At<Vec3b>(0, 0));
             LastSize = source.Current.Size();
             Assert.AreEqual(new Size(options.Width, options.Height), LastSize);
             File.WriteAllText(output, Succeed ? "complete" : "partial");
-            if (Succeed) { if (!StopEarly) while (source.MoveNext()) { } return Task.FromResult(true); }
+            if (Succeed) {
+                if (!StopEarly) while (source.MoveNext()) {
+                    FramesWritten++;
+                    FramePixels.Add(source.Current.At<Vec3b>(0, 0));
+                }
+                return Task.FromResult(true);
+            }
             if (Unsupported) return Task.FromResult(false);
             Cancellation?.Cancel(); token.ThrowIfCancellationRequested();
             return Task.FromException<bool>(Error);
@@ -350,7 +491,8 @@ public class VideoEnhancementPipelineTests {
         }
         public Mat Run(Mat source, uint width, uint height, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested(); Runs++; LastSize = new Size(width, height);
-            return new Mat((int)height, (int)width, MatType.CV_8UC3, new Scalar(20, 70, 150));
+            var pixel = source.At<Vec3b>(0, 0);
+            return new Mat((int)height, (int)width, MatType.CV_8UC3, new Scalar(pixel.Item0, pixel.Item1, pixel.Item2));
         }
         public void Dispose() => IsDisposed = true;
     }

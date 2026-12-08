@@ -23,10 +23,10 @@ public sealed class VideoEnhancementPipeline {
     public Task<byte[]> ReadThumbnailAsync(string path, int maxDimension = 192, CancellationToken token = default) =>
         _reader.ReadThumbnailAsync(path, maxDimension, token);
 
-    /// <summary>加载模型前校验源清单与首帧，不为视频对比生成额外图片</summary>
+    /// <summary>加载模型前统计实际解码帧数并校验首帧，不为视频对比生成额外图片</summary>
     public async Task<VideoResolutionInfo> ValidateSourceAsync(string path, CancellationToken token = default) {
         token.ThrowIfCancellationRequested();
-        var info = await _reader.ReadInfoAsync(path, token: token).ConfigureAwait(false);
+        var info = await _reader.ReadInfoAsync(path, token: token, countDecodedFrames: true).ConfigureAwait(false);
         await Task.Run(() => {
             using var frames = _reader.OpenFrames(path, info);
             using var first = new Mat();
@@ -57,7 +57,7 @@ public sealed class VideoEnhancementPipeline {
         string workingDirectory = Directory.CreateDirectory(Path.Combine(outputDirectory, ".video-" + Guid.NewGuid().ToString("N"))).FullName;
         try {
             // 调用方可复用本次任务刚校验的信息；不提供时仍在这里读取，不做跨任务缓存
-            sourceInfo ??= await _reader.ReadInfoAsync(inputPath, token: token).ConfigureAwait(false);
+            sourceInfo ??= await _reader.ReadInfoAsync(inputPath, token: token, countDecodedFrames: true).ConfigureAwait(false);
             if (model == null && (sourceInfo.Width != targetWidth || sourceInfo.Height != targetHeight))
                 throw new ArgumentException("Processing without super resolution must keep the source dimensions.");
             double targetFps = outputFrameRate ?? sourceInfo.FramesPerSecond;
@@ -88,6 +88,8 @@ public sealed class VideoEnhancementPipeline {
         using var capture = _reader.OpenFrames(input, info);
         Mat current = new(), next = new();
         using var padded = ((width | height) & 1) != 0 ? new Mat() : null;
+        // 仅保留上一份模型输入；像素完全相同时复用结果，不按相似度跳过微小运动
+        using var previousInput = model == null ? null : new Mat();
         Mat? enhanced = null;
         int decoded = 0, currentIndex = 0, enhancedIndex = -1;
         try {
@@ -114,10 +116,15 @@ public sealed class VideoEnhancementPipeline {
                 }
                 if (interpolate || enhanced == null || enhancedIndex != currentIndex) {
                     using var middle = interpolate ? interpolator!.Interpolate(current, next, fraction, token) : null;
-                    enhanced?.Dispose();
-                    enhanced = ImageSuperResolution.Run(model, middle ?? current, width, height, token);
-                    // 先按原目标增强，再复制边缘补齐编码尺寸；重复帧复用同一缓冲，不拉伸或填黑边
-                    if (padded != null) VideoEnhancementRules.PadFrameToEvenSize(enhanced, padded);
+                    var inputFrame = middle ?? current;
+                    if (enhanced == null || previousInput == null || previousInput.Empty()
+                        || Cv2.Norm(inputFrame, previousInput, NormTypes.INF) != 0) {
+                        enhanced?.Dispose();
+                        enhanced = ImageSuperResolution.Run(model, inputFrame, width, height, token);
+                        if (previousInput != null) inputFrame.CopyTo(previousInput);
+                        // 先按原目标增强，再复制边缘补齐编码尺寸；复用帧不重复填充
+                        if (padded != null) VideoEnhancementRules.PadFrameToEvenSize(enhanced, padded);
+                    }
                     enhancedIndex = interpolate ? -1 : currentIndex;
                 }
                 state.Count++;

@@ -16,6 +16,67 @@ public class ImageSuperResolutionTests {
     public void Cleanup() => Directory.Delete(_root, recursive: true);
 
     [TestMethod]
+    [DataRow("success")]
+    [DataRow("load-failure")]
+    [DataRow("inference-failure")]
+    [DataRow("cancel")]
+    public async Task TaskOwnedModel_IsDisposedWhenTheOperationEnds(string outcome) {
+        using var lifetime = new CancellationTokenSource();
+        FrameModel? created = null;
+        var provider = new InferenceModelProvider<ISuperResolutionModel>(new(true), _ => created = new FrameModel {
+            FailLoading = outcome == "load-failure", FailOnSecond = outcome == "inference-failure",
+            CancelAfterFirst = outcome == "cancel" ? lifetime : null
+        });
+        var operation = new MediaEnhancementService(provider).RunAsync(
+            new(Source(), Path.Combine(_root, "result.png"), 256, 192), token: lifetime.Token);
+        if (outcome == "success") await operation;
+        else if (outcome == "cancel") await Assert.ThrowsAsync<OperationCanceledException>(() => operation);
+        else await Assert.ThrowsAsync<IOException>(() => operation);
+
+        Assert.IsNotNull(created);
+        Assert.AreEqual(1, created.LoadCount);
+        Assert.IsTrue(created.IsDisposed, "The task must release native resources on every completion path.");
+    }
+
+    [TestMethod]
+    public async Task ImageAlwaysUsesQuality_EvenWhenTheRequestSpecifiesFast() {
+        using var quality = new FrameModel(); using var fast = new FrameModel();
+        var qualityModels = new ModelProvider<ISuperResolutionModel>(quality);
+        var fastModels = new ModelProvider<ISuperResolutionModel>(fast);
+        await new MediaEnhancementService(qualityModels, fastModels: fastModels).RunAsync(
+            new(Source(), Path.Combine(_root, "image.png"), 64, 48) { Quality = EnhancementQuality.Fast });
+        Assert.AreEqual(1, qualityModels.Acquisitions); Assert.AreEqual(1, qualityModels.Releases);
+        Assert.AreEqual(0, fastModels.Acquisitions); Assert.IsEmpty(fast.Calls);
+    }
+
+    [TestMethod]
+    public async Task UnknownQuality_IsRejectedBeforeAcquiringAnyModel() {
+        using var model = new FrameModel();
+        var models = new ModelProvider<ISuperResolutionModel>(model);
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => new MediaEnhancementService(models).RunAsync(
+            new(Source(), Path.Combine(_root, "image.png"), 64, 48) { Quality = (EnhancementQuality)99 }));
+        Assert.AreEqual(0, models.Acquisitions);
+    }
+
+    [TestMethod]
+    [TestCategory("Integration")]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FastWeights_RunWithCpuAndRequestedGpu_WithoutChangingTheSource(bool useGpu) {
+        string path = Path.Combine(AppContext.BaseDirectory, "Plugins", "ML", "SuperResolution", "ai_models", SuperResolution.Utils.Fields.FastModelName);
+        using var model = new Realesrgan(new(useGpu), SuperResolution.Utils.Fields.FastModelName);
+        model.LoadModel(path);
+        using var input = Cv2.ImRead(Source()); using var original = input.Clone();
+        using var result = model.Run(input, 64, 48);
+        Assert.AreEqual(new Size(64, 48), result.Size()); Assert.AreEqual(MatType.CV_8UC3, result.Type());
+        Assert.AreEqual(0d, Cv2.Norm(input, original));
+        Assert.AreEqual(useGpu, model.InferenceState.HardwareAccelerationEnabled);
+        Assert.AreNotEqual(InferenceDevice.Uninitialized, model.InferenceState.Device);
+        Console.WriteLine($"Fast model: GPU requested={useGpu}; actual backend={model.InferenceState.Device}; reason={model.InferenceState.Reason}");
+        if (!useGpu) Assert.AreEqual(InferenceDevice.Cpu, model.InferenceState.Device);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public async Task UnifiedEntry_RejectsSourceOrExistingOutputBeforeAcquiringModel(bool targetIsSource) {

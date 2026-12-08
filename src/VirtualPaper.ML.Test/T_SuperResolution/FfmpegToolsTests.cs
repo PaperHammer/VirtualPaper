@@ -6,6 +6,16 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 [TestClass]
 public class FfmpegToolsTests {
     [TestMethod]
+    public async Task DecodeProbe_RejectsErrorDiagnosticsEvenWhenTheToolExitsZero() {
+        var start = new ProcessStartInfo("powershell.exe") { UseShellExecute = false, CreateNoWindow = true };
+        start.ArgumentList.Add("-NoProfile"); start.ArgumentList.Add("-NonInteractive"); start.ArgumentList.Add("-Command");
+        start.ArgumentList.Add("[Console]::Out.Write('{}'); [Console]::Error.Write('controlled decode error'); exit 0");
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var error = await Assert.ThrowsAsync<InvalidDataException>(() => FfmpegTools.RunAsync(start, timeout.Token, rejectErrors: true));
+        StringAssert.Contains(error.Message, "controlled decode error");
+    }
+
+    [TestMethod]
     [DataRow(".mp4", "mp4")]
     [DataRow(".M4V", "mp4")]
     [DataRow(".mov", "mov")]
@@ -48,6 +58,8 @@ public class FfmpegToolsTests {
     [TestMethod]
     public async Task CancelRunningProcess_WaitsUntilTheProcessReleasesItsFiles() {
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-mux-cancel-" + Guid.NewGuid().ToString("N"))).FullName;
+        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        Task<string>? running = null;
         try {
             string held = Path.Combine(root, "held.txt"), ready = Path.Combine(root, "ready.pid");
             // A headless child holds a file and floods stderr. This verifies drain,
@@ -56,10 +68,10 @@ public class FfmpegToolsTests {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true
             };
             start.ArgumentList.Add("-NoProfile"); start.ArgumentList.Add("-Command");
-            start.ArgumentList.Add("$f=[IO.File]::Open($env:VP_MUX_HELD,'Create','Write','None'); [IO.File]::WriteAllText($env:VP_MUX_READY,[string]$PID); while($true){[Console]::Error.WriteLine(('x'*2048))}");
+            // Publish readiness only after its writer closes, so the parent cannot race File.ReadAllTextAsync.
+            start.ArgumentList.Add("$f=[IO.File]::Open($env:VP_MUX_HELD,'Create','Write','None'); [IO.File]::WriteAllText($env:VP_MUX_READY+'.tmp',[string]$PID); [IO.File]::Move($env:VP_MUX_READY+'.tmp',$env:VP_MUX_READY); while($true){[Console]::Error.WriteLine(('x'*2048))}");
             start.Environment["VP_MUX_HELD"] = held; start.Environment["VP_MUX_READY"] = ready;
-            using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var running = FfmpegTools.RunAsync(start, cancel.Token);
+            running = FfmpegTools.RunAsync(start, cancel.Token);
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             int childId = 0;
             while (!File.Exists(ready) || !int.TryParse(await File.ReadAllTextAsync(ready, timeout.Token), out childId)) {
@@ -69,6 +81,14 @@ public class FfmpegToolsTests {
             await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(timeout.Token));
             using var exclusive = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }
-        finally { Directory.Delete(root, recursive: true); }
+        finally {
+            // A readiness/assertion failure must still stop the owned child before deleting its files.
+            cancel.Cancel();
+            if (running != null) {
+                try { await running; }
+                catch (OperationCanceledException) { }
+            }
+            Directory.Delete(root, recursive: true);
+        }
     }
 }

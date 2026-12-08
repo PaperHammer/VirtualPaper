@@ -3,8 +3,9 @@ using OpenCvSharp;
 namespace VirtualPaper.ML.SuperResolution.Video.Interfaces;
 
 public interface IVideoReader {
-    /// <summary>读取媒体清单；countPackets 为 true 时完整扫描包，用于成品校验</summary>
-    Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default, bool countPackets = false);
+    /// <summary>普通读取只查清单；处理前统计解码帧数，成品校验统计包数</summary>
+    Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default,
+        bool countPackets = false, bool countDecodedFrames = false);
     Task<byte[]> ReadThumbnailAsync(string path, int maxDimension = 192, CancellationToken token = default);
     IVideoFrameReader OpenFrames(string path, VideoResolutionInfo info);
 }

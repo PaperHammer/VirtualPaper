@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Runtime.CompilerServices;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
 using OpenCvSharp;
@@ -13,7 +14,9 @@ namespace VirtualPaper.ML.SuperResolution {
         public string ModelPath { get; private set; } = null!;
 
         public Realesrgan() : this(new InferenceDevicePolicy()) { }
-        public Realesrgan(InferenceDevicePolicy policy) : base(policy) { }
+        public Realesrgan(InferenceDevicePolicy policy, string? modelName = null) : base(policy) {
+            _modelName = modelName ?? Utils.Fields.ModelName;
+        }
 
         public void LoadModel(string? path = null) {
             lock (_loadLock) LoadModelCore(path);
@@ -29,7 +32,7 @@ namespace VirtualPaper.ML.SuperResolution {
             ModelPath = path ?? Path.Combine(
                 Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..")),
                 Constants.WorkingDir.ML_SuperResolution_AI_Models,
-                Utils.Fields.ModelName);
+                _modelName);
 
             if (!File.Exists(ModelPath))
                 throw new FileNotFoundException($"Model file not found: {ModelPath}");
@@ -64,175 +67,178 @@ namespace VirtualPaper.ML.SuperResolution {
 
         private Mat RunCore(OnnxInferenceSession session, Mat input, uint targetWidth, uint targetHeight, CancellationToken ct) {
             ct.ThrowIfCancellationRequested();
-            using var image = new Mat();
-            Cv2.CvtColor(input, image, ColorConversionCodes.BGR2RGB);
-
-            int imgWidth = image.Width;
-            int imgHeight = image.Height;
-
-            // 预计算全部 Tile 坐标，避免在并行 lambda 中重复推导
-            var tileInfos = BuildTiles(imgWidth, imgHeight);
-
-            int fixedTilePixels = TileSize * TileSize * 3;
-            int fixedChannelSize = TileSize * TileSize;
-
-            // ── 调用级局部状态（与单例实例字段完全隔离）────────────────────────
-            // outputImage：本次调用的输出 Mat，跨并行 Tile 懒初始化
-            Mat? outputImage = null;
-
-            // RunOptions：本次调用独享，不能跨调用复用。
-            // CT 触发时通过 Terminate = true 通知所有正在执行的 Run() 在下一个算子边界中止。
+            var tileInfos = BuildTiles(input.Width, input.Height);
+            var dimensions = session.InputMetadata[_inputName].Dimensions;
+            int fixedHeight = dimensions[2], fixedWidth = dimensions[3];
+            bool sampleDirectly = CanSampleTilesDirectly(input.Width, input.Height, (int)targetWidth, (int)targetHeight);
+            Mat? output = sampleDirectly ? new Mat((int)targetHeight, (int)targetWidth, MatType.CV_8UC3) : null;
             using var runOptions = new RunOptions();
             using var ctRegistration = ct.Register(() => runOptions.Terminate = true);
-
-            // ─────────────────────────────────────────────────────────────────
-            // 取消策略：catch 里不手动 throw OCE，完全依赖 ParallelOptions.CancellationToken。
-            // 原因：ParallelOptions.CancellationToken = ct 会在 CT 取消后让 Parallel.ForEach
-            // 自动抛出一次 OperationCanceledException；若 catch 里也 throw，会产生双重/多重
-            // OCE，在调试器中触发多次断点并污染日志。
-            // 各 Tile 静默 return 即可——CT 取消后框架不再调度新 Tile，所有 Tile 退出后
-            // Parallel.ForEach 统一以 OperationCanceledException 通知外层。
-            // ─────────────────────────────────────────────────────────────────
             try {
-                Parallel.ForEach(
-                    tileInfos,
-                    new ParallelOptions {
-                        MaxDegreeOfParallelism = session.IsGpu ? 1 : MaxParallelTiles,
-                        CancellationToken = ct   // CT 取消后阻止新 Tile 启动，并统一抛 OCE
-                    },
-                    // 每个工作线程独享一块 ArrayPool 缓冲，避免并发写入同一 buffer
-                    () => ArrayPool<float>.Shared.Rent(fixedTilePixels),
-                    (tile, _, localBuffer) => {
-                        int tileW = tile.ExClamped - tile.SxClamped;
-                        int tileH = tile.EyClamped - tile.SyClamped;
-
-                        // 提取 Tile 并填充 TileSize×TileSize 的 float 张量缓冲
-                        var roi = new Rect(tile.SxClamped, tile.SyClamped, tileW, tileH);
-                        using var tileMat = new Mat(image, roi);
-
-                        unsafe {
-                            byte* ptr = (byte*)tileMat.Data;
-                            int stride = (int)tileMat.Step();
-
-                            if (tileW == TileSize && tileH == TileSize) {
-                                // 内部 Tile：尺寸恰好 TileSize×TileSize，无需边缘填充，走快速路径
-                                for (int y = 0; y < TileSize; y++) {
-                                    byte* row = ptr + y * stride;
-                                    for (int x = 0; x < TileSize; x++) {
-                                        int pixIdx = y * TileSize + x;
-                                        localBuffer[pixIdx] = row[x * 3] / 255f; // R
-                                        localBuffer[fixedChannelSize + pixIdx] = row[x * 3 + 1] / 255f; // G
-                                        localBuffer[2 * fixedChannelSize + pixIdx] = row[x * 3 + 2] / 255f; // B
-                                    }
-                                }
-                            }
-                            else {
-                                // 边缘 Tile：不足 TileSize 的部分用边缘像素填充（edge replication），
-                                // 避免零填充在超分输出中产生黑色伪影
-                                for (int y = 0; y < TileSize; y++) {
-                                    int srcY = Math.Min(y, tileH - 1);
-                                    byte* row = ptr + srcY * stride;
-                                    for (int x = 0; x < TileSize; x++) {
-                                        int srcX = Math.Min(x, tileW - 1);
-                                        int pixIdx = y * TileSize + x;
-                                        localBuffer[pixIdx] = row[srcX * 3] / 255f; // R
-                                        localBuffer[fixedChannelSize + pixIdx] = row[srcX * 3 + 1] / 255f; // G
-                                        localBuffer[2 * fixedChannelSize + pixIdx] = row[srcX * 3 + 2] / 255f; // B
-                                    }
-                                }
-                            }
+                // 每个工作线程借用自己的张量缓冲；DirectML 同一会话仍只允许一个 Run
+                Parallel.ForEach(tileInfos, new ParallelOptions {
+                    MaxDegreeOfParallelism = session.IsGpu ? 1 : MaxParallelTiles,
+                    CancellationToken = ct
+                }, () => ArrayPool<float>.Shared.Rent(TileSize * TileSize * 3), (tile, _, buffer) => {
+                    var destination = GetOutputRegion(tile, input.Width, input.Height, (int)targetWidth, (int)targetHeight);
+                    // 无目标采样点的块不必执行推理
+                    if (sampleDirectly && (destination.Width == 0 || destination.Height == 0)) return buffer;
+                    int width = GetTileInputLength(tile.ExClamped - tile.SxClamped, fixedWidth);
+                    int height = GetTileInputLength(tile.EyClamped - tile.SyClamped, fixedHeight);
+                    PackInput(input, tile, width, height, buffer);
+                    var tensor = new DenseTensor<float>(buffer.AsMemory(0, width * height * 3), [1, 3, height, width]);
+                    var inputs = new[] { NamedOnnxValue.CreateFromTensor(_inputName, tensor) };
+                    try {
+                        using var results = session.Run(inputs, _outputNames, runOptions);
+                        var result = (DenseTensor<float>)results[0].AsTensor<float>();
+                        if (output == null) {
+                            var native = new Mat(input.Height * (result.Dimensions[2] / height),
+                                input.Width * (result.Dimensions[3] / width), MatType.CV_8UC3);
+                            if (Interlocked.CompareExchange(ref output, native, null) != null) native.Dispose();
                         }
-
-                        // CPU 可并发推理；DirectML 的同一会话只允许一个 Run。
-                        // 传入本次调用独享的 runOptions：CT 触发时 Terminate=true 会中止 Run()
-                        var memory = new Memory<float>(localBuffer, 0, fixedTilePixels);
-                        var inputTensor = new DenseTensor<float>(memory, [1, 3, TileSize, TileSize]);
-                        var inputs = new List<NamedOnnxValue>(1) {
-                            NamedOnnxValue.CreateFromTensor(_inputName, inputTensor)
-                        };
-
-                        try {
-                            using var results = session.Run(inputs, _outputNames, runOptions);
-
-                            var outTensor = (DenseTensor<float>)results[0].AsTensor<float>();
-                            ReadOnlySpan<float> outSpan = outTensor.Buffer.Span;
-
-                            int upW = outTensor.Dimensions[3]; // = TileSize * scaleX
-                            int upH = outTensor.Dimensions[2]; // = TileSize * scaleY
-                            int upChannelSize = upW * upH;
-                            int scaleX = upW / TileSize;
-                            int scaleY = upH / TileSize;
-
-                            // outputImage 懒分配（任意一块推理完成后即可确定整图尺寸）
-                            if (outputImage == null) {
-                                var candidate = new Mat(imgHeight * scaleY, imgWidth * scaleX, MatType.CV_8UC3);
-                                if (Interlocked.CompareExchange(ref outputImage, candidate, null) != null)
-                                    candidate.Dispose(); // 其他线程已抢先分配，放弃本候选
-                            }
-
-                            int leftStrip = (tile.Sx < 0 ? 0 : TileOverlap) * scaleX;
-                            int topStrip = (tile.Sy < 0 ? 0 : TileOverlap) * scaleY;
-
-                            int validX = leftStrip;
-                            int validY = topStrip;
-                            int validW = tile.OutputWidth * scaleX;
-                            int validH = tile.OutputHeight * scaleY;
-
-                            // 有效区域在完整输出图中的起始坐标
-                            int dstX = tile.OutputX * scaleX;
-                            int dstY = tile.OutputY * scaleY;
-
-                            // 将有效区域写入 outputImage
-                            // 各 Tile 的 [dstX, dstX+validW) * [dstY, dstY+validH) 互不重叠，无需加锁
-                            unsafe {
-                                byte* dstPtr = (byte*)outputImage!.Data;
-                                int dstStride = (int)outputImage.Step();
-
-                                for (int y = 0; y < validH; y++) {
-                                    byte* dstRow = dstPtr + (dstY + y) * dstStride;
-                                    int srcY = validY + y;
-
-                                    for (int x = 0; x < validW; x++) {
-                                        int idx = srcY * upW + (validX + x);
-
-                                        byte r = (byte)(Math.Clamp(outSpan[idx], 0f, 1f) * 255f);
-                                        byte g = (byte)(Math.Clamp(outSpan[upChannelSize + idx], 0f, 1f) * 255f);
-                                        byte b = (byte)(Math.Clamp(outSpan[2 * upChannelSize + idx], 0f, 1f) * 255f);
-
-                                        // OpenCV Mat 存储为 BGR
-                                        dstRow[(dstX + x) * 3] = b;
-                                        dstRow[(dstX + x) * 3 + 1] = g;
-                                        dstRow[(dstX + x) * 3 + 2] = r;
-                                    }
-                                }
-                            }
-                        }
-                        catch (OnnxRuntimeException) when (ct.IsCancellationRequested) {
-                            // runOptions.Terminate 触发了 ONNX 中断；静默返回，
-                            // 由 ParallelOptions.CancellationToken 机制统一发出一次 OperationCanceledException，
-                            // 避免手动 throw 与框架内部 throw 叠加产生多次 OCE。
-                        }
-
-                        return localBuffer;
-                    },
-                    // 线程结束时归还独享 buffer 到 ArrayPool
-                    localBuffer => ArrayPool<float>.Shared.Return(localBuffer, clearArray: false)
-                );
-
+                        if (!sampleDirectly) destination = GetOutputRegion(tile, input.Width, input.Height, output.Width, output.Height);
+                        WriteOutput(result, tile, width, height, input.Width, input.Height, output, destination, ct);
+                    }
+                    catch (OnnxRuntimeException) when (ct.IsCancellationRequested) {
+                        // 原生 Run 被终止后，由 Parallel.ForEach 统一抛出取消异常
+                    }
+                    return buffer;
+                }, buffer => ArrayPool<float>.Shared.Return(buffer, clearArray: false));
                 ct.ThrowIfCancellationRequested();
-
-                if (outputImage == null)
-                    throw new InvalidOperationException("No tiles were processed; output image was never initialized.");
-
-                var result = new Mat();
-                try {
-                    Cv2.Resize(outputImage, result, new Size((int)targetWidth, (int)targetHeight), 0, 0, InterpolationFlags.Linear);
-                    return result;
+                if (output == null) throw new InvalidOperationException("No super-resolution tiles were processed.");
+                if (output.Width == targetWidth && output.Height == targetHeight) {
+                    var result = output; output = null; return result;
                 }
-                catch { result.Dispose(); throw; }
+                var resized = new Mat();
+                try {
+                    Cv2.Resize(output, resized, new Size((int)targetWidth, (int)targetHeight), 0, 0, InterpolationFlags.Linear);
+                    return resized;
+                }
+                catch { resized.Dispose(); throw; }
             }
-            finally { outputImage?.Dispose(); }
+            finally { output?.Dispose(); }
         }
+
+        // 块边界必须落在目标像素之间；否则一个目标像素会混合两块各自的预测，需保留原生拼接再缩放
+        // 常用 1×、2×、4× 和边界对齐的分辨率档位可直接采样
+        internal static bool CanSampleTilesDirectly(int width, int height, int targetWidth, int targetHeight) {
+            const int step = TileSize - 2 * TileOverlap;
+            return (width <= step || (long)step * targetWidth % width == 0)
+                && (height <= step || (long)step * targetHeight % height == 0);
+        }
+
+        // 动态边缘块保留复制上下文，再按 32 像素对齐，避免缩短填充后影响图像右侧和底部
+        // 单块上限和内部重叠保持不变，不为提速增加单块显存峰值
+        // 固定尺寸模型继续使用其声明的输入尺寸
+        internal static int GetTileInputLength(int contextLength, int fixedLength = 0) => fixedLength > 0
+            ? fixedLength : Math.Min(TileSize, (contextLength + TileEdgePadding + TileAlignment - 1) / TileAlignment * TileAlignment);
+
+        private static unsafe void PackInput(Mat input, TileInfo tile, int width, int height, float[] buffer) {
+            int contextWidth = tile.ExClamped - tile.SxClamped, contextHeight = tile.EyClamped - tile.SyClamped;
+            int channelSize = width * height;
+            for (int y = 0; y < height; y++) {
+                byte* row = (byte*)input.Data + (tile.SyClamped + Math.Min(y, contextHeight - 1)) * input.Step();
+                for (int x = 0; x < width; x++) {
+                    int source = (tile.SxClamped + Math.Min(x, contextWidth - 1)) * 3, index = y * width + x;
+                    buffer[index] = row[source + 2] / 255f;
+                    buffer[channelSize + index] = row[source + 1] / 255f;
+                    buffer[2 * channelSize + index] = row[source] / 255f;
+                }
+            }
+        }
+
+        // 用目标像素中心划分写入范围，非整数倍率或缩小到很少像素时也不会漏写或重叠
+        internal static Rect GetOutputRegion(TileInfo tile, int sourceWidth, int sourceHeight, int targetWidth, int targetHeight) {
+            static int Boundary(int position, int source, int target) =>
+                Math.Clamp((int)Math.Ceiling(position * (double)target / source - 0.5), 0, target);
+            int left = Boundary(tile.OutputX, sourceWidth, targetWidth), top = Boundary(tile.OutputY, sourceHeight, targetHeight);
+            int right = Boundary(tile.OutputX + tile.OutputWidth, sourceWidth, targetWidth);
+            int bottom = Boundary(tile.OutputY + tile.OutputHeight, sourceHeight, targetHeight);
+            return new(left, top, right - left, bottom - top);
+        }
+
+        private static unsafe void WriteOutput(DenseTensor<float> tensor, TileInfo tile, int inputWidth, int inputHeight,
+            int sourceWidth, int sourceHeight, Mat output, Rect destination, CancellationToken token) {
+            int width = tensor.Dimensions[3], height = tensor.Dimensions[2];
+            if (width % inputWidth != 0 || height % inputHeight != 0 || width < inputWidth || height < inputHeight)
+                throw new InvalidDataException("The super-resolution model returned an unsupported output size.");
+            int scaleX = width / inputWidth, scaleY = height / inputHeight, channelSize = width * height;
+            int nativeWidth = sourceWidth * scaleX, nativeHeight = sourceHeight * scaleY;
+            ReadOnlySpan<float> values = tensor.Buffer.Span;
+            // 原生倍率直接交错写入 BGR；较小输出只读取最终双线性采样用到的像素
+            // 不再分配、转换和拼接完整的原生 4× 图，模型本身仍按原生倍率推理
+            int stepX = nativeWidth / output.Width, stepY = nativeHeight / output.Height;
+            bool integerSampling = nativeWidth % output.Width == 0 && nativeHeight % output.Height == 0
+                && stepX % 2 == stepY % 2;
+            if (integerSampling) {
+                // 常用 1×、2× 输出对应原生 4× 的偶数步长，直接取相邻四点的均值
+                // 奇数步长的像素中心恰好落在一个原生像素上；原生倍率也复用这一分支
+                bool average = stepX % 2 == 0;
+                int left = destination.X * stepX + (stepX - 1) / 2 - tile.SxClamped * scaleX;
+                int top = destination.Y * stepY + (stepY - 1) / 2 - tile.SyClamped * scaleY;
+                for (int y = 0; y < destination.Height; y++) {
+                    token.ThrowIfCancellationRequested();
+                    byte* row = (byte*)output.Data + (destination.Y + y) * output.Step() + destination.X * 3;
+                    for (int x = 0; x < destination.Width; x++) {
+                        int index = (top + y * stepY) * width + left + x * stepX;
+                        if (average) {
+                            row[x * 3] = AverageFour(values, 2 * channelSize + index, width);
+                            row[x * 3 + 1] = AverageFour(values, channelSize + index, width);
+                            row[x * 3 + 2] = AverageFour(values, index, width);
+                        }
+                        else {
+                            row[x * 3] = ToByte(values[2 * channelSize + index]);
+                            row[x * 3 + 1] = ToByte(values[channelSize + index]);
+                            row[x * 3 + 2] = ToByte(values[index]);
+                        }
+                    }
+                }
+                return;
+            }
+            var horizontal = CreateSamples(destination.X, destination.Width, nativeWidth, output.Width, tile.SxClamped * scaleX);
+            var vertical = CreateSamples(destination.Y, destination.Height, nativeHeight, output.Height, tile.SyClamped * scaleY);
+            for (int y = 0; y < destination.Height; y++) {
+                token.ThrowIfCancellationRequested();
+                byte* row = (byte*)output.Data + (destination.Y + y) * output.Step() + destination.X * 3;
+                var sy = vertical[y];
+                for (int x = 0; x < destination.Width; x++) {
+                    var sx = horizontal[x];
+                    int a = sy.First * width + sx.First, b = sy.First * width + sx.Second;
+                    int c = sy.Second * width + sx.First, d = sy.Second * width + sx.Second;
+                    row[x * 3] = Interpolate(values, 2 * channelSize, a, b, c, d, sx.Weight, sy.Weight);
+                    row[x * 3 + 1] = Interpolate(values, channelSize, a, b, c, d, sx.Weight, sy.Weight);
+                    row[x * 3 + 2] = Interpolate(values, 0, a, b, c, d, sx.Weight, sy.Weight);
+                }
+            }
+        }
+
+        private readonly record struct OutputSample(int First, int Second, float Weight);
+
+        private static OutputSample[] CreateSamples(int start, int count, int nativeLength, int targetLength, int origin) {
+            var samples = new OutputSample[count];
+            for (int i = 0; i < count; i++) {
+                double position = Math.Clamp((start + i + 0.5) * nativeLength / targetLength - 0.5, 0, nativeLength - 1);
+                int first = (int)position;
+                samples[i] = new(first - origin, Math.Min(first + 1, nativeLength - 1) - origin, (float)(position - first));
+            }
+            return samples;
+        }
+
+        // 先按原链路截断为 8 位，再插值；结果与 OpenCV Linear 的舍入最多相差一个色阶
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static byte Interpolate(ReadOnlySpan<float> values, int channel, int a, int b, int c, int d, float x, float y) {
+            float top = ToByte(values[channel + a]) * (1 - x) + ToByte(values[channel + b]) * x;
+            float bottom = ToByte(values[channel + c]) * (1 - x) + ToByte(values[channel + d]) * x;
+            return (byte)MathF.Round(top * (1 - y) + bottom * y);
+        }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static byte AverageFour(ReadOnlySpan<float> values, int index, int width) =>
+            (byte)((ToByte(values[index]) + ToByte(values[index + 1])
+                + ToByte(values[index + width]) + ToByte(values[index + width + 1]) + 2) / 4);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static byte ToByte(float value) => (byte)(Math.Clamp(value, 0f, 1f) * 255f);
 
         #region IDisposable
 
@@ -259,8 +265,10 @@ namespace VirtualPaper.ML.SuperResolution {
         #endregion
 
         // ── 配置常量（只读，无状态）──────────────────────────────────────────
-        /// <summary>每个 Tile 的输入尺寸（像素）。越小内存越低，但 Tile 数量越多。</summary>
+        /// <summary>每个 Tile 的最大输入尺寸（像素），边缘块可按模型约束缩小</summary>
         private const int TileSize = 512;
+        private const int TileAlignment = 32;
+        private const int TileEdgePadding = 64;
         /// <summary>Tile 边缘 overlap 宽度（输入像素）。防止拼接处产生明显接缝。</summary>
         private const int TileOverlap = 16;
         /// <summary>
@@ -307,14 +315,15 @@ namespace VirtualPaper.ML.SuperResolution {
             public readonly int OutputHeight = outputHeight;
         }
 
-        // ── 单例实例字段（仅 LoadModel 写入，之后只读）──────────────────────
-        // 所有 Run 调用的可变状态（outputImage、runOptions 等）均为方法内局部变量，
+        // ── 模型实例字段（仅 LoadModel 写入，之后只读）──────────────────────
+        // 所有 Run 调用的可变状态（output、runOptions 等）均为方法内局部变量，
         // 确保并发或串行的多次调用之间完全隔离，不存在数据污染风险。
         private readonly object _loadLock = new();
         private OnnxInferenceSession? _session;
         private string _inputName = string.Empty;
         private IReadOnlyList<string> _outputNames = [];
         private volatile bool _isLoaded;
+        private readonly string _modelName;
     }
 }
 

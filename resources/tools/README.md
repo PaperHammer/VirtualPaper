@@ -6,6 +6,7 @@ Run these tools manually from the repository root. Application startup and norma
 
 | Tool | Entry point | Purpose |
 | --- | --- | --- |
+| Fast video model | [Export-RealEsrganFast.py](Export-RealEsrganFast.py) | Maintainer-only conversion of the pinned official x4v3 checkpoint to dynamic FP32 ONNX. Requires Python, torch and onnx. Application builds use the pre-exported bundled model and never run this script. |
 | Bundled wallpapers | [BuiltInWallpapers](BuiltInWallpapers/README.md) | Prepare source media and generate or verify wallpaper metadata and previews. |
 | Store materials | [Store materials guide](../store/README.md) | `Start-StorePreview.ps1` opens an isolated preview; `Capture-StoreScreenshot.ps1` exports a pointer-free native PNG; `Export-StoreMaterials.ps1` validates/exports localized copy and images. These local tools do not upload or publish. |
 | Store Hero and overview | [Generate-StoreArtwork.py](Generate-StoreArtwork.py) | Compose the soft-focus 4K Hero and render the existing README hero as the first screenshot, using a private headless Chrome/Edge. Requires Python, Pillow and websocket-client. |

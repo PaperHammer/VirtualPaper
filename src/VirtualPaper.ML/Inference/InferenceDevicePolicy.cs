@@ -2,7 +2,7 @@ namespace VirtualPaper.ML.Inference;
 
 public enum InferenceDevicePreference { CpuPreferred, GpuPreferred }
 
-/// <summary>每种模型独立保存本次 UI 会话的 GPU 可用性；不会修改用户保存的偏好。</summary>
+/// <summary>保存当前模型策略的 GPU 可用性；增强任务使用独立策略，不会修改用户保存的偏好。</summary>
 public sealed class InferenceDevicePolicy {
     public InferenceDevicePolicy(bool hardwareAccelerationEnabled = false,
         InferenceDevicePreference preference = InferenceDevicePreference.GpuPreferred)
@@ -20,7 +20,7 @@ public sealed class InferenceDevicePolicy {
         && Volatile.Read(ref _availability.Disabled) == 0;
     internal void DisableGpu() => Interlocked.Exchange(ref _availability.Disabled, 1);
 
-    // 每个任务固定自己的偏好，但同一模型的 GPU 故障记录仍在本次 UI 会话内共享。
+    // 同一策略的偏好变体共享故障记录；需要任务隔离时由模型提供者创建新策略
     public InferenceDevicePolicy WithPreference(InferenceDevicePreference preference) =>
         preference == Preference ? this : new(HardwareAccelerationEnabled, preference, _availability);
 

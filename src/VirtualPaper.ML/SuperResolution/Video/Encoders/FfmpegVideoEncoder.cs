@@ -82,6 +82,16 @@ public sealed class FfmpegVideoEncoder(FfmpegEncoderBackend backend = FfmpegEnco
         // 输入 0 接收增强帧；保留源视频相对音频等轨道的起始偏移
         foreach (string value in new[] { "-hide_banner", "-loglevel", "error", "-xerror", "-n", "-f", "rawvideo", "-pixel_format", "bgr24",
             "-video_size", $"{options.Width}x{options.Height}", "-framerate", options.FrameRate.ToString("R", CultureInfo.InvariantCulture) }) args.Add(value);
+        // 原始 BGR 管道不携带 AVFrame 颜色标签，仅设置输出参数仍可能被未知的输入标签覆盖
+        // 保留原色度和传递函数；BGR 像素本身使用全范围，YUV 矩阵与范围在输出端设置
+        args.Add("-color_range"); args.Add("pc");
+        if (options.Source is { } inputColor) {
+            foreach (string field in new[] { "color_primaries", "color_transfer" }) {
+                string value = Text(inputColor.PrimaryVideo, field);
+                if (value.Length == 0 || value == "unknown") continue;
+                args.Add(field == "color_transfer" ? "-color_trc" : "-color_primaries"); args.Add(value);
+            }
+        }
         if (options.Source is { } timing && Math.Abs(timing.StartOffset) > 0.000001) { args.Add("-itsoffset"); args.Add(timing.StartOffset.ToString("R", CultureInfo.InvariantCulture)); }
         args.Add("-i"); args.Add("pipe:0");
         if (options.SourcePath != null && options.Source is { } source) {
@@ -93,6 +103,12 @@ public sealed class FfmpegVideoEncoder(FfmpegEncoderBackend backend = FfmpegEnco
                 int sourceIndex = (int)Number(order[i], "index");
                 args.Add("-map"); args.Add(i == 0 ? "0:v:0" : $"1:{sourceIndex}");
                 args.Add($"-map_metadata:s:{i}"); args.Add($"1:s:{sourceIndex}");
+                // OBS 的 MP4 轨道名称读作 name，MOV 封装器通过 title 写回同一个名称字段
+                var tags = Child(order[i], "tags");
+                string trackName = Text(tags, "name");
+                if ((container is "mp4" or "mov") && trackName.Length > 0 && Text(tags, "title").Length == 0) {
+                    args.Add($"-metadata:s:{i}"); args.Add("title=" + trackName);
+                }
                 var flags = Child(order[i], "disposition").EnumerateObject().Where(flag => flag.Value.GetInt32() != 0).Select(flag => flag.Name).ToArray();
                 args.Add($"-disposition:{i}"); args.Add(flags.Length == 0 ? "0" : string.Join('+', flags));
             }

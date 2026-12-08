@@ -3,6 +3,9 @@
 ###############################################################################
 * text=auto
 
+# Preserve ONNX weights byte-for-byte and keep model diffs binary.
+*.onnx binary
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

@@ -1,5 +1,8 @@
 namespace VirtualPaper.ML.SuperResolution;
 
+/// <summary>质量档保留现有模型，快速档使用轻量模型处理视频</summary>
+public enum EnhancementQuality { Quality, Fast }
+
 /// <summary>图片与视频增强共用的档位与处理阈值</summary>
 public static class Consts {
     public const int Scale1x = 1;

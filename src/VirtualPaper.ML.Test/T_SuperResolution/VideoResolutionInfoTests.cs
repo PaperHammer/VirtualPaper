@@ -7,6 +7,20 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 [TestClass]
 public class VideoResolutionInfoTests {
     [TestMethod]
+    public void DecodedFrameCount_TakesPriorityOverContainerAndPacketCounts() {
+        var media = Media();
+        media["streams"]![0]!["nb_frames"] = "213";
+        media["streams"]![0]!["nb_read_packets"] = "213";
+        media["streams"]![0]!["nb_read_frames"] = "212";
+        media["streams"]![0]!["duration"] = "7.1";
+        var info = Parse(media);
+        Assert.AreEqual(212, info.FrameCount);
+        Assert.IsTrue(VideoEnhancementRules.HasReadExpectedFrames(212, info));
+        Assert.IsFalse(VideoEnhancementRules.HasReadExpectedFrames(211, info), "Known decoded counts remain exact, even for one missing frame.");
+        Assert.IsFalse(VideoEnhancementRules.HasReadExpectedFrames(213, info));
+    }
+
+    [TestMethod]
     public void OutputValidation_AcceptsCompleteTracksChaptersAndMetadata() {
         var info = Parse(Media());
         info.ValidateOutput(Parse(Media()), new(640, 360, 30), 2);
@@ -82,5 +96,5 @@ public class VideoResolutionInfoTests {
           {"index":1,"codec_type":"audio","codec_name":"aac","sample_rate":"48000","channels":2,"duration":"0.0666667","disposition":{"default":1},"tags":{"language":"eng","title":"Original"}}],
           "chapters":[{"start_time":"0","end_time":"0.0666667","tags":{"title":"Chapter"}}],
           "format":{"duration":"0.0666667","tags":{"title":"Example"}}}
-        """).AsObject();
+        """)!.AsObject();
 }

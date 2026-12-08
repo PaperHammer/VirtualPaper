@@ -65,7 +65,8 @@ public static class VideoEnhancementRules {
     internal static bool HasReadExpectedFrames(int count, VideoResolutionInfo info) {
         if (count <= 0) return false;
         if (count == info.FrameCount) return true;
-        if (info.Media.ValueKind == System.Text.Json.JsonValueKind.Object && VideoResolutionInfo.Number(info.PrimaryVideo, "nb_frames") > 0) return false;
+        if (info.Media.ValueKind == System.Text.Json.JsonValueKind.Object
+            && (VideoResolutionInfo.Number(info.PrimaryVideo, "nb_read_frames") > 0 || VideoResolutionInfo.Number(info.PrimaryVideo, "nb_frames") > 0)) return false;
         // WMV/ASF 等容器可能按时长估算帧数，尾部音频也可能多出少量时长
         // 帧数不符时核对实际解码时长，允许 100ms 或一帧误差，仍拒绝明显提前结束
         double tolerance = Math.Max(0.1, 1 / info.FramesPerSecond);

@@ -301,7 +301,8 @@ public class TaskExecutionTests {
         public int Reads { get; private set; }
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public InvalidDataException Error { get; } = new("Controlled source metadata failure");
-        public async Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default, bool countPackets = false) {
+        public async Task<VideoResolutionInfo> ReadInfoAsync(string path, string? previewPath = null, CancellationToken token = default,
+            bool countPackets = false, bool countDecodedFrames = false) {
             Reads++; Assert.IsNull(previewPath, "Source validation must not create comparison PNG sidecars.");
             Started.TrySetResult();
             if (WaitForCancellation) await Task.Delay(Timeout.Infinite, token);

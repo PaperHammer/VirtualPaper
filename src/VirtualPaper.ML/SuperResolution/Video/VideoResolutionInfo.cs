@@ -40,7 +40,9 @@ public sealed record VideoResolutionInfo(uint Width, uint Height, double FramesP
         double duration = Number(video, "duration");
         if (duration <= 0 && TimeSpan.TryParse(Text(Child(video, "tags"), "DURATION"), CultureInfo.InvariantCulture, out var tagged)) duration = tagged.TotalSeconds;
         double reportedDuration = duration > 0 ? duration : Number(Child(media, "format"), "duration");
-        double count = Number(video, "nb_read_packets");
+        // 容器帧数和包数可能包含不输出的帧，处理前的解码统计优先
+        double count = Number(video, "nb_read_frames");
+        if (count <= 0) count = Number(video, "nb_read_packets");
         if (count <= 0) count = Number(video, "nb_frames");
         if (count <= 0) count = Math.Round(reportedDuration * fps);
         if (width == 0 || height == 0 || !double.IsFinite(fps) || fps <= 0 || !double.IsFinite(count) || count < 1 || count > int.MaxValue)
@@ -67,7 +69,7 @@ public sealed record VideoResolutionInfo(uint Width, uint Height, double FramesP
         // 原清单已明确给出标准帧率且与采样一致时，保留原值，避免毫秒舍入造成小幅漂移
         if (standard.Any(value => Math.Abs(value - FramesPerSecond) < 0.002) && Math.Abs(FramesPerSecond - rate) / rate < 0.01) rate = FramesPerSecond;
         // 已有实际包数或帧数时不改写；只有按时长估计的数量随帧率重新计算
-        int count = Number(PrimaryVideo, "nb_read_packets") > 0 || Number(PrimaryVideo, "nb_frames") > 0
+        int count = Number(PrimaryVideo, "nb_read_frames") > 0 || Number(PrimaryVideo, "nb_read_packets") > 0 || Number(PrimaryVideo, "nb_frames") > 0
             ? FrameCount : Math.Max(1, checked((int)Math.Round(Duration.TotalSeconds * rate)));
         return this with { FramesPerSecond = rate, FrameCount = count };
     }

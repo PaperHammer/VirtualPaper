@@ -14,20 +14,22 @@ internal static class FfmpegTools {
             if (!File.Exists(path)) throw new FileNotFoundException("The bundled media tool is missing.", path);
     }
 
-    // 普通读取只查清单；成品校验统计全部包；ASF 帧率校准只读指定视频轨的最多 64 个包
-    internal static async Task<JsonElement> ProbeAsync(string path, bool countPackets, CancellationToken token, int? sampleStream = null) {
+    // 缩略图只查清单；处理前统计实际解码帧数，避免容器声明数与可显示帧数不一致
+    internal static async Task<JsonElement> ProbeAsync(string path, bool countPackets, CancellationToken token, int? sampleStream = null,
+        bool countDecodedFrames = false) {
         EnsureAvailable();
         var start = new ProcessStartInfo(ProbePath) { UseShellExecute = false, CreateNoWindow = true };
         foreach (string argument in new[] { "-v", "error", "-show_streams", "-show_format", "-show_chapters", "-show_data_hash", "sha256", "-of", "json" }) start.ArgumentList.Add(argument);
         if (countPackets) start.ArgumentList.Add("-count_packets");
+        if (countDecodedFrames) start.ArgumentList.Add("-count_frames");
         if (sampleStream is int index)
             foreach (string argument in new[] { "-select_streams", index.ToString(System.Globalization.CultureInfo.InvariantCulture), "-read_intervals", "%+#64", "-show_entries", "packet=pts_time,dts_time,duration_time" }) start.ArgumentList.Add(argument);
         start.ArgumentList.Add(Path.GetFullPath(path));
-        using var json = JsonDocument.Parse(await RunAsync(start, token).ConfigureAwait(false));
+        using var json = JsonDocument.Parse(await RunAsync(start, token, rejectErrors: countDecodedFrames).ConfigureAwait(false));
         return json.RootElement.Clone();
     }
 
-    internal static async Task<string> RunAsync(ProcessStartInfo start, CancellationToken token) {
+    internal static async Task<string> RunAsync(ProcessStartInfo start, CancellationToken token, bool rejectErrors = false) {
         token.ThrowIfCancellationRequested();
         start.RedirectStandardOutput = start.RedirectStandardError = true;
         using var process = Process.Start(start) ?? throw new IOException("The media tool could not be started.");
@@ -39,7 +41,8 @@ internal static class FfmpegTools {
             await process.WaitForExitAsync(token).ConfigureAwait(false);
             string details = await errors.ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
-            if (process.ExitCode != 0) throw new InvalidDataException("The media file could not be processed. " + details);
+            if (process.ExitCode != 0 || rejectErrors && details.Length != 0)
+                throw new InvalidDataException("The media file could not be processed. " + details);
             return text;
         }
         finally {

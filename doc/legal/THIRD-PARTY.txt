@@ -112,6 +112,18 @@ The supplied export script loads RealESRGAN_x4plus.pth into BasicSR's RRDBNet
 BasicSR source: https://github.com/XPixelGroup/BasicSR
 Bundled artifact: realesrgan_x4plus_dynamic.onnx
 
+Real-ESRGAN general x4v3 (video Fast processing)
+Source weights: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+Upstream license: licenses/Real-ESRGAN.LICENSE.txt (BSD-3-Clause).
+SRVGGNetCompact, 64 features, 32 body convolutions, PReLU, native 4x output.
+Conversion: resources/tools/Export-RealEsrganFast.py, FP32, ONNX opset 14,
+dynamic batch and spatial dimensions; no additional Python runtime is shipped.
+Checkpoint SHA-256: 8DC7EDB9AC80CCDC30C3A5DCA6616509367F05FBC184AD95B731F05BECE96292
+Bundled artifact: realesr-general-x4v3.onnx (4,866,446 bytes).
+ONNX SHA-256: 2186519CEDA666E35FD96DFC574C369BE482618C35090A9023E528A658571352
+The Fast option prioritizes processing time; it has gentler deblur/denoise
+capacity than the existing Quality model. Quality remains the default.
+
 BUILT-IN WALLPAPERS
 
 vp-santa-rosa-waves — original creator: Blervis.

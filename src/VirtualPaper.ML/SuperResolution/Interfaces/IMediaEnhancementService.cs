@@ -13,6 +13,7 @@ public interface IMediaEnhancementService {
 
 /// <summary>每次操作的不可变参数；不增强时保留源尺寸，可单独执行视频插帧</summary>
 public sealed record MediaEnhancementRequest(string InputPath, string OutputPath, uint TargetWidth, uint TargetHeight) {
+    public EnhancementQuality Quality { get; init; } = EnhancementQuality.Quality;
     public bool UseGpu { get; init; } = true;
     public bool UseSuperResolution { get; init; } = true;
     public bool UseFrameInterpolation { get; init; }

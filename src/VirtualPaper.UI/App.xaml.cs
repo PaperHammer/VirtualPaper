@@ -169,9 +169,11 @@ namespace VirtualPaper.UI {
                     services.GetRequiredService<InferenceDevicePolicies>().DepthEstimate))
                 .AddSingleton<IStyleTransfer>(services => new AdaIn(
                     services.GetRequiredService<InferenceDevicePolicies>().StyleTransfer))
-                .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(services => new InferenceModelPool<ISuperResolutionModel>(
+                .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(services => new InferenceModelProvider<ISuperResolutionModel>(
                     services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy)))
-                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(services => new InferenceModelPool<IFrameInterpolator>(
+                .AddKeyedSingleton<IInferenceModelProvider<ISuperResolutionModel>>(EnhancementQuality.Fast, (services, _) => new InferenceModelProvider<ISuperResolutionModel>(
+                    services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy, VirtualPaper.ML.SuperResolution.Utils.Fields.FastModelName)))
+                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(services => new InferenceModelProvider<IFrameInterpolator>(
                     services.GetRequiredService<InferenceDevicePolicies>().FrameInterpolation, policy => new Rife(policy)))
 
                 .AddTransient<Workloads.Creation.StaticImg.MainPage>()

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.RegularExpressions;
 using VirtualPaper.ML.FrameInterpolation;
 using VirtualPaper.ML.FrameInterpolation.Interfaces;
+using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Interfaces;
@@ -30,6 +31,88 @@ public class VideoSuperResolutionTests {
             TestContext.WriteLine("Video failure evidence: " + evidence);
         }
         Directory.Delete(_root, recursive: true);
+    }
+
+    [TestMethod]
+    public async Task ConcurrentThumbnails_ForTheSameVideoRemainReadable_WhenOneRequestIsCanceled() {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string source = await CreateVideoAsync(false, timeout.Token);
+        using var canceled = new CancellationTokenSource(); canceled.Cancel();
+        await Assert.ThrowsAsync<OperationCanceledException>(() => _video.ReadThumbnailAsync(source, 96, canceled.Token));
+        var images = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => _video.ReadThumbnailAsync(source, 96, timeout.Token)));
+        foreach (byte[] bytes in images) {
+            using var image = Cv2.ImDecode(bytes, ImreadModes.Color);
+            Assert.IsFalse(image.Empty()); Assert.AreEqual(96, image.Width);
+            CollectionAssert.AreEqual(images[0], bytes);
+        }
+    }
+
+    [TestMethod]
+    [DataRow(1u)]
+    [DataRow(2u)]
+    public async Task FastVideoModel_CompletesRestoreOrUpscaleAndPreservesAudioAndFrames(uint scale) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        string source = await CreateVideoAsync(true, timeout.Token), output = Path.Combine(_root, "fast-output.mp4");
+        byte[] original = File.ReadAllBytes(source);
+        var before = await _video.ValidateSourceAsync(source, timeout.Token);
+        string modelPath = Path.Combine(AppContext.BaseDirectory, "Plugins", "ML", "SuperResolution", "ai_models", SuperResolution.Utils.Fields.FastModelName);
+        var models = new InferenceModelProvider<ISuperResolutionModel>(new(true), policy => {
+            var model = new Realesrgan(policy, SuperResolution.Utils.Fields.FastModelName);
+            try {
+                model.LoadModel(modelPath);
+                TestContext.WriteLine($"Fast video {scale}x: {model.InferenceState.Device}");
+                return model;
+            }
+            catch { model.Dispose(); throw; }
+        });
+        var service = new MediaEnhancementService(fastModels: models);
+        await service.RunAsync(new(source, output, before.Width * scale, before.Height * scale) {
+            Quality = EnhancementQuality.Fast
+        }, token: timeout.Token);
+        var after = await _video.ValidateSourceAsync(output, timeout.Token);
+        Assert.AreEqual((before.Width * scale, before.Height * scale), (after.Width, after.Height));
+        Assert.AreEqual(before.FrameCount, after.FrameCount);
+        Assert.AreEqual(before.FramesPerSecond, after.FramesPerSecond, 0.01);
+        Assert.IsTrue(after.HasAudio);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task RawFrameEncoding_PreservesBt709ColorTags(bool hardware) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string original = await CreateVideoAsync(false, timeout.Token);
+        string source = Path.Combine(_root, "bt709-source.mp4"), output = Path.Combine(_root, "bt709-enhanced.mp4");
+        await RunMediaToolAsync(["-color_primaries", "bt709", "-color_trc", "bt709", "-i", original,
+            "-an", "-c:v", "libx264", "-color_primaries", "bt709", "-color_trc", "bt709",
+            "-colorspace", "bt709", "-color_range", "tv", source], timeout.Token);
+        var pipeline = new VideoEnhancementPipeline(allowHardwareAcceleration: hardware);
+        var before = await pipeline.ValidateSourceAsync(source, timeout.Token);
+        Assert.AreEqual("bt709", VideoResolutionInfo.Text(before.PrimaryVideo, "color_primaries"));
+        using var model = new ResizeModel();
+        await pipeline.RunAsync(model, source, output, 640, 480, outputFrameRate: 60, sourceInfo: before, token: timeout.Token);
+        var after = await pipeline.ReadInfoAsync(output, token: timeout.Token);
+        foreach (string field in new[] { "color_primaries", "color_transfer", "color_space", "color_range" })
+            Assert.AreEqual(VideoResolutionInfo.Text(before.PrimaryVideo, field), VideoResolutionInfo.Text(after.PrimaryVideo, field), field);
+        Assert.AreEqual(before.FrameCount * 2, after.FrameCount);
+    }
+
+    [TestMethod]
+    [DataRow(".mp4")]
+    [DataRow(".mov")]
+    public async Task ObsStyleTrackNames_ArePreservedWhenCopied(string extension) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        string original = await CreateVideoAsync(true, timeout.Token);
+        string source = Path.Combine(_root, "named-source" + extension), output = Path.Combine(_root, "named-enhanced" + extension);
+        await RunMediaToolAsync(["-i", original, "-map", "0", "-c", "copy",
+            "-metadata:s:v:0", "title=simple_video_stream", "-metadata:s:a:0", "title=simple_aac", source], timeout.Token);
+        var before = await _video.ValidateSourceAsync(source, timeout.Token);
+        Assert.AreEqual("simple_aac", VideoResolutionInfo.Text(VideoResolutionInfo.Child(before.CopiedStreams[0], "tags"), "name"));
+        using var model = new ResizeModel();
+        await _video.RunAsync(model, source, output, 640, 480, token: timeout.Token, sourceInfo: before);
+        var after = await _video.ReadInfoAsync(output, token: timeout.Token);
+        Assert.AreEqual("simple_aac", VideoResolutionInfo.Text(VideoResolutionInfo.Child(after.CopiedStreams[0], "tags"), "name"));
     }
 
     [TestMethod]
@@ -223,7 +306,8 @@ public class VideoSuperResolutionTests {
         var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(7680u, info.Width); Assert.AreEqual(4320u, info.Height);
         Assert.AreEqual(60d, info.FramesPerSecond, 0.01); Assert.AreEqual(4, info.FrameCount);
-        Assert.AreEqual(8, model.Runs);
+        // 四帧完全相同，只增强第一帧；8× 仍完成两级处理，成品保持四帧
+        Assert.AreEqual(2, model.Runs);
         using var capture = new VideoCapture(output); using var frame = new Mat();
         int decoded = 0; while (capture.Read(frame) && !frame.Empty()) decoded++;
         Assert.AreEqual(4, decoded); Assert.IsEmpty(Directory.GetDirectories(_root));
@@ -273,7 +357,7 @@ public class VideoSuperResolutionTests {
         var info = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(3840u, info.Width); Assert.AreEqual(2160u, info.Height);
         Assert.AreEqual(60d, info.FramesPerSecond, 0.01);
-        Assert.AreEqual(4, info.FrameCount); Assert.AreEqual(4, model.Runs);
+        Assert.AreEqual(4, info.FrameCount); Assert.AreEqual(1, model.Runs, "Identical source frames reuse the first enhanced result.");
         Assert.AreEqual(4 / 60d, info.Duration.TotalSeconds, 0.02);
         Assert.IsEmpty(Directory.GetDirectories(_root));
     }
@@ -496,7 +580,7 @@ public class VideoSuperResolutionTests {
         var before = await _video.ReadInfoAsync(source, token: timeout.Token); var after = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.HasCount(1, VideoResolutionInfo.Items(after.Media, "chapters"));
         Assert.AreEqual("Keep this title", VideoResolutionInfo.Text(VideoResolutionInfo.Child(VideoResolutionInfo.Child(after.Media, "format"), "tags"), "title"));
-        Assert.AreEqual(before.CopiedStreams.Length, after.CopiedStreams.Length);
+        Assert.HasCount(before.CopiedStreams.Length, after.CopiedStreams);
         if (extension == ".mkv") {
             Assert.IsTrue(after.CopiedStreams.Any(stream => VideoResolutionInfo.Text(stream, "codec_type") == "subtitle"));
             Assert.IsTrue(after.CopiedStreams.Any(stream => VideoResolutionInfo.Text(stream, "codec_type") == "attachment"));

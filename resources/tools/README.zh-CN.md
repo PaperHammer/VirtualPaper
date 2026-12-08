@@ -6,6 +6,7 @@
 
 | 工具 | 入口 | 用途 |
 | --- | --- | --- |
+| 视频快速模型 | [Export-RealEsrganFast.py](Export-RealEsrganFast.py) | 仅供维护者将固定来源的官方 x4v3 权重转换为动态尺寸 FP32 ONNX，需要 Python、torch、onnx。应用构建使用预先导出并随包分发的模型，不执行此脚本。 |
 | 内置壁纸 | [BuiltInWallpapers](BuiltInWallpapers/README.zh-CN.md) | 准备源素材，生成或校验壁纸元数据及预览。 |
 | 商店材料 | [发布材料说明](../store/README.zh-CN.md) | `Start-StorePreview.ps1` 启动隔离演示；`Capture-StoreScreenshot.ps1` 导出无指针原生 PNG；`Export-StoreMaterials.ps1` 校验／导出多语言文案及图片。这些本地工具不上传或发布。 |
 | 商店 Hero 与首图 | [Generate-StoreArtwork.py](Generate-StoreArtwork.py) | 使用独立无头 Chrome／Edge 合成柔焦 4K Hero，并将现有 README Hero 导出为首张截图。需要 Python、Pillow 和 websocket-client。 |

@@ -4,6 +4,7 @@
 
 - [壁纸轮播素材](wallpaper-loop/README.md)包括真实分组管理、多选添加和运行中的播放浮窗。PNG 不包含光标，仅使用内置壁纸。
 - [屏保素材](screen-saver/README.md)包含全屏静态图及额外信息设置。仅使用内置 Emerald Morning 壁纸，不包含光标或无关窗口。
+- [视频增强素材](video-enhancement/README.md)展示真实的实验性视频配置和前后对比播放。PNG 从无光标的原生应用截图中裁切，短视频输入由内置 Emerald Morning 静态图平移生成。
 - [时间感知示意](time-perception/README.md)使用一张 AI 生成风景和完整正式播放器，制作白天、黄昏、夜晚、清晨的 6.24 秒循环 GIF。展示色彩调整，不采集应用界面，也不重新生成画面内容。
 - `hero.svg` 将产品名称、来自 `src/VirtualPaper.UI/Assets/icon-vp-512.png` 的官方透明应用图标，以及两张真实壁纸库截图组合在同一连续背景上。品牌区域的淡紫色逐渐过渡到深色窗口后的暮蓝色，下方配有柔和的浅青色高光。较大的亮色窗口位于深色窗口前方。透明度仅作用于背景，两张截图保持不透明，确保可读。所有图片均已嵌入，不依赖外部字体、图片或脚本。背景和排版为原创矢量设计，`download.svg` 和 `scene.svg` 也是如此。
 - `snow.gif`、`fireflies.gif`、`meteors.gif` 和 `petals.gif` 在 `scene.svg` 上运行 `src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/` 中的正式绘制逻辑。它们是效果演示，不是应用界面录屏，也不是 AI 图片动态化结果。

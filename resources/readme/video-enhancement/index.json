@@ -1,0 +1,80 @@
+{
+  "captured_date": "2026-12-09",
+  "source_sha": "4c1f7978f07796d58a5bf9fb330fb72aee7c7571",
+  "uncommitted_acceptance_fixture": true,
+  "theme": "Dark",
+  "locale": "en-US",
+  "capture": "Native PrintWindow export, rectangular crop only; no cursor or pointer feedback. No redrawing or retouching.",
+  "source_artwork": {
+    "path": "resources/BuiltInWallpapers/vp-emerald-morning/vp-emerald-morning.png",
+    "sha256": "d247e19d1e05bd88e9e836214c3ebd7c72a6e43bccd3df7aa8e1b69dd88b159c"
+  },
+  "input": {
+    "kind": "Pan over bundled still, not live-action or a benchmark",
+    "width": 320,
+    "height": 180,
+    "fps": 24,
+    "frames": 48,
+    "audio": false,
+    "duration_seconds": 2
+  },
+  "output": {
+    "quality": "Fast",
+    "width": 640,
+    "height": 360,
+    "fps": 24,
+    "frames": 48
+  },
+  "acceptance": {
+    "report_name": "video-capture-2s.json",
+    "report_sha256": "76f875f6d4b52d78f7ccdffeac17fe784f1d365f5720400f8c3145c94322e873",
+    "case": "Application.ModelInference.VideoInterpolateCompareAndClose",
+    "passed": true,
+    "close_anyway_hidden_ms": 113,
+    "normal_exit": true
+  },
+  "reviewed_files_sha256": {
+    "test/VirtualPaper.UIOperationTest/Cases/Application/VideoEnhancementTests.cs": "42cc15729824d771895510c0bf1e2123727512231c575e3726da6dfcc0836308",
+    "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/VirtualPaper.exe": "ad58fb65dff7a8ce01dcfacb8eb0976be5a696d408a63fc64112cbbd8b234420",
+    "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/Plugins/UI/VirtualPaper.UI.exe": "e45a8d019a871e7996a674604db64402676349e1bc9d854a002d47f4a7e1f20b",
+    "src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/Plugins/UI/VirtualPaper.ML.dll": "960664766a3190c721710cf1450d8bc763f3e44bf1159f17c5ebf9428f72db56"
+  },
+  "images": [
+    {
+      "file": "options.png",
+      "width": 960,
+      "height": 462,
+      "sha256": "85e7eb8a3f4e311965944335ab8bbdf11864695b008ba2c32a8577a23ffad288",
+      "native_capture": "video-options.png",
+      "native_capture_size": [
+        1440,
+        1000
+      ],
+      "native_capture_sha256": "e9b45ec3a38f007ca28fed23c6f3f1d8fc62692626859b83f6de350073f090f7",
+      "crop_left_top_right_bottom": [
+        260,
+        238,
+        1220,
+        700
+      ]
+    },
+    {
+      "file": "comparison.png",
+      "width": 1163,
+      "height": 729,
+      "sha256": "3245226507ac27cba9ba6f5d3b56b2907c8e24e92ae83b9c79fb5c24a5212a8f",
+      "native_capture": "video-enhanced-comparison.png",
+      "native_capture_size": [
+        1440,
+        1000
+      ],
+      "native_capture_sha256": "6e43e524dc0139930b830a3c570f6e0eef82e174d32ab1841e2099e32c42bfbd",
+      "crop_left_top_right_bottom": [
+        135,
+        117,
+        1298,
+        846
+      ]
+    }
+  ]
+}

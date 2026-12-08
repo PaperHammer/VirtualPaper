@@ -159,9 +159,7 @@ Save your work as an editable project. Export images as PNG, BMP, JPEG, or JPEG 
 
 AI image tools process pictures locally on your PC. Results and processing time depend on the image and your hardware.
 
-Video enhancement is currently **experimental**. Image enhancement also accepts MP4 videos. Frames are processed locally, with MP4 output and audio retained. Preview, export, or add the result to your wallpaper library. Longer videos can take considerable time.
-
-Select GPU processing to enable 8× enlargement. This uses two enhancement stages and requires more time and memory; oversized outputs are rejected before processing.
+Choose **Quality Restore** to enhance an image at its original size, or **Super Resolution** to enlarge it. Images and videos share **1×, 2×, 4×, 8×** and **2K, 4K, 6K, 8K** output options. Resolution presets keep the source aspect ratio. 8× requires GPU processing to be selected; unavailable output sizes are checked before a task starts.
 
 **Style transfer**
 
@@ -189,6 +187,21 @@ Select GPU processing to enable 8× enlargement. This uses two enhancement stage
 </table>
 
 The detail crops show the same region at the same display size, without additional sharpening.
+
+**Video enhancement — experimental**
+
+Process low-resolution or low-frame-rate videos locally. Choose **Quality** for detail recovery or **Fast** for shorter processing times. Results depend on the source; long videos and large outputs can take considerable time.
+
+- Supports MP4, M4V, MOV, MKV, AVI, WMV, ASF, 3GP and 3G2, with output kept in the source container and existing audio retained. Available output sizes depend on the container.
+- Keep the source FPS, or choose **24, 30 or 60 FPS**. When increasing FPS, enable **AI frame interpolation** to generate intermediate frames. Choose **1×** to interpolate without super resolution; **Quality Restore** still enhances at the original size.
+- **Compare** shows the source and result together with a draggable divider, synchronized playback and result audio enabled by default.
+- **Preview** opens just the result in the normal wallpaper preview window; formats outside the wallpaper library use the associated player. Save the result, or import it into the library when its format is supported.
+
+<img src="resources/readme/video-enhancement/options.png" alt="Experimental video enhancement settings with a landscape thumbnail, 2× output, Fast processing and source FPS" width="760" />
+
+<img src="resources/readme/video-enhancement/comparison.png" alt="The real video comparison view showing the original and enhanced landscape, draggable divider, playback controls and result audio" width="760" />
+
+These are cropped captures of the real application. The short illustration video pans over the bundled Emerald Morning still; it is not live-action footage or a video-quality benchmark. [Capture details](resources/readme/video-enhancement/README.md).
 
 ## Download
 

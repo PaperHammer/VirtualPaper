@@ -519,7 +519,7 @@ Windows 聚焦／幻灯片模式由 Windows 管理。页面打开 `ms-settings:l
 ./test/Run-UIOperationTests.ps1 -Configuration Release -Module ModelInference -TimeoutSeconds 900
 ```
 
-`Application.ModelInference.VideoInterpolateCompareAndClose` 使用随包 RIFE，执行 1× 视频从 24 到 60 FPS 的插帧。检查尺寸不变、完整输出帧数、源文件哈希、大尺寸对比弹窗、进度／音频控制、重新打开及独立的普通预览入口。正常退出后必须释放文件，且该素材不能出现缩略图告警。`-Module ModelInference` 会运行两个用例；使用完整用例名可单独运行。
+`Application.ModelInference.VideoInterpolateCompareAndClose` 使用随包 RIFE，执行 1× 视频从 24 到 60 FPS 的插帧。素材为内置 Emerald Morning 静态图的两秒平移，用于可复现的界面演示，不是真实拍摄视频或质量基准。用例检查尺寸、完整帧数、源文件保护、大尺寸对比弹窗、进度／音频控制、重新打开、独立的普通预览入口及预览按钮恢复；另实际处理并导出质量／快速档的 2× 任务，核对任务参数与完整的 640×360／24 FPS 输出，再在真实 8× 推理期间确认“仍然关闭”，检查窗口及时隐藏且 UI/Core 正常退出。报告保留无光标的原生配置／对比截图。正常退出后必须释放文件，且该素材不能出现缩略图告警。`-Module ModelInference` 会运行两个用例；使用完整用例名可单独运行。
 
 缺少模型会失败，不自动下载，也不静默跳过。队列用例关闭硬件加速并检查后端标记隐藏，验证 CPU ONNX 推理和基本队列行为。视频用例沿用常规加速偏好及受支持的 CPU 回退；硬件加速选择由独立的 `HardwareAcceleration.DeviceChoiceAndEnhancement` 验证。这些用例不验证主观画质或长时间压力。
 

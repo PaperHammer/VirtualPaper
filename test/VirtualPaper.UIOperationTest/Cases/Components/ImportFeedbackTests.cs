@@ -208,7 +208,8 @@ internal static class ImportFeedbackTests {
         nint owner = WinRT.Interop.WindowNative.GetWindowHandle(window);
         await Task.Run(() => {
             var root = System.Windows.Automation.AutomationElement.FromHandle(owner);
-            var close = ApplicationUi.DialogButton(root, "PrimaryButton");
+            // This single-action details dialog has no SecondaryButton, unlike unsaved-change dialogs.
+            var close = ApplicationUi.Find(root, "PrimaryButton", visible: true);
             Check(root.Current.BoundingRectangle.Contains(close.Current.BoundingRectangle), "Details close button is clipped outside the window");
             Check(!close.Current.IsOffscreen && close.Current.IsEnabled, "Details close button is not available");
         });

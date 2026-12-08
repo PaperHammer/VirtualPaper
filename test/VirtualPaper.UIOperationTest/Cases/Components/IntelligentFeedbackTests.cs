@@ -95,8 +95,9 @@ internal static class IntelligentFeedbackTests {
                             string[] actions = ["Preview", "Compare", "Import"];
                             for (int column = 0; column < actions.Length; column++) {
                                 var button = buttons.Single(item => AutomationProperties.GetAutomationId(item) == "Intelligent.Task." + actions[column]);
+                                var label = FeedbackTestWindow.Descendants<TextBlock>(button).Single();
                                 Check(Grid.GetRow(button) == 0 && Grid.GetColumn(button) == column
-                                    && double.IsNaN(button.Height) && button.Content is TextBlock label
+                                    && double.IsNaN(button.Height)
                                     && label.TextWrapping == TextWrapping.Wrap && !label.IsTextTrimmed,
                                     "Preview, Compare and Import must share the first row and wrap localized labels without truncation");
                             }

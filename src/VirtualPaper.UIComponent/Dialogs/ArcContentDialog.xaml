@@ -4,6 +4,8 @@
     <Style x:Key="ArcContentDialogStyle" TargetType="dialogs:ArcContentDialog" BasedOn="{StaticResource DefaultContentDialogStyle}">
         <Setter Property="Padding" Value="24" />
         <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="ScrollViewer.VerticalScrollMode" Value="Enabled" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="dialogs:ArcContentDialog">
@@ -170,9 +172,13 @@
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <ScrollViewer x:Name="ContentScrollViewer" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" ZoomMode="Disabled" IsTabStop="False" Grid.Row="1" Margin="0 0 8 0">
+                                    <ScrollViewer x:Name="ContentScrollViewer" HorizontalScrollBarVisibility="Disabled"
+                                        VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                                        VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                                        ZoomMode="Disabled" IsTabStop="False" Grid.Row="1" Margin="0 0 8 0">
                                         <Grid Padding="{TemplateBinding Padding}">
-                                            <ContentPresenter x:Name="Content" ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}" FontSize="{StaticResource ControlContentThemeFontSize}" FontFamily="{StaticResource ContentControlThemeFontFamily}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap" HorizontalAlignment="Stretch" />
+                                            <ContentPresenter x:Name="Content" ContentTemplate="{TemplateBinding ContentTemplate}" Content="{TemplateBinding Content}" FontSize="{StaticResource ControlContentThemeFontSize}" FontFamily="{StaticResource ContentControlThemeFontFamily}" Foreground="{TemplateBinding Foreground}" TextWrapping="Wrap" HorizontalAlignment="Stretch" VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
                                         </Grid>
                                     </ScrollViewer>
                                     <ContentControl x:Name="Title" Margin="24 24 24 0" Content="{TemplateBinding Title}" ContentTemplate="{TemplateBinding TitleTemplate}" FontSize="20" FontFamily="{StaticResource ContentControlThemeFontFamily}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Stretch" VerticalAlignment="Top" IsTabStop="False" Grid.Row="0">

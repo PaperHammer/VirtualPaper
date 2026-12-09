@@ -2449,4 +2449,41 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Mantiene nítida la zona enfocada y suaviza otras profundidades, con o sin paralaje.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 enfoca el fondo; 100, el primer plano.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Los valores bajos reducen el intervalo de profundidad nítida. Durante el ajuste, las zonas desenfocadas se oscurecen temporalmente y las enfocadas no cambian.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Privacidad y permisos</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Administrar</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Configuración de Windows</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Leer aviso</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Ubicación</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Los fondos según la hora usan la ubicación para calcular el amanecer y el atardecer. Si no está disponible, se usa una predeterminada. En la versión EXE, comprueba el acceso del reproductor en Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Entrada del fondo</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Solo controla la entrada enviada a fondos interactivos. Mientras la aplicación está en ejecución, la detección de actividad del ratón y teclado para el salvapantallas sigue activa, incluso con Desactivado o Solo ratón.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Ratón</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Ratón y teclado</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Enviar también el movimiento del puntero fuera del escritorio</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Aplicaciones en primer plano</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Las reglas consultan la ventana y la aplicación activas para pausar o silenciar fondos. Se administran en Rendimiento.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Inicio automático</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Inicia Virtual Paper al iniciar sesión. En la versión EXE se indica si se ha añadido una entrada de inicio. Comprueba si está habilitada en Aplicaciones de inicio de Configuración de Windows.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Procesamiento de IA local</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Las imágenes se procesan en tu dispositivo. La primera tarea de IA pide confirmar el aviso de uso y derechos; no es un permiso de Windows.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Audio del sistema y micrófono</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Las funciones integradas no capturan actualmente audio del sistema ni del micrófono.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Permisos de fondos web</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Los fondos web pueden solicitar acceso adicional mediante el navegador. Autoriza solo contenido de confianza.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Permitido</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Deshabilitado por el usuario</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Bloqueado por Windows o una directiva</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Sin autorizar</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>No declarado por este paquete</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Habilitado por directiva</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Entrada de inicio añadida; consulta su estado en Windows</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>No se ha añadido una entrada de inicio</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Consultar en Configuración de Windows</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Estado no disponible</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Gestionado por reglas de reproducción</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Aviso confirmado</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Aviso sin confirmar</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Sin uso en funciones integradas</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Gestionado por el navegador</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>No se pudo abrir Configuración de Windows. Ábrela manualmente e inténtalo de nuevo.</value></data>
 </root>

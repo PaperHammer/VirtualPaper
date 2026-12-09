@@ -2468,4 +2468,41 @@ Windows 資源管理器在過去 30 秒內重新啟動兩次！這可能是 Virt
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>保留對焦範圍清晰，柔化其他深度區域。不需開啟視差。</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 對焦遠景，100 對焦近景。</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>數值越小，保持清晰的深度範圍越窄。調整時失焦區域會暫時變暗，清晰區域保持原樣。</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>隱私與權限</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>管理</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows 設定</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>檢視告知</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>位置</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>時間感知桌布使用位置計算日出日落；無法使用時採用預設位置。EXE 安裝版請在 Windows 設定中確認播放器的存取權限。</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>桌布輸入</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>僅控制向互動桌布轉送的輸入。應用程式執行時，螢幕保護程式始終獨立偵測滑鼠和鍵盤活動，選擇關閉或僅滑鼠均不受影響。</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>滑鼠</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>滑鼠與鍵盤</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>不在桌面時也轉送指標移動</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>前景應用程式偵測</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>播放規則會偵測目前視窗及應用程式，以暫停或靜音桌布。可在效能設定中管理這些規則。</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>開機啟動</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>登入時啟動 Virtual Paper。EXE 安裝版僅顯示是否已新增開機啟動項目，實際啟用狀態請在 Windows 的「啟動應用程式」中確認。</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>本機 AI 處理</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>圖像在你的裝置上處理。首次 AI 工作需確認使用與權利告知；此項並非 Windows 權限。</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>系統音訊與麥克風</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>內建功能目前不擷取系統音訊或麥克風輸入。</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web 桌布權限</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web 桌布可能透過瀏覽器要求額外權限，請僅向信任的內容授權。</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>已允許</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>使用者已停用</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>遭 Windows 或原則封鎖</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>尚未授權</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>此套件未宣告</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>由原則啟用</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>已新增啟動項目（啟用狀態請見 Windows 設定）</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>尚未新增啟動項目</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>請在 Windows 設定中檢視</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>狀態無法取得</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>由播放規則控制</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>已確認告知</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>尚未確認告知</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>內建功能未使用</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>由瀏覽器管理</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>無法開啟 Windows 設定，請手動開啟系統設定後重試。</value></data>
 </root>

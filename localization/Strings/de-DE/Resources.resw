@@ -2449,4 +2449,41 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Der Fokusbereich bleibt scharf, andere Tiefen werden weichgezeichnet. Auch ohne Parallaxe.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 fokussiert den Hintergrund; 100 den Vordergrund.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Kleinere Werte halten einen schmaleren Tiefenbereich scharf. Beim Anpassen werden unscharfe Bereiche kurz abgedunkelt; scharfe Bereiche bleiben unverändert.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Datenschutz &amp; Berechtigungen</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Verwalten</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows-Einstellungen</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Hinweis lesen</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Standort</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Zeitabhängige Hintergründe berechnen damit Sonnenauf- und -untergang. Ohne Standort wird ein Standardort verwendet. Prüfen Sie bei EXE-Installationen den Playerzugriff in Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Hintergrundeingabe</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Steuert nur Eingaben für interaktive Hintergründe. Solange die App läuft, bleibt die Maus- und Tastaturaktivitätserkennung für den Bildschirmschoner aktiv, auch bei „Aus“ oder „Nur Maus“.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Maus</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Maus &amp; Tastatur</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Zeigerbewegungen auch außerhalb des Desktops weiterleiten</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Aktive Anwendungen</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Wiedergaberegeln prüfen aktive Fenster und Anwendungen, um Hintergründe anzuhalten oder stummzuschalten. Verwalten Sie diese unter Leistung.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Autostart</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Virtual Paper bei der Anmeldung starten. Bei der EXE-Version wird angezeigt, ob ein Autostarteintrag hinzugefügt wurde. Ob er aktiviert ist, prüfen Sie unter Autostart in den Windows-Einstellungen.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Lokale KI-Verarbeitung</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Bilder werden auf Ihrem Gerät verarbeitet. Vor der ersten KI-Aufgabe bestätigen Sie den Nutzungs- und Rechtehinweis. Dies ist keine Windows-Berechtigung.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Systemaudio &amp; Mikrofon</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Integrierte Funktionen erfassen derzeit weder Systemaudio noch Mikrofoneingaben.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Berechtigungen für Web-Hintergründe</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web-Hintergründe können über den Browser weitere Zugriffe anfordern. Erlauben Sie dies nur für vertrauenswürdige Inhalte.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Zugelassen</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Vom Benutzer deaktiviert</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Durch Windows oder Richtlinie blockiert</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Noch nicht autorisiert</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Von diesem Paket nicht deklariert</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Durch Richtlinie aktiviert</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Autostarteintrag vorhanden; Aktivierung in Windows prüfen</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Kein Autostarteintrag hinzugefügt</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>In Windows-Einstellungen prüfen</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Status nicht verfügbar</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Durch Wiedergaberegeln gesteuert</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Hinweis bestätigt</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Hinweis noch nicht bestätigt</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Von integrierten Funktionen nicht genutzt</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Vom Browser verwaltet</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Die Windows-Einstellungen konnten nicht geöffnet werden. Öffnen Sie sie manuell und versuchen Sie es erneut.</value></data>
 </root>

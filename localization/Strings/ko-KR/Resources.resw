@@ -2449,4 +2449,41 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>초점 범위는 선명하게 유지하고 다른 깊이는 흐리게 합니다. 시차 없이도 작동합니다.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0은 배경에, 100은 전경에 초점을 맞춥니다.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>값이 작을수록 선명한 깊이 범위가 좁아집니다. 조정 중에는 초점이 맞지 않는 영역만 일시적으로 어두워집니다.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>개인 정보 및 권한</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>관리</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows 설정</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>안내 보기</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>위치</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>시간 반응형 배경화면의 일출·일몰 계산에 사용합니다. 사용할 수 없으면 기본 위치를 사용합니다. EXE 설치판의 플레이어 권한은 Windows 설정에서 확인하세요.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>배경화면 입력</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>대화형 배경화면에 전달할 입력만 설정합니다. 앱 실행 중 화면 보호기는 항상 마우스와 키보드 활동을 독립적으로 감지하며, 끄기 또는 마우스만 선택해도 영향을 받지 않습니다.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>마우스</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>마우스 및 키보드</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>바탕 화면 밖에서도 포인터 움직임 전달</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>포그라운드 앱 감지</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>재생 규칙이 활성 창과 앱을 확인하여 배경화면을 일시 정지하거나 음소거합니다. 성능 설정에서 관리할 수 있습니다.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>시작 프로그램</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>로그인 시 Virtual Paper를 시작합니다. EXE 설치판은 시작 항목의 추가 여부를 표시합니다. 실제 활성화 상태는 Windows 설정의 시작 앱에서 확인하세요.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>로컬 AI 처리</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>이미지는 기기에서 처리됩니다. 첫 AI 작업 전에 이용 및 권리 안내를 확인해야 하며, 이는 Windows 권한이 아닙니다.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>시스템 오디오 및 마이크</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>기본 제공 기능은 현재 시스템 오디오나 마이크 입력을 수집하지 않습니다.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>웹 배경화면 권한</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>웹 배경화면은 브라우저를 통해 추가 권한을 요청할 수 있습니다. 신뢰하는 콘텐츠에만 허용하세요.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>허용됨</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>사용자가 비활성화함</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Windows 또는 정책에서 차단됨</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>아직 승인되지 않음</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>이 패키지에서 선언되지 않음</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>정책에서 활성화됨</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>시작 항목 추가됨 · 활성화 상태는 Windows에서 확인</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>시작 항목이 추가되지 않음</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Windows 설정에서 확인</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>상태를 확인할 수 없음</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>재생 규칙에서 관리</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>안내 확인됨</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>안내 미확인</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>기본 기능에서 사용하지 않음</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>브라우저에서 관리</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows 설정을 열 수 없습니다. 시스템 설정을 직접 열고 다시 시도하세요.</value></data>
 </root>

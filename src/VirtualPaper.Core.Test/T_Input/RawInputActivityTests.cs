@@ -38,11 +38,12 @@ public class RawInputActivityTests {
     }
 
     [STATestMethod]
-    [DataRow("keyboard")]
-    [DataRow("down")]
-    [DataRow("up")]
-    public void KeyboardAndClicks_PublishActivityWithoutMovement_RegardlessOfWallpaperForwarding(string input) {
-        var settings = CreateSettings();
+    [DataRow("keyboard", InputForwardMode.off)]
+    [DataRow("keyboard", InputForwardMode.mouse)]
+    [DataRow("down", InputForwardMode.off)]
+    [DataRow("up", InputForwardMode.off)]
+    public void KeyboardAndClicks_PublishActivityWithoutMovement_RegardlessOfWallpaperForwarding(string input, InputForwardMode forward) {
+        var settings = CreateSettings(forward);
         var window = new RawInputMsgWindow(settings.Object, Mock.Of<IWallpaperControl>(), Mock.Of<IMonitorManager>());
         try {
             int activity = 0;

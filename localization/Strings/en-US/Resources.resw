@@ -2462,4 +2462,41 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Keep the focus range sharp and soften other depths. Works with or without parallax.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 focuses on the background; 100 focuses on the foreground.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Lower values keep a narrower depth range sharp. While adjusting, out-of-focus areas dim temporarily; focused areas stay unchanged.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Privacy &amp; permissions</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows settings</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Read notice</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Time-aware wallpapers use your location for sunrise and sunset. If location is unavailable, a default location is used. For EXE installs, check player access in Windows settings.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Wallpaper input</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Controls input sent to interactive wallpapers only. While the app is running, mouse and keyboard activity detection for the screen saver stays on, even when this is Off or Mouse only.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Mouse</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Mouse &amp; keyboard</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Forward pointer movement outside the desktop too</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Foreground applications</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Playback rules inspect the active window and application to pause or mute wallpapers. Manage these rules in Performance settings.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Start Virtual Paper when you sign in. For the EXE version, this page shows whether a startup entry has been added. Check Startup apps in Windows settings to see whether it is enabled.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Local AI processing</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Images are processed on your device. The first AI task asks you to acknowledge the usage and rights notice; this is not a Windows permission.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>System audio &amp; microphone</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Built-in features do not currently capture system audio or microphone input.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web wallpaper permissions</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web wallpapers may request additional access through the browser. Only allow permissions for content you trust.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Disabled by user</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Blocked by Windows or policy</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Not yet authorized</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Not declared by this package</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Enabled by policy</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Startup entry added; check Windows for enabled status</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>No startup entry added</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Check in Windows settings</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Status unavailable</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Managed by playback rules</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Notice acknowledged</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Notice not yet acknowledged</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Not used by built-in features</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Managed by the browser</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows settings could not be opened. Open Settings manually and try again.</value></data>
 </root>

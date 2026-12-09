@@ -26,10 +26,12 @@
                 AutomationProperties.AutomationId="Settings.Tab.Performance"/>
             <SelectorBarItem l:Uids.Uid="Ui_AppSettings_SelBarItem3_System_Text" Tag="SystemView"
                 AutomationProperties.AutomationId="Settings.Tab.System"/>
+            <SelectorBarItem l:Uids.Uid="Ui_Settings_Privacy_Tab" Tag="PrivacyView"
+                AutomationProperties.AutomationId="Settings.Tab.Privacy"/>
             <SelectorBarItem l:Uids.Uid="Ui_AppSettings_SelBarItem4_Others_Text" Tag="OthersView"
                 AutomationProperties.AutomationId="Settings.Tab.Others"/>
         </SelectorBar>
 
-        <Frame x:Name="ContentFrame" Grid.Row="1"/>
+        <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="ContentFrame_Navigated"/>
     </Grid>
 </arc:ArcPage>

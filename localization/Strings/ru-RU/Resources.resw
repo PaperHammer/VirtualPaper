@@ -2449,4 +2449,41 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Сохраняет резкость в зоне фокуса и размывает другие планы. Работает без параллакса.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 — фокус на заднем плане, 100 — на переднем.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Чем меньше значение, тем уже диапазон резкости по глубине. При настройке размытые области временно затемняются, а резкие остаются без изменений.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Конфиденциальность и разрешения</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Настроить</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Параметры Windows</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Прочитать уведомление</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Местоположение</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Обои с учётом времени используют местоположение для расчёта восхода и заката. Если оно недоступно, используется место по умолчанию. Для версии EXE проверьте доступ проигрывателей в Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Ввод для обоев</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Управляет только вводом для интерактивных обоев. Пока приложение работает, определение активности мыши и клавиатуры для заставки остаётся включённым, даже при выборе «Выкл.» или «Только мышь».</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Мышь</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Мышь и клавиатура</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Передавать движение указателя и вне рабочего стола</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Активные приложения</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Правила воспроизведения проверяют активное окно и приложение для паузы или отключения звука обоев. Настройки доступны в разделе производительности.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Автозапуск</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Запускать Virtual Paper при входе. Для версии EXE показано, добавлена ли запись автозапуска. Включена ли она, проверьте в разделе автозагрузки приложений в параметрах Windows.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Локальная обработка ИИ</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Изображения обрабатываются на вашем устройстве. Перед первой задачей ИИ нужно подтвердить уведомление об использовании и правах. Это не разрешение Windows.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Системный звук и микрофон</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Встроенные функции сейчас не захватывают системный звук или сигнал микрофона.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Разрешения веб-обоев</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Веб-обои могут запрашивать дополнительные разрешения через браузер. Предоставляйте их только доверенному содержимому.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Разрешено</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Отключено пользователем</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Заблокировано Windows или политикой</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Ещё не разрешено</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Не объявлено в этом пакете</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Включено политикой</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Запись автозапуска добавлена; включение проверьте в Windows</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Запись автозапуска не добавлена</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Проверьте в параметрах Windows</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Статус недоступен</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Управляется правилами воспроизведения</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Уведомление подтверждено</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Уведомление ещё не подтверждено</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Не используется встроенными функциями</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Управляется браузером</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Не удалось открыть параметры Windows. Откройте их вручную и повторите попытку.</value></data>
 </root>

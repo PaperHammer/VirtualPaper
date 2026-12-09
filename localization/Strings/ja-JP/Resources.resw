@@ -2449,4 +2449,41 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>ピントの合う範囲を鮮明に保ち、ほかの奥行きをぼかします。視差は不要です。</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 は背景、100 は手前にピントを合わせます。</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>値を小さくすると、鮮明な奥行きの範囲が狭くなります。調整中はピントの合わない領域だけが一時的に暗くなります。</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>プライバシーと権限</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>管理</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows の設定</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>説明を読む</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>位置情報</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>時刻連動の壁紙で日の出・日の入りを計算します。取得できない場合は既定の場所を使います。EXE 版のプレーヤー権限は Windows の設定で確認してください。</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>壁紙への入力</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>対話型の壁紙に渡す入力だけを設定します。アプリの実行中はスクリーンセーバー用のマウス・キーボード操作検出が常に有効です。「オフ」や「マウスのみ」でも影響しません。</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>マウス</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>マウスとキーボード</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>デスクトップ以外でもポインター移動を渡す</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>前面アプリの検出</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>再生ルールは前面のウィンドウやアプリを確認し、壁紙を一時停止・ミュートします。「パフォーマンス」で設定できます。</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>スタートアップ</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>サインイン時に Virtual Paper を起動します。EXE 版では起動項目の追加有無を表示します。有効かどうかは Windows の「スタートアップ アプリ」で確認してください。</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>ローカル AI 処理</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>画像はデバイス内で処理します。初回の AI タスクでは利用と権利の説明を確認します。Windows の権限とは異なります。</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>システム音声とマイク</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>内蔵機能は現在、システム音声やマイク入力を収集しません。</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web 壁紙の権限</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web 壁紙はブラウザーを通じて追加の権限を求める場合があります。信頼できるコンテンツだけに許可してください。</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>許可済み</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>ユーザーが無効化</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Windows またはポリシーでブロック</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>未許可</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>このパッケージで未宣言</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>ポリシーで有効化</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>起動項目を追加済み・有効かは Windows で確認</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>起動項目は未追加</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Windows の設定で確認</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>状態を取得できません</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>再生ルールで管理</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>説明を確認済み</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>説明は未確認</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>内蔵機能では未使用</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>ブラウザーで管理</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows の設定を開けませんでした。手動で設定を開いて再試行してください。</value></data>
 </root>

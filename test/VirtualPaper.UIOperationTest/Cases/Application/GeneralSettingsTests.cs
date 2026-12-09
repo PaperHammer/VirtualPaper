@@ -14,6 +14,8 @@ internal static class GeneralSettingsTests {
         await session.StartAsync(settings => {
             settings.ApplicationTheme = AppTheme.Light;
             settings.SystemBackdrop = AppSystemBackdrop.Default;
+            settings.InputForward = (InputForwardMode)99;
+            settings.MouseInputMovAlways = false;
         });
         context.Evidence["CoreProcessId"] = session.CoreId;
         var ui = await session.OpenUiAsync();
@@ -68,6 +70,7 @@ internal static class GeneralSettingsTests {
             && json["SystemBackdrop"]?.GetValue<string>() == nameof(AppSystemBackdrop.Acrylic)
             && json["IsAutoStart"]?.GetValue<bool>() == true && json["Language"]?.GetValue<string>() == "zh-CN");
         Check(!ui.HasExited && ui.Id == languageUiId, "Changing language restarted the UI process");
+        await VerifyPrivacyInputAsync(session, root);
         await Task.Run(() => {
             ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.System"));
             ApplicationUi.Find(root, "Settings.System.ExportLogs", visible: true);
@@ -153,6 +156,51 @@ internal static class GeneralSettingsTests {
         context.Evidence["AdditionalLanguageReopened"] = finalLanguage;
         context.Evidence["AutoStartOsRegistrationTested"] = false;
         context.Evidence["BackdropPixelsAndAboutImageDecodeVerified"] = false;
+    }
+
+    private static async Task VerifyPrivacyInputAsync(AppProcessSession session, AutomationElement root) {
+        var before = await session.Settings.GetSettingsAsync(new Empty());
+        string off = LocalizedTestStrings.Read(AppContext.BaseDirectory, "zh-CN", Constants.I18n.Text_Off);
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
+            var location = ApplicationUi.Find(root, "Settings.Privacy.Location.Status");
+            Check(!string.IsNullOrWhiteSpace(location.Current.Name) && !location.Current.Name.StartsWith("Settings_Privacy_"),
+                "Privacy location status was not localized");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Settings.Privacy.Input.Manage"));
+            var dialog = ApplicationUi.Find(root, "Settings.Privacy.Input.Dialog", visible: true);
+            var mode = ApplicationUi.Find(dialog, "Settings.Privacy.Input.Mode");
+            Check(ApplicationUi.SelectedLabel(mode) == off, "Unknown input mode did not get a safe editor default");
+            ApplicationUi.SelectComboIndex(mode, 2, 3);
+            ((TogglePattern)ApplicationUi.Find(dialog, "Settings.Privacy.Input.OutsideDesktop")
+                .GetCurrentPattern(TogglePattern.Pattern)).Toggle();
+            ApplicationUi.Invoke(ApplicationUi.Find(dialog, "CloseButton", visible: true));
+            ApplicationUi.WaitUntilGone(root, "Settings.Privacy.Input.Dialog");
+        });
+        Check(before.Equals(await session.Settings.GetSettingsAsync(new Empty())), "Cancelling privacy input changed Core settings");
+        await Task.Run(() => {
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Settings.Privacy.Input.Manage"));
+            var dialog = ApplicationUi.Find(root, "Settings.Privacy.Input.Dialog", visible: true);
+            Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(dialog, "Settings.Privacy.Input.Mode")) == off,
+                "Cancelled input choice leaked into the next editor");
+            Check(!ApplicationUi.Find(dialog, "Settings.Privacy.Input.OutsideDesktop", enabled: false).Current.IsEnabled,
+                "Pointer forwarding outside the desktop remained enabled for Off");
+            ApplicationUi.Invoke(ApplicationUi.Find(dialog, "PrimaryButton", visible: true));
+        });
+        await AppProcessSession.WaitAsync(async () => {
+            var settings = await session.Settings.GetSettingsAsync(new Empty(), deadline: DateTime.UtcNow.AddSeconds(1));
+            return (int)settings.InputForward == (int)InputForwardMode.off && !settings.MouseInputMovAlways;
+        }, "Privacy input choice saved through Core");
+        var saved = await session.Settings.GetSettingsAsync(new Empty());
+        await Task.Run(() => {
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Settings.Privacy.Foreground.Manage"));
+            Check(ApplicationUi.Find(root, "Settings.Tab.Performance").GetCurrentPattern(SelectionItemPattern.Pattern)
+                is SelectionItemPattern { Current.IsSelected: true }, "Privacy management did not synchronize the settings tab");
+            ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
+            Check(ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == off,
+                "Privacy input status did not survive leaving and reopening the page");
+        });
+        Check(saved.Equals(await session.Settings.GetSettingsAsync(new Empty())),
+            "Reopening Privacy or following a management link changed settings without an explicit choice");
     }
 
     private static async Task VerifyLegalDocumentsAsync(UiTestContext context, AutomationElement root, nint ownerWindow, string locale, List<string> samples) {

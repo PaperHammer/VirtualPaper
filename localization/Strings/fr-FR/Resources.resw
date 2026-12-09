@@ -2449,4 +2449,41 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Garde la zone de mise au point nette et floute les autres profondeurs, avec ou sans parallaxe.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 fait la mise au point sur le fond ; 100 sur le premier plan.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Une valeur basse réduit la plage de profondeur nette. Pendant le réglage, les zones hors mise au point sont temporairement assombries ; les zones nettes restent inchangées.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Confidentialité et autorisations</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Gérer</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Paramètres Windows</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Lire la notice</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Localisation</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Les fonds liés à l’heure utilisent la position pour calculer le lever et le coucher du soleil. Sinon, un lieu par défaut est utilisé. Pour la version EXE, vérifiez l’accès des lecteurs dans Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Entrées des fonds d’écran</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Contrôle uniquement les entrées transmises aux fonds interactifs. Tant que l’application fonctionne, l’écran de veille détecte toujours l’activité de la souris et du clavier, même avec Désactivé ou Souris uniquement.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Souris</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Souris et clavier</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Transmettre aussi les mouvements du pointeur hors du bureau</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Applications au premier plan</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Les règles de lecture examinent la fenêtre et l’application actives pour suspendre ou couper le son des fonds. Gérez-les dans Performances.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Démarrage</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Lancer Virtual Paper à la connexion. Pour la version EXE, cette page indique si une entrée de démarrage a été ajoutée. Vérifiez son activation dans les paramètres de démarrage de Windows.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Traitement IA local</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Les images sont traitées sur votre appareil. La première tâche IA demande de confirmer la notice d’utilisation et de droits, et non une autorisation Windows.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Audio système et microphone</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Les fonctions intégrées ne capturent actuellement ni l’audio système ni le microphone.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Autorisations des fonds Web</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Les fonds Web peuvent demander des accès supplémentaires via le navigateur. Autorisez uniquement les contenus de confiance.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Autorisé</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Désactivé par l’utilisateur</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Bloqué par Windows ou une stratégie</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Pas encore autorisé</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Non déclaré par ce package</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Activé par une stratégie</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Entrée de démarrage ajoutée ; activation à vérifier dans Windows</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Aucune entrée de démarrage ajoutée</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Vérifier dans les paramètres Windows</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>État indisponible</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Géré par les règles de lecture</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Notice confirmée</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Notice non confirmée</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Non utilisé par les fonctions intégrées</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Géré par le navigateur</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Impossible d’ouvrir les paramètres Windows. Ouvrez-les manuellement et réessayez.</value></data>
 </root>

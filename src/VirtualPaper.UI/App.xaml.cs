@@ -117,6 +117,8 @@ namespace VirtualPaper.UI {
                 .AddTransient<OtherSettingViewModel>()
                 .AddTransient<PerformanceSettingViewModel>()
                 .AddTransient<SystemSettingViewModel>()
+                .AddTransient<PrivacySettingViewModel>()
+                .AddSingleton<AppSettingsPanel.Utils.IPrivacyStatusReader, AppSettingsPanel.Utils.PrivacyStatusReader>()
                 .AddSingleton<WpSettingsViewModel>()
                 .AddSingleton<ScreenSaverViewModel>()
                 .AddTransient<LockScreenViewModel>()

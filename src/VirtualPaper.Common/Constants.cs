@@ -172,6 +172,43 @@ namespace VirtualPaper.Common {
         }
 
         public static class I18n {
+            public const string Settings_Privacy_Tab = nameof(Settings_Privacy_Tab);
+            public const string Settings_Privacy_Manage = nameof(Settings_Privacy_Manage);
+            public const string Settings_Privacy_WindowsSettings = nameof(Settings_Privacy_WindowsSettings);
+            public const string Settings_Privacy_Review = nameof(Settings_Privacy_Review);
+            public const string Settings_Privacy_Location = nameof(Settings_Privacy_Location);
+            public const string Settings_Privacy_LocationDescription = nameof(Settings_Privacy_LocationDescription);
+            public const string Settings_Privacy_Input = nameof(Settings_Privacy_Input);
+            public const string Settings_Privacy_InputDescription = nameof(Settings_Privacy_InputDescription);
+            public const string Settings_Privacy_Mouse = nameof(Settings_Privacy_Mouse);
+            public const string Settings_Privacy_MouseKeyboard = nameof(Settings_Privacy_MouseKeyboard);
+            public const string Settings_Privacy_MouseOutside = nameof(Settings_Privacy_MouseOutside);
+            public const string Settings_Privacy_Foreground = nameof(Settings_Privacy_Foreground);
+            public const string Settings_Privacy_ForegroundDescription = nameof(Settings_Privacy_ForegroundDescription);
+            public const string Settings_Privacy_Startup = nameof(Settings_Privacy_Startup);
+            public const string Settings_Privacy_StartupDescription = nameof(Settings_Privacy_StartupDescription);
+            public const string Settings_Privacy_Ai = nameof(Settings_Privacy_Ai);
+            public const string Settings_Privacy_AiDescription = nameof(Settings_Privacy_AiDescription);
+            public const string Settings_Privacy_Audio = nameof(Settings_Privacy_Audio);
+            public const string Settings_Privacy_AudioDescription = nameof(Settings_Privacy_AudioDescription);
+            public const string Settings_Privacy_Web = nameof(Settings_Privacy_Web);
+            public const string Settings_Privacy_WebDescription = nameof(Settings_Privacy_WebDescription);
+            public const string Settings_Privacy_Allowed = nameof(Settings_Privacy_Allowed);
+            public const string Settings_Privacy_DeniedByUser = nameof(Settings_Privacy_DeniedByUser);
+            public const string Settings_Privacy_DeniedBySystem = nameof(Settings_Privacy_DeniedBySystem);
+            public const string Settings_Privacy_NotRequested = nameof(Settings_Privacy_NotRequested);
+            public const string Settings_Privacy_NotDeclared = nameof(Settings_Privacy_NotDeclared);
+            public const string Settings_Privacy_EnabledByPolicy = nameof(Settings_Privacy_EnabledByPolicy);
+            public const string Settings_Privacy_Registered = nameof(Settings_Privacy_Registered);
+            public const string Settings_Privacy_NotRegistered = nameof(Settings_Privacy_NotRegistered);
+            public const string Settings_Privacy_CheckWindows = nameof(Settings_Privacy_CheckWindows);
+            public const string Settings_Privacy_Unknown = nameof(Settings_Privacy_Unknown);
+            public const string Settings_Privacy_AppControlled = nameof(Settings_Privacy_AppControlled);
+            public const string Settings_Privacy_Acknowledged = nameof(Settings_Privacy_Acknowledged);
+            public const string Settings_Privacy_NotAcknowledged = nameof(Settings_Privacy_NotAcknowledged);
+            public const string Settings_Privacy_NotUsed = nameof(Settings_Privacy_NotUsed);
+            public const string Settings_Privacy_BrowserControlled = nameof(Settings_Privacy_BrowserControlled);
+            public const string Settings_Privacy_OpenFailed = nameof(Settings_Privacy_OpenFailed);
             public const string Settings_WallpaperTransition_None = nameof(Settings_WallpaperTransition_None);
             public const string Settings_WallpaperTransition_Fade = nameof(Settings_WallpaperTransition_Fade);
             public const string Settings_WallpaperTransition_Slide = nameof(Settings_WallpaperTransition_Slide);

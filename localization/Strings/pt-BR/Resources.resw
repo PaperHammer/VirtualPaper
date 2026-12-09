@@ -2449,4 +2449,41 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Mantém a faixa de foco nítida e suaviza outras profundidades, com ou sem paralaxe.</value></data>
   <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 foca o fundo; 100, o primeiro plano.</value></data>
   <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Valores menores reduzem a faixa de profundidade nítida. Durante o ajuste, as áreas fora de foco escurecem temporariamente; as áreas em foco permanecem iguais.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Privacidade e permissões</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Gerenciar</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Configurações do Windows</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Ler aviso</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Localização</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Papéis de parede sensíveis ao horário usam a localização para calcular o nascer e o pôr do sol. Se indisponível, usam um local padrão. Na versão EXE, confira o acesso do player no Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Entrada do papel de parede</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Controla apenas a entrada enviada aos papéis de parede interativos. Enquanto o aplicativo está em execução, a detecção de atividade do mouse e teclado para o protetor de tela permanece ativa, mesmo com Desativado ou Somente mouse.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Mouse</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Mouse e teclado</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Encaminhar movimentos do ponteiro também fora da área de trabalho</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Aplicativos em primeiro plano</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>As regras verificam a janela e o aplicativo ativos para pausar ou silenciar os papéis de parede. Gerencie-as em Desempenho.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Inicialização</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Inicia o Virtual Paper ao entrar. Na versão EXE, esta página mostra se uma entrada de inicialização foi adicionada. Confira se ela está ativada nos aplicativos de inicialização das configurações do Windows.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Processamento local de IA</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>As imagens são processadas no seu dispositivo. A primeira tarefa de IA pede a confirmação do aviso de uso e direitos; não é uma permissão do Windows.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Áudio do sistema e microfone</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Os recursos integrados atualmente não capturam o áudio do sistema nem a entrada do microfone.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Permissões de papéis de parede Web</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Papéis de parede Web podem solicitar acesso adicional pelo navegador. Autorize apenas conteúdos confiáveis.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Permitido</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Desativado pelo usuário</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Bloqueado pelo Windows ou por política</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Ainda não autorizado</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Não declarado por este pacote</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Ativado por política</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Entrada de inicialização adicionada; confira a ativação no Windows</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Nenhuma entrada de inicialização adicionada</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Confira nas configurações do Windows</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Status indisponível</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Gerenciado por regras de reprodução</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Aviso confirmado</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Aviso ainda não confirmado</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Não usado pelos recursos integrados</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Gerenciado pelo navegador</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Não foi possível abrir as configurações do Windows. Abra-as manualmente e tente novamente.</value></data>
 </root>

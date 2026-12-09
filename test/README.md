@@ -1,5 +1,9 @@
 # Testing and local acceptance
 
+`-Module Privacy` independently verifies the real privacy page without depending on mouse-back navigation: input save/cancel and unknown-value fallback, management/tab synchronization, consent cancellation, ten UI languages in both themes and reopening. It does not enable audio capture or modify Windows permissions.
+
+System audio capture has an explicit opt-in real-device module: `pwsh -NoProfile -File test/Run-UIOperationTests.ps1 -Configuration Release -NoBuild -Module SystemAudio -TimeoutSeconds 300 -ReportPath TestResults/system-audio-ui/ui.json`. Run it only with permission to analyze the current system output. It uses the real consent dialog, a quiet in-memory synthetic tone, three UI reopen cycles, revoke/zeroing and normal Core restart. It checks that no recording files are left in the isolated profile. Standard and Extended suites do not enable capture. Device switching, unplug/replug and OS access denial remain separate hardware checks; a silent observation is reported without silencing other applications.
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 The local test chain combines MSTest project tests, real installer acceptance and WinUI interaction tests. Start with `Run-Tests.ps1` for the complete flow; the focused runners below reuse its individual stages.

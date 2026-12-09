@@ -1,5 +1,9 @@
 # 测试与本地完整验收
 
+`-Module Privacy` 独立验收真实隐私页，不依赖鼠标返回导航：输入保存／取消与未知值兜底、管理入口与标签同步、取消音频同意、十种语言和亮暗主题及重开。不会开启音频采集或修改 Windows 权限。
+
+系统音频采集提供显式选择的实机模块：`pwsh -NoProfile -File test/Run-UIOperationTests.ps1 -Configuration Release -NoBuild -Module SystemAudio -TimeoutSeconds 300 -ReportPath TestResults/system-audio-ui/ui.json`。仅在已获准分析当前系统声音时执行。使用真实同意弹窗、内存中的低音量合成音，覆盖三轮 UI 重开、撤销清零及 Core 正常重启恢复，检查隔离配置目录未产生录音文件。Standard／Extended 套件不默认开启采集。设备切换、拔插和系统拒绝仍需单独检查；无声状态按实际观察记录，不会关闭其他应用的声音。
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 构建使用根目录 `global.json` 选定的 .NET 10 SDK。EXE 首次安装及升级（含静默更新）均检测并补装 x64 .NET 10 Desktop Runtime 及 Web 预览使用的 ASP.NET Core 10 Runtime；MSIX 为每个进程自带已修补的 .NET 10。产物测试检查四个 EXE 的运行时配置，MSIX 包校验拒绝缺失或错误版本的自包含运行时。跨版本验收分别读取两份源码的目标框架，支持 .NET 8 → .NET 10 升级。

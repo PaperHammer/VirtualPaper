@@ -178,7 +178,8 @@ try {
 # Read the registered cases independently of the report-gate policy.
 $source = Get-Content -LiteralPath "$PSScriptRoot/VirtualPaper.UIOperationTest/App.xaml.cs" -Raw
 $extendedCases = @([regex]::Matches($source, 'new UiTestCase\("([^"]+)"') | ForEach-Object { $_.Groups[1].Value } |
-    Where-Object { $_ -notlike 'Application.MsixProfile.*' -and $_ -cne 'Application.ScreenSaverIdle.RealIdleInputWakeAndRepeat' })
+    Where-Object { $_ -notlike 'Application.MsixProfile.*' -and $_ -cne 'Application.ScreenSaverIdle.RealIdleInputWakeAndRepeat' -and
+        $_ -cne 'Application.SystemAudio.ConsentCaptureRevokeAndRestart' -and $_ -cne 'Application.Privacy.InputConsentAndReopen' })
 Assert-Equal ($extendedCases.Count -gt 0) $true 'Extended registration inventory must not be empty'
 $requiredCases = @(Get-RequiredExtendedUICases)
 Assert-Equal (@($requiredCases | Sort-Object -Unique).Count) $requiredCases.Count 'Required cases must be unique'

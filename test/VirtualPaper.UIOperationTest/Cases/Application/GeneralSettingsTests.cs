@@ -9,6 +9,83 @@ using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
 namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class GeneralSettingsTests {
+    public static async Task PrivacyInputAndReopenAsync(UiTestContext context) {
+        await using var session = new AppProcessSession();
+        await session.StartAsync(settings => {
+            settings.Language = "zh-CN";
+            settings.ApplicationTheme = AppTheme.Light;
+            settings.SystemBackdrop = AppSystemBackdrop.Default;
+            settings.InputForward = (InputForwardMode)99;
+            settings.MouseInputMovAlways = false;
+        });
+        var ui = await session.OpenUiAsync();
+        var root = await Task.Run(() => OpenGeneral(ui.MainWindowHandle));
+        await VerifyPrivacyInputAsync(session, root);
+        context.Evidence["PrivacyInputCancelSaveFallbackAndManagementVerified"] = true;
+        // 外部设置变化后，真实切出再激活窗口，验证页面会重新读取状态
+        var updated = await session.Settings.GetSettingsAsync(new Empty());
+        updated.InputForward = (VirtualPaper.Grpc.Service.CommonModels.Grpc_InputForwardMode)(int)InputForwardMode.mouse;
+        await session.Settings.SetSettingsAsync(updated);
+        await context.ActivateHostAsync();
+        await Task.Run(() => ApplicationUi.ActivateOwnedWindowAsync(ui.MainWindowHandle));
+        string mouse = LocalizedTestStrings.Read(AppContext.BaseDirectory, "zh-CN", Constants.I18n.Settings_Privacy_Mouse);
+        await AppProcessSession.WaitAsync(() => Task.Run(() =>
+            ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == mouse), "Refresh privacy status on window activation");
+        updated.InputForward = (VirtualPaper.Grpc.Service.CommonModels.Grpc_InputForwardMode)(int)InputForwardMode.off;
+        await session.Settings.SetSettingsAsync(updated);
+        await Task.Run(() => {
+            var transform = (TransformPattern)root.GetCurrentPattern(TransformPattern.Pattern);
+            Check(transform.Current.CanResize, "Privacy window cannot be resized");
+            transform.Resize(1024, 760);
+            var size = root.Current.BoundingRectangle;
+            context.Evidence["PrivacySmallWindowActual"] = new { size.Width, size.Height };
+        });
+        context.Evidence["PrivacyActivationRefreshVerified"] = true;
+        context.Evidence["PrivacySmallWindow"] = "1024 x 760 requested";
+        var captures = new List<string>();
+        for (int theme = 0; theme < 2; theme++) {
+            if (theme == 1) {
+                await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Theme")));
+                await AppProcessSession.WaitAsync(async () =>
+                    (int)(await session.Settings.GetSettingsAsync(new Empty())).ApplicationTheme == (int)AppTheme.Dark, "Switch privacy page to dark theme");
+            }
+            for (int languageIndex = 0; languageIndex < SupportedLanguages.Languages.Count; languageIndex++) {
+                var language = SupportedLanguages.Languages[languageIndex];
+                string locale = language.Codes[0];
+                await Task.Run(() => {
+                    ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.General"));
+                    ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "Settings.General.Language"), languageIndex, SupportedLanguages.Languages.Count);
+                });
+                await AppProcessSession.WaitForJsonAsync(session.SettingsPath, json => json["Language"]?.GetValue<string>() == locale);
+                string off = LocalizedTestStrings.Read(AppContext.BaseDirectory, locale, Constants.I18n.Text_Off);
+                await Task.Run(() => {
+                    ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
+                    Check(ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == off, "Input status did not follow " + locale);
+                    Check(ApplicationUi.Find(root, "Settings.Privacy.Audio.Status").Current.Name == off, "Audio status did not follow " + locale);
+                    if (locale is "zh-CN" or "ru-RU") {
+                        ApplicationUi.BringIntoView(ApplicationUi.Find(root, "Settings.Privacy.Audio.Status"));
+                        string capture = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", $"privacy-{locale}-{theme}.png");
+                        WindowSnapshot.Save(ui.MainWindowHandle, capture);
+                        captures.Add(capture);
+                    }
+                });
+            }
+        }
+        await session.CloseUiAsync();
+        ui = await session.OpenUiAsync();
+        await Task.Run(() => {
+            root = OpenGeneral(ui.MainWindowHandle);
+            ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
+            ApplicationUi.BringIntoView(ApplicationUi.Find(root, "Settings.Privacy.Audio.Manage"));
+        });
+        Check(!(await session.Settings.GetSettingsAsync(new Empty())).SystemAudioCaptureEnabled, "Reopening Privacy enabled capture");
+        await session.StopAsync();
+        session.RecordEvidence(context);
+        Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Privacy test logged runtime errors");
+        context.Evidence["PrivacyLanguagesAndBothThemesVerified"] = SupportedLanguages.Languages.Select(item => item.Codes[0]).ToArray();
+        context.Evidence["PrivacyScreenshots"] = captures;
+    }
+
     public static async Task SaveLanguageThemeAndReopenAsync(UiTestContext context) {
         await using var session = new AppProcessSession();
         await session.StartAsync(settings => {
@@ -198,9 +275,15 @@ internal static class GeneralSettingsTests {
             ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
             Check(ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == off,
                 "Privacy input status did not survive leaving and reopening the page");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Settings.Privacy.Audio.Manage"));
+            var consent = ApplicationUi.Find(root, "Settings.Privacy.Audio.Consent", visible: true);
+            ApplicationUi.Invoke(ApplicationUi.Find(consent, "CloseButton", visible: true));
+            ApplicationUi.WaitUntilGone(root, "Settings.Privacy.Audio.Consent");
         });
         Check(saved.Equals(await session.Settings.GetSettingsAsync(new Empty())),
             "Reopening Privacy or following a management link changed settings without an explicit choice");
+        Check(!(await session.Settings.GetSettingsAsync(new Empty())).SystemAudioCaptureEnabled,
+            "Dismissing the audio consent prompt enabled capture");
     }
 
     private static async Task VerifyLegalDocumentsAsync(UiTestContext context, AutomationElement root, nint ownerWindow, string locale, List<string> samples) {

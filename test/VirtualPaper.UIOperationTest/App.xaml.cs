@@ -84,6 +84,11 @@ public partial class App : Application {
             cases = [.. cases,
                 new UiTestCase("Application.MsixProfile.Prepare", MsixProfileTests.PrepareAsync),
                 new UiTestCase("Application.MsixProfile.Verify", MsixProfileTests.VerifyAsync)];
+        // 真实音频采集只由明确选择的模块执行，普通与扩展验收不默认授权
+        if (commandLine.Length == 5 && commandLine[3] == "--module" && commandLine[4] == "SystemAudio")
+            cases = [.. cases, new UiTestCase("Application.SystemAudio.ConsentCaptureRevokeAndRestart", SystemAudioTests.RunAsync)];
+        if (commandLine.Length == 5 && commandLine[3] == "--module" && commandLine[4] == "Privacy")
+            cases = [.. cases, new UiTestCase("Application.Privacy.InputConsentAndReopen", GeneralSettingsTests.PrivacyInputAndReopenAsync)];
         if (commandLine.Length == 5 && commandLine[3] == "--module")
             cases = cases.Where(test => test.Name == commandLine[4] || test.Name.StartsWith(commandLine[4] + ".", StringComparison.Ordinal) ||
                 test.Name == "Application." + commandLine[4] ||

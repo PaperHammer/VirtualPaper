@@ -8,6 +8,7 @@ using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
 using VirtualPaper.IntelligentPanel.Views.StyleTransferComp;
 using VirtualPaper.IntelligentPanel.Views.SuperResolutionComp;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.UIComponent.Input;
 using VirtualPaper.UIComponent.Utils;
 using VirtualPaper.UIOperationTest.Infrastructure;
@@ -19,7 +20,8 @@ namespace VirtualPaper.UIOperationTest.Cases;
 internal static class LocalizationLayoutTests {
     public static async Task RunAsync(UiTestContext context) {
         var previousServices = AppServiceLocator.Services;
-        using var services = new ServiceCollection().AddTransient<StyleTransferAddTaskViewModel>()
+        using var services = new ServiceCollection().AddSingleton(previousServices.GetRequiredService<IMediaEnhancementService>())
+            .AddTransient<StyleTransferAddTaskViewModel>()
             .AddTransient<SuperResolutionAddTaskViewModel>().BuildServiceProvider();
         AppServiceLocator.Services = services;
         LocalizationTestPage? page = null;

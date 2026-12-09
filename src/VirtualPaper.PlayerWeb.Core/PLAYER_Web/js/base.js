@@ -48,6 +48,9 @@ function propertyListener(propertyType, val) {
         case "AtmosphereStyle":
             window.vpAtmosphere?.setStyle(Number(val));
             return;
+        case "AtmosphereMusicReactive":
+            window.vpAtmosphere?.setAudioReactive(val === true || val === 'true');
+            return;
         case "Volume":
             volume = parseFloat(val);
             break;
@@ -72,6 +75,11 @@ function propertyListener(propertyType, val) {
     }
 
     return applyFilter();
+}
+
+// Only normalized volume reaches this page; authorization remains owned by Core.
+function systemAudioChanged(peak, rms) {
+    window.vpAtmosphere?.setAudioLevels(Number(peak), Number(rms));
 }
 
 function applyFilter() {

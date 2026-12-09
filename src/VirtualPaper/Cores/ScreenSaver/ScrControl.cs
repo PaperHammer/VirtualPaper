@@ -15,6 +15,8 @@ using VirtualPaper.Services.Interfaces;
 using VirtualPaper.Utils.Interfcaes;
 using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Cores.Monitor;
+using VirtualPaper.Common.Runtime.Audio;
+using VirtualPaper.Cores.SystemAudio;
 
 namespace VirtualPaper.Cores.ScreenSaver {
     public partial class ScrControl : IScrControl {
@@ -24,7 +26,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         public ScrControl(IUserSettingsService userSettings,
             IRawInputMsg msgWindow, IDispatcherTimer dispatcherTimer, INativeService nativeService,
             IProcessLauncher processLauncher, IJobService jobService, ScreenSaverPlaybackFactory playbackFactory, IMonitorManager monitors,
-            IScreenSaverEnvironment environment, TimeProvider? timeProvider = null) {
+            IScreenSaverEnvironment environment, TimeProvider? timeProvider = null, ISystemAudioSource? systemAudio = null) {
             _userSettings = userSettings;
             _msgWindow = msgWindow;
             _nativeService = nativeService;
@@ -33,6 +35,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             _playbackFactory = playbackFactory;
             _monitors = monitors;
             _environment = environment;
+            _systemAudio = systemAudio;
             _monitors.MonitorUpdated += Monitors_Updated;
             _dispatcherTimer = dispatcherTimer;
             _timeProvider = timeProvider ?? TimeProvider.System;
@@ -260,6 +263,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void StopProc(ProcessSession session, bool lockWorkstation) {
             if (session.IsStopping) return;
             session.IsStopping = true;
+            session.Audio?.Dispose();
             session.Ready.TrySetResult(false);
             session.Lifetime.Cancel();
             if (!session.Launched) { CleanupProc(session); RestartTimer(); return; }
@@ -301,6 +305,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private void CleanupProc(ProcessSession session, bool processExited = false) {
             if (session.Cleaned) return;
             session.IsStopping = true;
+            session.Audio?.Dispose();
             session.Lifetime.Cancel();
             session.InitialReady.TrySetCanceled(session.Token);
             session.Ready.TrySetResult(false);
@@ -333,10 +338,22 @@ namespace VirtualPaper.Cores.ScreenSaver {
 
         private void Proc_OutputDataReceived(ProcessSession session, ProcessOutputEventArgs e) {
             if (string.IsNullOrEmpty(e.Data)) return;
-            ArcLog.GetLogger<ScrControl>().Info($"ScreenSaver: {e.Data}");
             IpcMessage? message;
             try { message = JsonSerializer.Deserialize(e.Data, IpcMessageContext.Default.IpcMessage); }
             catch (JsonException ex) { ArcLog.GetLogger<ScrControl>().Warn($"Invalid ScreenSaver message: {ex.Message}"); return; }
+            if (message is VirtualPaperAudioSubscription or VirtualPaperAudioAcknowledgement) {
+                lock (_lifecycleLock) {
+                    if (!ReferenceEquals(_session, session) || session.IsStopping) return;
+                    if (message is VirtualPaperAudioSubscription && _systemAudio != null)
+                        session.Audio ??= new SystemAudioIpcPublisher(_systemAudio, command => {
+                            if (!session.Token.IsCancellationRequested)
+                                _processLauncher.WriteStdin(JsonSerializer.Serialize(command, IpcMessageContext.Default.IpcMessage));
+                        });
+                    session.Audio?.Handle(message);
+                }
+                return;
+            }
+            ArcLog.GetLogger<ScrControl>().Info($"ScreenSaver: {e.Data}");
             if (message is not VirtualPaperMessageWallpaperLoaded loaded) return;
             lock (_lifecycleLock) {
                 if (!ReferenceEquals(_session, session) || session.IsStopping) return;
@@ -443,6 +460,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
             public Task PlaybackTask = Task.CompletedTask;
             public TaskCompletionSource<bool> InitialReady { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
             public WallpaperUpdateRequest? Update;
+            public SystemAudioIpcPublisher? Audio;
             public bool Launched;
             public string? DisplayLayout;
             public bool KeepOnContentFailure, PlaybackFinished, Cleaned;
@@ -462,6 +480,7 @@ namespace VirtualPaper.Cores.ScreenSaver {
         private readonly ScreenSaverPlaybackFactory _playbackFactory;
         private readonly IMonitorManager _monitors;
         private readonly IScreenSaverEnvironment _environment;
+        private readonly ISystemAudioSource? _systemAudio;
         private readonly IUserSettingsService _userSettings;
         private readonly IRawInputMsg _msgWindow;
         private readonly INativeService _nativeService;

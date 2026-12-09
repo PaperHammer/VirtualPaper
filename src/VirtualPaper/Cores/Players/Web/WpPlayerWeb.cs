@@ -5,6 +5,8 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Extensions;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.Audio;
+using VirtualPaper.Cores.SystemAudio;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -24,7 +26,8 @@ namespace VirtualPaper.Cores.Players.Web {
         public string StartArgs { get; private set; } = null!;
         public EventHandler? Closing { get; set; }
 
-        public WpPlayerWeb(IWpPlayerData data, IMonitor? monitor, bool isPreview) {
+        public WpPlayerWeb(IWpPlayerData data, IMonitor? monitor, bool isPreview, ISystemAudioSource? systemAudio = null) {
+            _systemAudio = systemAudio;
             string workingDir = Path.Combine(
                 AppDomain.CurrentDomain.BaseDirectory,
                 Constants.WorkingDir.PlayerWeb);
@@ -184,6 +187,10 @@ namespace VirtualPaper.Cores.Players.Web {
         }
 
         private void Terminate() {
+            lock (_audioLock) {
+                _audioStopped = true;
+                _audioPublisher?.Dispose();
+            }
             try {
                 Proc.StandardInput?.Close();
                 Closing?.Invoke(this, EventArgs.Empty);
@@ -195,14 +202,16 @@ namespace VirtualPaper.Cores.Players.Web {
         }
 
         public void SendMessage(IpcMessage obj) {
-            SendMessage(JsonSerializer.Serialize(obj, IpcMessageContext.Default.IpcMessage));
+            SendMessage(JsonSerializer.Serialize(obj, IpcMessageContext.Default.IpcMessage), obj is not VirtualPaperAudioState);
         }
 
-        private bool SendMessage(string msg) {
+        private bool SendMessage(string msg, bool log = true) {
             try {
-                DebugUtil.Output($"WpPlayerWeb Send: {msg} to {ProcWindowHandle}");
-                Proc?.StandardInput.WriteLine(msg);
-                Proc?.StandardInput.Flush();
+                if (log) DebugUtil.Output($"WpPlayerWeb Send: {msg} to {ProcWindowHandle}");
+                lock (_stdinLock) {
+                    Proc?.StandardInput.WriteLine(msg);
+                    Proc?.StandardInput.Flush();
+                }
                 return true;
             }
             catch (Exception e) {
@@ -215,8 +224,19 @@ namespace VirtualPaper.Cores.Players.Web {
         private void Proc_OutputDataReceived(object sender, DataReceivedEventArgs e) {
             //When the redirected stream is closed, a null line is sent to the event handler.
             if (!string.IsNullOrEmpty(e.Data)) {
+                IpcMessage obj;
                 try {
-                    if (JsonSerializer.Deserialize(e.Data, IpcMessageContext.Default.IpcMessage) is VirtualPaperMessageConsole messageConsole && messageConsole.MsgType == ConsoleMessageType.Error) {
+                    obj = JsonSerializer.Deserialize(e.Data, IpcMessageContext.Default.IpcMessage) ?? throw new InvalidDataException("null msg received");
+                    if (obj is VirtualPaperAudioSubscription or VirtualPaperAudioAcknowledgement) {
+                        lock (_audioLock) {
+                            if (_isDisposed || IsExited || _audioStopped) return;
+                            if (obj is VirtualPaperAudioSubscription && _systemAudio != null)
+                                _audioPublisher ??= new SystemAudioIpcPublisher(_systemAudio, SendMessage);
+                            _audioPublisher?.Handle(obj);
+                        }
+                        return; // 音量回执不写日志，避免记录高频数据
+                    }
+                    if (obj is VirtualPaperMessageConsole messageConsole && messageConsole.MsgType == ConsoleMessageType.Error) {
                         App.Log.Error($"WpPlayerWeb-{_uniqueId}: {messageConsole.Message} form {ProcWindowHandle}");
                     }
                     else {
@@ -229,14 +249,6 @@ namespace VirtualPaper.Cores.Players.Web {
                     return;
                 }
 
-                IpcMessage obj;
-                try {
-                    obj = JsonSerializer.Deserialize(e.Data, IpcMessageContext.Default.IpcMessage) ?? throw new("null msg recieved");
-                }
-                catch (Exception ex) {
-                    App.Log.Error($"Ipcmessage parse Error: {ex.Message}");
-                    return;
-                }
                 if (!_isInitialized || !IsLoaded) {
                     if (obj.Type == MessageType.msg_hwnd) {
                         Exception? error = null;
@@ -305,6 +317,7 @@ namespace VirtualPaper.Cores.Players.Web {
         private void Dispose(bool disposing) {
             if (!_isDisposed) {
                 _isDisposed = true;
+                lock (_audioLock) _audioPublisher?.Dispose();
                 // 结束各阶段的等待，释放时不能留下仍在等待句柄、内容或截图的调用
                 Volatile.Read(ref _updateRequest)?.Fail();
                 _tcsProcessWait.TrySetResult(new ObjectDisposedException(nameof(WpPlayerWeb)));
@@ -315,7 +328,7 @@ namespace VirtualPaper.Cores.Players.Web {
                 }
                 Proc.Exited -= Proc_Exited;
                 Proc.OutputDataReceived -= Proc_OutputDataReceived;
-                try { Proc.StandardInput.Close(); }
+                try { lock (_stdinLock) Proc.StandardInput.Close(); }
                 // 未启动或已解除进程关联时无法读取 StandardInput，仍需完成其余释放
                 catch (InvalidOperationException) { }
                 finally {
@@ -336,6 +349,11 @@ namespace VirtualPaper.Cores.Players.Web {
         private static int _globalCount;
         private readonly int _uniqueId;
         private bool _isInitialized;
+        private readonly ISystemAudioSource? _systemAudio;
+        private readonly Lock _audioLock = new();
+        private readonly Lock _stdinLock = new();
+        private SystemAudioIpcPublisher? _audioPublisher;
+        private bool _audioStopped;
         private int _parallaxState = 0; // 0: 运行中, 1: 已暂停
         private int _playbackPaused = -1, _muted = -1;
         private RuntimeType _runtimeType;

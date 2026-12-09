@@ -241,6 +241,59 @@ for (const preset of [8, 9]) {
         assert.equal(scene.body.children.length, 0); assert.equal(scene.frames.size, 0); assert.equal(scene.listeners.size, 0);
     }
 }
-console.log('Atmosphere: defaults, presets, config dispatch, pause/visibility, resize/DPI, frame limit and disposal passed.');
+// Audio modulates live drawing only: it must not rebuild particles, sprites or saved intensity.
+{
+    const scene = browser(null, () => 0.5), audio = scene.window.vpAtmosphere;
+    const draws = [], effect = scene.window.vpAtmosphereEffects.presets[1];
+    const originalDraw = effect.draw;
+    effect.draw = (ctx, particles, options, sprite) => {
+        draws.push({ ...options, particles });
+        originalDraw(ctx, particles, options, sprite);
+    };
+    vm.runInContext(fs.readFileSync(path.join(root, 'js/base.js'), 'utf8'), scene.sandbox);
+    audio.setAudioReactive(true); audio.setAudioLevels(1, 1);
+    assert.equal(scene.frames.size, 0, 'audio alone cannot start an atmosphere or allocate a canvas');
+    assert.equal(scene.canvases.length, 0);
+    audio.setAudioReactive(false); audio.setPreset(1);
+    scene.tick(0); scene.tick(34);
+    const baseline = draws.at(-1), canvasCount = scene.canvases.length, gradientCount = scene.gradients.length;
+    assert.equal(baseline.scale, 1, 'music reaction is opt-in even when audio is available');
+    vm.runInContext("propertyListener('AtmosphereMusicReactive', 'true'); systemAudioChanged(1, 0.5);", scene.sandbox);
+    scene.tick(68);
+    const attack = draws.at(-1).scale;
+    for (let i = 3; i <= 32; i++) scene.tick(i * 34);
+    const loud = draws.at(-1);
+    assert.ok(attack > baseline.scale && attack < loud.scale, 'attack rises smoothly rather than jumping');
+    assert.ok(loud.opacity > baseline.opacity && loud.opacity <= 1);
+    assert.ok(loud.dt > baseline.dt && loud.scale <= 1.18, 'motion and size modulation stay bounded');
+    for (let i = 0; i < 1000; i++) audio.setAudioLevels(i / 1000, i / 2000);
+    scene.tick(33 * 34);
+    assert.equal(draws.at(-1).particles, baseline.particles, 'audio must reuse the existing particle array');
+    assert.equal(scene.canvases.length, canvasCount);
+    assert.equal(scene.gradients.length, gradientCount);
+    audio.setAudioLevels(0, 0); scene.tick(34 * 34);
+    assert.ok(draws.at(-1).scale > baseline.scale, 'silence releases smoothly');
+    for (let i = 35; i <= 150; i++) scene.tick(i * 34);
+    assert.equal(draws.at(-1).scale, baseline.scale);
+    assert.equal(draws.at(-1).opacity, baseline.opacity, 'silence returns to the saved base intensity');
+    vm.runInContext("propertyListener('AtmosphereMusicReactive', false); systemAudioChanged(1, 1);", scene.sandbox);
+    for (let i = 151; i <= 180; i++) scene.tick(i * 34);
+    assert.equal(draws.at(-1).scale, baseline.scale, 'wallpaper toggle suppresses available audio');
+    audio.setAudioReactive(true); audio.setAudioLevels(NaN, Infinity);
+    scene.tick(181 * 34);
+    assert.equal(draws.at(-1).scale, baseline.scale, 'invalid packets are treated as silence');
+    audio.dispose(); audio.setAudioLevels(1, 1); audio.setAudioReactive(true);
+    assert.equal(scene.frames.size, 0); assert.equal(scene.body.children.length, 0);
+}
+for (const preset of presetIds) {
+    const scene = browser(), audio = scene.window.vpAtmosphere;
+    audio.setPreset(preset); audio.setIntensity(100);
+    audio.setAudioReactive(true); audio.setAudioLevels(10, 10);
+    for (let i = 0; i < 90; i++) scene.tick(i * 34);
+    audio.setPaused(true); audio.setAudioLevels(0, 0);
+    assert.equal(scene.frames.size, 0, 'audio updates cannot resume paused playback');
+    audio.dispose();
+}
+console.log('Atmosphere: presets, music smoothing/opt-in/reuse, config dispatch, pause/visibility, resize/DPI, frame limit and disposal passed.');
 require('./test-time-perception.cjs');
 require('./test-player-content.cjs')().catch(error => { console.error(error); process.exitCode = 1; });

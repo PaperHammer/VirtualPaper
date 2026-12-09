@@ -2494,4 +2494,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>Захват системного звука</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>Включено; звук отсутствует</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Нет доступного устройства воспроизведения</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Реагировать на музыку</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Требуется разрешить захват системного звука в настройках конфиденциальности. Влияет только на атмосферные эффекты этих обоев.</value></data>
 </root>

@@ -241,6 +241,9 @@ namespace VirtualPaper.Common {
         [JsonPropertyOrder(16)]
         public AtmosphereIntensity AtmosphereIntensity { get; } = new();
 
+        [JsonPropertyOrder(17)]
+        public AtmosphereMusicReactive AtmosphereMusicReactive { get; } = new();
+
         public UniverseCostumise() {
             Saturation = new();
             Hue = new();
@@ -257,6 +260,7 @@ namespace VirtualPaper.Common {
                 { nameof(Atmosphere), Atmosphere },
                 { nameof(AtmosphereStyle), AtmosphereStyle },
                 { nameof(AtmosphereIntensity), AtmosphereIntensity },
+                { nameof(AtmosphereMusicReactive), AtmosphereMusicReactive },
             };
         }
 
@@ -538,6 +542,13 @@ namespace VirtualPaper.Common {
             AtmosphereEffect.LightShafts => ["MorningLight", "Moonlight"],
             _ => [],
         };
+    }
+
+    public class AtmosphereMusicReactive {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "AtmosphereMusicReactive";
+        public string Help { get; init; } = Constants.I18n.Effect_Help_AtmosphereMusicReactive;
+        public bool Value { get; set; }
     }
 
     public class AtmosphereIntensity : SliderProperty<int> {

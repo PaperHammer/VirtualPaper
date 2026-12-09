@@ -2494,4 +2494,6 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capturando áudio do sistema</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>Ativa; nenhum som detectado</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Nenhum dispositivo de reprodução disponível</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Reagir à música</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Requer a captura de áudio do sistema em Configurações - Privacidade e permissões. Afeta apenas os efeitos de ambiente deste papel de parede.</value></data>
 </root>

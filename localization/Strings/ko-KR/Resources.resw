@@ -2494,4 +2494,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>시스템 오디오 캡처 중</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>활성화됨 · 현재 소리 없음</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>사용 가능한 재생 장치 없음</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>음악에 반응</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>설정 - 개인 정보 및 권한에서 시스템 오디오 캡처를 허용해야 합니다. 현재 배경화면의 분위기 효과에만 적용됩니다.</value></data>
 </root>

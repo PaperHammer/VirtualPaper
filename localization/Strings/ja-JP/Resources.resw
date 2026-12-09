@@ -2494,4 +2494,6 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>システム音声を取得中</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>有効・音声なし</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>再生デバイスがありません</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>音楽に連動</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>「設定 - プライバシーと権限」でシステム音声の取得を許可してください。この壁紙の雰囲気エフェクトにのみ適用されます。</value></data>
 </root>

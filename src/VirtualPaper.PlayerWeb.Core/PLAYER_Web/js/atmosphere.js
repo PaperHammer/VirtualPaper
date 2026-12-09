@@ -7,6 +7,7 @@
     let canvas = null, ctx = null, frame = null, lastTime = null;
     let width = 1, height = 1, elapsed = 0;
     let particles = [], sprite = null;
+    let audioReactive = false, audioPeak = 0, audioRms = 0, audioLevel = 0;
     const frameInterval = 1000 / 30;
     const enabled = () => !disposed && preset !== 0 && intensity > 0;
 
@@ -79,11 +80,16 @@
     }
 
     function draw(dt) {
-        elapsed += dt;
+        // Fast attack and slower release soften packet edges without changing saved intensity.
+        const target = audioReactive ? Math.min(1, Math.sqrt(audioRms) * 0.9 + audioPeak * 0.2) : 0;
+        audioLevel += (target - audioLevel) * (1 - Math.exp(-dt / (target > audioLevel ? 0.08 : 0.3)));
+        if (audioLevel < 0.0001) audioLevel = 0;
+        const motionDt = dt * (1 + audioLevel * 1.6);
+        elapsed += motionDt;
         ctx.clearRect(0, 0, width, height);
-        const scale = Math.min(width, height) / 1080;
-        const opacity = 0.45 + intensity / 200;
-        effects[preset].draw(ctx, particles, { dt, elapsed, width, height, scale, opacity, style }, sprite);
+        const scale = Math.min(width, height) / 1080 * (1 + audioLevel * 0.18);
+        const opacity = Math.min(1, (0.45 + intensity / 200) * (1 + audioLevel * 0.35));
+        effects[preset].draw(ctx, particles, { dt: motionDt, elapsed, width, height, scale, opacity, style }, sprite);
         ctx.globalAlpha = 1;
     }
 
@@ -93,6 +99,7 @@
         stop();
         releaseCanvas();
         particles = [];
+        audioPeak = audioRms = audioLevel = 0;
         window.removeEventListener('resize', resize);
         document.removeEventListener('visibilitychange', onVisibilityChanged);
         document.removeEventListener('DOMContentLoaded', sync);
@@ -100,6 +107,15 @@
     }
 
     window.vpAtmosphere = {
+        setAudioReactive(value) {
+            if (disposed) return;
+            audioReactive = Boolean(value);
+        },
+        setAudioLevels(peak, rms) {
+            if (disposed) return;
+            audioPeak = Number.isFinite(peak) ? Math.max(0, Math.min(1, peak)) : 0;
+            audioRms = Number.isFinite(rms) ? Math.max(0, Math.min(1, rms)) : 0;
+        },
         setPreset(value) {
             if (disposed) return;
             const next = Number.isInteger(value) && effects[value] ? value : 0;

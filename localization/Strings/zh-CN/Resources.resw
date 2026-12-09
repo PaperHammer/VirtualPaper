@@ -2507,4 +2507,6 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>正在采集系统音频</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>已启用，当前无声</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>没有可用的播放设备</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>随音乐律动</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>需在“设置 - 隐私与权限”中允许采集系统音频，仅影响当前壁纸的氛围特效。</value></data>
 </root>

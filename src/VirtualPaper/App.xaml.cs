@@ -23,6 +23,7 @@ using VirtualPaper.Cores.PipeControl;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.ScreenSaver;
 using VirtualPaper.Cores.SystemAudio;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Cores.WpControl;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories;
@@ -344,6 +345,7 @@ namespace VirtualPaper {
                 .AddSingleton<PlaybackCoordinator>()
                 .AddSingleton<IScrControl, ScrControl>()
                 .AddSingleton<ISystemAudioCaptureService, SystemAudioCaptureService>()
+                .AddSingleton<ISystemAudioSource>(services => services.GetRequiredService<ISystemAudioCaptureService>())
                 .AddSingleton<ISystemAudioBackend, WasapiSystemAudioBackend>()
                 .AddSingleton<IScreenSaverEnvironment, ScreenSaverEnvironment>()
                 .AddSingleton<ScreenSaverPlaybackFactory>()

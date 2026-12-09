@@ -3,12 +3,7 @@ using VirtualPaper.Common.Runtime.Audio;
 namespace VirtualPaper.Cores.SystemAudio;
 
 /// <summary>管理系统音频采集的同意设置、运行会话和最新状态，供 Core 启动与 RPC 调用</summary>
-public interface ISystemAudioCaptureService : IDisposable {
-    /// <summary>状态更新通知，订阅者读取 Current 获取最新快照；回调不保证位于 UI 线程</summary>
-    event EventHandler? StateChanged;
-    /// <summary>最新状态快照；Enabled 表示是否启用采集，Status 描述设备及运行状况</summary>
-    SystemAudioSnapshot Current { get; }
-
+public interface ISystemAudioCaptureService : ISystemAudioSource {
     void Initialize();
 
     /// <summary>保存启停设置并更新会话；关闭时先撤销旧会话并清零，再等待后台采集释放</summary>

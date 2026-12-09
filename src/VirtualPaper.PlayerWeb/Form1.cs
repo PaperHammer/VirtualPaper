@@ -2,6 +2,7 @@ using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Extensions;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils;
@@ -76,7 +77,8 @@ namespace VirtualPaper.PlayerWeb {
         }
         #endregion
 
-        public Form1(StartArgsWeb args) {
+        public Form1(StartArgsWeb args, IpcSystemAudioSource audio) {
+            _systemAudio = audio ?? throw new ArgumentNullException(nameof(audio));
             InitializeComponent();
 
             // To customize application configuration such as set high DPI settings or default font,
@@ -128,6 +130,7 @@ namespace VirtualPaper.PlayerWeb {
             this.Hide();
             _ctsConsoleIn?.Cancel();
             StopParallax();
+            _audioBridge?.Dispose();
             _scriptExecutor?.Dispose();
         }
 
@@ -313,6 +316,9 @@ namespace VirtualPaper.PlayerWeb {
                 var obj = JsonSerializer.Deserialize(message, IpcMessageContext.Default.IpcMessage);
                 if (obj == null) return;
                 switch (obj.Type) {
+                    case MessageType.audio_state:
+                        _systemAudio.Accept((VirtualPaperAudioState)obj);
+                        break;
                     case MessageType.cmd_close:
                         HandleCloseCommand();
                         break;
@@ -581,6 +587,21 @@ namespace VirtualPaper.PlayerWeb {
 
         private void ExecuteCheckBoxSet(string propertyName, bool val) {
             switch (propertyName) {
+                case nameof(UniverseCostumise.AtmosphereMusicReactive):
+                    CrossThreadInvoker.InvokeOnUIThread(() => {
+                        if (IsDisposed || _ctsConsoleIn.IsCancellationRequested) return;
+                        _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
+                        if (!val) {
+                            _audioBridge?.Dispose();
+                            _audioBridge = null;
+                            return;
+                        }
+                        if (val && _audioBridge == null) {
+                            _audioBridge = new SystemAudioPlaybackBridge(_systemAudio, UpdateSystemAudioAsync);
+                        }
+                        _audioBridge?.SetEnabled(val);
+                    });
+                    break;
                 case nameof(Picture3DCostumize.Parallax):
                     Interlocked.Exchange(ref _isParallaxOnFromUser, val ? 1 : 0);
                     RunParallax();
@@ -604,6 +625,12 @@ namespace VirtualPaper.PlayerWeb {
 
             _scriptExecutor?.EnqueueEvent(Fields.UpdateDimensions, _windowRc.Right - _windowRc.Left, _windowRc.Bottom - _windowRc.Top);
         }
+
+        private Task UpdateSystemAudioAsync(CancellationToken token) => CrossThreadInvoker.InvokeOnUIThreadAsync(async () => {
+            token.ThrowIfCancellationRequested();
+            if (_webView2.CoreWebView2 != null && _audioBridge != null)
+                await _webView2.ExecuteScriptAsync(_audioBridge.CurrentScript);
+        });
         #endregion
 
         #region time perception
@@ -699,6 +726,8 @@ namespace VirtualPaper.PlayerWeb {
         private StartArgsWeb _startArgs;
         private WebView _webView2 = null!;
         private WebViewScriptExecutor? _scriptExecutor;
+        private readonly IpcSystemAudioSource _systemAudio;
+        private SystemAudioPlaybackBridge? _audioBridge;
         private bool _isPaused = false;
         private bool _isMuted;
         private bool _hasReadyContent;

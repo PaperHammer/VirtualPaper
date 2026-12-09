@@ -88,6 +88,26 @@ public class ScreenSaverContentTests {
     }
 
     [TestMethod]
+    [DataRow("RImage")]
+    [DataRow("RVideo")]
+    [DataRow("RWeb")]
+    [DataRow("RImage3D")]
+    public void MusicReactive_UsesWallpaperChoice_AndResetsForDefaultsAndOldConfigs(string runtime) {
+        string config = CreateFile("music.json", """{"AtmosphereMusicReactive":{"Type":"CheckBox","Value":true}}""");
+        var content = new ScreenSaverContent(new StartArgsWeb {
+            RuntimeType = runtime, FilePath = CreateFile("image.png"), DepthFilePath = CreateFile("depth.png"), WpEffectFilePathUsing = config,
+        });
+        CollectionAssert.Contains(content.ReadEffectScripts().ToArray(), "propertyListener(\"AtmosphereMusicReactive\",true);");
+        Assert.IsTrue(content.IsMusicReactiveEnabled);
+
+        CollectionAssert.Contains(content.ReadEffectScripts(defaultsOnly: true).ToArray(), "propertyListener(\"AtmosphereMusicReactive\",false);");
+        Assert.IsFalse(content.IsMusicReactiveEnabled);
+        File.WriteAllText(config, "{}");
+        content.ReadEffectScripts().ToArray();
+        Assert.IsFalse(content.IsMusicReactiveEnabled);
+    }
+
+    [TestMethod]
     public void UnavailableEffect_UsesSharedDefaultsWithoutRetainingPreviousWallpaperValues() {
         var content = new ScreenSaverContent(new StartArgsWeb {
             RuntimeType = "RVideo", FilePath = CreateFile("video.mp4"), WpEffectFilePathUsing = CreateFile("invalid.json", "broken"),

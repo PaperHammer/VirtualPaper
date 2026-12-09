@@ -286,6 +286,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 && intensity is Slider slider) {
                 slider.IsEnabled = hasStyles;
             }
+            if (_controls.TryGetValue(nameof(UniverseCostumise.AtmosphereMusicReactive), out var music)
+                && music is CheckBox checkbox) checkbox.IsEnabled = hasStyles;
         }
 
         private TextBlock SetSliderExtra(string name, double value, string title) {
@@ -325,7 +327,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             var propertyName = name.EndsWith("_Title", StringComparison.Ordinal) ? name[..^6] : name;
             if (propertyName is nameof(UniverseCostumise.Atmosphere)
                 or nameof(UniverseCostumise.AtmosphereStyle)
-                or nameof(UniverseCostumise.AtmosphereIntensity)) {
+                or nameof(UniverseCostumise.AtmosphereIntensity)
+                or nameof(UniverseCostumise.AtmosphereMusicReactive)) {
                 if (_atmospherePanel.Children.Count == 0) {
                     AddEffectFlyout("AtmosphereOptions", "EffectPrefix_Atmosphere", _atmospherePanel,
                         ref _atmosphereButton, ref _atmosphereSummary);

@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.ScreenSaver.Effects;
@@ -10,7 +11,8 @@ using VirtualPaper.ScreenSaver.Runtime;
 
 namespace VirtualPaper.ScreenSaver {
     public partial class MainWindow : Window, IScreenSaverContentView {
-        public MainWindow(Task<CoreWebView2Environment> environment, string effect) {
+        public MainWindow(Task<CoreWebView2Environment> environment, string effect, ISystemAudioSource audio) {
+            _systemAudio = audio ?? throw new ArgumentNullException(nameof(audio));
             _stopToken = _lifetime.Token;
             _environment = environment;
             _effect = effect;
@@ -53,6 +55,7 @@ namespace VirtualPaper.ScreenSaver {
         }
 
         private void Window_Closing(object sender, System.ComponentModel.CancelEventArgs e) {
+            _audioBridge?.Dispose();
             _lifetime.Cancel();
             _shown.TrySetCanceled(_stopToken);
             _contentReady?.Fail();
@@ -142,8 +145,23 @@ namespace VirtualPaper.ScreenSaver {
                 scripts = content.ReadEffectScripts(defaultsOnly: true).ToArray();
             }
             foreach (string script in scripts) await ExecuteAsync(script);
+            _stopToken.ThrowIfCancellationRequested();
+            if (!content.IsMusicReactiveEnabled) {
+                _audioBridge?.Dispose();
+                _audioBridge = null;
+            }
+            if (content.IsMusicReactiveEnabled && _audioBridge == null) {
+                _audioBridge = new SystemAudioPlaybackBridge(_systemAudio, UpdateSystemAudioAsync);
+            }
+            _audioBridge?.SetEnabled(content.IsMusicReactiveEnabled);
             await ExecuteAsync(content.LoadScript(requestId));
         }
+
+        private Task UpdateSystemAudioAsync(CancellationToken token) => Dispatcher.InvokeAsync(async () => {
+            token.ThrowIfCancellationRequested();
+            if (Webview2.CoreWebView2 != null && _audioBridge != null)
+                await ExecuteAsync(_audioBridge.CurrentScript);
+        }, System.Windows.Threading.DispatcherPriority.Normal, token).Task.Unwrap();
 
         private void Content_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e) {
             if (!_stopToken.IsCancellationRequested && _pageUrl != null && _contentReady is { } ready)
@@ -183,5 +201,7 @@ namespace VirtualPaper.ScreenSaver {
         private string? _pageUrl;
         private ScreenSaverEffect? _visualEffect;
         private bool _failed;
+        private readonly ISystemAudioSource _systemAudio;
+        private SystemAudioPlaybackBridge? _audioBridge;
     }
 }

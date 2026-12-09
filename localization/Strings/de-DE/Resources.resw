@@ -2494,4 +2494,6 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>Systemaudio wird erfasst</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>Aktiv; kein Ton erkannt</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Kein Wiedergabegerät verfügbar</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Auf Musik reagieren</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Erfordert die Systemaudio-Erfassung unter Einstellungen - Datenschutz &amp; Berechtigungen. Gilt nur für die Atmosphäreneffekte dieses Hintergrunds.</value></data>
 </root>

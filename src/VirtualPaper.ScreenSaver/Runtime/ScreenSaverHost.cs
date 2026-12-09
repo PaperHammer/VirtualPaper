@@ -9,6 +9,7 @@ using CommandLine;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -51,6 +52,10 @@ internal sealed class ScreenSaverHost : IDisposable {
                 try {
                     var message = JsonSerializer.Deserialize(line, IpcMessageContext.Default.IpcMessage);
                     if (message is VirtualPaperCloseCmd) break;
+                    if (message is VirtualPaperAudioState audio) {
+                        _systemAudio.Accept(audio);
+                        continue;
+                    }
                     await Application.Current.Dispatcher.InvokeAsync(() => {
                         if (message is VirtualPaperUpdateCmd update) _ = UpdateContentAsync(update);
                         else if (message is VirtualPaperScreenSaverDisplaysCmd displays) _ = UpdateLayoutAsync(displays.Layout);
@@ -142,7 +147,7 @@ internal sealed class ScreenSaverHost : IDisposable {
             if (_windows.TryGetValue(id, out var existing)) { existing.Placement.Update(target.Display); continue; }
             Window window;
             if (target.PlayContent) {
-                var player = new MainWindow(_environment, _args.DynamicEffect);
+                var player = new MainWindow(_environment, _args.DynamicEffect, _systemAudio);
                 player.PlayerFailed += Player_Failed;
                 window = player;
             }
@@ -199,6 +204,7 @@ internal sealed class ScreenSaverHost : IDisposable {
     public void Dispose() {
         if (_disposed) return;
         _disposed = true;
+        _systemAudio.Dispose();
         _lifetime.Cancel();
         if (_overlayTimer != null) {
             _overlayTimer.Stop();
@@ -212,6 +218,7 @@ internal sealed class ScreenSaverHost : IDisposable {
 
     private sealed record Surface(Window Window, ScreenSaverWindowPlacement Placement);
     private readonly Dictionary<string, Surface> _windows = new(StringComparer.OrdinalIgnoreCase);
+    private readonly IpcSystemAudioSource _systemAudio = new(App.WriteToParent);
     private readonly CancellationTokenSource _lifetime = new();
     private readonly CancellationToken _token;
     private readonly SemaphoreSlim _updates = new(1, 1);

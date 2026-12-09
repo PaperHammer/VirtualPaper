@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using VirtualPaper.AppSettingsPanel.ViewModels;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -147,6 +148,7 @@ namespace VirtualPaper.UI {
                 .AddSingleton<IWallpaperIndexService, WallpaperIndexService>()
                 .AddSingleton<IUserSettingsClient, UserSettingsClient>()
                 .AddSingleton<ISystemAudioClient, SystemAudioClient>()
+                .AddSingleton<ISystemAudioSource>(services => services.GetRequiredService<ISystemAudioClient>())
                 .AddSingleton(services => new UiHardwareAccelerationPolicy(
                     services.GetRequiredService<IUserSettingsClient>().Settings.UiHardwareAccelerationEnabled))
                 .AddSingleton(services => new InferenceDevicePolicies(

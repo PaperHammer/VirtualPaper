@@ -42,13 +42,15 @@ namespace VirtualPaper.Utils.Services {
         }
 
         public void WriteStdin(string msg) {
-            EnsureProcessStarted();
-            try {
-                _process!.StandardInput.WriteLine(msg);
-            }
-            catch (Exception e) {
-                // 保持与原代码一致的日志风格，调用方可以选择捕获或忽略
-                throw new InvalidOperationException($"Stdin write fail: {e.Message}", e);
+            lock (_stdinLock) {
+                EnsureProcessStarted();
+                try {
+                    _process!.StandardInput.WriteLine(msg);
+                }
+                catch (Exception e) {
+                    // 保持与原代码一致的日志风格，调用方可以选择捕获或忽略
+                    throw new InvalidOperationException($"Stdin write fail: {e.Message}", e);
+                }
             }
         }
 
@@ -106,6 +108,7 @@ namespace VirtualPaper.Utils.Services {
         #endregion
 
         private Process? _process;
+        private readonly Lock _stdinLock = new();
         private bool _isDisposed;
     }
 }

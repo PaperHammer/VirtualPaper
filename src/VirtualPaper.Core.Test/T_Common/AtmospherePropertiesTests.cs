@@ -16,6 +16,7 @@ namespace VirtualPaper.Core.Test.T_Common {
             Assert.AreEqual(0, properties["Atmosphere"]!["Value"]!.GetValue<int>());
             Assert.AreEqual(50, properties["AtmosphereIntensity"]!["Value"]!.GetValue<int>());
             Assert.AreEqual(0, properties["AtmosphereStyle"]!["Value"]!.GetValue<int>());
+            Assert.IsFalse(properties["AtmosphereMusicReactive"]!["Value"]!.GetValue<bool>());
             Assert.AreEqual(0, properties["AtmosphereStyle"]!["Items"]!.AsArray().Count);
             properties["Atmosphere"]!["Value"] = 3;
             properties["AtmosphereIntensity"]!["Value"] = 72;
@@ -26,7 +27,7 @@ namespace VirtualPaper.Core.Test.T_Common {
             Assert.AreEqual(72, saved["AtmosphereIntensity"]!["Value"]!.GetValue<int>());
             Assert.AreEqual(1, saved["AtmosphereStyle"]!["Value"]!.GetValue<int>());
             Assert.AreEqual("BlueFireflies", saved["AtmosphereStyle"]!["Items"]![1]!.GetValue<string>());
-            Assert.AreEqual(5, saved.Count);
+            Assert.AreEqual(6, saved.Count);
         }
 
         [TestMethod]
@@ -66,6 +67,26 @@ namespace VirtualPaper.Core.Test.T_Common {
                 Assert.Throws<ArgumentOutOfRangeException>(() => properties.ModifyPropertyValue("AtmosphereStyle", 2));
                 Assert.Throws<ArgumentOutOfRangeException>(() => properties.ModifyPropertyValue("AtmosphereIntensity", 101));
             }
+        }
+
+        [TestMethod]
+        [DataRow(RuntimeType.RImage)]
+        [DataRow(RuntimeType.RVideo)]
+        [DataRow(RuntimeType.RWeb)]
+        [DataRow(RuntimeType.RImage3D)]
+        public void MusicReactive_PreservesExplicitChoiceInConfigsAndPresets(RuntimeType runtime) {
+            var properties = EffectPresets.Defaults(runtime);
+            Assert.IsFalse(properties["AtmosphereMusicReactive"]!["Value"]!.GetValue<bool>());
+            properties["Atmosphere"]!["Value"] = (int)AtmosphereEffect.Bokeh;
+            properties["AtmosphereIntensity"]!["Value"] = 37;
+            properties["AtmosphereMusicReactive"]!["Value"] = true;
+            var saved = JsonNode.Parse(properties.ToJsonString())!.AsObject();
+            AtmosphereProperties.EnsureAtmosphereProperties(saved);
+            Assert.IsTrue(saved["AtmosphereMusicReactive"]!["Value"]!.GetValue<bool>());
+            var preset = EffectPresets.Capture("Music", runtime, saved);
+            var restored = EffectPresets.Apply(EffectPresets.Defaults(runtime), preset, runtime);
+            Assert.IsTrue(restored["AtmosphereMusicReactive"]!["Value"]!.GetValue<bool>());
+            Assert.AreEqual(37, restored["AtmosphereIntensity"]!["Value"]!.GetValue<int>());
         }
 
         [TestMethod]

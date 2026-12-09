@@ -2494,4 +2494,6 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capture audio système active</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>Activée ; aucun son détecté</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Aucun périphérique de lecture disponible</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Réagir à la musique</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Nécessite la capture audio système dans Paramètres - Confidentialité et autorisations. Concerne uniquement les effets d’ambiance de ce fond d’écran.</value></data>
 </root>

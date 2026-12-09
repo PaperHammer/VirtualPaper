@@ -6,6 +6,8 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+音乐律动使用壁纸“氛围特效 - 随音乐律动”开关，并要求单独允许全局系统音频采集。桌面播放、普通预览和屏保通过 `Common/Runtime/PlayerWeb` 中的有界桥接和只读契约 `ISystemAudioSource` 读取归一化音量，窗口繁忙时只保留最新待处理通知。Core 通过既有 IPC 向桌面播放器和屏保推送音量，并等待匹配回执；最多一帧在途，同一屏保进程的窗口共用订阅。这两个进程不创建音频 RPC 客户端，普通预览复用 UI 客户端。Core 单测覆盖按需订阅、许可与设备状态、迟到音量、取消释放及配置／预设保存；屏保单测覆盖壁纸选择与默认值回退。`node .github/scripts/test-atmosphere.cjs` 验证音量平滑、恢复保存的强度、粒子／精灵复用及全部氛围特效的律动。上述无界面检查不能替代真实渲染验收。
+
 构建使用根目录 `global.json` 选定的 .NET 10 SDK。EXE 首次安装及升级（含静默更新）均检测并补装 x64 .NET 10 Desktop Runtime 及 Web 预览使用的 ASP.NET Core 10 Runtime；MSIX 为每个进程自带已修补的 .NET 10。产物测试检查四个 EXE 的运行时配置，MSIX 包校验拒绝缺失或错误版本的自包含运行时。跨版本验收分别读取两份源码的目标框架，支持 .NET 8 → .NET 10 升级。
 
 本地测试链路由 MSTest 项目测试、真实安装包验收和 WinUI 交互测试组成。完整运行使用 `Run-Tests.ps1`，下面的单项入口复用其中各阶段。

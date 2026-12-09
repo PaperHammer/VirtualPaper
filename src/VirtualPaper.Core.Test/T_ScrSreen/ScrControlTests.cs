@@ -91,12 +91,13 @@ namespace VirtualPaper.Core.Test.T_ScrSreen {
             _sut = BuildSut();
         }
 
-        private ScrControl BuildSut(IWallpaperPlayModeFactory? modes = null, IScreenSaverEnvironment? environment = null) => new(
+        private ScrControl BuildSut(IWallpaperPlayModeFactory? modes = null, IScreenSaverEnvironment? environment = null,
+            VirtualPaper.Common.Runtime.Audio.ISystemAudioSource? systemAudio = null) => new(
             _settings.Object, _msgWindow.Object,
             _timer.Object, _native.Object, _launcher.Object, _jobService.Object,
             new ScreenSaverPlaybackFactory(_settings.Object, _wpControl.Object, new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object),
                 modes ?? new VirtualPaper.Factories.WallpaperPlayModeFactory(new VirtualPaper.Factories.NormalModeFactory(),
-                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), _monitors.Object), _monitors.Object, environment ?? _environment, _time);
+                    new VirtualPaper.Factories.LoopModeFactory(new VirtualPaper.Services.WallpaperLibraryResolver(_settings.Object), new VirtualPaper.Common.Runtime.WallpaperLoop.WallpaperLoopStore())), _monitors.Object), _monitors.Object, environment ?? _environment, _time, systemAudio);
 
         [TestCleanup]
         public void Cleanup() { _sut.Dispose(); _environment.Dispose(); }

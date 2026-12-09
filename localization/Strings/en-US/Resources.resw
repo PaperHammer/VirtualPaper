@@ -2507,4 +2507,6 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capturing system audio</value></data>
   <data name="SystemAudio_Silent" xml:space="preserve"><value>Listening; no sound detected</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>No playback device available</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>React to music</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Requires system audio capture in Settings - Privacy &amp; permissions. Affects only the atmosphere effects of this wallpaper.</value></data>
 </root>

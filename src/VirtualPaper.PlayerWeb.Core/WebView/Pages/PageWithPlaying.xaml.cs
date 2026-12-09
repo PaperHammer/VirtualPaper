@@ -10,6 +10,7 @@ using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.DI;
@@ -443,6 +444,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
         }
 
         private void LoadWpEffect(string? wpEffectFilePath) {
+            // 旧配置可能没有律动字段，切换后先清除上一份配置的运行状态
+            ExecuteCheckBoxSet(nameof(UniverseCostumise.AtmosphereMusicReactive), false);
             try {
                 if (wpEffectFilePath == null) return;
 
@@ -468,6 +471,12 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
 
         private void ExecuteCheckBoxSet(string propertyName, bool val) {
             switch (propertyName) {
+                case nameof(UniverseCostumise.AtmosphereMusicReactive):
+                    _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
+                    if (val && _audioBridge == null && !_unloaded)
+                        _audioBridge = new SystemAudioPlaybackBridge(AppServiceLocator.Services.GetRequiredService<ISystemAudioSource>(), UpdateSystemAudioAsync);
+                    _audioBridge?.SetEnabled(val);
+                    break;
                 case nameof(Picture3DCostumize.Parallax):
                     RunParallax(val);
                     break;
@@ -495,6 +504,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
             _tpCts?.Cancel();
             _tpCts?.Dispose();
             _tpCts = null;
+            _audioBridge?.Dispose();
             _scriptExecutor?.Dispose();
             _scriptExecutor = null;
             Payload = null;
@@ -517,6 +527,12 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
 
         private void OwnerWindow_Closed(object sender, Microsoft.UI.Xaml.WindowEventArgs args) => OnUnloaded();
 
+        private Task UpdateSystemAudioAsync(CancellationToken token) => CrossThreadInvoker.InvokeOnUIThreadAsync(async () => {
+            token.ThrowIfCancellationRequested();
+            if (!_unloaded && Webview2.CoreWebView2 != null && _audioBridge != null)
+                await Webview2.ExecuteScriptAsync(_audioBridge.CurrentScript);
+        });
+
         private static async Task StopServerAsync(PreviewServer server) {
             try { await server.StopAsync(); }
             catch (Exception ex) { ArcLog.GetLogger<PageWithPlaying>().Error(ex); }
@@ -524,6 +540,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
         #endregion
 
         private WebViewScriptExecutor? _scriptExecutor;
+        private SystemAudioPlaybackBridge? _audioBridge;
         private StartArgsWeb _startArgs = null!;
         //private ArcWindow? _arcWindow;
         //private Point _mousePos;

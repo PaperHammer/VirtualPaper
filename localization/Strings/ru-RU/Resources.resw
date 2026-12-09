@@ -2466,8 +2466,8 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Запускать Virtual Paper при входе. Для версии EXE показано, добавлена ли запись автозапуска. Включена ли она, проверьте в разделе автозагрузки приложений в параметрах Windows.</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Локальная обработка ИИ</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Изображения обрабатываются на вашем устройстве. Перед первой задачей ИИ нужно подтвердить уведомление об использовании и правах. Это не разрешение Windows.</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Системный звук и микрофон</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Встроенные функции сейчас не захватывают системный звук или сигнал микрофона.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Захват системного звука</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>С вашего согласия воспроизводимый звук анализируется локально для музыкальных эффектов. Микрофон не используется, исходный звук не сохраняется и не отправляется.</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>Разрешения веб-обоев</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Веб-обои могут запрашивать дополнительные разрешения через браузер. Предоставляйте их только доверенному содержимому.</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Разрешено</value></data>
@@ -2486,4 +2486,12 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Не используется встроенными функциями</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Управляется браузером</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Не удалось открыть параметры Windows. Откройте их вручную и повторите попытку.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Разрешить захват</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Отключить захват</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Разрешить захват системного звука?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper анализирует только воспроизводимый системой звук, локально и в реальном времени. Исходный звук не сохраняется и не отправляется, микрофон не используется. Анализируется звук текущего устройства воспроизведения, который может включать звонки и другое личное аудио. Захват действует во время работы и при следующих запусках, пока вы не отключите его в разделе конфиденциальности.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Запуск захвата</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Захват системного звука</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Включено; звук отсутствует</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Нет доступного устройства воспроизведения</value></data>
 </root>

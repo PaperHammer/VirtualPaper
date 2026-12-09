@@ -110,6 +110,7 @@
 
 	<ItemGroup>
 		<PackageReference Include="Downloader" Version="3.0.6" />
+		<PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
 		<PackageReference Include="GrpcDotNetNamedPipes" Version="3.0.0" />
 		<PackageReference Include="MdXaml" Version="1.27.0" />
 		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />

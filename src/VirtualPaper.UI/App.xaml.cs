@@ -146,6 +146,7 @@ namespace VirtualPaper.UI {
 
                 .AddSingleton<IWallpaperIndexService, WallpaperIndexService>()
                 .AddSingleton<IUserSettingsClient, UserSettingsClient>()
+                .AddSingleton<ISystemAudioClient, SystemAudioClient>()
                 .AddSingleton(services => new UiHardwareAccelerationPolicy(
                     services.GetRequiredService<IUserSettingsClient>().Settings.UiHardwareAccelerationEnabled))
                 .AddSingleton(services => new InferenceDevicePolicies(

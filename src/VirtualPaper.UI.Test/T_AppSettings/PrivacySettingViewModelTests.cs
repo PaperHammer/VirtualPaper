@@ -2,6 +2,7 @@ using Moq;
 using VirtualPaper.AppSettingsPanel.Utils;
 using VirtualPaper.AppSettingsPanel.ViewModels;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
@@ -15,6 +16,22 @@ namespace VirtualPaper.UI.Test.T_AppSettings;
 [TestClass]
 public class PrivacySettingViewModelTests {
     [TestMethod]
+    public async Task Refresh_ReloadsCoreSettingsBeforeBuildingPermissionCards() {
+        var fixture = Create();
+        var latest = new Settings { InputForward = InputForwardMode.mouse, MouseInputMovAlways = true };
+        fixture.Client.Setup(client => client.LoadAsync<ISettings>()).Callback(() =>
+            fixture.Client.SetupGet(client => client.Settings).Returns(latest)).Returns(Task.CompletedTask);
+
+        await fixture.ViewModel.RefreshAsync();
+
+        Assert.AreEqual(InputForwardMode.mouse, fixture.ViewModel.InputForward);
+        Assert.IsTrue(fixture.ViewModel.ForwardMouseOutsideDesktop);
+        Assert.AreEqual(Settings_Privacy_Mouse, Status(fixture.ViewModel, "Input"));
+        fixture.Client.Verify(client => client.LoadAsync<ISettings>(), Times.Once);
+        fixture.Client.Verify(client => client.SaveAsync<ISettings>(), Times.Never);
+    }
+
+    [TestMethod]
     public async Task OpeningAndRefreshing_OnlyReadStatus_NeverRequestConsentOrSave() {
         var fixture = Create();
         Assert.HasCount(7, fixture.ViewModel.Items);
@@ -24,12 +41,13 @@ public class PrivacySettingViewModelTests {
 
         Assert.AreEqual(Settings_Privacy_Allowed, Status(fixture.ViewModel, "Location"));
         Assert.AreEqual(Settings_Privacy_Registered, Status(fixture.ViewModel, "Startup"));
-        Assert.AreEqual(Settings_Privacy_NotUsed, Status(fixture.ViewModel, "Audio"));
+        Assert.AreEqual(Text_Off, Status(fixture.ViewModel, "Audio"));
         Assert.AreEqual(Settings_Privacy_NotAcknowledged, Status(fixture.ViewModel, "Ai"));
-        Assert.IsFalse(fixture.ViewModel.Items.Single(item => item.Id == "Audio").CanManage);
+        Assert.IsTrue(fixture.ViewModel.Items.Single(item => item.Id == "Audio").CanManage);
         Assert.IsFalse(fixture.ViewModel.Items.Single(item => item.Id == "Web").CanManage);
         fixture.Client.Verify(value => value.SaveAsync<ISettings>(), Times.Never);
         fixture.Notice.Verify(value => value.EnsureAcknowledgedAsync(), Times.Never);
+        fixture.Audio.Verify(value => value.SetEnabledAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [TestMethod]
@@ -162,6 +180,62 @@ public class PrivacySettingViewModelTests {
 
     private static string Status(PrivacySettingViewModel model, string id) => model.Items.Single(item => item.Id == id).StatusKey;
 
+    [TestMethod]
+    [DataRow(SystemAudioCaptureStatus.Disabled, Text_Off)]
+    [DataRow(SystemAudioCaptureStatus.Starting, SystemAudio_Starting)]
+    [DataRow(SystemAudioCaptureStatus.Capturing, SystemAudio_Capturing)]
+    [DataRow(SystemAudioCaptureStatus.Silent, SystemAudio_Silent)]
+    [DataRow(SystemAudioCaptureStatus.NoDevice, SystemAudio_NoDevice)]
+    [DataRow(SystemAudioCaptureStatus.Blocked, Settings_Privacy_DeniedBySystem)]
+    [DataRow(SystemAudioCaptureStatus.Unavailable, Settings_Privacy_Unknown)]
+    public void AudioPermissionAndActualAvailability_AreShownSeparately(SystemAudioCaptureStatus status, string expectedKey) {
+        var fixture = Create();
+        bool enabled = status != SystemAudioCaptureStatus.Disabled;
+        fixture.Audio.SetupGet(value => value.Current).Returns(new SystemAudioSnapshot(enabled, status, "Speakers"));
+        fixture.ViewModel.UpdateAudioState();
+        var item = fixture.ViewModel.Items.Single(value => value.Id == "Audio");
+        Assert.AreEqual(expectedKey, item.StatusKey);
+        Assert.AreEqual(enabled ? SystemAudio_Stop : SystemAudio_Allow, item.ActionKey);
+        Assert.AreEqual("Speakers", item.Detail);
+        Assert.AreEqual(enabled, fixture.Client.Object.Settings.SystemAudioCaptureEnabled);
+    }
+
+    [TestMethod]
+    public void RepeatedAudioLevels_DoNotReplaceCardsOrInvalidateTheirBindings() {
+        var fixture = Create();
+        var state = new SystemAudioSnapshot(true, SystemAudioCaptureStatus.Capturing, "Speakers", .2f, .1f);
+        fixture.Audio.SetupGet(value => value.Current).Returns(() => state);
+        fixture.ViewModel.UpdateAudioState();
+        var items = fixture.ViewModel.Items;
+        var audio = items.Single(item => item.Id == "Audio");
+        int notifications = 0;
+        audio.PropertyChanged += (_, _) => notifications++;
+        fixture.ViewModel.PropertyChanged += (_, _) => notifications++;
+        for (int i = 0; i < 1000; i++) {
+            state = state with { Peak = i / 1000f, Revision = (ulong)i };
+            fixture.ViewModel.UpdateAudioState();
+        }
+        Assert.AreSame(items, fixture.ViewModel.Items);
+        Assert.AreSame(audio, fixture.ViewModel.Items.Single(item => item.Id == "Audio"));
+        Assert.AreEqual(0, notifications);
+    }
+
+    [TestMethod]
+    public async Task AudioDisable_UsesDedicatedConsentEndpoint_NotGeneralSettingsWriteback() {
+        var fixture = Create();
+        var state = new SystemAudioSnapshot(true, SystemAudioCaptureStatus.Capturing, "Speakers", .5f, .25f);
+        fixture.Audio.SetupGet(value => value.Current).Returns(() => state);
+        fixture.Audio.Setup(value => value.SetEnabledAsync(false, It.IsAny<CancellationToken>())).ReturnsAsync(() => {
+            state = new(false, SystemAudioCaptureStatus.Disabled);
+            return state;
+        });
+        await fixture.ViewModel.SetAudioEnabledAsync(false);
+        Assert.IsFalse(fixture.ViewModel.AudioEnabled);
+        Assert.AreEqual(Text_Off, Status(fixture.ViewModel, "Audio"));
+        fixture.Audio.Verify(value => value.SetEnabledAsync(false, It.IsAny<CancellationToken>()), Times.Once);
+        fixture.Client.Verify(value => value.SaveAsync<ISettings>(), Times.Never);
+    }
+
     private static Fixture Create() {
         var settings = new Settings();
         var client = new Mock<IUserSettingsClient>();
@@ -171,9 +245,13 @@ public class PrivacySettingViewModelTests {
         reader.Setup(value => value.ReadLocationStatus()).Returns(Settings_Privacy_Allowed);
         reader.Setup(value => value.ReadStartupStatusAsync()).ReturnsAsync(Settings_Privacy_Registered);
         var notice = new Mock<IAiUseNoticeService>();
-        return new(settings, client, reader, notice, new(client.Object, reader.Object, notice.Object));
+        var audio = new Mock<ISystemAudioClient>();
+        var audioState = new SystemAudioSnapshot(false, SystemAudioCaptureStatus.Disabled);
+        audio.SetupGet(value => value.Current).Returns(audioState);
+        audio.Setup(value => value.GetStateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(audioState);
+        return new(settings, client, reader, notice, new(client.Object, reader.Object, notice.Object, audio.Object), audio);
     }
 
     private sealed record Fixture(Settings Settings, Mock<IUserSettingsClient> Client, Mock<IPrivacyStatusReader> Reader,
-        Mock<IAiUseNoticeService> Notice, PrivacySettingViewModel ViewModel);
+        Mock<IAiUseNoticeService> Notice, PrivacySettingViewModel ViewModel, Mock<ISystemAudioClient> Audio);
 }

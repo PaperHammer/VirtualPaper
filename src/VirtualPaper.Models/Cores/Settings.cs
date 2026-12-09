@@ -37,6 +37,7 @@ namespace VirtualPaper.Models.Cores {
         public bool UiHardwareAccelerationEnabled { get; set; } = true;
         public bool RemindUnpreservedIntelligentResults { get; set; } = true;
         public int AiUseNoticeVersion { get; set; }
+        public bool SystemAudioCaptureEnabled { get; set; }
         #endregion
 
         #region dirs

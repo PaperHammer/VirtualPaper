@@ -1,8 +1,8 @@
 # VirtualPaper legal documents / 法律与隐私说明
 
-The application notices are maintained here as UTF-8 Markdown, one README per supported locale. Each file contains privacy, AI processing and rights, and copyright sections. Document version: **1.0**, updated **2026-11-15**.
+The application notices are maintained here as UTF-8 Markdown, one README per supported locale. Each file contains privacy, AI processing and rights, and copyright sections. Document version: **1.1**, updated **2026-12-09**.
 
-应用说明以 UTF-8 Markdown 保存，每种支持语言一份 README，包含隐私政策、AI 处理与权利、版权三部分。文档版本 **1.0**，更新日期 **2026-11-15**。
+应用说明以 UTF-8 Markdown 保存，每种支持语言一份 README，包含隐私政策、AI 处理与权利、版权三部分。文档版本 **1.1**，更新日期 **2026-12-09**。
 
 | Language / 语言 | Document / 文档 |
 | --- | --- |
@@ -19,9 +19,9 @@ The application notices are maintained here as UTF-8 Markdown, one README per su
 
 ## Maintenance / 维护
 
-Settings → Privacy & permissions brings together location permission, wallpaper input forwarding, foreground-app detection, startup registration and the AI notice. The page reads status when opened and when you return to the application. EXE location access must be checked for the wallpaper players in Windows settings; its startup status confirms registration, not whether Windows has disabled the entry. MSIX uses the package permission and StartupTask states. Browser permissions for Web wallpapers remain separate.
+Settings → Privacy & permissions brings together location permission, wallpaper input forwarding, foreground-app detection, startup registration and the AI notice. The page reads status when opened and when you return to the application. EXE location access must be checked for the wallpaper players in Windows settings; its startup status confirms registration, not whether Windows has disabled the entry. MSIX uses the package permission and StartupTask states. System audio capture requires explicit consent, is off by default, and uses a dedicated control endpoint; generic settings snapshots cannot change it. Browser permissions for Web wallpapers remain separate.
 
-设置 → 隐私与权限集中展示位置权限、壁纸输入转发、前台应用检测、启动注册及 AI 告知。进入页面及切回应用时自动读取状态。EXE 版的位置访问须在 Windows 设置中确认壁纸播放器的权限，启动状态仅表示注册情况，不代表 Windows 未禁用；MSIX 版读取程序包权限及 StartupTask 状态。Web 壁纸的浏览器权限单独管理。
+设置 → 隐私与权限集中展示位置权限、壁纸输入转发、前台应用检测、启动注册及 AI 告知。进入页面及切回应用时自动读取状态。EXE 版的位置访问须在 Windows 设置中确认壁纸播放器的权限，启动状态仅表示注册情况，不代表 Windows 未禁用；MSIX 版读取程序包权限及 StartupTask 状态。系统音频采集默认关闭，须明确同意后通过专用入口启用，通用设置快照不能改变同意状态。Web 壁纸的浏览器权限单独管理。
 
 - Locale codes follow `localization/LanguageCatalog.json`. UI entry labels remain in `localization/Strings`; the complete legal documents are authored here. Update all translations, document versions and dates together when data handling or rights statements change. Do not translate original third-party licenses in place.
 - The three stable section IDs are `privacy-policy`, `ai-processing-and-rights`, and `copyright-and-licenses`. The native offline reader uses these markers. Keep paragraphs on single Markdown lines; headings, paragraphs and Markdown links are sufficient for these documents.

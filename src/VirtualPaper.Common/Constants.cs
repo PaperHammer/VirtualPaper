@@ -172,6 +172,14 @@ namespace VirtualPaper.Common {
         }
 
         public static class I18n {
+            public const string SystemAudio_Allow = nameof(SystemAudio_Allow);
+            public const string SystemAudio_Stop = nameof(SystemAudio_Stop);
+            public const string SystemAudio_ConsentTitle = nameof(SystemAudio_ConsentTitle);
+            public const string SystemAudio_ConsentBody = nameof(SystemAudio_ConsentBody);
+            public const string SystemAudio_Starting = nameof(SystemAudio_Starting);
+            public const string SystemAudio_Capturing = nameof(SystemAudio_Capturing);
+            public const string SystemAudio_Silent = nameof(SystemAudio_Silent);
+            public const string SystemAudio_NoDevice = nameof(SystemAudio_NoDevice);
             public const string Settings_Privacy_Tab = nameof(Settings_Privacy_Tab);
             public const string Settings_Privacy_Manage = nameof(Settings_Privacy_Manage);
             public const string Settings_Privacy_WindowsSettings = nameof(Settings_Privacy_WindowsSettings);

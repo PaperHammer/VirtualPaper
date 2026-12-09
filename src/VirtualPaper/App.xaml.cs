@@ -22,6 +22,7 @@ using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.PipeControl;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.ScreenSaver;
+using VirtualPaper.Cores.SystemAudio;
 using VirtualPaper.Cores.WpControl;
 using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories;
@@ -29,6 +30,7 @@ using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.Commands;
 using VirtualPaper.Grpc.Service.MonitorManager;
 using VirtualPaper.Grpc.Service.ScrCommands;
+using VirtualPaper.Grpc.Service.SystemAudio;
 using VirtualPaper.Grpc.Service.TwoWay;
 using VirtualPaper.Grpc.Service.Update;
 using VirtualPaper.Grpc.Service.UserSettings;
@@ -168,6 +170,7 @@ namespace VirtualPaper {
             }
             // 初始化语言包（需在插件更新前，确保更新进度窗口文字有 i18n）
             ChangeLanguage(UserSettings.Settings.Language);
+            Services.GetRequiredService<ISystemAudioCaptureService>().Initialize();
 
             // 检查是否有未完成的插件更新（异步，不阻塞 UI 线程）
             if (!TestProcessEnvironment.IsEnabled)
@@ -340,6 +343,8 @@ namespace VirtualPaper {
                 .AddSingleton<IWallpaperPlaybackPolicy, WallpaperPlaybackPolicy>()
                 .AddSingleton<PlaybackCoordinator>()
                 .AddSingleton<IScrControl, ScrControl>()
+                .AddSingleton<ISystemAudioCaptureService, SystemAudioCaptureService>()
+                .AddSingleton<ISystemAudioBackend, WasapiSystemAudioBackend>()
                 .AddSingleton<IScreenSaverEnvironment, ScreenSaverEnvironment>()
                 .AddSingleton<ScreenSaverPlaybackFactory>()
                 .AddSingleton<IContentDialogService, ContentDialogService>()
@@ -376,6 +381,7 @@ namespace VirtualPaper {
                 .AddSingleton<AppUpdateServer>()
                 .AddSingleton<CommandsServer>()
                 .AddSingleton<ScrCommandsServer>()
+                .AddSingleton<SystemAudioServer>()
                 .AddSingleton<TwoWayServer>()
 
                 .AddSingleton<WndProcMsgWindow>()
@@ -401,6 +407,7 @@ namespace VirtualPaper {
             Grpc_UpdateService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<AppUpdateServer>());
             Grpc_CommandsService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<CommandsServer>());
             Grpc_ScrCommandsService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<ScrCommandsServer>());
+            Grpc_SystemAudioService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<SystemAudioServer>());
             Grpc_TwoWayService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<TwoWayServer>());
             server.Start();
 

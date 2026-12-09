@@ -19,6 +19,12 @@ or change the independent licenses of separately distributed media or components
 
 SELECTED COMPONENTS
 
+NAudio — Mark Heath and contributors
+Packages: NAudio.Wasapi 2.2.1, NAudio.Core 2.2.1
+Source: https://github.com/naudio/NAudio/tree/v2.2.1
+License: MIT. Original: licenses/NAudio.LICENSE.txt
+Used for consent-controlled local playback audio capture and analysis.
+
 Microsoft ONNX Runtime / DirectML — Microsoft and contributors
 Package: Microsoft.ML.OnnxRuntime.DirectML 1.20.0
 Source: https://github.com/microsoft/onnxruntime

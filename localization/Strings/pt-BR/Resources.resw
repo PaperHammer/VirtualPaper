@@ -2466,8 +2466,8 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Inicia o Virtual Paper ao entrar. Na versão EXE, esta página mostra se uma entrada de inicialização foi adicionada. Confira se ela está ativada nos aplicativos de inicialização das configurações do Windows.</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Processamento local de IA</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>As imagens são processadas no seu dispositivo. A primeira tarefa de IA pede a confirmação do aviso de uso e direitos; não é uma permissão do Windows.</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Áudio do sistema e microfone</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Os recursos integrados atualmente não capturam o áudio do sistema nem a entrada do microfone.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Captura de áudio do sistema</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Após sua autorização, o áudio reproduzido é analisado localmente para efeitos musicais. Sem uso do microfone; o áudio original não é salvo nem enviado.</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>Permissões de papéis de parede Web</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Papéis de parede Web podem solicitar acesso adicional pelo navegador. Autorize apenas conteúdos confiáveis.</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Permitido</value></data>
@@ -2486,4 +2486,12 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Não usado pelos recursos integrados</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Gerenciado pelo navegador</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Não foi possível abrir as configurações do Windows. Abra-as manualmente e tente novamente.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Permitir captura</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Desativar captura</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Permitir a captura do áudio do sistema?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>O Virtual Paper analisa apenas o áudio reproduzido pelo sistema, em tempo real no seu dispositivo. O áudio original não é salvo nem enviado, e o microfone não é usado. A análise abrange o som enviado ao dispositivo de reprodução atual, que pode incluir chamadas e outros áudios privados. A captura permanece ativa durante a execução e nas próximas inicializações até ser desativada em Privacidade e permissões.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Iniciando captura</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capturando áudio do sistema</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Ativa; nenhum som detectado</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Nenhum dispositivo de reprodução disponível</value></data>
 </root>

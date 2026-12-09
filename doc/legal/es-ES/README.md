@@ -1,11 +1,15 @@
 # VirtualPaper: privacidad, procesamiento con IA y derechos de autor
 
-Versión del documento: 1.0. Actualizado: 2026-11-15. Editor y responsable del proyecto: PaperHammer.
+Versión del documento: 1.1. Actualizado: 2026-12-09. Editor y responsable del proyecto: PaperHammer.
 
 Este documento explica cómo las ediciones EXE y Microsoft Store de VirtualPaper tratan los datos y qué derechos debe tener en cuenta al utilizar las funciones de IA y el contenido incluido. Los sitios y servicios externos tienen sus propias políticas.
 
 <a id="privacy-policy"></a>
 ## Política de privacidad
+
+### Audio del sistema
+
+La captura está desactivada por defecto y requiere tu consentimiento explícito en Privacidad y permisos. Se analiza el sonido del dispositivo de reproducción predeterminado, incluidas posibles llamadas privadas, para generar niveles de audio en tiempo real. No se usa el micrófono. El audio original permanece en el búfer actual del sistema y no se guarda ni se sube. Solo se guarda el consentimiento. Mientras siga activo, la captura se reanuda en futuros inicios. Desactivarla detiene la captura y pone los niveles a cero. Las restricciones de Windows o un dispositivo no disponible pueden impedirla incluso con consentimiento.
 
 ### Archivos y ajustes locales
 

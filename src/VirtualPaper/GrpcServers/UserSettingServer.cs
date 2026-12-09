@@ -138,6 +138,7 @@ namespace VirtualPaper.GrpcServers {
                 // An older or stale client must not discard an acknowledged notice version.
                 _userSetting.Settings.AiUseNoticeVersion = Math.Max(_userSetting.Settings.AiUseNoticeVersion, request.AiUseNoticeVersion);
             }
+            // 系统音频同意仅由专用接口修改，通用设置的旧快照不能开启或撤销采集
             _userSetting.Settings.AppFocus = (Common.AppWpRunRulesEnum)((int)request.AppFocusPause);
             _userSetting.Settings.AppFullscreen = (Common.AppWpRunRulesEnum)((int)request.AppFullscreenPause);
             _userSetting.Settings.BatteryPoweredn = (Common.AppWpRunRulesEnum)((int)request.BatteryPause);

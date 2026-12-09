@@ -2479,8 +2479,8 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Start Virtual Paper when you sign in. For the EXE version, this page shows whether a startup entry has been added. Check Startup apps in Windows settings to see whether it is enabled.</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Local AI processing</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Images are processed on your device. The first AI task asks you to acknowledge the usage and rights notice; this is not a Windows permission.</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>System audio &amp; microphone</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Built-in features do not currently capture system audio or microphone input.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>System audio capture</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>After your consent, analyze playback audio locally for music-reactive features. No microphone input; raw audio is not saved or uploaded.</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web wallpaper permissions</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web wallpapers may request additional access through the browser. Only allow permissions for content you trust.</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Allowed</value></data>
@@ -2499,4 +2499,12 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Not used by built-in features</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Managed by the browser</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows settings could not be opened. Open Settings manually and try again.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Allow capture</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Turn off capture</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Allow system audio capture?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper analyzes only system playback audio in real time on your device. Raw audio is not saved or uploaded, and the microphone is not used. Analysis covers sound sent to your current playback device, which may include calls and other private audio. Capture stays enabled while the app runs, including future launches, until you turn it off in Privacy &amp; permissions.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Starting capture</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capturing system audio</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Listening; no sound detected</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>No playback device available</value></data>
 </root>

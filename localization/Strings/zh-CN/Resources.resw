@@ -2479,8 +2479,8 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>登录时启动 Virtual Paper。EXE 安装版仅显示是否已添加开机启动项，实际启用状态请在 Windows 的“启动应用”中确认。</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>本地 AI 处理</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>图像在你的设备上处理。首次 AI 任务需确认使用与权利告知；此项并非 Windows 权限。</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>系统音频与麦克风</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>内置功能目前不采集系统音频或麦克风输入。</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>系统音频采集</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>同意后，在本机分析系统音频，为音乐律动提供数据。不使用麦克风，不保存或上传原始音频。</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web 壁纸权限</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web 壁纸可能通过浏览器请求额外权限，请仅向信任的内容授权。</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>已允许</value></data>
@@ -2499,4 +2499,12 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>内置功能未使用</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>由浏览器管理</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>无法打开 Windows 设置，请手动打开系统设置后重试。</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>允许采集</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>关闭采集</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>允许采集系统音频？</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper 仅在本机实时分析系统音频，不使用麦克风，也不保存或上传原始音频。系统音频可能包含通话等私人音频。允许后，应用运行及后续启动时都会启用采集，直到你在“隐私与权限”中关闭。</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>正在启动采集</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>正在采集系统音频</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>已启用，当前无声</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>没有可用的播放设备</value></data>
 </root>

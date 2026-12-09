@@ -24,6 +24,7 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         bool UiHardwareAccelerationEnabled { get; set; }
         bool RemindUnpreservedIntelligentResults { get; set; }
         int AiUseNoticeVersion { get; set; }
+        bool SystemAudioCaptureEnabled { get; set; }
         #endregion
 
         #region dirs

@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using System.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -22,16 +23,30 @@ public sealed partial class PrivacySetting : Page {
     public PrivacySetting() { InitializeComponent(); }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e) {
+        if (_loaded) return;
+        _loaded = true;
         _window = ArcWindowManager.MainWindow;
         if (_window != null) _window.Activated += Window_Activated;
         LanguageUtil.LanguageUpdated += Language_Updated;
+        _audio.StateChanged += Audio_StateChanged;
         await RefreshAsync();
     }
 
     private void Page_Unloaded(object sender, RoutedEventArgs e) {
+        _loaded = false;
         if (_window != null) _window.Activated -= Window_Activated;
         _window = null;
         LanguageUtil.LanguageUpdated -= Language_Updated;
+        _audio.StateChanged -= Audio_StateChanged;
+    }
+
+    private void Audio_StateChanged(object? sender, EventArgs e) {
+        // UI 忙碌时只保留一次待处理刷新，执行时读取最新状态
+        if (Interlocked.Exchange(ref _audioUpdateQueued, 1) != 0) return;
+        if (!DispatcherQueue.TryEnqueue(() => {
+            Interlocked.Exchange(ref _audioUpdateQueued, 0);
+            if (_loaded) ViewModel.UpdateAudioState();
+        })) Interlocked.Exchange(ref _audioUpdateQueued, 0);
     }
 
     private void Language_Updated(object? sender, EventArgs e) => ViewModel.UpdateItems();
@@ -59,10 +74,27 @@ public sealed partial class PrivacySetting : Page {
                 case PrivacyAction.AiNotice:
                     await LegalDocumentDialog.ShowAsync(this, LanguageUtil.GetI18n(Settings_Privacy_Ai), "ai-processing-and-rights");
                     break;
+                case PrivacyAction.SystemAudio:
+                    bool enable = !ViewModel.AudioEnabled;
+                    if (enable && !await ConfirmAudioAsync()) break;
+                    await ViewModel.SetAudioEnabledAsync(enable);
+                    break;
             }
         }
         catch (Exception ex) { ReportError(ex); }
         finally { _handlingAction = false; }
+    }
+
+    private async Task<bool> ConfirmAudioAsync() {
+        var dialog = new ArcContentDialog {
+            Title = LanguageUtil.GetI18n(SystemAudio_ConsentTitle),
+            Content = new TextBlock { Text = LanguageUtil.GetI18n(SystemAudio_ConsentBody), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = LanguageUtil.GetI18n(SystemAudio_Allow), CloseButtonText = LanguageUtil.GetI18n(Text_Cancel),
+            DefaultButton = ContentDialogButton.Close, DialogWidth = 560,
+            XamlRoot = XamlRoot, RequestedTheme = ActualTheme
+        };
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(dialog, "Settings.Privacy.Audio.Consent");
+        return await dialog.ShowAsync() == ContentDialogResult.Primary;
     }
 
     private static async Task OpenSettingsAsync(string uri) {
@@ -110,5 +142,8 @@ public sealed partial class PrivacySetting : Page {
     }
 
     private Window? _window;
+    private readonly ISystemAudioClient _audio = AppServiceLocator.Services.GetRequiredService<ISystemAudioClient>();
+    private bool _loaded;
+    private int _audioUpdateQueued;
     private bool _handlingAction;
 }

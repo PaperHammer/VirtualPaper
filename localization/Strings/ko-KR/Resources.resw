@@ -2466,8 +2466,8 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>로그인 시 Virtual Paper를 시작합니다. EXE 설치판은 시작 항목의 추가 여부를 표시합니다. 실제 활성화 상태는 Windows 설정의 시작 앱에서 확인하세요.</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>로컬 AI 처리</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>이미지는 기기에서 처리됩니다. 첫 AI 작업 전에 이용 및 권리 안내를 확인해야 하며, 이는 Windows 권한이 아닙니다.</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>시스템 오디오 및 마이크</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>기본 제공 기능은 현재 시스템 오디오나 마이크 입력을 수집하지 않습니다.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>시스템 오디오 캡처</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>동의 후 재생 장치의 소리를 기기에서 분석하여 음악 반응 기능에 사용합니다. 마이크를 사용하지 않으며 원본 오디오를 저장하거나 업로드하지 않습니다.</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>웹 배경화면 권한</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>웹 배경화면은 브라우저를 통해 추가 권한을 요청할 수 있습니다. 신뢰하는 콘텐츠에만 허용하세요.</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>허용됨</value></data>
@@ -2486,4 +2486,12 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>기본 기능에서 사용하지 않음</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>브라우저에서 관리</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows 설정을 열 수 없습니다. 시스템 설정을 직접 열고 다시 시도하세요.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>캡처 허용</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>캡처 끄기</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>시스템 오디오 캡처를 허용할까요?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper는 시스템에서 재생하는 소리만 기기에서 실시간으로 분석합니다. 원본 오디오를 저장하거나 업로드하지 않으며 마이크도 사용하지 않습니다. 현재 재생 장치로 출력되는 소리가 분석 대상이며, 통화 등 개인적인 오디오가 포함될 수 있습니다. 개인 정보 및 권한에서 끌 때까지 앱 실행 중과 다음 실행 시에도 캡처가 활성화됩니다.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>캡처 시작 중</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>시스템 오디오 캡처 중</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>활성화됨 · 현재 소리 없음</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>사용 가능한 재생 장치 없음</value></data>
 </root>

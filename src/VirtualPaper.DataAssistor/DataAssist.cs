@@ -241,6 +241,7 @@ namespace VirtualPaper.DataAssistor {
                 WallpaperTransition = WallpaperTransitionToGrpc(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.AiUseNoticeVersion,
+                SystemAudioCaptureEnabled = settings.SystemAudioCaptureEnabled,
 
                 WallpaperDir = settings.WallpaperDir,
                 BuiltInWallpapersDir = settings.BuiltInWallpapersDir,
@@ -326,6 +327,7 @@ namespace VirtualPaper.DataAssistor {
                 WallpaperTransition = GrpcToWallpaperTransition(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = !settings.HasRemindUnpreservedIntelligentResults || settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.HasAiUseNoticeVersion ? Math.Max(0, settings.AiUseNoticeVersion) : 0,
+                SystemAudioCaptureEnabled = settings.HasSystemAudioCaptureEnabled && settings.SystemAudioCaptureEnabled,
 
                 WallpaperDir = settings.WallpaperDir,
                 BuiltInWallpapersDir = settings.HasBuiltInWallpapersDir && !string.IsNullOrWhiteSpace(settings.BuiltInWallpapersDir)

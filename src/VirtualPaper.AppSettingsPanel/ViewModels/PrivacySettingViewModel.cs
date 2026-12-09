@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using VirtualPaper.AppSettingsPanel.Utils;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Mvvm;
@@ -11,39 +12,84 @@ using static VirtualPaper.Common.Constants.I18n;
 
 namespace VirtualPaper.AppSettingsPanel.ViewModels;
 
-public enum PrivacyAction { None, Location, Startup, Input, Performance, AiNotice }
+public enum PrivacyAction { None, Location, Startup, Input, Performance, AiNotice, SystemAudio }
 
-public sealed record PrivacyPermissionItem(string Id, string Glyph, string TitleKey, string DescriptionKey,
-    string StatusKey, PrivacyAction Action, string ActionKey = Settings_Privacy_Manage) {
+public sealed partial class PrivacyPermissionItem(string id, string glyph, string titleKey, string descriptionKey,
+    string statusKey, PrivacyAction action, string actionKey = Settings_Privacy_Manage, string detail = "") : ObservableObject {
+    public string Id { get; } = id;
+    public string Glyph { get; } = glyph;
+    public string TitleKey { get; } = titleKey;
+    public string DescriptionKey { get; } = descriptionKey;
+    public PrivacyAction Action { get; } = action;
+    public string StatusKey { get; private set; } = statusKey;
+    public string ActionKey { get; private set; } = actionKey;
+    public string Detail { get; private set; } = detail;
     public bool CanManage => Action != PrivacyAction.None;
     public string StatusAutomationId => $"Settings.Privacy.{Id}.Status";
     public string ManageAutomationId => $"Settings.Privacy.{Id}.Manage";
+
+    public void UpdateState(string status, string actionText, string description) {
+        if (StatusKey != status) { StatusKey = status; OnPropertyChanged(nameof(StatusKey)); }
+        if (ActionKey != actionText) { ActionKey = actionText; OnPropertyChanged(nameof(ActionKey)); }
+        if (Detail != description) { Detail = description; OnPropertyChanged(nameof(Detail)); }
+    }
 }
 
-public sealed class PrivacySettingViewModel : ObservableObject {
-    public PrivacySettingViewModel(IUserSettingsClient settings, IPrivacyStatusReader statusReader, IAiUseNoticeService aiNotice) {
+public sealed partial class PrivacySettingViewModel : ObservableObject {
+    public PrivacySettingViewModel(IUserSettingsClient settings, IPrivacyStatusReader statusReader, IAiUseNoticeService aiNotice,
+        ISystemAudioClient audio) {
         _settings = settings;
         _statusReader = statusReader;
         _aiNotice = aiNotice;
+        _audio = audio;
         UpdateItems();
     }
 
     public IReadOnlyList<PrivacyPermissionItem> Items { get; private set; } = [];
     public InputForwardMode InputForward => _settings.Settings.InputForward;
     public bool ForwardMouseOutsideDesktop => _settings.Settings.MouseInputMovAlways;
+    public bool AudioEnabled => _audio.Current.Enabled;
 
     public async Task RefreshAsync() {
         if (_isRefreshing) return;
         _isRefreshing = true;
         try {
+            // 切回窗口时先读取 Core 的最新设置，再生成隐私状态卡片
+            await _settings.LoadAsync<ISettings>();
             _locationStatus = _statusReader.ReadLocationStatus();
             _startupStatus = await _statusReader.ReadStartupStatusAsync();
+            await _audio.GetStateAsync();
         }
         finally {
             UpdateItems();
             _isRefreshing = false;
         }
     }
+
+    public async Task SetAudioEnabledAsync(bool enabled) {
+        try { await _audio.SetEnabledAsync(enabled); }
+        finally { UpdateAudioState(); }
+    }
+
+    public void UpdateAudioState() {
+        var state = _audio.Current;
+        _settings.Settings.SystemAudioCaptureEnabled = state.Enabled;
+        // 高频音量更新不替换卡片，也不重建按钮；只有可见状态变化才通知绑定
+        foreach (var item in Items) {
+            if (item.Id == "Audio") item.UpdateState(GetAudioStatusKey(state.Status),
+                state.Enabled ? SystemAudio_Stop : SystemAudio_Allow, state.DeviceName);
+        }
+    }
+
+    private static string GetAudioStatusKey(SystemAudioCaptureStatus status) => status switch {
+        SystemAudioCaptureStatus.Disabled => Text_Off,
+        SystemAudioCaptureStatus.Starting => SystemAudio_Starting,
+        SystemAudioCaptureStatus.Capturing => SystemAudio_Capturing,
+        SystemAudioCaptureStatus.Silent => SystemAudio_Silent,
+        SystemAudioCaptureStatus.NoDevice => SystemAudio_NoDevice,
+        SystemAudioCaptureStatus.Blocked => Settings_Privacy_DeniedBySystem,
+        _ => Settings_Privacy_Unknown
+    };
 
     public async Task SaveInputAsync(InputForwardMode mode, bool outsideDesktop) {
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
@@ -82,7 +128,8 @@ public sealed class PrivacySettingViewModel : ObservableObject {
                 _aiNotice.IsAcknowledged ? Settings_Privacy_Acknowledged : Settings_Privacy_NotAcknowledged,
                 PrivacyAction.AiNotice, Settings_Privacy_Review),
             new("Audio", "\uE767", Settings_Privacy_Audio, Settings_Privacy_AudioDescription,
-                Settings_Privacy_NotUsed, PrivacyAction.None),
+                GetAudioStatusKey(_audio.Current.Status), PrivacyAction.SystemAudio,
+                AudioEnabled ? SystemAudio_Stop : SystemAudio_Allow, _audio.Current.DeviceName),
             new("Web", "\uE774", Settings_Privacy_Web, Settings_Privacy_WebDescription,
                 Settings_Privacy_BrowserControlled, PrivacyAction.None)
         ];
@@ -94,4 +141,5 @@ public sealed class PrivacySettingViewModel : ObservableObject {
     private readonly IUserSettingsClient _settings;
     private readonly IPrivacyStatusReader _statusReader;
     private readonly IAiUseNoticeService _aiNotice;
+    private readonly ISystemAudioClient _audio;
 }

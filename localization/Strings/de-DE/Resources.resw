@@ -2466,8 +2466,8 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Virtual Paper bei der Anmeldung starten. Bei der EXE-Version wird angezeigt, ob ein Autostarteintrag hinzugefügt wurde. Ob er aktiviert ist, prüfen Sie unter Autostart in den Windows-Einstellungen.</value></data>
   <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Lokale KI-Verarbeitung</value></data>
   <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Bilder werden auf Ihrem Gerät verarbeitet. Vor der ersten KI-Aufgabe bestätigen Sie den Nutzungs- und Rechtehinweis. Dies ist keine Windows-Berechtigung.</value></data>
-  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Systemaudio &amp; Mikrofon</value></data>
-  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Integrierte Funktionen erfassen derzeit weder Systemaudio noch Mikrofoneingaben.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Systemaudio-Erfassung</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Nach Ihrer Zustimmung wird Wiedergabeaudio lokal für Musikreaktionen analysiert. Kein Mikrofonzugriff; Rohdaten werden weder gespeichert noch hochgeladen.</value></data>
   <data name="Settings_Privacy_Web" xml:space="preserve"><value>Berechtigungen für Web-Hintergründe</value></data>
   <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web-Hintergründe können über den Browser weitere Zugriffe anfordern. Erlauben Sie dies nur für vertrauenswürdige Inhalte.</value></data>
   <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Zugelassen</value></data>
@@ -2486,4 +2486,12 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Von integrierten Funktionen nicht genutzt</value></data>
   <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Vom Browser verwaltet</value></data>
   <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Die Windows-Einstellungen konnten nicht geöffnet werden. Öffnen Sie sie manuell und versuchen Sie es erneut.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Erfassung erlauben</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Erfassung ausschalten</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Systemaudio erfassen?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper analysiert ausschließlich die Audiowiedergabe des Systems lokal in Echtzeit. Rohaudio wird weder gespeichert noch hochgeladen, das Mikrofon wird nicht verwendet. Analysiert wird der Ton des aktuellen Wiedergabegeräts, der Anrufe und andere private Inhalte enthalten kann. Die Erfassung bleibt auch bei späteren App-Starts aktiv, bis Sie sie unter Datenschutz &amp; Berechtigungen ausschalten.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Erfassung wird gestartet</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Systemaudio wird erfasst</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Aktiv; kein Ton erkannt</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Kein Wiedergabegerät verfügbar</value></data>
 </root>

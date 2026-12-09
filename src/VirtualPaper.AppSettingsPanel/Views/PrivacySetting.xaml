@@ -32,13 +32,16 @@
                                         FontWeight="SemiBold" TextWrapping="Wrap"/>
                                     <TextBlock Text="{x:Bind DescriptionKey, Converter={StaticResource Localize}}"
                                         TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                    <TextBlock Text="{x:Bind StatusKey, Converter={StaticResource Localize}}"
+                                    <TextBlock Text="{x:Bind StatusKey, Mode=OneWay, Converter={StaticResource Localize}}"
                                         TextWrapping="Wrap" FontWeight="SemiBold" AutomationProperties.AutomationId="{x:Bind StatusAutomationId}"/>
+                                    <TextBlock Text="{x:Bind Detail, Mode=OneWay}" TextWrapping="Wrap"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Visibility="{x:Bind Detail, Mode=OneWay, Converter={StaticResource Visibility}, ConverterParameter=HasValue}"/>
                                 </StackPanel>
                                 <Button Grid.Column="2" Click="Manage_Click" Tag="{x:Bind Action}" MaxWidth="180"
                                     AutomationProperties.AutomationId="{x:Bind ManageAutomationId}"
                                     Visibility="{x:Bind CanManage, Converter={StaticResource Visibility}}">
-                                    <TextBlock Text="{x:Bind ActionKey, Converter={StaticResource Localize}}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{x:Bind ActionKey, Mode=OneWay, Converter={StaticResource Localize}}" TextWrapping="Wrap"/>
                                 </Button>
                             </Grid>
                         </Border>

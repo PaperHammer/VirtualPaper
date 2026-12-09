@@ -27,6 +27,18 @@ function propertyListener(propertyType, val) {
         case "ParallaxAutoDrift":
             window.setParallaxAutoDrift?.(val === true || val === 'true');
             return;
+        case "DepthOfField":
+        case "DepthOfFieldStrength":
+        case "DepthOfFieldFocus":
+        case "DepthOfFieldRange":
+            window.setDepthOfField?.(propertyType, val);
+            return;
+        case "DepthOfFieldGuide":
+            window.setDepthOfFieldGuide?.(val === true || val === 'true');
+            return;
+        case "DepthOfFieldGuideDragging":
+            window.setDepthOfFieldGuideDragging?.(val === true || val === 'true');
+            return;
         case "Atmosphere":
             window.vpAtmosphere?.setPreset(Number(val));
             return;

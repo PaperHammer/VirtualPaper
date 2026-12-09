@@ -83,6 +83,8 @@ Choose **regular parallax** to tilt the whole picture with your mouse, or **dept
 
 Depth is estimated locally. Depth wallpapers also support slow automatic movement.
 
+Depth wallpapers also offer **Depth of field** in their effects settings. Keep a chosen depth range sharp and soften other areas, with adjustable blur strength, focus position (far to near), and focus width. While adjusting, out-of-focus areas dim temporarily and an animated dashed outline marks the sharp depth range. It works independently of parallax and is off by default; an unavailable depth map leaves the original image unchanged.
+
 ### Atmosphere effects
 
 Add **stardust, snow, fireflies, meteors, rain, petals, bokeh, mist, or light shafts** to your wallpaper. Choose a style and adjust the intensity. Use light or cool mist for a softer scene, or morning light and moonlight for gentle beams. The effects work with images, videos, 3D wallpapers, and Web wallpapers.

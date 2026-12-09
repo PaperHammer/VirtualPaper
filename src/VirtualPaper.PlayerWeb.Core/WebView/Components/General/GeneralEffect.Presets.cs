@@ -8,6 +8,7 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
 
@@ -44,6 +45,7 @@ public sealed partial class GeneralEffect {
         foreach (var host in _presetParameterHosts) host.IsEnabled = !isReadOnly;
         UpdatePresetSummaryLayout(_atmosphereButton, _atmosphereSummary);
         UpdatePresetSummaryLayout(_parallaxButton, _parallaxSummary);
+        UpdatePresetSummaryLayout(_depthOfFieldButton, _depthOfFieldSummary);
     }
 
     private UIElement WrapPresetParameter(UIElement element, bool isParameter) {
@@ -86,7 +88,7 @@ public sealed partial class GeneralEffect {
         foreach (var (name, value) in properties) {
             if (value is not JsonObject property || property["Value"] == null) continue;
             switch (property["Type"]?.ToString().ToLowerInvariant()) {
-                case "slider": _effectService?.UpdateEffectValue(new EffectValueChanged<double> { ControlName = "Slider", PropertyName = name, Value = (double)property["Value"]! }); break;
+                case "slider": _effectService?.UpdateEffectValue(new EffectValueChanged<double> { ControlName = "Slider", PropertyName = name, Value = JsonNodeUtil.GetDouble(property["Value"]!) }); break;
                 case "dropdown": _effectService?.UpdateEffectValue(new EffectValueChanged<int> { ControlName = "Dropdown", PropertyName = name, Value = (int)property["Value"]! }); break;
                 case "checkbox": _effectService?.UpdateEffectValue(new EffectValueChanged<bool> { ControlName = "Checkbox", PropertyName = name, Value = (bool)property["Value"]! }); break;
             }
@@ -99,7 +101,10 @@ public sealed partial class GeneralEffect {
         if (!_presetEditorMode) await RefreshPresetsAsync();
     }
 
-    private void PresetPage_Unloaded(object sender, RoutedEventArgs args) => LanguageUtil.LanguageUpdated -= PresetLanguageUpdated;
+    private void PresetPage_Unloaded(object sender, RoutedEventArgs args) {
+        LanguageUtil.LanguageUpdated -= PresetLanguageUpdated;
+        SetDepthOfFieldGuide(false);
+    }
 
     private async void PresetLanguageUpdated(object? sender, EventArgs args) {
         if (_wpEffectData != null) SetParameters(_wpEffectData.AsObject(), false);

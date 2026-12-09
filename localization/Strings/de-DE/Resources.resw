@@ -2442,4 +2442,11 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>Schnell: kürzere Verarbeitung, dezentere Detailwiederherstellung.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Tiefenschärfe</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Unschärfestärke</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Fokusposition</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Fokusbreite</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Der Fokusbereich bleibt scharf, andere Tiefen werden weichgezeichnet. Auch ohne Parallaxe.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 fokussiert den Hintergrund; 100 den Vordergrund.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Kleinere Werte halten einen schmaleren Tiefenbereich scharf. Beim Anpassen werden unscharfe Bereiche kurz abgedunkelt; scharfe Bereiche bleiben unverändert.</value></data>
 </root>

@@ -19,11 +19,9 @@ namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class GeneralEffectTests {
     public static async Task EditRestoreSaveAndReopenAsync(UiTestContext context, RuntimeType runtime) {
-        var properties = JsonSerializer.SerializeToNode(new Picture3DCostumize(), Picture3DCostumizeContext.Default.Picture3DCostumize)!.AsObject();
+        var properties = EffectPresets.Defaults(runtime);
         if (runtime == RuntimeType.RImage) {
             properties.Remove(nameof(Picture3DCostumize.Parallax));
-            properties.Remove(nameof(Picture3DCostumize.ParallaxStrength));
-            properties.Remove(nameof(Picture3DCostumize.ParallaxAutoDrift));
         }
         AtmosphereProperties.EnsureAtmosphereProperties(properties);
         properties["Atmosphere"]!["Value"] = (int)AtmosphereEffect.Snow;
@@ -46,7 +44,7 @@ internal static class GeneralEffectTests {
         var page = await context.OpenAsync<GeneralEffect>(payload);
         var panel = (StackPanel)page.FindName("skPanel");
         var groups = panel.Children.OfType<DropDownButton>().ToArray();
-        Check(groups.Length == (runtime == RuntimeType.RImage3D ? 2 : 1), "Unexpected effect groups");
+        Check(groups.Length == (runtime == RuntimeType.RImage3D ? 3 : 1), "Unexpected effect groups");
         var groupCounts = groups.Select(GroupCount).ToArray();
         int rootCount = panel.Children.Count;
         var atmosphere = groups.Single(group => group.Name == "AtmosphereOptions");
@@ -69,6 +67,8 @@ internal static class GeneralEffectTests {
 
         await VerifyPresetTrialAsync(context, page, effects, args);
         await VerifyNewAtmosphereChoicesAsync(context, atmosphere, effects);
+        if (runtime == RuntimeType.RImage3D)
+            await VerifyDepthOfFieldAsync(context, groups.Single(group => group.Name == "DepthOfFieldOptions"), effects);
 
         var edited = await OpenIntensityAsync(context, atmosphere);
         Pattern<IRangeValueProvider>(edited, PatternInterface.RangeValue).SetValue(71);
@@ -93,6 +93,49 @@ internal static class GeneralEffectTests {
             "Reopened UI did not retain the new atmosphere effect and style");
         reopenedGroup.Flyout.Hide();
         await context.WaitAsync(() => !restored.IsLoaded);
+        if (runtime == RuntimeType.RImage3D) {
+            var saved = reopened.GetPresetParameters();
+            Check(saved["DepthOfField"]!["Value"]!.GetValue<bool>()
+                && (double)saved["DepthOfFieldStrength"]!["Value"]! == 65
+                && (double)saved["DepthOfFieldFocus"]!["Value"]! == 25
+                && (double)saved["DepthOfFieldRange"]!["Value"]! == 10,
+                "Reopened UI did not retain depth-of-field parameters");
+        }
+    }
+
+    private static async Task VerifyDepthOfFieldAsync(UiTestContext context, DropDownButton group, RecordingEffects effects) {
+        group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+        await context.WaitForLayoutAsync();
+        Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();
+        var panel = (StackPanel)((Flyout)group.Flyout).Content;
+        var enabled = panel.Children.OfType<CheckBox>().Single(control => control.Name == "DepthOfField");
+        await context.WaitAsync(() => enabled.IsLoaded, "Open depth-of-field options");
+        var sliders = panel.Children.OfType<Slider>().ToArray();
+        Check(sliders.Length == 3 && sliders.All(slider => !slider.IsEnabled), "Depth blur should default to off");
+        var range = sliders.Single(slider => slider.Name == "DepthOfFieldRange");
+        Check(range.Minimum == 1 && range.Maximum == 30, "Focus width should use the bounded depth range");
+        enabled.IsChecked = true;
+        await context.WaitAsync(() => effects.DepthOfField == true && sliders.All(slider => slider.IsEnabled));
+        var strength = sliders.Single(slider => slider.Name == "DepthOfFieldStrength");
+        Pattern<IRangeValueProvider>(strength, PatternInterface.RangeValue).SetValue(65);
+        Check(effects.FocusGuide != true, "Editing blur strength should not show the focus guide");
+        var focus = sliders.Single(slider => slider.Name == "DepthOfFieldFocus");
+        Pattern<IRangeValueProvider>(focus, PatternInterface.RangeValue).SetValue(25);
+        Check(effects.FocusGuide == true, "Editing focus position did not show the focus guide");
+        Pattern<IRangeValueProvider>(strength, PatternInterface.RangeValue).SetValue(66);
+        Check(effects.FocusGuide == false, "Editing blur strength should clear an already visible focus guide");
+        Pattern<IRangeValueProvider>(strength, PatternInterface.RangeValue).SetValue(65);
+        Pattern<IRangeValueProvider>(range, PatternInterface.RangeValue).SetValue(12);
+        Check(effects.FocusGuide == true, "Editing focus width did not show the focus guide");
+        Pattern<IRangeValueProvider>(range, PatternInterface.RangeValue).SetValue(10);
+        enabled.IsChecked = false;
+        await context.WaitAsync(() => effects.DepthOfField == false && sliders.All(slider => !slider.IsEnabled));
+        Check(effects.FocusGuide == false, "Disabling depth blur did not hide the focus guide");
+        Check(sliders.Single(slider => slider.Name == "DepthOfFieldStrength").Value == 65, "Disabling blur lost its parameters");
+        enabled.IsChecked = true;
+        await context.WaitAsync(() => effects.DepthOfField == true);
+        group.Flyout.Hide();
+        await context.WaitAsync(() => !enabled.IsLoaded);
     }
 
     private static int GroupCount(DropDownButton group) => ((StackPanel)((Flyout)group.Flyout).Content).Children.Count;
@@ -247,11 +290,15 @@ internal static class GeneralEffectTests {
         public int? AtmosphereStyle { get; private set; }
         public double? Intensity { get; private set; }
         public double? Saturation { get; private set; }
+        public bool? DepthOfField { get; private set; }
+        public bool? FocusGuide { get; private set; }
         public void UpdateEffectValue<T>(EffectValueChanged<T> value) {
             if (value.PropertyName == "Atmosphere") Atmosphere = Convert.ToInt32(value.Value);
             if (value.PropertyName == "AtmosphereStyle") AtmosphereStyle = Convert.ToInt32(value.Value);
             if (value.PropertyName == "AtmosphereIntensity") Intensity = Convert.ToDouble(value.Value);
             if (value.PropertyName == nameof(UniverseCostumise.Saturation)) Saturation = Convert.ToDouble(value.Value);
+            if (value.PropertyName == nameof(Picture3DCostumize.DepthOfField)) DepthOfField = Convert.ToBoolean(value.Value);
+            if (value.PropertyName == ParallaxProperties.DepthOfFieldGuide) FocusGuide = Convert.ToBoolean(value.Value);
         }
     }
 

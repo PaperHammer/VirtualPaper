@@ -69,6 +69,28 @@ public class WallpaperEffectPropertiesTests {
     }
 
     [TestMethod]
+    public void DepthOfField_OldFileKeepsEffectOff_AndSavedFocusLoadsWithoutChangingTheFile() {
+        const string old = """{"Parallax":{"Type":"Checkbox","Value":false}}""";
+        File.WriteAllText(_path, old);
+        var values = WallpaperEffectProperties.Load(RuntimeType.RImage3D, _path).ToDictionary(property => property.Name);
+        Assert.IsFalse(bool.Parse(values["DepthOfField"].Value));
+        Assert.AreEqual("40", values["DepthOfFieldStrength"].Value);
+        Assert.AreEqual(old, File.ReadAllText(_path));
+        const string saved = """
+            {"DepthOfField":{"Type":"Checkbox","Value":true},"DepthOfFieldStrength":{"Type":"Slider","Value":65},
+             "DepthOfFieldFocus":{"Type":"Slider","Value":0},"DepthOfFieldRange":{"Type":"Slider","Value":100}}
+            """;
+        File.WriteAllText(_path, saved);
+        values = WallpaperEffectProperties.Load(RuntimeType.RImage3D, _path).ToDictionary(property => property.Name);
+        Assert.IsTrue(values["DepthOfField"].IsCheckbox);
+        Assert.IsTrue(bool.Parse(values["DepthOfField"].Value));
+        Assert.AreEqual("65", values["DepthOfFieldStrength"].Value);
+        Assert.AreEqual("0", values["DepthOfFieldFocus"].Value);
+        Assert.AreEqual("100", values["DepthOfFieldRange"].Value);
+        Assert.AreEqual(saved, File.ReadAllText(_path));
+    }
+
+    [TestMethod]
     [DataRow("ru-RU")]
     [DataRow("de-DE")]
     public void NumericValues_UseJavaScriptDecimalFormatAcrossCultures(string culture) {

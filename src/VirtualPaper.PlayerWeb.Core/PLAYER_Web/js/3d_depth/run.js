@@ -16,6 +16,10 @@ const contentLoadTimeout = 30000;
 let currentFitMode = 'fill', parallaxEnabled = false, paused = false;
 const strengths = [0.016, 0.024, 0.036]; // gentle / standard / strong
 let strength = 1, autoDrift = false, driftTime = 0, lastFrameTime = null;
+// 景深只读取已加载的深度纹理，与鼠标视差和自动漂移独立。
+const depthOfField = { enabled: false, strength: 40, focus: 75, range: 10 };
+let focusGuideTimer = null;
+let focusGuideDragging = false;
 // target 是归一化鼠标目标位置，mouse 是逐帧逼近它的实际位移位置。
 const mouse = new THREE.Vector2(), target = new THREE.Vector2();
 const motionTarget = new THREE.Vector2();
@@ -34,8 +38,9 @@ function render(now) {
     frame = null;
     if (!current?.ready || paused || document.hidden) return;
     const drifting = autoDrift && !current.depthFailed;
-    // Target 30 draws/s, allowing RAF timestamp rounding; mouse-only playback keeps its cadence.
-    if (drifting && lastFrameTime !== null && now - lastFrameTime < 1000 / 30 - 0.5) {
+    const guiding = current.mesh.material.uniforms.uFocusGuide.value > 0;
+    // 漂移和临时虚线限制为 30 帧/秒；鼠标视差单独运行时保持原有节奏
+    if ((drifting || guiding) && lastFrameTime !== null && now - lastFrameTime < 1000 / 30 - 0.5) {
         requestRender();
         return;
     }
@@ -53,8 +58,9 @@ function render(now) {
     mouse.lerp(motionTarget, 0.18);
     const moving = mouse.distanceToSquared(motionTarget) > 0.000001;
     if (!moving) mouse.copy(motionTarget);
+    if (guiding) current.mesh.material.uniforms.uFocusGuidePhase.value = (now / 1000 * 1.25) % 1;
     current.renderer.render(current.scene, current.camera);
-    if (moving || drifting) requestRender();
+    if (moving || drifting || guiding) requestRender();
     else lastFrameTime = null;
 }
 
@@ -76,6 +82,9 @@ function failLoading(state, error) {
 }
 
 function disposeCurrent() {
+    clearTimeout(focusGuideTimer);
+    focusGuideTimer = null;
+    focusGuideDragging = false;
     // 更换壁纸或离开页面时取消排队帧；先清空 current，让旧纹理加载回调失效。
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;
@@ -164,6 +173,7 @@ function resourceLoad3D(imgFilePath, depthFilePath, requestId = null) {
         console.error('Unable to load depth texture; showing the original image', error);
         state.depthFailed = true;
         state.mesh.material.uniforms.uStrength.value = 0;
+        state.mesh.material.uniforms.uBlurStrength.value = 0;
         state.depth.dispose();
         state.depth = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
         state.depth.needsUpdate = true;
@@ -177,6 +187,11 @@ function resourceLoad3D(imgFilePath, depthFilePath, requestId = null) {
         uniforms: {
             uTexture: { value: state.texture }, uDepthTexture: { value: state.depth },
             uMouse: { value: mouse }, uStrength: { value: strengths[strength] }, uAspect: { value: 1 },
+            uBlurStrength: { value: depthOfField.enabled ? depthOfField.strength / 100 : 0 },
+            uFocusDepth: { value: depthOfField.focus / 100 }, uFocusRange: { value: depthOfField.range / 100 },
+            uFocusGuide: { value: 0 },
+            uFocusGuidePhase: { value: 0 },
+            uBlurStep: { value: new THREE.Vector2() },
         },
         vertexShader: `
             // Keep the mesh flat and pass UV coordinates to the fragment shader.
@@ -192,7 +207,60 @@ function resourceLoad3D(imgFilePath, depthFilePath, requestId = null) {
             uniform vec2 uMouse;
             uniform float uStrength;
             uniform float uAspect;
+            uniform float uBlurStrength;
+            uniform float uFocusDepth;
+            uniform float uFocusRange;
+            uniform float uFocusGuide;
+            uniform float uFocusGuidePhase;
+            uniform vec2 uBlurStep;
             varying vec2 vUv;
+            // 实际虚化、辅助阴影和清晰边界共用失焦计算，避免标记已失焦而画面仍近乎清晰
+            float defocusAmount(float depth) {
+                return smoothstep(uFocusRange, uFocusRange + 0.03, abs(depth - uFocusDepth));
+            }
+            float focusMask(vec2 uv) {
+                float depth = texture2D(uDepthTexture, clamp(uv, 0.0, 1.0)).r;
+                return 1.0 - smoothstep(0.0, 0.05, defocusAmount(depth));
+            }
+            vec4 showFocusGuide(vec4 color, vec2 uv) {
+                if (uFocusGuide < 0.5) return color;
+                // 清晰范围保持原样，失焦区域临时略暗；使用与景深相同的深度和采样坐标
+                float depth = texture2D(uDepthTexture, uv).r;
+                float outsideFocus = defocusAmount(depth);
+                color.rgb *= 1.0 - outsideFocus * 0.25;
+                // 虚线只标出清晰范围的交界，配合失焦变暗提示两侧含义
+                float mask = focusMask(uv);
+                vec2 pixel = uBlurStep / 12.0;
+                float edge = max(max(abs(mask - focusMask(uv + vec2(pixel.x, 0.0))),
+                                     abs(mask - focusMask(uv - vec2(pixel.x, 0.0)))),
+                                 max(abs(mask - focusMask(uv + vec2(0.0, pixel.y))),
+                                     abs(mask - focusMask(uv - vec2(0.0, pixel.y)))));
+                float phase = fract((gl_FragCoord.x + gl_FragCoord.y) / 18.0 - uFocusGuidePhase);
+                float dash = 1.0 - smoothstep(0.45, 0.60, phase);
+                color.rgb = mix(color.rgb, vec3(1.0), edge * dash * 0.9);
+                return color;
+            }
+            vec4 depthBlur(vec2 uv) {
+                vec4 color = texture2D(uTexture, uv);
+                // 关闭时走原有单次颜色采样；焦内区域也无需执行模糊采样。
+                if (uBlurStrength <= 0.0) return color;
+                float centerDepth = texture2D(uDepthTexture, uv).r;
+                float radius = uBlurStrength * defocusAmount(centerDepth);
+                if (radius <= 0.001) return color;
+                float totalWeight = 1.0;
+                // 固定 16 次圆盘采样，不分配额外全屏纹理或随强度增加采样数。
+                for (int i = 0; i < 16; i++) {
+                    float index = float(i) + 0.5;
+                    float angle = index * 2.39996323;
+                    vec2 sampleUv = clamp(uv + vec2(cos(angle), sin(angle)) * sqrt(index / 16.0) * uBlurStep * radius, 0.0, 1.0);
+                    float sampleDepth = texture2D(uDepthTexture, sampleUv).r;
+                    // 降低跨深度边缘的权重，避免远景虚化把前景颜色拖进背景。
+                    float weight = exp(-2.0 * index / 16.0) * (1.0 - smoothstep(0.03, 0.15, abs(sampleDepth - centerDepth)));
+                    color += texture2D(uTexture, sampleUv) * weight;
+                    totalWeight += weight;
+                }
+                return color / totalWeight;
+            }
             void main() {
                 // Normalized Depth Anything V2 output: larger values are nearer.
                 float depth = texture2D(uDepthTexture, vUv).r;
@@ -210,7 +278,8 @@ function resourceLoad3D(imgFilePath, depthFilePath, requestId = null) {
                 float jump = max(abs(depth - otherDepth), abs(depth - middleDepth));
                 offset *= 1.0 - smoothstep(0.04, 0.16, jump);
                 // Final clamp keeps every color lookup inside the original texture.
-                gl_FragColor = texture2D(uTexture, clamp(vUv + offset, 0.0, 1.0));
+                vec2 uv = clamp(vUv + offset, 0.0, 1.0);
+                gl_FragColor = showFocusGuide(depthBlur(uv), uv);
             }
         `,
     });
@@ -248,6 +317,8 @@ function resizeContent() {
     // 像素尺寸换算成相机平面的世界坐标；显示宽高比也传给 shader 修正位移。
     mesh.scale.set(pixelWidth * visibleHeight / height, pixelHeight * visibleHeight / height, 1);
     mesh.material.uniforms.uAspect.value = pixelWidth / pixelHeight;
+    // 半径按显示后的图片像素计算，避免拉伸或保持比例时产生椭圆状虚化。
+    mesh.material.uniforms.uBlurStep.value.set(12 / pixelWidth, 12 / pixelHeight);
     requestRender();
 }
 
@@ -262,6 +333,7 @@ function stopParallax() {
 window.addEventListener('resize', resizeContent);
 window.addEventListener('pagehide', () => { pageClosed = true; disposeCurrent(); });
 document.addEventListener('visibilitychange', () => {
+    if (document.hidden) window.setDepthOfFieldGuide(false);
     // 标签页隐藏后浏览器可能暂停 RAF；主动取消旧帧，可见时再按需绘制。
     if (document.hidden && frame !== null) {
         cancelAnimationFrame(frame);
@@ -304,6 +376,48 @@ window.setParallaxAutoDrift = value => {
     autoDrift = value === true;
     requestRender();
 };
+window.setDepthOfField = (property, value) => {
+    if (property === 'DepthOfField') depthOfField.enabled = value === true || value === 'true';
+    else {
+        const number = Number(value);
+        if (!Number.isFinite(number)) return;
+        const key = { DepthOfFieldStrength: 'strength', DepthOfFieldFocus: 'focus', DepthOfFieldRange: 'range' }[property];
+        if (!key) return;
+        depthOfField[key] = key === 'range' ? Math.max(1, Math.min(30, number)) : Math.max(0, Math.min(100, number));
+    }
+    if (current?.mesh) {
+        const uniforms = current.mesh.material.uniforms;
+        uniforms.uBlurStrength.value = depthOfField.enabled && !current.depthFailed ? depthOfField.strength / 100 : 0;
+        uniforms.uFocusDepth.value = depthOfField.focus / 100;
+        uniforms.uFocusRange.value = depthOfField.range / 100;
+        if (!depthOfField.enabled) window.setDepthOfFieldGuide(false);
+        requestRender();
+    }
+};
+window.setDepthOfFieldGuide = visible => {
+    clearTimeout(focusGuideTimer);
+    focusGuideTimer = null;
+    if (!visible) focusGuideDragging = false;
+    if (!current?.mesh) return;
+    const uniform = current.mesh.material.uniforms.uFocusGuide;
+    const wasVisible = uniform.value > 0;
+    uniform.value = visible && depthOfField.enabled && !current.depthFailed && !paused && !document.hidden ? 1 : 0;
+    // 指针拖动时保持显示；松开或键盘调节结束后保留 1.2 秒，动画帧不续期
+    if (uniform.value && !focusGuideDragging) focusGuideTimer = setTimeout(() => window.setDepthOfFieldGuide(false), 1200);
+    if (paused && wasVisible && current.ready && !document.hidden)
+        current.renderer.render(current.scene, current.camera);
+    else requestRender();
+};
+window.setDepthOfFieldGuideDragging = dragging => {
+    focusGuideDragging = dragging === true;
+    if (focusGuideDragging) {
+        clearTimeout(focusGuideTimer);
+        focusGuideTimer = null;
+    }
+    else if (current?.mesh?.material.uniforms.uFocusGuide.value > 0) {
+        window.setDepthOfFieldGuide(true);
+    }
+};
 window.updateFit3D = mode => { currentFitMode = mode; resizeContent(); return 'done'; };
 window.play = () => {
     window.vpAtmosphere?.setPaused(false);
@@ -314,6 +428,7 @@ window.pause = () => {
     window.vpAtmosphere?.setPaused(true);
     // 暂停只停止后续绘制，保留纹理和 WebGL 场景以便快速恢复。
     paused = true;
+    window.setDepthOfFieldGuide(false);
     lastFrameTime = null;
     if (frame !== null) cancelAnimationFrame(frame);
     frame = null;

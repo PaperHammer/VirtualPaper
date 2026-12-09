@@ -2442,4 +2442,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>빠른 모드는 처리 속도가 빠르지만 세부 복원은 약합니다.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>피사계 심도</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>흐림 강도</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>초점 위치</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>선명한 깊이 범위</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>초점 범위는 선명하게 유지하고 다른 깊이는 흐리게 합니다. 시차 없이도 작동합니다.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0은 배경에, 100은 전경에 초점을 맞춥니다.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>값이 작을수록 선명한 깊이 범위가 좁아집니다. 조정 중에는 초점이 맞지 않는 영역만 일시적으로 어두워집니다.</value></data>
 </root>

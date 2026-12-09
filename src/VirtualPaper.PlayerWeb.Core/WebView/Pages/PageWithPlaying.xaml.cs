@@ -475,6 +475,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                     RunTimePerception(val);
                     break;
                 case nameof(Picture3DCostumize.ParallaxAutoDrift):
+                case nameof(Picture3DCostumize.DepthOfField):
+                case ParallaxProperties.DepthOfFieldGuide:
+                case ParallaxProperties.DepthOfFieldGuideDragging:
                     _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
                     break;
                 default:

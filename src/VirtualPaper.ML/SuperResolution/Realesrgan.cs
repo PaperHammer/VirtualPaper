@@ -318,7 +318,7 @@ namespace VirtualPaper.ML.SuperResolution {
         // ── 模型实例字段（仅 LoadModel 写入，之后只读）──────────────────────
         // 所有 Run 调用的可变状态（output、runOptions 等）均为方法内局部变量，
         // 确保并发或串行的多次调用之间完全隔离，不存在数据污染风险。
-        private readonly object _loadLock = new();
+        private readonly Lock _loadLock = new();
         private OnnxInferenceSession? _session;
         private string _inputName = string.Empty;
         private IReadOnlyList<string> _outputNames = [];

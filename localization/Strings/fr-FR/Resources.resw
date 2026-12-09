@@ -2442,4 +2442,11 @@ Si le problème persiste, redémarrez Windows. Certaines préversions de Windows
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>Rapide : traitement accéléré, restauration des détails plus légère.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Profondeur de champ</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Intensité du flou</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Position de mise au point</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Largeur de netteté</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Garde la zone de mise au point nette et floute les autres profondeurs, avec ou sans parallaxe.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 fait la mise au point sur le fond ; 100 sur le premier plan.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Une valeur basse réduit la plage de profondeur nette. Pendant le réglage, les zones hors mise au point sont temporairement assombries ; les zones nettes restent inchangées.</value></data>
 </root>

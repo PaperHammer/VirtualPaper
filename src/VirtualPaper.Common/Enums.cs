@@ -341,6 +341,18 @@ namespace VirtualPaper.Common {
         [JsonPropertyOrder(18)]
         public ParallaxAutoDrift ParallaxAutoDrift { get; } = new();
 
+        [JsonPropertyOrder(19)]
+        public DepthOfField DepthOfField { get; } = new();
+
+        [JsonPropertyOrder(20)]
+        public DepthOfFieldStrength DepthOfFieldStrength { get; } = new();
+
+        [JsonPropertyOrder(21)]
+        public DepthOfFieldFocus DepthOfFieldFocus { get; } = new();
+
+        [JsonPropertyOrder(22)]
+        public DepthOfFieldRange DepthOfFieldRange { get; } = new();
+
         public Picture3DCostumize() {
             Scaling = new();
             Parallax = new();
@@ -349,6 +361,10 @@ namespace VirtualPaper.Common {
             _properties[nameof(Parallax)] = Parallax;
             _properties[nameof(ParallaxStrength)] = ParallaxStrength;
             _properties[nameof(ParallaxAutoDrift)] = ParallaxAutoDrift;
+            _properties[nameof(DepthOfField)] = DepthOfField;
+            _properties[nameof(DepthOfFieldStrength)] = DepthOfFieldStrength;
+            _properties[nameof(DepthOfFieldFocus)] = DepthOfFieldFocus;
+            _properties[nameof(DepthOfFieldRange)] = DepthOfFieldRange;
         }
     }
 
@@ -557,6 +573,40 @@ namespace VirtualPaper.Common {
         public string Text { get; init; } = "ParallaxAutoDrift";
         public bool Value { get; set; } = false;
         public string Help { get; init; } = "Effect_Help_ParallaxAutoDrift";
+    }
+
+    public class DepthOfField {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "DepthOfField";
+        public bool Value { get; set; } = false;
+        public string Help { get; init; } = "Effect_Help_DepthOfField";
+    }
+
+    public class DepthOfFieldStrength : SliderProperty<int> {
+        public override string Text => "DepthOfFieldStrength";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 40;
+        public int Step => 1;
+    }
+
+    public class DepthOfFieldFocus : SliderProperty<int> {
+        public override string Text => "DepthOfFieldFocus";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 75;
+        public int Step => 1;
+        public string Help => "Effect_Help_DepthOfFieldFocus";
+    }
+
+    public class DepthOfFieldRange : SliderProperty<int> {
+        public const int Minimum = 1, Maximum = 30;
+        public override string Text => "DepthOfFieldRange";
+        public override int Min => Minimum;
+        public override int Max => Maximum;
+        public override int DefaultValue => 10;
+        public int Step => 1;
+        public string Help => "Effect_Help_DepthOfFieldRange";
     }
 
     //public class Speed {

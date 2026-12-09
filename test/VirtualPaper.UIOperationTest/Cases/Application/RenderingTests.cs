@@ -4,6 +4,8 @@ using System.Text.Json;
 using System.Windows.Automation;
 using GrpcDotNetNamedPipes;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Grpc.Service.WallpaperControl;
@@ -85,6 +87,9 @@ internal static class RenderingTests {
         async Task Send(IpcMessage message) => await rpc.SendMessageWallpaperAsync(new Grpc_WallpaperMessageRequest {
             MonitorId = monitor.DeviceId, Msg = JsonSerializer.Serialize(message, IpcMessageContext.Default.IpcMessage)
         });
+        Task Effect<T>(string property, T value) => Send(new VirtualPaperGeneralEffect {
+            EffectValue = new EffectValueChanged<T> { PropertyName = property, Value = value }
+        });
         string first = string.Empty;
         await AppProcessSession.WaitAsync(async () => {
             first = await Capture("01-running");
@@ -113,6 +118,35 @@ internal static class RenderingTests {
             return (resumed = Difference(paused, await Capture("05-resumed"))) > .2;
         }, "3D rendering resumes through the production playback hook");
         context.Evidence["RenderedPixelDifference"] = new { moving, stopped, resumed };
+        // 通过真实 RPC 和桌面播放器检查景深，停掉漂移后再比较，避免把位移当成虚化
+        await Effect(nameof(Picture3DCostumize.ParallaxAutoDrift), false);
+        await Task.Delay(1200);
+        string sharp = await Capture("06-depth-off");
+        await Effect(nameof(Picture3DCostumize.DepthOfFieldStrength), 100d);
+        await Effect(nameof(Picture3DCostumize.DepthOfFieldFocus), 0d);
+        await Effect(nameof(Picture3DCostumize.DepthOfFieldRange), 1d);
+        await Effect(nameof(Picture3DCostumize.DepthOfField), true);
+        double blurred = 0;
+        await AppProcessSession.WaitAsync(async () =>
+            (blurred = Difference(sharp, await Capture("07-depth-blur"))) > .2,
+            "Depth blur changes actual rendered pixels");
+        await Effect(nameof(Picture3DCostumize.DepthOfFieldStrength), 0d);
+        await AppProcessSession.WaitAsync(async () => Difference(sharp, await Capture("08-zero-strength")) < .02,
+            "Zero blur strength restores the sharp image");
+
+        // 提示不是持久化效果：按住超过 1.2 秒仍显示，松开后延迟消失且还原原图
+        await Effect(ParallaxProperties.DepthOfFieldGuideDragging, true);
+        await Effect(ParallaxProperties.DepthOfFieldGuide, true);
+        await Task.Delay(1350);
+        Check(Difference(sharp, await Capture("09-guide-held")) > 1, "Focus guide expired while the pointer was held");
+        await Effect(ParallaxProperties.DepthOfFieldGuideDragging, false);
+        await AppProcessSession.WaitAsync(async () => Difference(sharp, await Capture("10-guide-expired")) < .02,
+            "Focus guide disappears after pointer release");
+        await Effect(nameof(Picture3DCostumize.DepthOfField), false);
+        await AppProcessSession.WaitAsync(async () => Difference(sharp, await Capture("11-depth-disabled")) < .02,
+            "Disabling depth blur leaves no guide or permanent image changes");
+        context.Evidence["DepthOfFieldRenderAndGuideVerified"] = true;
+        context.Evidence["DepthOfFieldPixelDifference"] = blurred;
         context.Evidence["RenderArtifacts"] = "logs/UIOperation/rendering";
         await session.StopAsync();
         session.RecordEvidence(context);

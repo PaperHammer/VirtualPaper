@@ -306,6 +306,7 @@ public class EffectPresetTests {
         Assert.AreEqual(1.4, (double)result[nameof(UniverseCostumise.Brightness)]!["Value"]!);
         Assert.AreEqual(1, (int)result[nameof(Picture3DCostumize.ParallaxStrength)]!["Value"]!);
         Assert.IsFalse((bool)result[nameof(Picture3DCostumize.ParallaxAutoDrift)]!["Value"]!);
+        Assert.IsFalse((bool)result[nameof(Picture3DCostumize.DepthOfField)]!["Value"]!);
         Assert.AreEqual("keep.png", result["PrivateAsset"]!.ToString());
         Assert.AreEqual(before, properties.ToJsonString());
     }

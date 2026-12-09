@@ -70,6 +70,7 @@ public class ScreenSaverContentTests {
         string config = CreateFile("effect.json", """
             {"Atmosphere":{"Type":"Dropdown","Value":8},"Brightness":{"Type":"Slider","Value":1.25},
             "Parallax":{"Type":"Checkbox","Value":true},"ParallaxAutoDrift":{"Type":"Checkbox","Value":false},
+            "DepthOfField":{"Type":"Checkbox","Value":true},"DepthOfFieldStrength":{"Type":"Slider","Value":60},
             "Info":{"Type":"Label","Value":"ignore"},"Incomplete":{}}
             """);
         var content = new ScreenSaverContent(new StartArgsWeb { RuntimeType = "RImage", FilePath = CreateFile("image.jpg"), WpEffectFilePathUsing = config });
@@ -78,6 +79,8 @@ public class ScreenSaverContentTests {
         CollectionAssert.Contains(scripts, "propertyListener(\"Brightness\",\"1.25\");");
         CollectionAssert.Contains(scripts, "startParallax();");
         CollectionAssert.Contains(scripts, "propertyListener(\"ParallaxAutoDrift\",false);");
+        CollectionAssert.Contains(scripts, "propertyListener(\"DepthOfField\",true);");
+        CollectionAssert.Contains(scripts, "propertyListener(\"DepthOfFieldStrength\",\"60\");");
         CollectionAssert.Contains(scripts, "propertyListener(\"Saturation\",\"1\");");
         Assert.HasCount(1, scripts.Where(script => script.StartsWith("propertyListener(\"Brightness\",")));
         Assert.IsFalse(scripts.Any(script => script.Contains("Info") || script.Contains("Incomplete")));

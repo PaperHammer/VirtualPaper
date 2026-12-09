@@ -2442,4 +2442,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>高速モードは処理が速く、細部の補正は控えめです。</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>被写界深度</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>ぼかしの強さ</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>ピント位置</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>ピントの幅</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>ピントの合う範囲を鮮明に保ち、ほかの奥行きをぼかします。視差は不要です。</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 は背景、100 は手前にピントを合わせます。</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>値を小さくすると、鮮明な奥行きの範囲が狭くなります。調整中はピントの合わない領域だけが一時的に暗くなります。</value></data>
 </root>

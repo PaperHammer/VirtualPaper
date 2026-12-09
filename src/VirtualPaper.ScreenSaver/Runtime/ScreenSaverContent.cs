@@ -44,7 +44,7 @@ internal sealed class ScreenSaverContent {
             if (!property.IsCheckbox) yield return Script("propertyListener", property.Name, property.Value);
             else if (property.Name == nameof(PictureAndGifCostumise.Parallax))
                 yield return Script(bool.Parse(property.Value) ? "startParallax" : "stopParallax");
-            else if (property.Name == nameof(Picture3DCostumize.ParallaxAutoDrift))
+            else if (property.Name is nameof(Picture3DCostumize.ParallaxAutoDrift) or nameof(Picture3DCostumize.DepthOfField))
                 yield return Script("propertyListener", property.Name, bool.Parse(property.Value));
         }
     }

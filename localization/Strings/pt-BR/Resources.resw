@@ -2442,4 +2442,11 @@ Se não funcionar, reinicie o Windows. Algumas versões de prévia do Windows 10
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>Rápido: menor tempo de processamento e restauração mais leve.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Profundidade de campo</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Intensidade do desfoque</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Posição do foco</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Amplitude do foco</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Mantém a faixa de foco nítida e suaviza outras profundidades, com ou sem paralaxe.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 foca o fundo; 100, o primeiro plano.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Valores menores reduzem a faixa de profundidade nítida. Durante o ajuste, as áreas fora de foco escurecem temporariamente; as áreas em foco permanecem iguais.</value></data>
 </root>

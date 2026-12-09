@@ -2455,4 +2455,11 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>Fast: quicker processing with gentler detail recovery.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Depth of field</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Blur strength</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Focus position</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Focus width</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Keep the focus range sharp and soften other depths. Works with or without parallax.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 focuses on the background; 100 focuses on the foreground.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Lower values keep a narrower depth range sharp. While adjusting, out-of-focus areas dim temporarily; focused areas stay unchanged.</value></data>
 </root>

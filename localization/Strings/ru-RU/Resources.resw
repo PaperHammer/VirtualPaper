@@ -2442,4 +2442,11 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>Быстрый режим: меньше времени, более мягкое восстановление деталей.</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Глубина резкости</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Сила размытия</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Положение фокуса</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Ширина зоны резкости</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Сохраняет резкость в зоне фокуса и размывает другие планы. Работает без параллакса.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 — фокус на заднем плане, 100 — на переднем.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Чем меньше значение, тем уже диапазон резкости по глубине. При настройке размытые области временно затемняются, а резкие остаются без изменений.</value></data>
 </root>

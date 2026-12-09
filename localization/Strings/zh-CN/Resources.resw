@@ -2455,4 +2455,11 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
     <value>快速档处理更快，细节修复较轻。</value>
   </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>景深虚化</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>虚化强度</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>对焦位置</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>清晰宽度</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>保留对焦范围清晰，柔化其他深度区域。无需开启视差。</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 对焦远景，100 对焦近景。</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>数值越小，保持清晰的深度范围越窄。调节时失焦区域会临时变暗，清晰区域保持原样。</value></data>
 </root>

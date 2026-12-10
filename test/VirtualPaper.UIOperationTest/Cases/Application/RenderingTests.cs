@@ -147,6 +147,7 @@ internal static class RenderingTests {
             "Disabling depth blur leaves no guide or permanent image changes");
         context.Evidence["DepthOfFieldRenderAndGuideVerified"] = true;
         context.Evidence["DepthOfFieldPixelDifference"] = blurred;
+        await VerifyOtherHostsAsync(context, session, fixture, rpc, monitor.DeviceId, folder);
         context.Evidence["RenderArtifacts"] = "logs/UIOperation/rendering";
         await session.StopAsync();
         session.RecordEvidence(context);
@@ -164,6 +165,103 @@ internal static class RenderingTests {
             count += 3;
         }
         return (double)difference / count;
+    }
+
+    private static async Task VerifyOtherHostsAsync(UiTestContext context, AppProcessSession session, WallpaperFixture fixture,
+        Grpc_WallpaperControlService.Grpc_WallpaperControlServiceClient rpc, string monitorId, string folder) {
+        await Task.Run(() => {
+            WallpaperLibraryTests.OpenItemMenu(fixture.Ui.MainWindowHandle, fixture.Root, fixture.Data.WallpaperUid, "Library.Item.Preview");
+            var choices = ApplicationUi.Find(fixture.Root, "Wallpaper.CreateType", visible: true).FindAll(TreeScope.Children,
+                new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.ListItem));
+            ApplicationUi.Select(choices[1]);
+            ApplicationUi.Invoke(ApplicationUi.Find(fixture.Root, "PrimaryButton", visible: true));
+        });
+        var preview = await Task.Run(() => ApplicationUi.FindWindow(fixture.Ui.Id, "GeneralEffect.Apply"));
+        await Task.Run(() => ConfigureDepth(preview, false));
+        await Task.Delay(1500);
+        string sharp = Path.Combine(folder, "12-preview-sharp.png"), blur = Path.Combine(folder, "13-preview-blur.png");
+        WindowSnapshot.SaveVisible(preview.Current.NativeWindowHandle, sharp);
+        await Task.Run(() => ConfigureDepth(preview, true));
+        await Task.Delay(1500);
+        await AppProcessSession.WaitAsync(() => {
+            WindowSnapshot.SaveVisible(preview.Current.NativeWindowHandle, blur);
+            return Task.FromResult(Difference(sharp, blur) > .1);
+        }, "Ordinary 3D preview renders depth blur");
+        await Task.Run(() => ((WindowPattern)preview.GetCurrentPattern(WindowPattern.Pattern)).Close());
+        // 把相同参数通过真实调整窗口保存，屏保仍读取壁纸配置，不另造一份测试专用参数
+        await Task.Run(() => {
+            ApplicationUi.Invoke(ApplicationUi.Find(fixture.Root, "Library.DisplayControls"));
+            var button = ApplicationUi.Find(fixture.Root, "Library.AdjustWallpaper", visible: true);
+            button.SetFocus(); ApplicationUi.Invoke(button);
+            ApplicationUi.DismissFlyout(fixture.Ui.MainWindowHandle);
+            var adjust = ApplicationUi.FindWindow(fixture.Ui.Id, "GeneralEffect.Apply");
+            ConfigureDepth(adjust, true);
+            ApplicationUi.Invoke(ApplicationUi.Find(adjust, "GeneralEffect.Apply"));
+            ApplicationUi.WaitUntilGone(adjust, "GeneralEffect.Apply");
+        });
+        await Task.Delay(1500);
+        string desktop = Path.Combine(folder, "14-desktop-saved-blur.png");
+        await rpc.TakeScreenshotAsync(new Grpc_WallpaperScreenshotRequest { MonitorId = monitorId, SavePath = desktop }, deadline: DateTime.UtcNow.AddSeconds(10));
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(fixture.Root, "Library.Tab.ScreenSaver"));
+            ApplicationUi.Expand(ApplicationUi.Find(fixture.Root, "ScreenSaver.Options"));
+            foreach (string name in new[] { "ScreenSaver.ShowClock", "ScreenSaver.ShowDate", "ScreenSaver.ShowTitle" }) {
+                var toggle = (TogglePattern)ApplicationUi.Find(fixture.Root, name).GetCurrentPattern(TogglePattern.Pattern);
+                if (toggle.Current.ToggleState == ToggleState.On) toggle.Toggle();
+            }
+        });
+        await AppProcessSession.WaitAsync(async () => {
+            var settings = await session.Settings.GetSettingsAsync(new());
+            return !settings.ScreenSaverOverlay.ShowClock && !settings.ScreenSaverOverlay.ShowDate && !settings.ScreenSaverOverlay.ShowTitle;
+        }, "Screen saver overlays are disabled for the depth comparison");
+        await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(fixture.Root, "ScreenSaver.Preview")));
+        System.Diagnostics.Process? saver = null;
+        nint rendered = 0;
+        string saverFrame = Path.Combine(folder, "15-screensaver-blur.png");
+        await AppProcessSession.WaitAsync(() => {
+            saver ??= session.FindChild(Constants.ModuleName.ScrSaver);
+            if (saver == null || saver.HasExited) return Task.FromResult(false);
+            foreach (nint candidate in DesktopPlayerWindow.FindVisibleTopLevels(saver.Id)) {
+                WindowSnapshot.SaveVisible(candidate, saverFrame);
+                try {
+                    if (Difference(desktop, saverFrame) < 1) { rendered = candidate; return Task.FromResult(true); }
+                }
+                catch (InvalidOperationException) { }
+            }
+            return Task.FromResult(false);
+        }, "Screen saver depth pixels match the saved desktop effect");
+        using var owned = saver!;
+        await ApplicationUi.WakeScreenSaverAsync(rendered, owned);
+        Check(owned.ExitCode == 0, "Depth screen saver preview did not exit normally");
+        context.Evidence["DepthOfFieldPreviewAndScreenSaverRenderVerified"] = true;
+        context.Evidence["DepthOfFieldScreenSaverDifference"] = Difference(desktop, saverFrame);
+
+        static void ConfigureDepth(AutomationElement window, bool enabled) {
+            ApplicationUi.Expand(FindOptions(window, "GeneralEffect.ParallaxOptions"));
+            foreach (string name in new[] { "Parallax", "ParallaxAutoDrift" }) {
+                var toggle = (TogglePattern)ApplicationUi.Find(window, "GeneralEffect." + name, visible: true).GetCurrentPattern(TogglePattern.Pattern);
+                if (toggle.Current.ToggleState == ToggleState.On) toggle.Toggle();
+            }
+            ApplicationUi.DismissFlyout(window.Current.NativeWindowHandle);
+            ApplicationUi.Expand(FindOptions(window, "GeneralEffect.DepthOfFieldOptions"));
+            var depth = (TogglePattern)ApplicationUi.Find(window, "GeneralEffect.DepthOfField", visible: true).GetCurrentPattern(TogglePattern.Pattern);
+            if ((depth.Current.ToggleState == ToggleState.On) != enabled) depth.Toggle();
+            if (enabled) foreach (var (name, value) in new[] { ("DepthOfFieldStrength", 100d), ("DepthOfFieldFocus", 0d), ("DepthOfFieldRange", 1d) })
+                ((RangeValuePattern)ApplicationUi.Find(window, "GeneralEffect." + name, visible: true).GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(value);
+            ApplicationUi.DismissFlyout(window.Current.NativeWindowHandle);
+        }
+
+        static AutomationElement FindOptions(AutomationElement window, string id) {
+            AutomationElement? result = null;
+            AppProcessSession.WaitAsync(() => Task.Run(() => {
+                foreach (var element in window.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>())
+                    if (element.TryGetCurrentPattern(ScrollPattern.Pattern, out var scrolling) && ((ScrollPattern)scrolling).Current.VerticallyScrollable)
+                        ((ScrollPattern)scrolling).SetScrollPercent(ScrollPattern.NoScroll, 100);
+                result = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+                return result != null && result.Current.IsEnabled;
+            }), "Scroll to depth control: " + id).GetAwaiter().GetResult();
+            return result!;
+        }
     }
 
     internal static void WriteScene(string path) {

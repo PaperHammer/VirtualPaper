@@ -186,7 +186,7 @@ internal static class BuiltInWallpaperTests {
     private static Task VerifyImportSummaryAsync(AutomationElement root, int count) {
         string expected = string.Format(LocalizedTestStrings.Read(AppContext.BaseDirectory, "en-US", "WpLib_ImportCompletedSummary"), count);
         return AppProcessSession.WaitAsync(() => Task.Run(() => {
-            var bars = root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ClassNameProperty, "InfoBar"))
+            var bars = root.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, "Messages.Item"))
                 .Cast<AutomationElement>().Where(bar => !bar.Current.IsOffscreen).ToArray();
             return bars.Length == 1 && bars.Count(bar => bar.Current.Name == expected || bar.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text)).Cast<AutomationElement>()

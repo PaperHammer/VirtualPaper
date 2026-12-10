@@ -35,7 +35,11 @@ internal static class ApplicationUi {
         // Click only this verified window's title bar to give it real input focus.
         var bounds = AutomationElement.FromHandle(window).Current.BoundingRectangle;
         var point = new NativePoint { X = (int)(bounds.Left + 80), Y = (int)(bounds.Top + 12) };
-        Check(GetAncestor(WindowFromPoint(point), 2) == window, "The test host title bar is covered by another window");
+        nint hit = WindowFromPoint(point);
+        GetWindowThreadProcessId(hit, out int hitProcess);
+        GetWindowThreadProcessId(window, out int ownerProcess);
+        Check(GetAncestor(hit, 2) == window,
+            $"The test host title bar is covered by another window (owner {window}/{ownerProcess}, hit {hit}/{hitProcess}, root {GetAncestor(hit, 2)}, point {point.X},{point.Y})");
         Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position the pointer over the test host");
         try {
             mouse_event(0x0002, 0, 0, 0, 0);
@@ -281,35 +285,37 @@ internal static class ApplicationUi {
 
     public static void TypeAtEditorSurface(nint ownerWindow, AutomationElement surface, string text) {
         using var foreground = Foreground(ownerWindow);
-        ClickPointer(ownerWindow, surface, 0x0002, 0x0004);
-        var focusTimer = Stopwatch.StartNew();
-        while (true) {
-            var info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
-            var name = new System.Text.StringBuilder(256);
-            if (GetGUIThreadInfo(0, ref info)) GetClassName(info.Focus, name, name.Capacity);
-            if (name.ToString().StartsWith("Chrome_", StringComparison.Ordinal) && GetAncestor(info.Focus, 2) == ownerWindow) break;
-            Check(focusTimer.Elapsed < TimeSpan.FromSeconds(5), "The editor browser did not receive native keyboard focus: " + name);
-            Thread.Sleep(20);
-        }
-        Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation before typing");
-        keybd_event(0x11, 0, 0, 0);
-        try {
-            keybd_event(0x24, 0, 1, 0);
-            keybd_event(0x24, 0, 3, 0);
-        }
-        finally { keybd_event(0x11, 0, 2, 0); }
-        var input = new NativeInput[text.Length * 2];
-        for (int i = 0; i < text.Length; i++) {
-            input[i * 2] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 4 } } };
-            input[i * 2 + 1] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 6 } } };
-        }
-        Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
-        for (int i = 0; i < input.Length; i += 2) {
+        // 编辑器接管焦点和输入之前保持指针，避免把抬起消息与恢复位置交错
+        ClickPointer(ownerWindow, surface, 0x0002, 0x0004, () => {
+            var focusTimer = Stopwatch.StartNew();
+            while (true) {
+                var info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+                var name = new System.Text.StringBuilder(256);
+                if (GetGUIThreadInfo(0, ref info)) GetClassName(info.Focus, name, name.Capacity);
+                if (name.ToString().StartsWith("Chrome_", StringComparison.Ordinal) && GetAncestor(info.Focus, 2) == ownerWindow) break;
+                Check(focusTimer.Elapsed < TimeSpan.FromSeconds(5), "The editor browser did not receive native keyboard focus: " + name);
+                Thread.Sleep(20);
+            }
+            Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation before typing");
+            keybd_event(0x11, 0, 0, 0);
+            try {
+                keybd_event(0x24, 0, 1, 0);
+                keybd_event(0x24, 0, 3, 0);
+            }
+            finally { keybd_event(0x11, 0, 2, 0); }
+            var input = new NativeInput[text.Length * 2];
+            for (int i = 0; i < text.Length; i++) {
+                input[i * 2] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 4 } } };
+                input[i * 2 + 1] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 6 } } };
+            }
             Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
-            Check(SendInput(2, [input[i], input[i + 1]], Marshal.SizeOf<NativeInput>()) == 2,
-                "Could not send text to the owned editor surface: " + Marshal.GetLastWin32Error());
-            Thread.Sleep(20); // Pace real key events so browser input is not flooded in one dispatch.
-        }
+            for (int i = 0; i < input.Length; i += 2) {
+                Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
+                Check(SendInput(2, [input[i], input[i + 1]], Marshal.SizeOf<NativeInput>()) == 2,
+                    "Could not send text to the owned editor surface: " + Marshal.GetLastWin32Error());
+                Thread.Sleep(20); // Pace real key events so browser input is not flooded in one dispatch.
+            }
+        });
     }
 
     public static void DismissFlyout(nint ownerWindow) {

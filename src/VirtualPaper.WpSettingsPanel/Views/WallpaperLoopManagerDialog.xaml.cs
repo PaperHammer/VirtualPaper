@@ -325,6 +325,9 @@ public sealed partial class WallpaperLoopManagerDialog : ArcContentDialog {
     private void AddWallpapers_Click(object sender, RoutedEventArgs args) {
         if (_closed || IsPicking || _busy || _refreshing || _paging || !_loaded
             || _editor.Selected is not { } group || _query == null) return;
+        // TextChanged 可能仍在队列中，切入选择页前先保留输入框里的最新名称
+        _editor.Update(GroupName.Text);
+        group = _editor.Selected!;
         _searchTimer.Stop();
         CloseMemberMenu();
         DeleteGroupFlyout.Hide(); DiscardFlyout.Hide();
@@ -451,7 +454,9 @@ public sealed partial class WallpaperLoopManagerDialog : ArcContentDialog {
     private async void Save_Click(ContentDialog sender, ContentDialogButtonClickEventArgs args) {
         args.Cancel = true;
         if (IsPicking) { ActivePicker?.Confirm(); return; }
-        if (_busy || _refreshing || !_loaded || !_editor.CanSave) return;
+        if (_busy || _refreshing || !_loaded) return;
+        _editor.Update(GroupName.Text);
+        if (!_editor.CanSave) return;
         DiscardFlyout.Hide();
         var deferral = args.GetDeferral();
         _writing = _busy = true;

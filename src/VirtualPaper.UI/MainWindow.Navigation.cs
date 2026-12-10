@@ -30,6 +30,8 @@ public sealed partial class MainWindow {
         // ArcWindowHost 已消费普通方向键，这里只接管明确的返回组合键
         _backKeyHandler = Navigation_PreviewKeyDown;
         MainHost.AppRoot.AddHandler(UIElement.PreviewKeyDownEvent, _backKeyHandler, true);
+        _backPointerHandler = Navigation_PointerPressed;
+        MainHost.AppRoot.AddHandler(UIElement.PointerPressedEvent, _backPointerHandler, true);
         _backMessages = new WindowMessageMonitor(this);
         _backMessages.WindowMessageReceived += Navigation_WindowMessageReceived;
     }
@@ -37,12 +39,14 @@ public sealed partial class MainWindow {
     private void DisposeNavigation() {
         _navigationRequests.Stop();
         if (_backKeyHandler != null) MainHost.AppRoot.RemoveHandler(UIElement.PreviewKeyDownEvent, _backKeyHandler);
+        if (_backPointerHandler != null) MainHost.AppRoot.RemoveHandler(UIElement.PointerPressedEvent, _backPointerHandler);
         if (_backMessages != null) {
             _backMessages.WindowMessageReceived -= Navigation_WindowMessageReceived;
             _backMessages.Dispose();
             _backMessages = null;
         }
         _backKeyHandler = null;
+        _backPointerHandler = null;
     }
 
     private void OnNavigationViewSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) {
@@ -133,6 +137,12 @@ public sealed partial class MainWindow {
     private static bool IsKeyDown(VirtualKey key) =>
         (InputKeyboardSource.GetKeyStateForCurrentThread(key) & CoreVirtualKeyStates.Down) != 0;
 
+    private void Navigation_PointerPressed(object sender, PointerRoutedEventArgs args) {
+        // WinUI 子控件可消费侧键而不向 HWND 传递 APPCOMMAND，沿用本窗口的路由输入
+        if (args.GetCurrentPoint(MainHost.AppRoot).Properties.IsXButton1Pressed
+            && SubmitNavigation(MainNavigationRequest.Back)) args.Handled = true;
+    }
+
     private void Navigation_WindowMessageReceived(object? sender, WindowMessageEventArgs args) {
         // 未被子窗口消费的鼠标／浏览器返回命令会传到主窗口，不安装全局输入钩子
         if (args.Message.MessageId != (uint)Native.WM.APPCOMMAND || !MainNavigationInput.IsBackAppCommand(args.Message.LParam)) return;
@@ -146,5 +156,6 @@ public sealed partial class MainWindow {
     private readonly MainNavigationRequests _navigationRequests = new();
     private NavigationViewItem? _synchronizingSelection;
     private KeyEventHandler? _backKeyHandler;
+    private PointerEventHandler? _backPointerHandler;
     private WindowMessageMonitor? _backMessages;
 }

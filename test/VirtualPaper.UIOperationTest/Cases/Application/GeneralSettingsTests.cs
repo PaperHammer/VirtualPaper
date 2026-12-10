@@ -342,9 +342,16 @@ internal static class GeneralSettingsTests {
         });
         await WaitForSelectionAsync(root, library);
         await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects"));
             ApplicationUi.Select(ApplicationUi.Find(root, settings));
             ApplicationUi.BackPointer(window, ApplicationUi.Find(root, settings),
-                () => WaitForSelectionAsync(root, library).GetAwaiter().GetResult());
+                () => WaitForSelectionAsync(root, "App.Navigation.Projects").GetAwaiter().GetResult());
+            Check(ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled,
+                "One mouse click consumed more than one history entry");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await WaitForSelectionAsync(root, library);
+        await Task.Run(() => {
             Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "One mouse click navigated more than once or left stale history");
         });
         context.Evidence["MainNavigationButtonAltLeftAndMouseBackVerified"] = true;

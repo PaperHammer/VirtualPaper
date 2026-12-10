@@ -23,6 +23,7 @@ using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.PlayerWeb.Core.WebView.Windows;
+using VirtualPaper.PlayerWeb.Core.ViewModels;
 using VirtualPaper.UIComponent.Context;
 using VirtualPaper.UIComponent.Dialogs;
 using VirtualPaper.UIComponent.Others;
@@ -105,12 +106,14 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 if (!data.IsAvailable()) return;
 
                 if (_details.TryGetValue(data.WallpaperUid, out var onlyDetail)) {
+                    RefreshOpenInformation(data);
                     onlyDetail.Activate();
                     return;
                 }
 
                 var onlyDetailWindow = data.FType switch {
-                    FileType.FImage or FileType.FGif or FileType.FVideo or FileType.FWebZip => new OnlyDetails(DataConfigTab.GeneralInfo, data),
+                    FileType.FImage or FileType.FGif or FileType.FVideo or FileType.FWebZip => new OnlyDetails(DataConfigTab.GeneralInfo, data,
+                        new GeneralInfoViewModel(data, GetOrganization(data.WallpaperUid).Tags)),
                     _ => throw new NotImplementedException(),
                 };
                 onlyDetailWindow.Closed += (sender, args) => {
@@ -147,6 +150,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 OrganizationChanged?.Invoke(this, EventArgs.Empty);
             }
             finally {
+                RefreshOpenInformation(data);
                 await RefreshLibraryAsync();
             }
         }
@@ -214,6 +218,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                         if (rtype == RuntimeType.RUnknown) return;
 
                         if (_previews.TryGetValue((data.WallpaperUid, rtype), out var preview)) {
+                            RefreshOpenInformation(data);
                             preview.Activate();
                             return;
                         }
@@ -225,12 +230,14 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                         token.ThrowIfCancellationRequested();
                         // Another request may have opened this preview while inference was running.
                         if (_previews.TryGetValue((data.WallpaperUid, rtype), out preview)) {
+                            RefreshOpenInformation(data);
                             preview.Activate();
                             return;
                         }
 
                         var previewWindow = rtype switch {
-                            RuntimeType.RImage or RuntimeType.RImage3D or RuntimeType.RVideo or RuntimeType.RWeb => new PreviewWithWeb(jsonString),
+                            RuntimeType.RImage or RuntimeType.RImage3D or RuntimeType.RVideo or RuntimeType.RWeb => new PreviewWithWeb(jsonString,
+                                information: new GeneralInfoViewModel(data, GetOrganization(data.WallpaperUid).Tags)),
                             _ or RuntimeType.RUnknown => throw new NotImplementedException(),
                         };
                         previewWindow.Closed += (sender, args) => {
@@ -754,11 +761,23 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
 
         public async Task OrganizeAsync(IEnumerable<IWpBasicData> items, bool? favorite = null,
             IEnumerable<string>? tags = null, WallpaperTagUpdate mode = WallpaperTagUpdate.Replace) {
-            await _wallpaperIndexService.UpdateOrganizationAsync(items.Select(item => item.WallpaperUid), favorite, tags, mode);
+            var targets = items.ToArray();
+            await _wallpaperIndexService.UpdateOrganizationAsync(targets.Select(item => item.WallpaperUid), favorite, tags, mode);
+            if (tags != null) foreach (var data in targets) RefreshOpenInformation(data);
             OrganizationChanged?.Invoke(this, EventArgs.Empty);
             // A favorite toggle cannot change this result set unless favorites are filtered.
             if (favorite != null && tags == null && !_filter.FavoritesOnly) return;
             await RefreshLibraryAsync();
+        }
+
+        private void RefreshOpenInformation(IWpBasicData data) {
+            var tags = GetOrganization(data.WallpaperUid).Tags;
+            if (_details.TryGetValue(data.WallpaperUid, out var details) && details is OnlyDetails window)
+                window.Information.UpdateData(data, tags);
+            foreach (var (key, preview) in _previews) {
+                if (key.uid == data.WallpaperUid && preview is PreviewWithWeb player)
+                    player.Information.UpdateData(data, tags);
+            }
         }
 
         private async Task RefreshLibraryAsync() {

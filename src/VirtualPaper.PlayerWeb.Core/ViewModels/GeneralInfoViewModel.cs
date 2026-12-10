@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using VirtualPaper.Common.Utils.Files;
-using VirtualPaper.Models.Cores;
+using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Mvvm;
 
 namespace VirtualPaper.PlayerWeb.Core.ViewModels {
-    partial class GeneralInfoViewModel : ObservableObject {
+    public partial class GeneralInfoViewModel : ObservableObject {
+        public const string PayloadKey = nameof(GeneralInfoViewModel);
         #region wallpaper data
         private string? _title;
         public string? Title {
@@ -13,10 +15,8 @@ namespace VirtualPaper.PlayerWeb.Core.ViewModels {
             private set {
                 if (_title == value) return;
                 _title = value;
-                if (!string.IsNullOrEmpty(_title)) {
-                    IsTitleVisible = true;
-                    OnPropertyChanged();
-                }
+                IsTitleVisible = !string.IsNullOrWhiteSpace(_title);
+                OnPropertyChanged();
             }
         }
 
@@ -26,10 +26,8 @@ namespace VirtualPaper.PlayerWeb.Core.ViewModels {
             private set {
                 if (_desc == value) return;
                 _desc = value;
-                if (!string.IsNullOrEmpty(_desc)) {
-                    IsDescVisible = true;
-                    OnPropertyChanged();
-                }
+                IsDescVisible = !string.IsNullOrWhiteSpace(_desc);
+                OnPropertyChanged();
             }
         }
 
@@ -39,23 +37,21 @@ namespace VirtualPaper.PlayerWeb.Core.ViewModels {
             private set {
                 if (_authors == value) return;
                 _authors = value;
-                if (!string.IsNullOrEmpty(_authors)) {
-                    AuthorList = [.. _authors.Split(';', StringSplitOptions.RemoveEmptyEntries)];
-                    IsAuthorListVisible = true;
-                }
+                AuthorList = [.. (_authors ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)];
+                IsAuthorListVisible = AuthorList.Count > 0;
+                OnPropertyChanged();
             }
         }
 
         private string? _tags;
         public string? Tags {
-            get => _authors;
+            get => _tags;
             private set {
                 if (_tags == value) return;
                 _tags = value;
-                if (!string.IsNullOrEmpty(_tags)) {
-                    TagList = [.. _tags.Split(';', StringSplitOptions.RemoveEmptyEntries)];
-                    IsTagListVisible = true;
-                }
+                TagList = [.. WallpaperTags.Normalize([_tags ?? ""])];
+                IsTagListVisible = TagList.Count > 0;
+                OnPropertyChanged();
             }
         }
 
@@ -199,17 +195,18 @@ namespace VirtualPaper.PlayerWeb.Core.ViewModels {
 
         #endregion
 
-        public GeneralInfoViewModel(WpBasicData? wpBasicData) {
-            InitData(wpBasicData);
+        public GeneralInfoViewModel(IWpBasicData? wpBasicData, IEnumerable<string>? personalTags = null) {
+            UpdateData(wpBasicData, personalTags);
         }
 
-        private async void InitData(WpBasicData? wpBasicData) {
+        // 由库保存成功后更新同一个模型，已打开的预览和详情页直接收到属性通知
+        public void UpdateData(IWpBasicData? wpBasicData, IEnumerable<string>? personalTags = null) {
             if (wpBasicData == null) return;
 
             Title = wpBasicData.Title;
             Desc = wpBasicData.Desc;
             Authors = wpBasicData.Authors;
-            Tags = wpBasicData.Tags;
+            Tags = string.Join(';', WallpaperTags.Normalize(new[] { wpBasicData.Tags }.Concat(personalTags ?? [])));
             //Rating = wpBasicData.Rating;
 
             Resolution = wpBasicData.Resolution;

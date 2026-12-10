@@ -7,6 +7,7 @@ using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.PlayerWeb.Core.Interfaces;
+using VirtualPaper.PlayerWeb.Core.ViewModels;
 using VirtualPaper.PlayerWeb.Core.WebView.Pages;
 using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
@@ -24,7 +25,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
         public override ArcWindowHost ContentHost => this.MainHost;
         public override ArcWindowManagerKey Key => _windowKey;
 
-        public PreviewWithWeb(string jsonString, string? previewUrl = null) {
+        public PreviewWithWeb(string jsonString, string? previewUrl = null, GeneralInfoViewModel? information = null) {
+            Information = information ?? new GeneralInfoViewModel(null);
+            _ownsInformation = information == null;
             _startArgs = JsonSerializer.Deserialize<StartArgsWeb>(jsonString);
             _windowKey = new ArcWindowManagerKey(ArcWindowKey.PlayerWebCore, _startArgs.FilePath + _startArgs.RuntimeType);
             _previewUrl = previewUrl;
@@ -41,6 +44,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
                 var payload = new FrameworkPayload() {
                     [NaviPayloadKey.StartArgs.ToString()] = _startArgs,
                     [NaviPayloadKey.IWpBasicData.ToString()] = _wpBasicData,
+                    [GeneralInfoViewModel.PayloadKey] = Information,
                     [NaviPayloadKey.ArcWindow.ToString()] = this,
                     [NaviPayloadKey.ApplyService.ToString()] = this,
                     [PageWithPlaying.PreviewUrlPayloadKey] = _previewUrl,
@@ -55,6 +59,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
         private async void AfterFeReady() {
             _wpBasicData ??= await WpBasicData.LoadAsync(_startArgs.WpBasicDataFilePath);
             if (_closed) return;
+            if (_ownsInformation) Information.UpdateData(_wpBasicData);
             string windowTitle = !string.IsNullOrEmpty(_wpBasicData.Title) ? $"{_wpBasicData.Title} (Preview)" :
                 (!string.IsNullOrEmpty(_startArgs.FilePath) ? $"{Path.GetFileName(_startArgs.FilePath)} (Preview)" : "Virtual Paper PlayerWeb (Preview)");
             this.Title = this.MainHost.Title = windowTitle;
@@ -65,6 +70,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
         }
 
         private readonly StartArgsWeb? _startArgs;
+        public GeneralInfoViewModel Information { get; }
+        private readonly bool _ownsInformation;
         private readonly ArcWindowManagerKey _windowKey;
         private readonly string? _previewUrl;
         private WpBasicData _wpBasicData;

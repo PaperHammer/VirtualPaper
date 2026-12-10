@@ -8,6 +8,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:cvs="using:VirtualPaper.UIComponent.Converters"
+    xmlns:layouts="using:VirtualPaper.UIComponent.Layouts"
     mc:Ignorable="d"
     NavigationCacheMode="Enabled">
 
@@ -31,47 +32,12 @@
                     Text="{x:Bind _viewModel.Desc, Mode=OneWay}" />
 
                 <Grid Visibility="{x:Bind _viewModel.IsTagListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
-                    <ItemsRepeater ItemsSource="{x:Bind _viewModel.TagList, Mode=OneWay}">
+                    <ItemsRepeater ItemsSource="{x:Bind _viewModel.TagList, Mode=OneWay}"
+                        ItemTemplate="{StaticResource InfoTokenDisplayTemplate}">
                         <ItemsRepeater.Layout>
-                            <LinedFlowLayout
-                                LineHeight="36"
-                                ItemsStretch="None"
-                                LineSpacing="8"
-                                MinItemSpacing="8"/>
+                            <layouts:TokenWrapLayout/>
                         </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Border Style="{StaticResource InfoTokenBorderStyle}">
-                                    <TextBlock Text="{x:Bind}" Style="{StaticResource InfoTokenTextStyle}"
-                                        ToolTipService.ToolTip="{x:Bind}"/>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>
-                </Grid>
-
-                <Grid Visibility="{x:Bind _viewModel.IsAuthorListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
-                    HorizontalAlignment="Right">
-                    <ItemsView ItemsSource="{x:Bind _viewModel.AuthorList, Mode=OneWay}" SelectionMode="None">
-                        <ItemsView.Layout>
-                            <LinedFlowLayout 
-                                ItemsStretch="Fill" 
-                                LineSpacing="3"
-                                MinItemSpacing="10"/>
-                        </ItemsView.Layout>
-                        <ItemsView.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <ItemContainer>
-                                    <Grid>
-                                        <TextBlock 
-                                            Text="{x:Bind}"
-                                            Style="{StaticResource BodyTextBlockStyle}"
-                                            HorizontalTextAlignment="Center"/>
-                                    </Grid>
-                                </ItemContainer>
-                            </DataTemplate>
-                        </ItemsView.ItemTemplate>
-                    </ItemsView>
                 </Grid>
 
                 <TextBlock x:Name="publishDateText" 
@@ -152,6 +118,30 @@
                             Style="{StaticResource BodyTextBlockStyle}" />
                     </StackPanel>
                 </StackPanel>
+                <Grid Visibility="{x:Bind _viewModel.IsAuthorListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
+                    HorizontalAlignment="Right">
+                    <ItemsView ItemsSource="{x:Bind _viewModel.AuthorList, Mode=OneWay}" SelectionMode="None">
+                        <ItemsView.Layout>
+                            <LinedFlowLayout
+                                ItemsStretch="Fill"
+                                LineSpacing="3"
+                                MinItemSpacing="10"/>
+                        </ItemsView.Layout>
+                        <ItemsView.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <ItemContainer>
+                                    <Grid>
+                                        <TextBlock
+                                            Text="{x:Bind}"
+                                            Style="{StaticResource BodyTextBlockStyle}"
+                                            HorizontalTextAlignment="Center"/>
+                                    </Grid>
+                                </ItemContainer>
+                            </DataTemplate>
+                        </ItemsView.ItemTemplate>
+                    </ItemsView>
+                </Grid>
+
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -116,6 +116,29 @@ public class SystemAudioPlaybackBridgeTests {
         Assert.AreEqual(default, fixture.Bridge.CurrentSnapshot.Features);
     }
 
+    [TestMethod]
+    [DataRow(31)]
+    [DataRow(32)]
+    [DataRow(128)]
+    public async Task DetailedSpectrum_IsBoundedSanitizedAndClearedOnRevocation(int count) {
+        using var fixture = new Fixture();
+        float[] bands = Enumerable.Repeat(.2f, count).ToArray();
+        bands[0] = float.NaN; bands[1] = 2; bands[2] = -1;
+        fixture.Audio.Emit(new(true, SystemAudioCaptureStatus.Capturing, Features: new(IsAvailable: true, Spectrum: bands)));
+        fixture.Bridge.SetEnabled(true);
+        await fixture.NextAsync();
+        var snapshot = fixture.Bridge.CurrentSnapshot;
+        if (count == 32) {
+            var snapshotBands = snapshot.Features.Spectrum!;
+            CollectionAssert.AreEqual(new[] { 0f, 1f, 0f }, snapshotBands.Take(3).ToArray());
+            bands[1] = 0;
+            Assert.AreEqual(1f, snapshotBands[1], "Published buffers must not be shared with the producer");
+        }
+        else Assert.IsNull(snapshot.Features.Spectrum);
+        fixture.Bridge.SetEnabled(false);
+        Assert.IsNull(fixture.Bridge.CurrentSnapshot.Features.Spectrum);
+    }
+
     private sealed class Fixture : IDisposable {
         public Fixture() => Bridge = new SystemAudioPlaybackBridge(Audio, RefreshAsync);
         public FakeAudioSource Audio { get; } = new();

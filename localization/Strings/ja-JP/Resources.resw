@@ -2496,4 +2496,32 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>再生デバイスがありません</value></data>
   <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>音楽に連動</value></data>
   <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>「設定 - プライバシーと権限」でシステム音声の取得を許可してください。この壁紙の雰囲気エフェクトにのみ適用されます。</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>音声スペクトラム</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>バー · 細い</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>リング · 滑らか</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>表示位置</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>表示サイズ</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>表示色</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>感度</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>下</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>中央</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>上</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>アイスブルー</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>紫</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>暖色</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>白</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>寒色</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>ピンク</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>赤</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>レインボー</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>スペクトラムを有効化</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>表示スタイル</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>表示の強さ</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>システム音声の再生中に表示します。「プライバシーと権限」でシステム音声の取得を許可してください。</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>曲線</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>リング · シャープ</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>バー · 標準</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>オーロラリボン</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>軌道コア</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>スペクトル地形</value></data>
 </root>

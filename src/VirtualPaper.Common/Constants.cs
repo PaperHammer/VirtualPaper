@@ -174,6 +174,7 @@ namespace VirtualPaper.Common {
         public static class I18n {
             public const string EffectPrefix_AtmosphereMusicReactive = nameof(EffectPrefix_AtmosphereMusicReactive);
             public const string Effect_Help_AtmosphereMusicReactive = nameof(Effect_Help_AtmosphereMusicReactive);
+            public const string Effect_Help_SpectrumEnabled = nameof(Effect_Help_SpectrumEnabled);
             public const string SystemAudio_Allow = nameof(SystemAudio_Allow);
             public const string SystemAudio_Stop = nameof(SystemAudio_Stop);
             public const string SystemAudio_ConsentTitle = nameof(SystemAudio_ConsentTitle);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -62,6 +63,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             SetDepthOfFieldGuide(false);
             _atmosphereButton?.Flyout?.Hide();
             _atmospherePanel.Children.Clear();
+            _spectrumButton?.Flyout?.Hide();
+            _spectrumPanel.Children.Clear();
             _parallaxButton?.Flyout?.Hide();
             _parallaxPanel.Children.Clear();
             _depthOfFieldButton?.Flyout?.Hide();
@@ -81,7 +84,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             if (_wpEffectData == null) return;
 
             UIElement? obj = null;
-            foreach (var item in _wpEffectData.AsObject()) {
+            foreach (var item in _wpEffectData.AsObject().OrderBy(item => SpectrumPropertyOrder(item.Key))) {
                 if (item.Value == null) {
                     ArcLog.GetLogger<GeneralEffect>().Warn($"Skipping empty effect property '{item.Key}'.");
                     continue;
@@ -257,7 +260,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 AddUIElement(item.Key, obj, true);
             }
             RefreshAtmosphereStyleOptions();
+            RefreshSpectrumOptions();
             UpdateAtmosphereSummary();
+            UpdateSpectrumSummary();
             UpdateParallaxSummary();
             UpdateDepthOfFieldSummary();
         }
@@ -265,6 +270,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private static string GetDropdownItemText(string propertyName, string item) => propertyName switch {
             nameof(UniverseCostumise.Atmosphere) => LanguageUtil.GetI18n("Atmosphere_" + item),
             nameof(UniverseCostumise.AtmosphereStyle) => LanguageUtil.GetI18n("AtmosphereStyle_" + item),
+            nameof(UniverseCostumise.SpectrumStyle) => LanguageUtil.GetI18n("AtmosphereStyle_" + item),
+            nameof(UniverseCostumise.SpectrumPosition) => LanguageUtil.GetI18n("SpectrumPosition_" + item),
+            nameof(UniverseCostumise.SpectrumColor) => LanguageUtil.GetI18n("SpectrumColor_" + item),
             nameof(Picture3DCostumize.ParallaxStrength) => LanguageUtil.GetI18n("ParallaxStrength_" + item),
             _ => item,
         };
@@ -288,6 +296,36 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             }
             if (_controls.TryGetValue(nameof(UniverseCostumise.AtmosphereMusicReactive), out var music)
                 && music is CheckBox checkbox) checkbox.IsEnabled = hasStyles;
+        }
+
+        private static int SpectrumPropertyOrder(string name) => name switch {
+            nameof(UniverseCostumise.SpectrumEnabled) => 1,
+            nameof(UniverseCostumise.SpectrumStyle) => 2,
+            nameof(UniverseCostumise.SpectrumIntensity) => 3,
+            nameof(UniverseCostumise.SpectrumPosition) => 4,
+            nameof(UniverseCostumise.SpectrumSize) => 5,
+            nameof(UniverseCostumise.SpectrumColor) => 6,
+            nameof(UniverseCostumise.SpectrumSensitivity) => 7,
+            _ => 0
+        };
+
+        private void RefreshSpectrumOptions() {
+            bool enabled = _wpEffectData?[nameof(UniverseCostumise.SpectrumEnabled)]?["Value"]?.GetValue<bool>() == true;
+            foreach (var (name, element) in _controls) {
+                if (AtmosphereProperties.IsSpectrumProperty(name) && name != nameof(UniverseCostumise.SpectrumEnabled)
+                    && element is Control control) control.IsEnabled = enabled;
+            }
+        }
+
+        private void UpdateSpectrumSummary() {
+            if (_spectrumSummary == null || _wpEffectData == null) return;
+            string text = LanguageUtil.GetI18n("Atmosphere_None");
+            if (_controls.TryGetValue(nameof(UniverseCostumise.SpectrumEnabled), out var toggle) && toggle is CheckBox { IsChecked: true }
+                && _controls.TryGetValue(nameof(UniverseCostumise.SpectrumStyle), out var style) && style is ComboBox selected) {
+                double intensity = JsonNodeUtil.GetDouble(_wpEffectData[nameof(UniverseCostumise.SpectrumIntensity)]!["Value"]!);
+                text = $"{selected.SelectedItem} · {intensity:0.#}%";
+            }
+            _spectrumSummary.Text = text;
         }
 
         private TextBlock SetSliderExtra(string name, double value, string title) {
@@ -325,7 +363,19 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private void AddUIElement(string name, UIElement obj, bool needTrack) {
             if (needTrack) AutomationProperties.SetAutomationId(obj, "GeneralEffect." + name);
             var propertyName = name.EndsWith("_Title", StringComparison.Ordinal) ? name[..^6] : name;
-            if (propertyName is nameof(UniverseCostumise.Atmosphere)
+            if (AtmosphereProperties.IsSpectrumProperty(propertyName)) {
+                if (_spectrumPanel.Children.Count == 0)
+                    AddEffectFlyout("SpectrumOptions", "Atmosphere_Spectrum", _spectrumPanel, ref _spectrumButton, ref _spectrumSummary);
+                if (obj is FrameworkElement element) element.HorizontalAlignment = HorizontalAlignment.Stretch;
+                _spectrumPanel.Children.Add(WrapPresetParameter(obj, needTrack));
+                if (propertyName == nameof(UniverseCostumise.SpectrumEnabled) && needTrack)
+                    _spectrumPanel.Children.Add(new TextBlock {
+                        Text = LanguageUtil.GetI18n(Constants.I18n.Effect_Help_SpectrumEnabled),
+                        FontSize = 12, Opacity = .75, TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 0, 0, 8)
+                    });
+            }
+            else if (propertyName is nameof(UniverseCostumise.Atmosphere)
                 or nameof(UniverseCostumise.AtmosphereStyle)
                 or nameof(UniverseCostumise.AtmosphereIntensity)
                 or nameof(UniverseCostumise.AtmosphereMusicReactive)) {
@@ -381,7 +431,14 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                     HorizontalAlignment = HorizontalAlignment.Left,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     Margin = MARGIN,
-                    Flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Bottom }
+                    Flyout = new Flyout {
+                        Content = name is "AtmosphereOptions" or "SpectrumOptions" ? new ScrollViewer {
+                            Content = panel, MaxHeight = 520, Padding = new Thickness(0, 0, 12, 0),
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+                        } : panel,
+                        Placement = FlyoutPlacementMode.Bottom
+                    }
                 };
                 AutomationProperties.SetAutomationId(button, "GeneralEffect." + name);
                 if (name == "DepthOfFieldOptions") button.Flyout.Closed += DepthOfFieldFlyout_Closed;
@@ -780,6 +837,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             ShowCustomPresetSelection();
             _effectService?.UpdateEffectValue(e);
             ParametersChanged?.Invoke(this, EventArgs.Empty);
+            if (e.PropertyName == nameof(UniverseCostumise.SpectrumEnabled)) RefreshSpectrumOptions();
+            if (AtmosphereProperties.IsSpectrumProperty(e.PropertyName)) UpdateSpectrumSummary();
             if (e.PropertyName is nameof(UniverseCostumise.Atmosphere)
                 or nameof(UniverseCostumise.AtmosphereStyle)
                 or nameof(UniverseCostumise.AtmosphereIntensity)) {
@@ -823,6 +882,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 if (disposing) {
                     DetachPresetEvents();
                     _atmosphereButton?.Flyout?.Hide();
+                    _spectrumButton?.Flyout?.Hide();
                     _parallaxButton?.Flyout?.Hide();
                     _depthOfFieldButton?.Flyout?.Hide();
                     UnSubscribe();
@@ -841,6 +901,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private Thickness MARGIN = new Thickness(0, 4, 0, 12);
         private const double MIN_WIDTH = 200;
         private readonly StackPanel _atmospherePanel = new() { MinWidth = 260, MaxWidth = 320 };
+        private readonly StackPanel _spectrumPanel = new() { MinWidth = 260, MaxWidth = 320 };
+        private DropDownButton? _spectrumButton;
+        private TextBlock? _spectrumSummary;
         private DropDownButton? _atmosphereButton;
         private TextBlock? _atmosphereSummary;
         private readonly StackPanel _parallaxPanel = new() { MinWidth = 260, MaxWidth = 320 };

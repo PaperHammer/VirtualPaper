@@ -7,14 +7,22 @@
     let canvas = null, ctx = null, frame = null, lastTime = null;
     let width = 1, height = 1, elapsed = 0;
     let particles = [], sprite = null;
-    let audioReactive = false, audioPeak = 0, audioRms = 0, audioAverage = 0;
+    let audioReactive = false, spectrumEnabled = false, audioPeak = 0, audioRms = 0, audioAverage = 0;
     let spectrumAvailable = false, bass = 0, mid = 0, treble = 0, pendingOnset = 0, lastOnsetSequence = null;
+    let detailedSpectrum = false, pendingSpectrumOnset = 0;
     const audio = { level: 0, bass: 0, mid: 0, treble: 0, pulse: 0, trigger: false, sequence: 0 };
+    // 频谱独立消费同一份特征，不要求同时启用氛围的“随音乐律动”
+    const spectrumAudio = { bass: 0, mid: 0, treble: 0, pulse: 0 };
+    // 固定长度缓冲在收包、绘制时复用；旧消息没有频谱时归零，不用总音量伪造频段
+    const spectrumInput = new Float32Array(32), spectrumLevels = new Float32Array(32);
+    audio.spectrum = spectrumLevels;
+    const spectrumSettings = { position: 0, size: 60, color: 0, sensitivity: 100, style: 0, intensity: 50 };
     const audioEnvelopes = ['level', 'bass', 'mid', 'treble', 'pulse'];
     const unit = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
     const smooth = (value, target, dt, attack, release) => value + (target - value) * (1 - Math.exp(-dt / (target > value ? attack : release)));
     const frameInterval = 1000 / 30;
-    const enabled = () => !disposed && preset !== 0 && intensity > 0;
+    const spectrumListening = () => spectrumEnabled && spectrumSettings.intensity > 0 && spectrumSettings.sensitivity > 0 && detailedSpectrum;
+    const enabled = () => !disposed && ((preset !== 0 && intensity > 0) || (spectrumEnabled && spectrumSettings.intensity > 0));
 
     function createParticles() {
         particles = effects[preset]?.createParticles(intensity, style) ?? [];
@@ -44,7 +52,7 @@
         canvas = overlay;
         ctx = context;
         document.body.appendChild(canvas);
-        sprite = effects[preset].createSprite?.(style) ?? null;
+        sprite = effects[preset]?.createSprite?.(style) ?? null;
         resize();
         return true;
     }
@@ -56,6 +64,7 @@
     }
 
     function releaseCanvas() {
+        window.vpAtmosphereEffects.spectrum.reset(ctx);
         canvas?.remove();
         canvas = ctx = sprite = null;
     }
@@ -94,21 +103,47 @@
         audio.trigger = audioReactive && pendingOnset > .15;
         if (audio.trigger) audio.sequence++;
         audio.pulse = Math.max(audio.pulse * Math.exp(-dt / .25), audioReactive ? pendingOnset : 0);
+        const spectrumActive = spectrumListening();
+        spectrumAudio.bass = smooth(spectrumAudio.bass, spectrumActive ? bass : 0, dt, .06, .3);
+        spectrumAudio.mid = smooth(spectrumAudio.mid, spectrumActive ? mid : 0, dt, .08, .25);
+        spectrumAudio.treble = smooth(spectrumAudio.treble, spectrumActive ? treble : 0, dt, .025, .16);
+        spectrumAudio.pulse = spectrumActive ? Math.max(spectrumAudio.pulse * Math.exp(-dt / .22), pendingSpectrumOnset) : 0;
         if (!spectrumAvailable) audio.pulse = smooth(audio.pulse, fallback, dt, .025, .22);
-        pendingOnset = 0;
+        pendingOnset = pendingSpectrumOnset = 0;
         audio.bass = smooth(audio.bass, audioReactive ? (spectrumAvailable ? bass : target) : 0, dt, .08, .45);
         audio.mid = smooth(audio.mid, audioReactive ? (spectrumAvailable ? mid : target) : 0, dt, .12, .4);
         audio.treble = smooth(audio.treble, audioReactive ? (spectrumAvailable ? treble : target) : 0, dt, .025, .16);
         for (const key of audioEnvelopes) if (audio[key] < .0001) audio[key] = 0;
+        const bandAttack = 1 - Math.exp(-dt / .035), bandRelease = 1 - Math.exp(-dt / .2);
+        for (let i = 0; i < spectrumLevels.length; i++) {
+            const target = spectrumEnabled ? spectrumInput[i] : 0;
+            spectrumLevels[i] += (target - spectrumLevels[i]) * (target > spectrumLevels[i] ? bandAttack : bandRelease);
+            if (spectrumLevels[i] < .0001) spectrumLevels[i] = 0;
+        }
         elapsed += dt;
         ctx.clearRect(0, 0, width, height);
         const scale = Math.min(width, height) / 1080;
         const opacity = 0.45 + intensity / 200;
-        effects[preset].draw(ctx, particles, { dt, elapsed, width, height, scale, opacity, style, audio }, sprite);
+        const view = { dt, elapsed, width, height, scale, opacity, style, audio, spectrumSettings, spectrumAudio };
+        if (preset !== 0 && intensity > 0) effects[preset].draw(ctx, particles, view, sprite);
+        if (spectrumEnabled && spectrumSettings.intensity > 0) window.vpAtmosphereEffects.spectrum.draw(ctx, null, view);
         ctx.globalAlpha = 1;
     }
 
-    function onVisibilityChanged() { if (document.hidden) { pendingOnset = audio.pulse = 0; } sync(); }
+    function onVisibilityChanged() { if (document.hidden) { pendingOnset = pendingSpectrumOnset = audio.pulse = spectrumAudio.pulse = 0; } sync(); }
+    function resetSpectrum(clearInput = false) {
+        if (clearInput) { spectrumInput.fill(0); detailedSpectrum = false; }
+        spectrumLevels.fill(0); pendingSpectrumOnset = 0;
+        spectrumAudio.bass = spectrumAudio.mid = spectrumAudio.treble = spectrumAudio.pulse = 0;
+        window.vpAtmosphereEffects.spectrum.reset(ctx);
+    }
+    function clearPausedSpectrum() {
+        // 暂停期间没有绘制帧；撤回许可或关闭律动时也要清掉已显示的柱条，不等待恢复播放
+        if (!canvas || (!paused && !document.hidden)) return;
+        spectrumLevels.fill(0);
+        // 两层共用画布，重新画静止的氛围层，不能在清频谱时连它一起擦掉
+        draw(0);
+    }
     function dispose() {
         disposed = true;
         stop();
@@ -116,6 +151,7 @@
         particles = [];
         audioPeak = audioRms = audioAverage = pendingOnset = 0;
         audio.level = audio.bass = audio.mid = audio.treble = audio.pulse = 0;
+        resetSpectrum(true);
         window.removeEventListener('resize', resize);
         document.removeEventListener('visibilitychange', onVisibilityChanged);
         document.removeEventListener('DOMContentLoaded', sync);
@@ -126,20 +162,34 @@
         setAudioReactive(value) {
             if (disposed) return;
             audioReactive = Boolean(value);
-            if (!audioReactive) { pendingOnset = 0; lastOnsetSequence = null; }
+            if (!audioReactive) { pendingOnset = 0; if (!spectrumEnabled) lastOnsetSequence = null; }
+        },
+        setSpectrumEnabled(value) {
+            if (disposed || spectrumEnabled === Boolean(value)) return;
+            spectrumEnabled = Boolean(value);
+            if (!spectrumEnabled) { resetSpectrum(true); clearPausedSpectrum(); }
+            sync();
         },
         setAudioLevels(peak, rms, features) {
             if (disposed) return;
             audioPeak = unit(peak); audioRms = unit(rms);
             spectrumAvailable = features?.isAvailable === true;
             bass = unit(features?.bass); mid = unit(features?.mid); treble = unit(features?.treble);
+            const bands = spectrumAvailable && Array.isArray(features.spectrum) && features.spectrum.length === spectrumInput.length
+                ? features.spectrum : null;
+            detailedSpectrum = bands !== null;
+            for (let i = 0; i < spectrumInput.length; i++) spectrumInput[i] = unit(bands?.[i]);
+            // 撤回许可、断连或旧消息没有频段时，立即清除显示包络和短时地形历史
+            if (!bands) { resetSpectrum(); clearPausedSpectrum(); }
             if (spectrumAvailable && Number.isInteger(features.onsetSequence) && features.onsetSequence >= 0) {
                 const sequence = features.onsetSequence;
                 if (sequence !== lastOnsetSequence && (lastOnsetSequence !== null || sequence !== 0)
-                    && audioReactive && enabled() && !paused && !document.hidden)
-                    pendingOnset = Math.max(pendingOnset, unit(features.onset));
+                    && enabled() && !paused && !document.hidden) {
+                    if (audioReactive) pendingOnset = Math.max(pendingOnset, unit(features.onset));
+                    if (spectrumListening()) pendingSpectrumOnset = Math.max(pendingSpectrumOnset, unit(features.onset));
+                }
                 lastOnsetSequence = sequence;
-            } else { lastOnsetSequence = null; pendingOnset = 0; }
+            } else { lastOnsetSequence = null; pendingOnset = pendingSpectrumOnset = 0; }
         },
         setPreset(value) {
             if (disposed) return;
@@ -150,6 +200,29 @@
             releaseCanvas();
             createParticles();
             sync();
+        },
+        setSpectrumOption(name, value) {
+            if (disposed || !Number.isFinite(value)) return;
+            switch (name) {
+                case 'SpectrumPosition': spectrumSettings.position = Math.max(0, Math.min(2, Math.round(value))); break;
+                case 'SpectrumSize': spectrumSettings.size = Math.max(20, Math.min(100, value)); break;
+                case 'SpectrumColor': spectrumSettings.color = Math.max(0, Math.min(7, Math.round(value))); break;
+                case 'SpectrumSensitivity':
+                    spectrumSettings.sensitivity = Math.max(0, Math.min(200, value));
+                    if (spectrumSettings.sensitivity === 0) resetSpectrum();
+                    break;
+                case 'SpectrumStyle': {
+                    const next = Math.max(0, Math.min(7, Math.round(value)));
+                    if (next !== spectrumSettings.style) window.vpAtmosphereEffects.spectrum.reset(ctx);
+                    spectrumSettings.style = next;
+                    break;
+                }
+                case 'SpectrumIntensity':
+                    spectrumSettings.intensity = Math.max(0, Math.min(100, value));
+                    if (spectrumSettings.intensity === 0) resetSpectrum();
+                    sync(); break;
+            }
+            if (ctx && (paused || document.hidden)) draw(0);
         },
         setStyle(value) {
             if (disposed) return;
@@ -172,7 +245,7 @@
             const next = Boolean(value);
             if (paused === next) return;
             paused = next;
-            if (paused) pendingOnset = audio.pulse = 0;
+            if (paused) pendingOnset = pendingSpectrumOnset = audio.pulse = spectrumAudio.pulse = 0;
             sync();
         },
         dispose,

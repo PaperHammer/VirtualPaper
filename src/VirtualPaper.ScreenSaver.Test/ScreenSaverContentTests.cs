@@ -105,6 +105,13 @@ public class ScreenSaverContentTests {
         File.WriteAllText(config, "{}");
         content.ReadEffectScripts().ToArray();
         Assert.IsFalse(content.IsMusicReactiveEnabled);
+        Assert.IsFalse(content.IsAudioEnabled);
+        File.WriteAllText(config, """{"SpectrumEnabled":{"Type":"CheckBox","Value":true}}""");
+        CollectionAssert.Contains(content.ReadEffectScripts().ToArray(), "propertyListener(\"SpectrumEnabled\",true);");
+        Assert.IsTrue(content.IsAudioEnabled, "Spectrum alone must enable the shared subscription");
+        Assert.IsFalse(content.IsMusicReactiveEnabled);
+        content.ReadEffectScripts(defaultsOnly: true).ToArray();
+        Assert.IsFalse(content.IsAudioEnabled);
     }
 
     [TestMethod]

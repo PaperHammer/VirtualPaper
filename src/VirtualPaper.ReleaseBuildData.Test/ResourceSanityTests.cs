@@ -210,7 +210,7 @@ namespace VirtualPaper.ReleaseBuildData.Test {
                 string contents = File.ReadAllText(Path.Combine(folder, html));
                 int owner = contents.IndexOf("src=\"js/atmosphere.js\"", StringComparison.Ordinal);
                 Assert.IsGreaterThanOrEqualTo(0, owner, $"{plugin}/{html}: atmosphere owner is missing");
-                foreach (string script in new[] { "fog.js", "light-shafts.js" }) {
+                foreach (string script in new[] { "fog.js", "light-shafts.js", "spectrum-premium.js", "spectrum.js" }) {
                     string deployed = Path.Combine(folder, "js", "effects", script);
                     Assert.IsTrue(File.Exists(deployed), $"Missing deployed effect: {deployed}");
                     Assert.IsGreaterThan(0L, new FileInfo(deployed).Length);

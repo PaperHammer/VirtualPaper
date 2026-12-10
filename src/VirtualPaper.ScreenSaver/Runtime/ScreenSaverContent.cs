@@ -32,23 +32,26 @@ internal sealed class ScreenSaverContent {
     public string PageName { get; }
     public WallpaperResourcePath Resource { get; }
     public WallpaperResourcePath? DepthResource { get; }
-    public bool IsMusicReactiveEnabled { get; private set; }
+    public bool IsMusicReactiveEnabled => _audioOptions.ReactToMusic;
+    public bool IsAudioEnabled => _audioOptions.IsEnabled;
+    private WallpaperAudioOptions _audioOptions;
 
     public string LoadScript(string requestId) => DepthResource is { } depth
         ? Script("resourceLoad", Resource.Url, depth.Url, requestId)
         : Script("resourceLoad", Data.RuntimeType, Resource.Url, requestId, Data.Transition);
 
     public IEnumerable<string> ReadEffectScripts(bool defaultsOnly = false) {
-        IsMusicReactiveEnabled = false;
+        _audioOptions = default;
         var type = Enum.Parse<RuntimeType>(Data.RuntimeType!);
         var properties = defaultsOnly ? WallpaperEffectProperties.Defaults(type) : WallpaperEffectProperties.Load(type, Data.WpEffectFilePathUsing);
         foreach (var property in properties) {
             if (!property.IsCheckbox) yield return Script("propertyListener", property.Name, property.Value);
             else if (property.Name == nameof(PictureAndGifCostumise.Parallax))
                 yield return Script(bool.Parse(property.Value) ? "startParallax" : "stopParallax");
-            else if (property.Name == nameof(UniverseCostumise.AtmosphereMusicReactive)) {
-                IsMusicReactiveEnabled = bool.Parse(property.Value);
-                yield return Script("propertyListener", property.Name, IsMusicReactiveEnabled);
+            else if (property.Name is nameof(UniverseCostumise.AtmosphereMusicReactive) or nameof(UniverseCostumise.SpectrumEnabled)) {
+                bool enabled = bool.Parse(property.Value);
+                _audioOptions = _audioOptions.With(property.Name, enabled);
+                yield return Script("propertyListener", property.Name, enabled);
             }
             else if (property.Name is nameof(Picture3DCostumize.ParallaxAutoDrift) or nameof(Picture3DCostumize.DepthOfField))
                 yield return Script("propertyListener", property.Name, bool.Parse(property.Value));

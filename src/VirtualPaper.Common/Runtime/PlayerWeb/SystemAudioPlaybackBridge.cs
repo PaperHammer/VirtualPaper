@@ -5,7 +5,7 @@ using VirtualPaper.Common.Runtime.Audio;
 
 namespace VirtualPaper.Common.Runtime.PlayerWeb;
 
-/// <summary>将已授权的音量快照交给播放器，合并高频通知，不修改采集许可或壁纸配置</summary>
+/// <summary>将已授权的音量与频段快照交给播放器，合并高频通知，不修改采集许可或壁纸配置</summary>
 public sealed class SystemAudioPlaybackBridge : IDisposable {
     public SystemAudioPlaybackBridge(ISystemAudioSource audio, Func<CancellationToken, Task> refresh) {
         _audio = audio;
@@ -23,8 +23,11 @@ public sealed class SystemAudioPlaybackBridge : IDisposable {
             float peak = active && float.IsFinite(state.Peak) ? Math.Clamp(state.Peak, 0, 1) : 0;
             float rms = active && float.IsFinite(state.Rms) ? Math.Clamp(state.Rms, 0, 1) : 0;
             static float Level(float value) => float.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0;
+            // 限定频段数量并复制，防止共享数组变化及无效值进入脚本
+            float[]? spectrum = active && state.Features.IsAvailable && state.Features.Spectrum is { Count: AudioFeatures.SpectrumBandCount } bands
+                ? bands.Select(Level).ToArray() : null;
             var features = active && state.Features.IsAvailable ? new AudioFeatures(Level(state.Features.Bass), Level(state.Features.Mid),
-                Level(state.Features.Treble), Level(state.Features.Onset), state.Features.OnsetSequence, true) : default;
+                Level(state.Features.Treble), Level(state.Features.Onset), state.Features.OnsetSequence, true, spectrum) : default;
             return new(enabled, enabled ? state.Status : SystemAudioCaptureStatus.Disabled, Peak: peak, Rms: rms, Revision: state.Revision, Features: features);
         }
     }

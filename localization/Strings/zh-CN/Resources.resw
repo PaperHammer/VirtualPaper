@@ -2509,4 +2509,32 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>没有可用的播放设备</value></data>
   <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>随音乐律动</value></data>
   <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>需在“设置 - 隐私与权限”中允许采集系统音频，仅影响当前壁纸的氛围特效。</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>音频频谱</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>柱条 · 细</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>环形 · 平滑</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>频谱位置</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>频谱大小</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>频谱颜色</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>响应强度</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>底部</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>居中</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>顶部</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>冰蓝</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>紫色</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>暖色</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>白色</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>冷色</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>粉色</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>红色</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>彩色</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>启用频谱</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>频谱样式</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>频谱强度</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>播放系统音频时显示频谱。需先在“隐私与权限”中允许采集系统音频。</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>曲线</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>环形 · 棱角</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>柱条 · 中等</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>极光丝带</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>轨道光核</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>全息山脊</value></data>
 </root>

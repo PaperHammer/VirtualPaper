@@ -24,7 +24,13 @@ internal sealed class AudioSpectrumAnalyzer {
             windowPower += _window[i] * (double)_window[i];
         }
         _windowMeanSquare = windowPower / WindowSize;
+        for (int i = 0; i < _spectrumEdges.Length; i++)
+            _spectrumEdges[i] = AudioFeatures.SpectrumMinFrequency * Math.Pow(
+                AudioFeatures.SpectrumMaxFrequency / AudioFeatures.SpectrumMinFrequency, i / (double)AudioFeatures.SpectrumBandCount);
     }
+
+    /// <summary>仅发布时复制 32 个频段，已发布快照不受下一次分析或清零影响</summary>
+    public float[] GetSpectrum() => (float[])_spectrum.Clone();
 
     /// <summary>按交错声道输入；各声道分别做 FFT 后合并能量，反相信号不会互相抵消</summary>
     public void AddSample(float sample) {
@@ -48,6 +54,7 @@ internal sealed class AudioSpectrumAnalyzer {
             Array.Clear(_powers);
         }
         Array.Clear(_previous);
+        Array.Clear(_spectrum);
         _channel = _position = _filled = _framesSinceAnalysis = 0;
         _fluxAverage = 0;
         _sinceOnset = double.PositiveInfinity;
@@ -88,6 +95,19 @@ internal sealed class AudioSpectrumAnalyzer {
             }
             _previous[i] = magnitude;
         }
+        // 对数频段复用本轮 FFT；按频率格与频段的重叠比例分配功率，低频窄带不会因没有格中心而全部留空
+        double binWidth = _sampleRate / (double)WindowSize;
+        for (int band = 0; band < _spectrum.Length; band++) {
+            double lower = _spectrumEdges[band] / binWidth, upper = _spectrumEdges[band + 1] / binWidth;
+            double power = 0;
+            int first = Math.Max(1, (int)Math.Floor(lower + .5));
+            int last = Math.Min(_powers.Length - 1, (int)Math.Ceiling(upper - .5));
+            for (int bin = first; bin <= last; bin++) {
+                double overlap = Math.Max(0, Math.Min(upper, bin + .5) - Math.Max(lower, bin - .5));
+                power += _powers[bin] * overlap / _samples.Length;
+            }
+            _spectrum[band] = GetBandLevel(power);
+        }
         double dt = _framesSinceAnalysis / (double)_sampleRate;
         _sinceOnset += dt;
         float onset = Current.Onset * (float)Math.Exp(-dt / .18);
@@ -111,6 +131,8 @@ internal sealed class AudioSpectrumAnalyzer {
     private readonly float[][] _samples;
     private readonly float[] _window = new float[WindowSize], _powers = new float[WindowSize / 2], _previous = new float[WindowSize / 2];
     private readonly Complex[] _fft = new Complex[WindowSize];
+    private readonly float[] _spectrum = new float[AudioFeatures.SpectrumBandCount];
+    private readonly double[] _spectrumEdges = new double[AudioFeatures.SpectrumBandCount + 1];
     private int _channel, _position, _filled, _framesSinceAnalysis;
     private uint _sequence;
     private double _fluxAverage;

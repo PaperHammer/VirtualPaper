@@ -36,6 +36,28 @@ internal static class SystemAudioTests {
                 }, "Real system playback reaches the Core capture service");
             } finally { player.Stop(); }
             context.Evidence["SyntheticPlaybackCaptured"] = true;
+            var frequencySamples = new List<object>();
+            foreach (int frequency in new[] { 110, 800, 5000 }) {
+                using var frequencyTone = CreateTone(frequency);
+                using var frequencyPlayer = new SoundPlayer(frequencyTone);
+                try {
+                    frequencyPlayer.PlayLooping();
+                    await AppProcessSession.WaitAsync(async () => {
+                        var state = await ReadAsync();
+                        if (!state.FeaturesAvailable || state.Spectrum.Count != 32) return false;
+                        float expected = frequency < 250 ? state.Bass : frequency < 2000 ? state.Mid : state.Treble;
+                        float other = frequency < 250 ? Math.Max(state.Mid, state.Treble)
+                            : frequency < 2000 ? Math.Max(state.Bass, state.Treble) : Math.Max(state.Bass, state.Mid);
+                        if (expected <= other || expected <= .001f) return false;
+                        frequencySamples.Add(new { Frequency = frequency, state.Bass, state.Mid, state.Treble, Spectrum = state.Spectrum.ToArray() });
+                        return true;
+                    }, $"Real {frequency} Hz playback reaches its frequency band");
+                }
+                finally { frequencyPlayer.Stop(); }
+            }
+            context.Evidence["RealLowMidHighFrequencySamples"] = frequencySamples;
+            await AudioRenderingTests.RunAsync(context, session, player);
+            root = await OpenPrivacyAsync(session);
             await Task.Delay(400);
             context.Evidence["SilentAfterTestTone"] = (await ReadAsync()).Status == (int)SystemAudioCaptureStatus.Silent;
             for (int visit = 0; visit < 3; visit++) {
@@ -88,7 +110,8 @@ internal static class SystemAudioTests {
         async Task<Grpc_SystemAudioState> ReadAsync() => await rpc.GetStateAsync(new Empty(), deadline: DateTime.UtcNow.AddSeconds(2));
         async Task AssertDisabledAsync() => await AppProcessSession.WaitAsync(async () => {
             var state = await ReadAsync();
-            return !state.Enabled && state.Status == (int)SystemAudioCaptureStatus.Disabled && state.Peak == 0 && state.Rms == 0;
+            return !state.Enabled && state.Status == (int)SystemAudioCaptureStatus.Disabled && state.Peak == 0 && state.Rms == 0
+                && state.Bass == 0 && state.Mid == 0 && state.Treble == 0 && state.Spectrum.All(value => value == 0);
         }, "Revoking consent stops capture and clears both audio levels");
     }
 
@@ -111,7 +134,7 @@ internal static class SystemAudioTests {
     });
 
     // 低音量合成音只存于内存，不保留采集到的原始音频
-    private static MemoryStream CreateTone() {
+    private static MemoryStream CreateTone(int frequency = 440) {
         const int rate = 48000, channels = 2, bytesPerSample = 2;
         var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true)) {
@@ -120,7 +143,7 @@ internal static class SystemAudioTests {
             writer.Write(rate * channels * bytesPerSample); writer.Write((short)(channels * bytesPerSample));
             writer.Write((short)16); writer.Write("data"u8); writer.Write(rate * channels * bytesPerSample);
             for (int sample = 0; sample < rate; sample++) {
-                short value = (short)(short.MaxValue * .02 * Math.Sin(2 * Math.PI * 440 * sample / rate));
+                short value = (short)(short.MaxValue * .02 * Math.Sin(2 * Math.PI * frequency * sample / rate));
                 for (int channel = 0; channel < channels; channel++) writer.Write(value);
             }
         }

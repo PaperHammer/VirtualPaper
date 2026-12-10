@@ -51,6 +51,17 @@ function propertyListener(propertyType, val) {
         case "AtmosphereMusicReactive":
             window.vpAtmosphere?.setAudioReactive(val === true || val === 'true');
             return;
+        case "SpectrumPosition":
+        case "SpectrumSize":
+        case "SpectrumColor":
+        case "SpectrumSensitivity":
+        case "SpectrumStyle":
+        case "SpectrumIntensity":
+            window.vpAtmosphere?.setSpectrumOption(propertyType, Number(val));
+            return;
+        case "SpectrumEnabled":
+            window.vpAtmosphere?.setSpectrumEnabled(val === true || val === 'true');
+            return;
         case "Volume":
             volume = parseFloat(val);
             break;
@@ -77,7 +88,7 @@ function propertyListener(propertyType, val) {
     return applyFilter();
 }
 
-// Only normalized volume reaches this page; authorization remains owned by Core.
+// Only normalized volume/features reach this page; authorization remains owned by Core.
 function systemAudioChanged(peak, rms, features) {
     window.vpAtmosphere?.setAudioLevels(Number(peak), Number(rms), features);
 }

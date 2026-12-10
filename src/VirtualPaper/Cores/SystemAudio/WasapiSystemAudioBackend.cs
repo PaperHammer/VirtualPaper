@@ -109,7 +109,8 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
                 if (client != null) status = peak > 0.0001f ? SystemAudioCaptureStatus.Capturing : SystemAudioCaptureStatus.Silent;
                 if (status != SystemAudioCaptureStatus.Capturing) spectrum?.Reset();
                 var state = new SystemAudioSnapshot(true, status, deviceName, peak, samples == 0 ? 0 : (float)Math.Sqrt(squares / samples),
-                    Features: spectrum?.Current ?? default);
+                    Features: spectrum is { Current.IsAvailable: true }
+                        ? spectrum.Current with { Spectrum = spectrum.GetSpectrum() } : default);
                 if (state != previous) { StateChanged?.Invoke(this, state); previous = state; }
                 squares = 0; samples = 0; peak = 0;
                 publishAt = now + 40; // 约每 40ms 发布一次，慢客户端的通知合并由 RPC 层负责

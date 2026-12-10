@@ -214,6 +214,7 @@ namespace VirtualPaper.Common {
         Bokeh = 7,
         Fog = 8,
         LightShafts = 9,
+        Spectrum = 10, // 仅用于识别早期配置，频谱现在由独立开关控制
     }
 
     public class UniverseCostumise {
@@ -244,6 +245,22 @@ namespace VirtualPaper.Common {
         [JsonPropertyOrder(17)]
         public AtmosphereMusicReactive AtmosphereMusicReactive { get; } = new();
 
+        [JsonPropertyOrder(18)]
+        public SpectrumPositionProperty SpectrumPosition { get; } = new();
+        [JsonPropertyOrder(19)]
+        public SpectrumSizeProperty SpectrumSize { get; } = new();
+        [JsonPropertyOrder(20)]
+        public SpectrumColorProperty SpectrumColor { get; } = new();
+        [JsonPropertyOrder(21)]
+        public SpectrumSensitivityProperty SpectrumSensitivity { get; } = new();
+
+        [JsonPropertyOrder(22)]
+        public SpectrumEnabledProperty SpectrumEnabled { get; } = new();
+        [JsonPropertyOrder(23)]
+        public SpectrumStyleProperty SpectrumStyle { get; } = new();
+        [JsonPropertyOrder(24)]
+        public SpectrumIntensityProperty SpectrumIntensity { get; } = new();
+
         public UniverseCostumise() {
             Saturation = new();
             Hue = new();
@@ -261,6 +278,13 @@ namespace VirtualPaper.Common {
                 { nameof(AtmosphereStyle), AtmosphereStyle },
                 { nameof(AtmosphereIntensity), AtmosphereIntensity },
                 { nameof(AtmosphereMusicReactive), AtmosphereMusicReactive },
+                { nameof(SpectrumPosition), SpectrumPosition },
+                { nameof(SpectrumSize), SpectrumSize },
+                { nameof(SpectrumColor), SpectrumColor },
+                { nameof(SpectrumSensitivity), SpectrumSensitivity },
+                { nameof(SpectrumEnabled), SpectrumEnabled },
+                { nameof(SpectrumStyle), SpectrumStyle },
+                { nameof(SpectrumIntensity), SpectrumIntensity },
             };
         }
 
@@ -540,6 +564,7 @@ namespace VirtualPaper.Common {
             AtmosphereEffect.Bokeh => ["SoftLights", "Bubbles"],
             AtmosphereEffect.Fog => ["LightMist", "CoolMist"],
             AtmosphereEffect.LightShafts => ["MorningLight", "Moonlight"],
+            AtmosphereEffect.Spectrum => ["LinearSpectrum", "CircularSpectrum"],
             _ => [],
         };
     }
@@ -556,6 +581,68 @@ namespace VirtualPaper.Common {
         public override int Min => 0;
         public override int Max => 100;
         public override int DefaultValue => 50;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumPositionProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumPosition";
+        public int Min => 0;
+        public int Max => 2;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["Bottom", "Center", "Top"];
+    }
+
+    public class SpectrumEnabledProperty {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "SpectrumEnabled";
+        public string Help { get; init; } = Constants.I18n.Effect_Help_SpectrumEnabled;
+        public bool Value { get; set; }
+    }
+
+    public class SpectrumStyleProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumStyle";
+        public int Min => 0;
+        public int Max => 7;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["LinearSpectrum", "CircularSpectrum", "WaveSpectrum", "CircularWaveSpectrum", "MediumBarsSpectrum",
+            "AuroraSpectrum", "OrbitalSpectrum", "TerrainSpectrum"];
+    }
+
+    public class SpectrumIntensityProperty : SliderProperty<int> {
+        public override string Text => "SpectrumIntensity";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 50;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumColorProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumColor";
+        public int Min => 0;
+        public int Max => 7;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["Ice", "Violet", "Warm", "White", "Cool", "Pink", "Red", "Rainbow"];
+    }
+
+    public class SpectrumSizeProperty : SliderProperty<int> {
+        public override string Text => "SpectrumSize";
+        public override int Min => 20;
+        public override int Max => 100;
+        public override int DefaultValue => 60;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumSensitivityProperty : SliderProperty<int> {
+        public override string Text => "SpectrumSensitivity";
+        public override int Min => 0;
+        public override int Max => 200;
+        public override int DefaultValue => 100;
         public int Step { get; init; } = 1;
     }
 

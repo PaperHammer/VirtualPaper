@@ -2496,4 +2496,32 @@ Si no funciona, reinicia Windows. Algunas versiones preliminares de Windows 10 n
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>No hay dispositivo de reproducción</value></data>
   <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Reaccionar a la música</value></data>
   <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Requiere permitir la captura de audio del sistema en Ajustes - Privacidad y permisos. Solo afecta a los efectos de ambiente de este fondo.</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>Espectro de audio</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>Barras · Finas</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>Anillo · Suave</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>Posición</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>Tamaño</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>Color</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>Sensibilidad</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>Abajo</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>Centro</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>Arriba</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>Azul hielo</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>Violeta</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>Cálido</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>Blanco</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>Frío</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>Rosa</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>Rojo</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>Arcoíris</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>Activar espectro</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>Estilo del espectro</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>Intensidad del espectro</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>Reproduce audio del sistema para mostrar el espectro. Permite su captura en Privacidad y permisos.</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>Curva</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>Anillo · Angular</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>Barras · Medias</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>Cintas de aurora</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>Núcleo orbital</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>Relieve espectral</value></data>
 </root>

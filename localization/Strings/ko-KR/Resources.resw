@@ -2496,4 +2496,32 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="SystemAudio_NoDevice" xml:space="preserve"><value>사용 가능한 재생 장치 없음</value></data>
   <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>음악에 반응</value></data>
   <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>설정 - 개인 정보 및 권한에서 시스템 오디오 캡처를 허용해야 합니다. 현재 배경화면의 분위기 효과에만 적용됩니다.</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>오디오 스펙트럼</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>막대 · 얇음</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>링 · 부드러움</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>스펙트럼 위치</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>스펙트럼 크기</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>스펙트럼 색상</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>반응 강도</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>아래</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>가운데</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>위</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>아이스 블루</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>보라색</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>따뜻한 색</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>흰색</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>차가운 색</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>분홍색</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>빨간색</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>무지개</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>스펙트럼 사용</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>스펙트럼 스타일</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>스펙트럼 강도</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>시스템 오디오를 재생하면 표시됩니다. 개인정보 및 권한에서 시스템 오디오 캡처를 허용하세요.</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>곡선</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>링 · 각짐</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>막대 · 보통</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>오로라 리본</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>궤도 코어</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>스펙트럼 지형</value></data>
 </root>

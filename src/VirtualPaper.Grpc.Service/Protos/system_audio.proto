@@ -21,4 +21,5 @@ message Grpc_SystemAudioState {
     float onset = 10;
     uint32 onset_sequence = 11;
     bool features_available = 12;
+    repeated float spectrum = 13; // 32 normalized logarithmic bands, low to high; absent on older backends
 }

@@ -103,6 +103,62 @@ public class AudioSpectrumAnalyzerTests {
     }
 
     [TestMethod]
+    [DataRow(48000, 100)]
+    [DataRow(48000, 1000)]
+    [DataRow(48000, 6000)]
+    [DataRow(44100, 1000)]
+    [DataRow(8000, 3000)]
+    public void Spectrum_UsesOrderedLogBands_AndPreservesToneEnergy(int sampleRate, int frequency) {
+        var analyzer = new AudioSpectrumAnalyzer(sampleRate, 2);
+        AudioLevelAnalyzer.Read(Tone(sampleRate, frequency, 2, opposite: true),
+            WaveFormat.CreateIeeeFloatWaveFormat(sampleRate, 2), analyzer);
+        float[] bands = analyzer.GetSpectrum();
+        Assert.HasCount(AudioFeatures.SpectrumBandCount, bands);
+        Assert.IsTrue(bands.All(value => float.IsFinite(value) && value is >= 0 and <= 1));
+        int peak = Array.IndexOf(bands, bands.Max());
+        int expected = (int)(32 * Math.Log(frequency / 20d) / Math.Log(12000d / 20));
+        Assert.IsLessThanOrEqualTo(1, Math.Abs(peak - expected));
+        Assert.AreEqual(Math.Pow(.3 / Math.Sqrt(2) * 2.2, 2), bands.Sum(value => value * (double)value), .002);
+        if (sampleRate == 8000) Assert.IsTrue(bands.Skip(28).All(value => value == 0));
+    }
+
+    [TestMethod]
+    public void SpectrumSnapshots_DoNotChangeWhenAnalysisContinuesOrResets() {
+        var analyzer = new AudioSpectrumAnalyzer(48000, 1);
+        var format = WaveFormat.CreateIeeeFloatWaveFormat(48000, 1);
+        AudioLevelAnalyzer.Read(Tone(48000, 1000, 1), format, analyzer);
+        float[] snapshot = analyzer.GetSpectrum(), expected = (float[])snapshot.Clone();
+        AudioLevelAnalyzer.Read(Tone(48000, 6000, 1), format, analyzer);
+        CollectionAssert.AreEqual(expected, snapshot);
+        CollectionAssert.AreNotEqual(snapshot, analyzer.GetSpectrum());
+        analyzer.Reset();
+        CollectionAssert.AreEqual(expected, snapshot);
+        Assert.IsTrue(analyzer.GetSpectrum().All(value => value == 0));
+    }
+
+    [TestMethod]
+    public void Spectrum_RoundTripsWithoutSharingBuffers_AndRejectsIncompleteWireBands() {
+        float[] bands = Enumerable.Range(0, 32).Select(i => i / 31f).ToArray();
+        var state = new SystemAudioSnapshot(true, SystemAudioCaptureStatus.Capturing,
+            Features: new(IsAvailable: true, Spectrum: bands));
+        var wire = DataAssist.SystemAudioToGrpc(state);
+        var rpc = DataAssist.GrpcToSystemAudio(wire);
+        var rpcBands = rpc.Features.Spectrum!;
+        CollectionAssert.AreEqual(bands, rpcBands.ToArray());
+        bands[0] = .8f;
+        Assert.AreEqual(0f, rpcBands[0]);
+        IpcMessage message = new VirtualPaperAudioState { State = state };
+        var ipc = (VirtualPaperAudioState)JsonSerializer.Deserialize(
+            JsonSerializer.Serialize(message, IpcMessageContext.Default.IpcMessage), IpcMessageContext.Default.IpcMessage)!;
+        CollectionAssert.AreEqual(bands, ipc.State.Features.Spectrum!.ToArray());
+        wire.Spectrum.RemoveAt(0);
+        Assert.IsNull(DataAssist.GrpcToSystemAudio(wire).Features.Spectrum);
+        Assert.IsNull(DataAssist.GrpcToSystemAudio(new Grpc_SystemAudioState()).Features.Spectrum);
+        var oversized = state with { Features = new(IsAvailable: true, Spectrum: new float[33]) };
+        Assert.HasCount(0, DataAssist.SystemAudioToGrpc(oversized).Spectrum);
+    }
+
+    [TestMethod]
     public void Features_RoundTripThroughRpcAndIpc_AndOldMessagesHaveNoSpectrum() {
         var state = new SystemAudioSnapshot(true, SystemAudioCaptureStatus.Capturing, Peak: .5f, Rms: .2f,
             Features: new(.6f, .4f, .2f, .8f, uint.MaxValue, true));

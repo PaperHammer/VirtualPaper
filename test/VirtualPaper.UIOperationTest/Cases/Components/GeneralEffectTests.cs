@@ -44,7 +44,7 @@ internal static class GeneralEffectTests {
         var page = await context.OpenAsync<GeneralEffect>(payload);
         var panel = (StackPanel)page.FindName("skPanel");
         var groups = panel.Children.OfType<DropDownButton>().ToArray();
-        Check(groups.Length == (runtime == RuntimeType.RImage3D ? 3 : 1), "Unexpected effect groups");
+        Check(groups.Length == (runtime == RuntimeType.RImage3D ? 4 : 2), "Unexpected effect groups");
         var groupCounts = groups.Select(GroupCount).ToArray();
         int rootCount = panel.Children.Count;
         var atmosphere = groups.Single(group => group.Name == "AtmosphereOptions");
@@ -58,7 +58,7 @@ internal static class GeneralEffectTests {
             Invoke((Button)page.FindName("btnRestore"));
             // Restore rebuilds parameter controls; inspect the current control,
             // not the slider detached from the preceding flyout.
-            await context.WaitAsync(() => ((StackPanel)((Flyout)atmosphere.Flyout).Content).Children
+            await context.WaitAsync(() => GroupPanel(atmosphere).Children
                 .OfType<Slider>().Single(control => control.Name == "AtmosphereIntensity").Value == 50);
             Check(panel.Children.Count == rootCount, "Root controls accumulated after restore");
             Check(groups.Select(GroupCount).SequenceEqual(groupCounts), "Flyout controls accumulated after restore");
@@ -67,6 +67,7 @@ internal static class GeneralEffectTests {
 
         await VerifyPresetTrialAsync(context, page, effects, args);
         await VerifyNewAtmosphereChoicesAsync(context, atmosphere, effects);
+        await VerifySpectrumAsync(context, page, groups.Single(group => group.Name == "SpectrumOptions"));
         if (runtime == RuntimeType.RImage3D)
             await VerifyDepthOfFieldAsync(context, groups.Single(group => group.Name == "DepthOfFieldOptions"), effects);
 
@@ -93,6 +94,11 @@ internal static class GeneralEffectTests {
             "Reopened UI did not retain the new atmosphere effect and style");
         reopenedGroup.Flyout.Hide();
         await context.WaitAsync(() => !restored.IsLoaded);
+        var spectrum = reopened.GetPresetParameters();
+        Check(spectrum["SpectrumEnabled"]!["Value"]!.GetValue<bool>()
+            && spectrum["SpectrumStyle"]!["Value"]!.GetValue<int>() == 7
+            && spectrum["SpectrumIntensity"]!["Value"]!.GetValue<double>() == 63,
+            "Reopened UI did not retain the independent spectrum options");
         if (runtime == RuntimeType.RImage3D) {
             var saved = reopened.GetPresetParameters();
             Check(saved["DepthOfField"]!["Value"]!.GetValue<bool>()
@@ -107,7 +113,7 @@ internal static class GeneralEffectTests {
         group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
         await context.WaitForLayoutAsync();
         Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();
-        var panel = (StackPanel)((Flyout)group.Flyout).Content;
+        var panel = GroupPanel(group);
         var enabled = panel.Children.OfType<CheckBox>().Single(control => control.Name == "DepthOfField");
         await context.WaitAsync(() => enabled.IsLoaded, "Open depth-of-field options");
         var sliders = panel.Children.OfType<Slider>().ToArray();
@@ -138,11 +144,45 @@ internal static class GeneralEffectTests {
         await context.WaitAsync(() => !enabled.IsLoaded);
     }
 
-    private static int GroupCount(DropDownButton group) => ((StackPanel)((Flyout)group.Flyout).Content).Children.Count;
+    private static StackPanel GroupPanel(DropDownButton group) => ((Flyout)group.Flyout).Content switch {
+        StackPanel panel => panel,
+        ScrollViewer { Content: StackPanel panel } => panel,
+        _ => throw new InvalidOperationException("Unexpected effect flyout content")
+    };
+
+    private static int GroupCount(DropDownButton group) => (GroupPanel(group)).Children.Count;
+
+    private static async Task VerifySpectrumAsync(UiTestContext context, GeneralEffect page, DropDownButton group) {
+        group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+        await context.WaitForLayoutAsync();
+        Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();
+        var controls = GroupPanel(group).Children;
+        var enabled = controls.OfType<CheckBox>().Single(control => control.Name == "SpectrumEnabled");
+        await context.WaitAsync(() => enabled.IsLoaded, "Open independent spectrum options");
+        var options = controls.OfType<Control>().Where(control => control != enabled).ToArray();
+        Check(options.All(control => !control.IsEnabled), "Disabled spectrum left editable options");
+        enabled.IsChecked = true;
+        Check(options.All(control => control.IsEnabled), "Spectrum did not enable its own options");
+        var style = controls.OfType<ComboBox>().Single(control => control.Name == "SpectrumStyle");
+        Check(style.Items.Count == 8, "Spectrum must retain the five styles and add aurora, orbital core and terrain");
+        foreach (int choice in new[] { 0, 4, 1, 3, 2, 5, 6, 7 }) {
+            style.SelectedIndex = choice;
+            await context.WaitAsync(() => page.GetPresetParameters()["SpectrumStyle"]!["Value"]!.GetValue<int>() == choice);
+        }
+        Pattern<IRangeValueProvider>(controls.OfType<Slider>().Single(control => control.Name == "SpectrumIntensity"), PatternInterface.RangeValue).SetValue(63);
+        enabled.IsChecked = false;
+        Check(page.GetPresetParameters()["Atmosphere"]!["Value"]!.GetValue<int>() == (int)AtmosphereEffect.LightShafts,
+            "Disabling spectrum changed the independently selected atmosphere");
+        enabled.IsChecked = true;
+        Check(style.SelectedIndex == 7, "Toggling spectrum lost its style");
+        group.Flyout.Hide();
+        await context.WaitAsync(() => !enabled.IsLoaded);
+        context.Evidence["IndependentSpectrumToggleStyleIntensityAndPersistenceVerified"] = true;
+    }
 
     private static async Task VerifyNewAtmosphereChoicesAsync(UiTestContext context, DropDownButton group, RecordingEffects effects) {
         var intensity = await OpenIntensityAsync(context, group);
-        var controls = ((StackPanel)((Flyout)group.Flyout).Content).Children;
+        var controls = (GroupPanel(group)).Children;
         var selector = controls.OfType<ComboBox>().Single(item => item.Name == "Atmosphere");
         var styles = controls.OfType<ComboBox>().Single(item => item.Name == "AtmosphereStyle");
         Check(selector.Items.Count == 10, "Atmosphere list must retain the original choices and append both new effects");
@@ -266,7 +306,7 @@ internal static class GeneralEffectTests {
         group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
         await context.WaitForLayoutAsync();
         Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();
-        var slider = ((StackPanel)((Flyout)group.Flyout).Content).Children.OfType<Slider>()
+        var slider = (GroupPanel(group)).Children.OfType<Slider>()
             .Single(control => control.Name == "AtmosphereIntensity");
         try {
             await context.WaitAsync(() => slider.IsLoaded && slider.ActualWidth > 0, "Open atmosphere options");

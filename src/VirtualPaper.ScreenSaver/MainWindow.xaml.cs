@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Text.Json;
 using System.Windows;
 using Microsoft.Web.WebView2.Core;
@@ -146,14 +146,14 @@ namespace VirtualPaper.ScreenSaver {
             }
             foreach (string script in scripts) await ExecuteAsync(script);
             _stopToken.ThrowIfCancellationRequested();
-            if (!content.IsMusicReactiveEnabled) {
+            if (!content.IsAudioEnabled) {
                 _audioBridge?.Dispose();
                 _audioBridge = null;
             }
-            if (content.IsMusicReactiveEnabled && _audioBridge == null) {
+            if (content.IsAudioEnabled && _audioBridge == null) {
                 _audioBridge = new SystemAudioPlaybackBridge(_systemAudio, UpdateSystemAudioAsync);
             }
-            _audioBridge?.SetEnabled(content.IsMusicReactiveEnabled);
+            _audioBridge?.SetEnabled(content.IsAudioEnabled);
             await ExecuteAsync(content.LoadScript(requestId));
         }
 

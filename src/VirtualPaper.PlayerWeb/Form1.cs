@@ -588,18 +588,20 @@ namespace VirtualPaper.PlayerWeb {
         private void ExecuteCheckBoxSet(string propertyName, bool val) {
             switch (propertyName) {
                 case nameof(UniverseCostumise.AtmosphereMusicReactive):
+                case nameof(UniverseCostumise.SpectrumEnabled):
                     CrossThreadInvoker.InvokeOnUIThread(() => {
                         if (IsDisposed || _ctsConsoleIn.IsCancellationRequested) return;
                         _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
-                        if (!val) {
+                        _audioOptions = _audioOptions.With(propertyName, val);
+                        if (!_audioOptions.IsEnabled) {
                             _audioBridge?.Dispose();
                             _audioBridge = null;
                             return;
                         }
-                        if (val && _audioBridge == null) {
+                        if (_audioBridge == null) {
                             _audioBridge = new SystemAudioPlaybackBridge(_systemAudio, UpdateSystemAudioAsync);
                         }
-                        _audioBridge?.SetEnabled(val);
+                        _audioBridge?.SetEnabled(_audioOptions.IsEnabled);
                     });
                     break;
                 case nameof(Picture3DCostumize.Parallax):
@@ -728,6 +730,7 @@ namespace VirtualPaper.PlayerWeb {
         private WebViewScriptExecutor? _scriptExecutor;
         private readonly IpcSystemAudioSource _systemAudio;
         private SystemAudioPlaybackBridge? _audioBridge;
+        private WallpaperAudioOptions _audioOptions;
         private bool _isPaused = false;
         private bool _isMuted;
         private bool _hasReadyContent;

@@ -63,14 +63,17 @@ public static class EffectPresets {
             || string.IsNullOrWhiteSpace(preset.Name) || preset.Name.Length > 80 || preset.Values == null || preset.Values.Count == 0)
             throw new InvalidDataException("Invalid effect preset.");
         var schema = Defaults(preset.RuntimeType);
+        bool legacySpectrum = preset.Values.TryGetValue(nameof(UniverseCostumise.Atmosphere), out var legacy)
+            && legacy.ValueKind == JsonValueKind.Number && legacy.TryGetInt32(out int legacyValue) && legacyValue == (int)AtmosphereEffect.Spectrum;
         // Atmosphere style choices depend on the selected effect.
         if (preset.Values.TryGetValue(nameof(UniverseCostumise.Atmosphere), out var atmosphere)) {
-            ValidateValue(schema[nameof(UniverseCostumise.Atmosphere)]!.AsObject(), atmosphere);
+            if (!legacySpectrum) ValidateValue(schema[nameof(UniverseCostumise.Atmosphere)]!.AsObject(), atmosphere);
             schema[nameof(UniverseCostumise.Atmosphere)]!["Value"] = JsonNode.Parse(atmosphere.GetRawText());
             AtmosphereProperties.UpdateStyleItems(schema);
         }
         foreach (var (key, value) in preset.Values) {
             if (schema[key] is not JsonObject property) throw new InvalidDataException("Unknown preset parameter: " + key);
+            if (legacySpectrum && key == nameof(UniverseCostumise.Atmosphere)) continue;
             ValidateValue(property, value);
         }
     }
@@ -105,7 +108,7 @@ public static class EffectPresets {
             if (!result.ContainsKey(key)) result[key] = schema[key]!.DeepClone();
             result[key]!["Value"] = JsonNode.Parse(value.GetRawText());
         }
-        AtmosphereProperties.UpdateStyleItems(result);
+        AtmosphereProperties.EnsureAtmosphereProperties(result);
         NormalizeStyle(result);
         return result;
     }

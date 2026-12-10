@@ -444,38 +444,28 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
         }
 
         private void LoadWpEffect(string? wpEffectFilePath) {
-            // 旧配置可能没有律动字段，切换后先清除上一份配置的运行状态
-            ExecuteCheckBoxSet(nameof(UniverseCostumise.AtmosphereMusicReactive), false);
-            try {
-                if (wpEffectFilePath == null) return;
-
-                foreach (var item in JsonNodeUtil.GetReadonlyJson(wpEffectFilePath).EnumerateObject()) {
-                    string uiElementType = item.Value.GetProperty("Type").ToString();
-                    if (!uiElementType.Equals("Button", StringComparison.OrdinalIgnoreCase) && !uiElementType.Equals("Label", StringComparison.OrdinalIgnoreCase)) {
-                        if (uiElementType.Equals("Slider", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Dropdown", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Color", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Textbox", StringComparison.OrdinalIgnoreCase)) {
-                            _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, item.Name, item.Value.GetProperty("Value").ToString());
-                        }
-                        else if (uiElementType.Equals("Checkbox", StringComparison.OrdinalIgnoreCase)) {
-                            ExecuteCheckBoxSet(item.Name, bool.Parse(item.Value.GetProperty("Value").ToString()));
-                        }
-                    }
-                }
-            }
+            var type = Enum.TryParse<RuntimeType>(_startArgs?.RuntimeType, out var runtime) ? runtime : RuntimeType.RUnknown;
+            IReadOnlyList<WallpaperEffectProperty> properties;
+            try { properties = WallpaperEffectProperties.Load(type, wpEffectFilePath); }
             catch (Exception ex) {
                 ArcLog.GetLogger<PageWithPlaying>().Error(ex);
+                properties = WallpaperEffectProperties.Defaults(type);
+            }
+            foreach (var property in properties) {
+                if (property.IsCheckbox) ExecuteCheckBoxSet(property.Name, bool.Parse(property.Value));
+                else _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, property.Name, property.Value);
             }
         }
 
         private void ExecuteCheckBoxSet(string propertyName, bool val) {
             switch (propertyName) {
                 case nameof(UniverseCostumise.AtmosphereMusicReactive):
+                case nameof(UniverseCostumise.SpectrumEnabled):
                     _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
-                    if (val && _audioBridge == null && !_unloaded)
+                    _audioOptions = _audioOptions.With(propertyName, val);
+                    if (_audioOptions.IsEnabled && _audioBridge == null && !_unloaded)
                         _audioBridge = new SystemAudioPlaybackBridge(AppServiceLocator.Services.GetRequiredService<ISystemAudioSource>(), UpdateSystemAudioAsync);
-                    _audioBridge?.SetEnabled(val);
+                    _audioBridge?.SetEnabled(_audioOptions.IsEnabled);
                     break;
                 case nameof(Picture3DCostumize.Parallax):
                     RunParallax(val);
@@ -541,6 +531,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
 
         private WebViewScriptExecutor? _scriptExecutor;
         private SystemAudioPlaybackBridge? _audioBridge;
+        private WallpaperAudioOptions _audioOptions;
         private StartArgsWeb _startArgs = null!;
         //private ArcWindow? _arcWindow;
         //private Point _mousePos;

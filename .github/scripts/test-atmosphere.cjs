@@ -148,6 +148,67 @@ api.setIntensity(0);
 assert.equal(b.frames.size, 0);
 assert.equal(b.body.children.length, 0, 'zero intensity releases canvas');
 api.setIntensity(100);
+// The wire feature envelope is smoothed once; repeated snapshots do not repeat one onset.
+{
+    const scene = browser(), controls = scene.window.vpAtmosphere, values = [];
+    const effect = scene.window.vpAtmosphereEffects.presets[7], original = effect.draw;
+    effect.draw = (ctx, particles, view, sprite) => { values.push({ ...view.audio }); original(ctx, particles, view, sprite); };
+    controls.setPreset(7); controls.setAudioReactive(true);
+    scene.tick(0); scene.tick(34);
+    let now = 34;
+    const step = count => { for (let i = 0; i < count; i++) scene.tick(now += 34); };
+    const features = { isAvailable: true, bass: .8, mid: .2, treble: .6, onset: 1, onsetSequence: 1 };
+    controls.setAudioLevels(.5, .2, features); step(8);
+    assert.equal(values.filter(v => v.trigger).length, 1);
+    assert.ok(values.at(-1).bass > values.at(-1).mid, 'frequency bands remain independent');
+    controls.setAudioLevels(.5, .2, features); step(8);
+    assert.equal(values.filter(v => v.trigger).length, 1, 'same onset ID cannot retrigger on each snapshot');
+    controls.setAudioLevels(.5, .2, { ...features, onsetSequence: 7 }); step(1);
+    assert.equal(values.filter(v => v.trigger).length, 2, 'coalesced events produce one recent response, not a catch-up burst');
+    controls.setPaused(true);
+    controls.setAudioLevels(.5, .2, { ...features, onsetSequence: 8 });
+    controls.setPaused(false); step(2);
+    assert.equal(values.filter(v => v.trigger).length, 2, 'paused events must not replay on resume');
+    controls.setAudioLevels(.5, .2, { ...features, onsetSequence: 4294967295 }); step(1);
+    controls.setAudioLevels(.5, .2, { ...features, onsetSequence: 0 }); step(1);
+    assert.equal(values.filter(v => v.trigger).length, 4, 'counter wrap is a new event, not an ordering comparison');
+    controls.setAudioLevels(0, 0); step(180);
+    assert.deepEqual(values.at(-1), { level: 0, bass: 0, mid: 0, treble: 0, pulse: 0, trigger: false, sequence: 4 });
+    controls.dispose();
+}
+
+// Assert actual paint/movement differences rather than merely checking the supplied feature values.
+function paintResponse(id, audio) {
+    const paints = [], origins = [], rotations = [], scene = browser(p => paints.push(p), () => .5);
+    const effect = scene.window.vpAtmosphereEffects.presets[id];
+    const particles = effect.createParticles(70, 0), sprite = effect.createSprite?.(0);
+    paints.length = 0;
+    scene.context2d.translate = (x, y) => origins.push([x, y]);
+    scene.context2d.rotate = value => rotations.push(value);
+    const view = { dt: .034, elapsed: 1, width: 1920, height: 1080, scale: 1, opacity: .8, style: 0, audio };
+    effect.draw(scene.context2d, particles, view, sprite);
+    return { paints, origins, rotations, particles, scene, effect, sprite, view };
+}
+const activeAudio = { level: .7, bass: .8, mid: .6, treble: .9, pulse: .9, trigger: true, sequence: 2 };
+for (const id of presetIds) {
+    const quiet = paintResponse(id, undefined), live = paintResponse(id, activeAudio);
+    if ([1, 3, 5, 7, 8, 9].includes(id)) assert.notDeepEqual(live.paints, quiet.paints, `preset ${id}: audio must change visible drawing`);
+    if ([2, 6].includes(id)) {
+        assert.notEqual(live.particles[0].x, quiet.particles[0].x, 'weather responds through horizontal wind');
+        assert.equal(live.particles[0].y, quiet.particles[0].y, 'weather keeps its natural falling speed');
+    }
+    if (id === 7) assert.ok(live.paints.some(p => p.kind === 'stroke'), 'bokeh accents produce an expanding ring');
+    if (id === 4) {
+        const running = value => value.particles.filter(p => p.age >= 0).length;
+        assert.equal(running(live), running(quiet) + 1, 'one waiting meteor starts on a strong onset');
+        const count = live.particles.length;
+        live.effect.draw(live.scene.context2d, live.particles, { ...live.view, elapsed: 1.1 }, live.sprite);
+        assert.equal(live.particles.length, count, 'meteor trigger uses the existing fixed slots');
+        assert.equal(running(live), running(quiet) + 1, 'meteor cooldown prevents a burst of repeated spawns');
+    }
+    quiet.scene.window.vpAtmosphere.dispose(); live.scene.window.vpAtmosphere.dispose();
+}
+
 for (const preset of presetIds) {
   for (const style of [0, 1]) {
     api.setStyle(style);
@@ -241,13 +302,35 @@ for (const preset of [8, 9]) {
         assert.equal(scene.body.children.length, 0); assert.equal(scene.frames.size, 0); assert.equal(scene.listeners.size, 0);
     }
 }
+// Light shafts fan out from one offscreen source instead of separate parallel strips.
+for (const style of [0, 1]) {
+    const scene = browser(null, () => .5), origins = [], angles = [];
+    scene.context2d.translate = (...values) => origins.push(values);
+    scene.context2d.rotate = angle => angles.push(angle);
+    const effect = scene.window.vpAtmosphereEffects.presets[9];
+    const layers = effect.createParticles(100, style), sprite = effect.createSprite(style);
+    const gradientCount = scene.gradients.length;
+    effect.draw(scene.context2d, layers, { elapsed: 8, width: 1920, height: 1080, opacity: .8, audioPulse: 1 }, sprite);
+    assert.ok(origins.length > 1);
+    assert.ok(origins.every(([x, y]) => x === origins[0][0] && y === origins[0][1] && y < 0), 'rays share a source outside the wallpaper');
+    assert.equal(new Set(angles).size, layers.length, 'rays diverge rather than remain parallel');
+    assert.equal(scene.gradients.length, gradientCount, 'ray animation reuses its soft texture');
+    scene.window.vpAtmosphere.dispose();
+}
 // Audio modulates live drawing only: it must not rebuild particles, sprites or saved intensity.
 {
     const scene = browser(null, () => 0.5), audio = scene.window.vpAtmosphere;
+    const reference = browser(null, () => 0.5), referenceEffect = reference.window.vpAtmosphereEffects.presets[1];
+    const referenceDraw = referenceEffect.draw;
+    let referenceDt = 0;
+    referenceEffect.draw = (ctx, particles, view, sprite) => {
+        referenceDt = view.dt; referenceDraw(ctx, particles, view, sprite);
+    };
+    reference.window.vpAtmosphere.setPreset(1); reference.tick(0); reference.tick(34);
     const draws = [], effect = scene.window.vpAtmosphereEffects.presets[1];
     const originalDraw = effect.draw;
     effect.draw = (ctx, particles, options, sprite) => {
-        draws.push({ ...options, particles });
+        draws.push({ ...options, particles, audio: { ...options.audio } });
         originalDraw(ctx, particles, options, sprite);
     };
     vm.runInContext(fs.readFileSync(path.join(root, 'js/base.js'), 'utf8'), scene.sandbox);
@@ -255,35 +338,46 @@ for (const preset of [8, 9]) {
     assert.equal(scene.frames.size, 0, 'audio alone cannot start an atmosphere or allocate a canvas');
     assert.equal(scene.canvases.length, 0);
     audio.setAudioReactive(false); audio.setPreset(1);
-    scene.tick(0); scene.tick(34);
+    let now = 0;
+    function advance(count = 1) { for (let i = 0; i < count; i++) { scene.tick(now += 34); reference.tick(now); } }
+    scene.tick(0); advance();
     const baseline = draws.at(-1), canvasCount = scene.canvases.length, gradientCount = scene.gradients.length;
     assert.equal(baseline.scale, 1, 'music reaction is opt-in even when audio is available');
     vm.runInContext("propertyListener('AtmosphereMusicReactive', 'true'); systemAudioChanged(1, 0.5);", scene.sandbox);
-    scene.tick(68);
-    const attack = draws.at(-1).scale;
-    for (let i = 3; i <= 32; i++) scene.tick(i * 34);
+    advance();
+    const attack = draws.at(-1).audio.pulse;
+    advance(2);
     const loud = draws.at(-1);
-    assert.ok(attack > baseline.scale && attack < loud.scale, 'attack rises smoothly rather than jumping');
-    assert.ok(loud.opacity > baseline.opacity && loud.opacity <= 1);
-    assert.ok(loud.dt > baseline.dt && loud.scale <= 1.18, 'motion and size modulation stay bounded');
+    assert.ok(attack > baseline.audio.pulse && attack < loud.audio.pulse, 'attack rises smoothly rather than jumping');
+    assert.equal(loud.opacity, baseline.opacity, 'effect-specific responses keep the saved global opacity');
+    assert.equal(loud.dt, referenceDt, 'audio must preserve the original movement speed');
+    assert.equal(loud.scale, baseline.scale, 'size changes belong to individual effects');
+    advance(180);
+    const sustained = draws.at(-1);
+    assert.ok(sustained.audio.pulse < loud.audio.pulse, 'steady audio settles instead of holding the initial accent');
+    audio.setAudioLevels(.2, .05); advance(90);
+    const quiet = draws.at(-1);
+    audio.setAudioLevels(.9, .4); advance(3);
+    assert.ok(draws.at(-1).audio.pulse > quiet.audio.pulse + .15, 'legacy volume-only packets still provide an accent fallback');
     for (let i = 0; i < 1000; i++) audio.setAudioLevels(i / 1000, i / 2000);
-    scene.tick(33 * 34);
+    advance();
     assert.equal(draws.at(-1).particles, baseline.particles, 'audio must reuse the existing particle array');
     assert.equal(scene.canvases.length, canvasCount);
     assert.equal(scene.gradients.length, gradientCount);
-    audio.setAudioLevels(0, 0); scene.tick(34 * 34);
-    assert.ok(draws.at(-1).scale > baseline.scale, 'silence releases smoothly');
-    for (let i = 35; i <= 150; i++) scene.tick(i * 34);
-    assert.equal(draws.at(-1).scale, baseline.scale);
+    audio.setAudioLevels(0, 0); advance();
+    assert.ok(draws.at(-1).audio.pulse > baseline.audio.pulse, 'silence releases smoothly');
+    advance(150);
+    assert.equal(draws.at(-1).audio.pulse, baseline.audio.pulse);
     assert.equal(draws.at(-1).opacity, baseline.opacity, 'silence returns to the saved base intensity');
     vm.runInContext("propertyListener('AtmosphereMusicReactive', false); systemAudioChanged(1, 1);", scene.sandbox);
-    for (let i = 151; i <= 180; i++) scene.tick(i * 34);
+    advance(90);
     assert.equal(draws.at(-1).scale, baseline.scale, 'wallpaper toggle suppresses available audio');
     audio.setAudioReactive(true); audio.setAudioLevels(NaN, Infinity);
-    scene.tick(181 * 34);
+    advance();
     assert.equal(draws.at(-1).scale, baseline.scale, 'invalid packets are treated as silence');
     audio.dispose(); audio.setAudioLevels(1, 1); audio.setAudioReactive(true);
     assert.equal(scene.frames.size, 0); assert.equal(scene.body.children.length, 0);
+    reference.window.vpAtmosphere.dispose();
 }
 for (const preset of presetIds) {
     const scene = browser(), audio = scene.window.vpAtmosphere;

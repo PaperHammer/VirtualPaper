@@ -99,6 +99,23 @@ public class SystemAudioPlaybackBridgeTests {
         Assert.IsFalse(fixture.Scripts.Reader.TryRead(out _));
     }
 
+    [TestMethod]
+    public async Task Spectrum_SanitizesFeatureValues_AndRevocationClearsThem() {
+        using var fixture = new Fixture();
+        fixture.Audio.Emit(new(true, SystemAudioCaptureStatus.Capturing, Peak: .5f, Rms: .25f,
+            Features: new(float.NaN, 2, -1, float.PositiveInfinity, uint.MaxValue, true)));
+        fixture.Bridge.SetEnabled(true);
+        string script = await fixture.NextAsync();
+        using var json = System.Text.Json.JsonDocument.Parse(script[script.IndexOf('{')..(script.LastIndexOf('}') + 1)]);
+        Assert.AreEqual(0f, json.RootElement.GetProperty("bass").GetSingle());
+        Assert.AreEqual(1f, json.RootElement.GetProperty("mid").GetSingle());
+        Assert.AreEqual(0f, json.RootElement.GetProperty("onset").GetSingle());
+        Assert.AreEqual(uint.MaxValue, json.RootElement.GetProperty("onsetSequence").GetUInt32());
+        fixture.Bridge.SetEnabled(false);
+        Assert.AreEqual("window.systemAudioChanged?.(0,0);", await fixture.NextAsync());
+        Assert.AreEqual(default, fixture.Bridge.CurrentSnapshot.Features);
+    }
+
     private sealed class Fixture : IDisposable {
         public Fixture() => Bridge = new SystemAudioPlaybackBridge(Audio, RefreshAsync);
         public FakeAudioSource Audio { get; } = new();

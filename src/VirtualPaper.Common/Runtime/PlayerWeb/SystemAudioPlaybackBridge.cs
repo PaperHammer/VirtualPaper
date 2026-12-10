@@ -22,14 +22,18 @@ public sealed class SystemAudioPlaybackBridge : IDisposable {
             bool active = enabled && state.Status == SystemAudioCaptureStatus.Capturing;
             float peak = active && float.IsFinite(state.Peak) ? Math.Clamp(state.Peak, 0, 1) : 0;
             float rms = active && float.IsFinite(state.Rms) ? Math.Clamp(state.Rms, 0, 1) : 0;
-            return new(enabled, enabled ? state.Status : SystemAudioCaptureStatus.Disabled, Peak: peak, Rms: rms, Revision: state.Revision);
+            static float Level(float value) => float.IsFinite(value) ? Math.Clamp(value, 0, 1) : 0;
+            var features = active && state.Features.IsAvailable ? new AudioFeatures(Level(state.Features.Bass), Level(state.Features.Mid),
+                Level(state.Features.Treble), Level(state.Features.Onset), state.Features.OnsetSequence, true) : default;
+            return new(enabled, enabled ? state.Status : SystemAudioCaptureStatus.Disabled, Peak: peak, Rms: rms, Revision: state.Revision, Features: features);
         }
     }
 
     public string CurrentScript {
         get {
             var state = CurrentSnapshot;
-            return $"window.systemAudioChanged?.({JsonSerializer.Serialize(state.Peak)},{JsonSerializer.Serialize(state.Rms)});";
+            string features = state.Features.IsAvailable ? "," + JsonSerializer.Serialize(state.Features, AudioFeaturesContext.Default.AudioFeatures) : string.Empty;
+            return $"window.systemAudioChanged?.({JsonSerializer.Serialize(state.Peak)},{JsonSerializer.Serialize(state.Rms)}{features});";
         }
     }
 

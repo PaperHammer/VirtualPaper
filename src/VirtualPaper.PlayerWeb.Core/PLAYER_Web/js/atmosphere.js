@@ -7,7 +7,12 @@
     let canvas = null, ctx = null, frame = null, lastTime = null;
     let width = 1, height = 1, elapsed = 0;
     let particles = [], sprite = null;
-    let audioReactive = false, audioPeak = 0, audioRms = 0, audioLevel = 0;
+    let audioReactive = false, audioPeak = 0, audioRms = 0, audioAverage = 0;
+    let spectrumAvailable = false, bass = 0, mid = 0, treble = 0, pendingOnset = 0, lastOnsetSequence = null;
+    const audio = { level: 0, bass: 0, mid: 0, treble: 0, pulse: 0, trigger: false, sequence: 0 };
+    const audioEnvelopes = ['level', 'bass', 'mid', 'treble', 'pulse'];
+    const unit = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    const smooth = (value, target, dt, attack, release) => value + (target - value) * (1 - Math.exp(-dt / (target > value ? attack : release)));
     const frameInterval = 1000 / 30;
     const enabled = () => !disposed && preset !== 0 && intensity > 0;
 
@@ -80,26 +85,37 @@
     }
 
     function draw(dt) {
-        // Fast attack and slower release soften packet edges without changing saved intensity.
-        const target = audioReactive ? Math.min(1, Math.sqrt(audioRms) * 0.9 + audioPeak * 0.2) : 0;
-        audioLevel += (target - audioLevel) * (1 - Math.exp(-dt / (target > audioLevel ? 0.08 : 0.3)));
-        if (audioLevel < 0.0001) audioLevel = 0;
-        const motionDt = dt * (1 + audioLevel * 1.6);
-        elapsed += motionDt;
+        // 公共层只平滑特征，具体视觉行为由各效果处理，不统一改变速度、大小或透明度
+        const target = audioReactive ? Math.min(1, audioRms * 2.2 + audioPeak * 0.2) : 0;
+        audio.level = smooth(audio.level, target, dt, .08, .3);
+        audioAverage += (target - audioAverage) * (1 - Math.exp(-dt / 0.8));
+        // 旧后端只有音量时保留柔和回退；新后端用频谱瞬态序号，避免同一事件每帧重复触发
+        const fallback = audioReactive && !spectrumAvailable ? Math.min(1, Math.max(0, target - audioAverage - .025) / Math.max(.12, audioAverage * .65)) : 0;
+        audio.trigger = audioReactive && pendingOnset > .15;
+        if (audio.trigger) audio.sequence++;
+        audio.pulse = Math.max(audio.pulse * Math.exp(-dt / .25), audioReactive ? pendingOnset : 0);
+        if (!spectrumAvailable) audio.pulse = smooth(audio.pulse, fallback, dt, .025, .22);
+        pendingOnset = 0;
+        audio.bass = smooth(audio.bass, audioReactive ? (spectrumAvailable ? bass : target) : 0, dt, .08, .45);
+        audio.mid = smooth(audio.mid, audioReactive ? (spectrumAvailable ? mid : target) : 0, dt, .12, .4);
+        audio.treble = smooth(audio.treble, audioReactive ? (spectrumAvailable ? treble : target) : 0, dt, .025, .16);
+        for (const key of audioEnvelopes) if (audio[key] < .0001) audio[key] = 0;
+        elapsed += dt;
         ctx.clearRect(0, 0, width, height);
-        const scale = Math.min(width, height) / 1080 * (1 + audioLevel * 0.18);
-        const opacity = Math.min(1, (0.45 + intensity / 200) * (1 + audioLevel * 0.35));
-        effects[preset].draw(ctx, particles, { dt: motionDt, elapsed, width, height, scale, opacity, style }, sprite);
+        const scale = Math.min(width, height) / 1080;
+        const opacity = 0.45 + intensity / 200;
+        effects[preset].draw(ctx, particles, { dt, elapsed, width, height, scale, opacity, style, audio }, sprite);
         ctx.globalAlpha = 1;
     }
 
-    function onVisibilityChanged() { sync(); }
+    function onVisibilityChanged() { if (document.hidden) { pendingOnset = audio.pulse = 0; } sync(); }
     function dispose() {
         disposed = true;
         stop();
         releaseCanvas();
         particles = [];
-        audioPeak = audioRms = audioLevel = 0;
+        audioPeak = audioRms = audioAverage = pendingOnset = 0;
+        audio.level = audio.bass = audio.mid = audio.treble = audio.pulse = 0;
         window.removeEventListener('resize', resize);
         document.removeEventListener('visibilitychange', onVisibilityChanged);
         document.removeEventListener('DOMContentLoaded', sync);
@@ -110,16 +126,26 @@
         setAudioReactive(value) {
             if (disposed) return;
             audioReactive = Boolean(value);
+            if (!audioReactive) { pendingOnset = 0; lastOnsetSequence = null; }
         },
-        setAudioLevels(peak, rms) {
+        setAudioLevels(peak, rms, features) {
             if (disposed) return;
-            audioPeak = Number.isFinite(peak) ? Math.max(0, Math.min(1, peak)) : 0;
-            audioRms = Number.isFinite(rms) ? Math.max(0, Math.min(1, rms)) : 0;
+            audioPeak = unit(peak); audioRms = unit(rms);
+            spectrumAvailable = features?.isAvailable === true;
+            bass = unit(features?.bass); mid = unit(features?.mid); treble = unit(features?.treble);
+            if (spectrumAvailable && Number.isInteger(features.onsetSequence) && features.onsetSequence >= 0) {
+                const sequence = features.onsetSequence;
+                if (sequence !== lastOnsetSequence && (lastOnsetSequence !== null || sequence !== 0)
+                    && audioReactive && enabled() && !paused && !document.hidden)
+                    pendingOnset = Math.max(pendingOnset, unit(features.onset));
+                lastOnsetSequence = sequence;
+            } else { lastOnsetSequence = null; pendingOnset = 0; }
         },
         setPreset(value) {
             if (disposed) return;
             const next = Number.isInteger(value) && effects[value] ? value : 0;
             if (preset === next) return;
+            pendingOnset = audio.pulse = 0;
             preset = next;
             releaseCanvas();
             createParticles();
@@ -146,6 +172,7 @@
             const next = Boolean(value);
             if (paused === next) return;
             paused = next;
+            if (paused) pendingOnset = audio.pulse = 0;
             sync();
         },
         dispose,

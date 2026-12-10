@@ -42,9 +42,11 @@ public class SystemAudioRpcTests {
             await client.SetEnabledAsync(true);
             await backend.NextRunAsync();
             Assert.IsTrue(JsonNode.Parse(File.ReadAllText(Constants.CommonPaths.UserSettingsPath))!["SystemAudioCaptureEnabled"]!.GetValue<bool>());
-            backend.Emit(new(true, SystemAudioCaptureStatus.Capturing, "Speakers", .5f, .25f));
+            var features = new AudioFeatures(.7f, .4f, .2f, .9f, 42, true);
+            backend.Emit(new(true, SystemAudioCaptureStatus.Capturing, "Speakers", .5f, .25f, Features: features));
             await WaitUntilAsync(() => client.Current.Status == SystemAudioCaptureStatus.Capturing);
             Assert.AreEqual(.25f, client.Current.Rms);
+            Assert.AreEqual(features, client.Current.Features);
 
             cached.SystemAudioCaptureEnabled = false;
             await general.SetSettingsAsync(cached);

@@ -78,8 +78,8 @@ function propertyListener(propertyType, val) {
 }
 
 // Only normalized volume reaches this page; authorization remains owned by Core.
-function systemAudioChanged(peak, rms) {
-    window.vpAtmosphere?.setAudioLevels(Number(peak), Number(rms));
+function systemAudioChanged(peak, rms, features) {
+    window.vpAtmosphere?.setAudioLevels(Number(peak), Number(rms), features);
 }
 
 function applyFilter() {

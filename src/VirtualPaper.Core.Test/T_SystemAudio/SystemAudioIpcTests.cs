@@ -71,7 +71,8 @@ public class SystemAudioIpcTests {
         publisher.Handle(new VirtualPaperAudioSubscription { SubscriptionId = "group", Enabled = true });
         var first = await NextAsync(frames);
         for (int i = 0; i < 1000; i++) source.Emit(i / 1000f);
-        source.Emit(.75f);
+        var features = new AudioFeatures(.6f, .4f, .2f, .8f, 15, true);
+        source.Emit(.75f, features);
         var next = NextAsync(frames);
         publisher.Handle(new VirtualPaperAudioAcknowledgement { SubscriptionId = "wrong", RequestId = first.RequestId });
         publisher.Handle(new VirtualPaperAudioAcknowledgement { SubscriptionId = "group", RequestId = "wrong" });
@@ -79,6 +80,7 @@ public class SystemAudioIpcTests {
         publisher.Handle(Ack(first));
         var latest = await next;
         Assert.AreEqual(.75f, latest.State.Peak);
+        Assert.AreEqual(features, latest.State.Features);
         Assert.AreNotEqual(first.RequestId, latest.RequestId);
         Assert.IsFalse(frames.Reader.TryRead(out _));
         publisher.Handle(new VirtualPaperAudioSubscription { SubscriptionId = "group", Enabled = false });
@@ -149,8 +151,8 @@ public class SystemAudioIpcTests {
         public SystemAudioSnapshot Current { get; private set; } = new(false, SystemAudioCaptureStatus.Disabled);
         public event EventHandler? StateChanged;
         public int Subscribers => StateChanged?.GetInvocationList().Length ?? 0;
-        public void Emit(float peak) {
-            Current = new(true, SystemAudioCaptureStatus.Capturing, "Device not needed by players", peak, .25f);
+        public void Emit(float peak, AudioFeatures features = default) {
+            Current = new(true, SystemAudioCaptureStatus.Capturing, "Device not needed by players", peak, .25f, Features: features);
             StateChanged?.Invoke(this, EventArgs.Empty);
         }
         public void Revoke() {

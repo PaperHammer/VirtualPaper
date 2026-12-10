@@ -14,7 +14,7 @@ internal static class AudioLevelAnalyzer {
     /// <param name="buffer">按声道交错排列的原始采样字节</param>
     /// <param name="format">设备格式，支持 PCM 8/16/24/32 位和 IEEE 浮点 32/64 位采样</param>
     /// <exception cref="NotSupportedException">设备的采样格式不受支持</exception>
-    public static AudioLevels Read(ReadOnlySpan<byte> buffer, WaveFormat format) {
+    public static AudioLevels Read(ReadOnlySpan<byte> buffer, WaveFormat format, AudioSpectrumAnalyzer? spectrum = null) {
         int bits = format.BitsPerSample;
         // 普通格式直接看 Encoding，扩展格式则看 SubFormat，区分浮点采样和整数 PCM
         bool floating = format.Encoding == WaveFormatEncoding.IeeeFloat
@@ -42,6 +42,7 @@ internal static class AudioLevelAnalyzer {
                 };
             // 非有限值按静音处理，超范围的浮点采样截断，避免结果出现 NaN 或越界
             value = double.IsFinite(value) ? Math.Clamp(value, -1, 1) : 0;
+            spectrum?.AddSample((float)value);
             // 波形有正负方向，平方和与最大绝对值都将正负振幅计入音量
             squares += value * value;
             peak = Math.Max(peak, Math.Abs(value));

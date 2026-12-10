@@ -25,6 +25,7 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
         AudioClient? client = null;
         AudioCaptureClient? reader = null;
         WaveFormat? format = null;
+        AudioSpectrumAnalyzer? spectrum = null;
         SystemAudioSnapshot? previous = null;
         var status = SystemAudioCaptureStatus.Starting;
         string deviceName = string.Empty;
@@ -35,6 +36,8 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
         // 先停止读取，再依次释放缓冲客户端、音频客户端和设备，某一步失败仍继续后续释放
         void CloseDevice() {
             notifications.DeviceId = null;
+            spectrum?.Reset();
+            spectrum = null;
             try { client?.Stop(); }
             catch (Exception ex) { ArcLog.GetLogger<WasapiSystemAudioBackend>().Warn($"Could not stop the unavailable audio device: {ex.Message}"); }
             finally {
@@ -62,6 +65,7 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
                         client = device.AudioClient;
                         format = client.MixFormat;
                         AudioLevelAnalyzer.Read([], format); // 用空缓冲验证采样格式，此处尚未读取声音
+                        spectrum = new AudioSpectrumAnalyzer(format.SampleRate, format.Channels);
                         client.Initialize(AudioClientShareMode.Shared, AudioClientStreamFlags.Loopback,
                             TimeSpan.FromMilliseconds(200).Ticks, 0, format, Guid.Empty);
                         reader = client.AudioCaptureClient;
@@ -70,7 +74,7 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
                         status = SystemAudioCaptureStatus.Silent;
                     }
                     if (reader != null && format != null) {
-                        // 直接分析当前 WASAPI 缓冲，不复制或保留原始 PCM
+                        // 同步解码一次，同时统计音量；频谱仅复用内存中的固定短窗口
                         while (reader.GetNextPacketSize() > 0) {
                             token.ThrowIfCancellationRequested();
                             // 取得和归还缓冲必须成对，分析期间不跨越 await
@@ -78,7 +82,8 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
                             try {
                                 int count = checked(frames * format.Channels);
                                 AudioLevels levels = (flags & AudioClientBufferFlags.Silent) != 0 ? default
-                                    : ReadBuffer(buffer, checked(count * (format.BitsPerSample / 8)), format);
+                                    : ReadBuffer(buffer, checked(count * (format.BitsPerSample / 8)), format, spectrum);
+                                if ((flags & AudioClientBufferFlags.Silent) != 0) spectrum?.Reset();
                                 samples += count;
                                 // 各包长度可能不同，按采样数合并平方和，不能直接平均各包的 RMS
                                 squares += levels.Rms * (double)levels.Rms * count;
@@ -102,7 +107,9 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
                 }
                 if (now < publishAt) continue;
                 if (client != null) status = peak > 0.0001f ? SystemAudioCaptureStatus.Capturing : SystemAudioCaptureStatus.Silent;
-                var state = new SystemAudioSnapshot(true, status, deviceName, peak, samples == 0 ? 0 : (float)Math.Sqrt(squares / samples));
+                if (status != SystemAudioCaptureStatus.Capturing) spectrum?.Reset();
+                var state = new SystemAudioSnapshot(true, status, deviceName, peak, samples == 0 ? 0 : (float)Math.Sqrt(squares / samples),
+                    Features: spectrum?.Current ?? default);
                 if (state != previous) { StateChanged?.Invoke(this, state); previous = state; }
                 squares = 0; samples = 0; peak = 0;
                 publishAt = now + 40; // 约每 40ms 发布一次，慢客户端的通知合并由 RPC 层负责
@@ -115,8 +122,8 @@ public sealed class WasapiSystemAudioBackend : ISystemAudioBackend {
     }
 
     /// <summary>直接同步分析设备内存，仅在缓冲归还给 WASAPI 之前使用此视图</summary>
-    private static unsafe AudioLevels ReadBuffer(nint buffer, int bytes, WaveFormat format) =>
-        AudioLevelAnalyzer.Read(new ReadOnlySpan<byte>(buffer.ToPointer(), bytes), format);
+    private static unsafe AudioLevels ReadBuffer(nint buffer, int bytes, WaveFormat format, AudioSpectrumAnalyzer? spectrum) =>
+        AudioLevelAnalyzer.Read(new ReadOnlySpan<byte>(buffer.ToPointer(), bytes), format, spectrum);
 
     /// <summary>将系统设备回调转换为重连标记，避免在回调线程上释放正在读取的设备</summary>
     internal sealed class DeviceNotifications : IMMNotificationClient {

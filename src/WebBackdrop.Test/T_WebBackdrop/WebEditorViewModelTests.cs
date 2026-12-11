@@ -51,6 +51,65 @@ public partial class WebEditorViewModelTests {
     }
 
     [TestMethod]
+    public async Task SaveAsCopy_ReopenAlongsideOriginal_KeepsSameNamedFilesAndEditsIsolated() {
+        string originalFolder = Directory.CreateDirectory(Path.Combine(_testRoot, "Original")).FullName;
+        string originalEntry = Path.Combine(originalFolder, "index.html");
+        File.WriteAllText(originalEntry, "original");
+        string originalManifest, copyManifest;
+        // 另存为将内存中的修改写入副本；关闭原会话后再同时重开两个工程
+        using (var original = new WebProjectSession(originalFolder)) {
+            originalManifest = original.DesignFileUtil.ProjectFilePath;
+            var editor = new WebEditorViewModel(original, new ArcPageContextKey(typeof(WebEditorViewModel)),
+                _userSettings.Object, _wallpaperControl.Object);
+            await editor.OpenFileAsync(originalEntry);
+            editor.ActiveFile!.Content = "unsaved copy";
+            editor.ActiveFile.SetSavedState(false);
+            copyManifest = WebProjectCopy.Copy(original.DesignFileUtil, Path.Combine(_testRoot, "Copy"),
+                [new(originalEntry, editor.ActiveFile.Content, editor.ActiveFile.EncodingText)]);
+            Assert.IsFalse(editor.ActiveFile.IsSaved);
+        }
+
+        using var reopenedCopy = new WebProjectSession(copyManifest);
+        using var reopenedOriginal = new WebProjectSession(originalManifest);
+        var copyEditor = new WebEditorViewModel(reopenedCopy, new ArcPageContextKey(typeof(WebEditorViewModel)),
+            _userSettings.Object, _wallpaperControl.Object);
+        var originalEditor = new WebEditorViewModel(reopenedOriginal, new ArcPageContextKey(typeof(WebEditorViewModel)),
+            _userSettings.Object, _wallpaperControl.Object);
+        string copyEntry = reopenedCopy.DesignFileUtil.EntryFilePath;
+        await copyEditor.OpenFileAsync(copyEntry);
+        await originalEditor.OpenFileAsync(originalEntry);
+        WebEditorFile copyFile = copyEditor.ActiveFile!;
+        WebEditorFile originalFile = originalEditor.ActiveFile!;
+
+        Assert.AreEqual(originalFile.FileName, copyFile.FileName);
+        Assert.AreNotSame(originalFile, copyFile);
+        Assert.AreEqual("original", originalFile.Content);
+        Assert.AreEqual("unsaved copy", copyFile.Content);
+        Assert.IsNull(copyEditor.GetOpenFile(originalEntry));
+        Assert.IsNull(originalEditor.GetOpenFile(copyEntry));
+        Assert.IsFalse(reopenedCopy.FileManager.ProjectSystem.OpenDocuments.IsOpen(originalEntry));
+        Assert.IsFalse(reopenedOriginal.FileManager.ProjectSystem.OpenDocuments.IsOpen(copyEntry));
+
+        copyFile.Content = "saved copy";
+        copyFile.SetSavedState(false);
+        originalFile.Content = "unsaved original";
+        originalFile.SetSavedState(false);
+        Assert.IsTrue(await copyEditor.SaveActiveFileAsync());
+        await originalEditor.OpenFileAsync(originalEntry);
+        await copyEditor.OpenFileAsync(copyEntry);
+
+        Assert.AreSame(originalFile, originalEditor.ActiveFile);
+        Assert.AreEqual("unsaved original", originalFile.Content);
+        Assert.IsFalse(originalFile.IsSaved);
+        Assert.AreSame(copyFile, copyEditor.ActiveFile);
+        Assert.IsTrue(copyFile.IsSaved);
+        Assert.AreEqual("original", File.ReadAllText(originalEntry));
+        Assert.AreEqual("saved copy", File.ReadAllText(copyEntry));
+        Assert.HasCount(1, originalEditor.CachedFiles);
+        Assert.HasCount(1, copyEditor.CachedFiles);
+    }
+
+    [TestMethod]
     public async Task SaveActiveFile_WritesSelectedEncodingAndMarksSaved() {
         string path = Path.Combine(_testRoot, "utf16.txt");
         File.WriteAllText(path, "old");

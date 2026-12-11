@@ -253,23 +253,25 @@ internal static class WebEditorTests {
         }
     }
 
-    internal static AutomationElement FindItem(AutomationElement root, string name) {
+    internal static AutomationElement FindItem(AutomationElement root, string name, string? path = null) {
         var timer = Stopwatch.StartNew();
         while (timer.Elapsed < TimeSpan.FromSeconds(10)) {
-            var item = ApplicationUi.Find(root, "WebEditor.Files").FindAll(TreeScope.Descendants,
+            var item = ApplicationUi.Find(root, "WebEditor.Files", visible: true).FindAll(TreeScope.Descendants,
                 new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem),
                     new PropertyCondition(AutomationElement.NameProperty, name))).Cast<AutomationElement>()
                 // 文件选择器关闭后工程仍可能在初始化，过早点击禁用的文件树会丢失打开操作
-                .FirstOrDefault(element => !element.Current.IsOffscreen && element.Current.IsEnabled);
+                .FirstOrDefault(element => !element.Current.IsOffscreen && element.Current.IsEnabled
+                    && (path == null || string.Equals(element.Current.HelpText, path, StringComparison.OrdinalIgnoreCase)));
             if (item != null) return item;
             Thread.Sleep(100);
         }
-        throw new TimeoutException("Web file tree item not found: " + name);
+        throw new TimeoutException("Web file tree item not found: " + (path ?? name));
     }
 
     private static void OpenEditorFile(nint owner, AutomationElement root, string path) {
+        // 多个工程可有同名入口，按当前可见文件树和完整路径定位，避免点到其他工程
         // WinUI 在鼠标抬起后异步触发 ItemInvoked；模型就绪前保持指针位置，不能刚发完输入就移走
-        ApplicationUi.ClickPointerElement(owner, FindItem(root, Path.GetFileName(path)), () =>
+        ApplicationUi.ClickPointerElement(owner, FindItem(root, Path.GetFileName(path), path), () =>
             AppProcessSession.WaitAsync(() => Task.Run(() => root.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.AutomationIdProperty, "WebEditor.CodeSurface"))
                 .Cast<AutomationElement>().Any(element => !element.Current.IsOffscreen
@@ -286,7 +288,7 @@ internal static class WebEditorTests {
             string diagnostic = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-editor-status-failure");
             WindowSnapshot.Save(root.Current.NativeWindowHandle, diagnostic + ".png");
             await Task.Run(() => File.WriteAllLines(diagnostic + ".txt", root.FindAll(TreeScope.Descendants, Condition.TrueCondition)
-                .Cast<AutomationElement>().Select(element => $"{element.Current.ControlType.ProgrammaticName} {element.Current.AutomationId} {element.Current.Name} visible={!element.Current.IsOffscreen} {element.Current.BoundingRectangle}")));
+                .Cast<AutomationElement>().Select(element => $"{element.Current.ControlType.ProgrammaticName} {element.Current.AutomationId} {element.Current.Name} path={element.Current.HelpText} visible={!element.Current.IsOffscreen} enabled={element.Current.IsEnabled} {element.Current.BoundingRectangle}")));
             throw;
         }
     }

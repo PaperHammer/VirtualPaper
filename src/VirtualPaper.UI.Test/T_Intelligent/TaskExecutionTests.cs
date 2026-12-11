@@ -347,8 +347,9 @@ public class TaskExecutionTests {
             throw Error;
         }
         public Task<byte[]> ReadThumbnailAsync(string path, int maxDimension = 192, CancellationToken token = default) => throw new NotSupportedException();
-        public IVideoFrameReader OpenFrames(string path, VideoResolutionInfo info) => Readable ? new FirstFrame() : throw new NotSupportedException();
+        public IVideoFrameReader OpenFrames(string path, VideoResolutionInfo info, bool includeTimings = false) => Readable ? new FirstFrame() : throw new NotSupportedException();
         private sealed class FirstFrame : IVideoFrameReader {
+            public VideoFrameTiming Timing => new(0, 1 / 30d);
             public bool Read(OpenCvSharp.Mat destination, CancellationToken token = default) {
                 token.ThrowIfCancellationRequested();
                 using var frame = new OpenCvSharp.Mat(2, 2, OpenCvSharp.MatType.CV_8UC3, OpenCvSharp.Scalar.Black);

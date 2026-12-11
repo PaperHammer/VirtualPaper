@@ -85,30 +85,38 @@ public sealed class VideoEnhancementPipeline {
         VideoResolutionInfo info, FrameStreamState state, IProgress<double>? progress, CancellationToken token, IFrameInterpolator? interpolator) {
         // 不支持的后端可能重新枚举，每次读取都重置完成状态与输出帧计数
         state.Count = 0; state.IsComplete = false;
-        using var capture = _reader.OpenFrames(input, info);
+        using var capture = _reader.OpenFrames(input, info, includeTimings: true);
         Mat current = new(), next = new();
         using var padded = ((width | height) & 1) != 0 ? new Mat() : null;
         // 仅保留上一份模型输入；像素完全相同时复用结果，不按相似度跳过微小运动
         using var previousInput = model == null ? null : new Mat();
         Mat? enhanced = null;
         int decoded = 0, currentIndex = 0, enhancedIndex = -1;
+        double timestampTolerance = info.TimestampTolerance;
         try {
             if (!ReadFrame(current)) throw new InvalidDataException("The video does not contain a readable frame.");
+            var currentTiming = capture.Timing;
             bool hasNext = ReadFrame(next);
+            var nextTiming = capture.Timing;
             bool? sceneCut = null;
             for (long outputIndex = 0; ; outputIndex++) {
                 token.ThrowIfCancellationRequested();
-                // 将输出帧位置映射回源帧位置：降帧跳读，升帧才考虑插帧或复用
-                double sourcePosition = outputIndex * info.FramesPerSecond / outputFps;
-                while (sourcePosition >= currentIndex + 1 - 1e-9 && hasNext) {
+                // 按实际 PTS 选择当前帧；变帧率不能按平均 FPS 推算帧下标
+                double outputTime = outputIndex / outputFps;
+                while (hasNext && outputTime >= nextTiming.Position - timestampTolerance) {
                     (current, next) = (next, current);
+                    currentTiming = nextTiming;
                     currentIndex++;
                     hasNext = ReadFrame(next);
+                    nextTiming = capture.Timing;
                     sceneCut = null;
                 }
-                if (!hasNext && sourcePosition >= currentIndex + 1 - 1e-9) break;
-                float fraction = (float)Math.Clamp(sourcePosition - currentIndex, 0, 1);
-                bool interpolate = interpolator != null && outputFps > info.FramesPerSecond && hasNext && fraction > 1e-6f;
+                double frameEnd = Math.Min(info.Duration.TotalSeconds, currentTiming.Position + currentTiming.Duration);
+                if (!hasNext && outputTime >= frameEnd - timestampTolerance) break;
+                double interval = nextTiming.Position - currentTiming.Position;
+                float fraction = hasNext ? (float)Math.Clamp((outputTime - currentTiming.Position) / interval, 0, 1) : 0;
+                bool interpolate = interpolator != null && hasNext && interval > 1 / outputFps + timestampTolerance
+                    && outputTime > currentTiming.Position + timestampTolerance;
                 if (interpolate) {
                     // 相邻源帧不变时只检测一次切镜头
                     sceneCut ??= VideoEnhancementRules.IsSceneCut(current, next);

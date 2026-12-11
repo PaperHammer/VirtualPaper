@@ -17,7 +17,7 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 [TestClass]
 [DoNotParallelize]
 [TestCategory("Integration")]
-public class VideoSuperResolutionTests {
+public partial class VideoSuperResolutionTests {
     private readonly VideoEnhancementPipeline _video = new();
     public TestContext TestContext { get; set; } = null!;
     private string _root = null!;

@@ -392,6 +392,24 @@ public class VideoEnhancementPipelineTests {
         CollectionAssert.AreEqual(unifiedEntry && reuseSourceInfo ? new[] { false, false, true } : new[] { false, true }, reader.PacketChecks);
     }
 
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task VariableFrameTiming_UsesPresentationTimesForSelectionAndInterpolation(bool interpolate) {
+        var reader = new Reader { ValidResult = true, FrameValues = [20, 80, 90], FramePositions = [0, .1, 4 / 30d], SourceDuration = 5 / 30d, ResultFrameCount = 5 };
+        var encoder = new Encoder { Succeed = true };
+        var pipeline = new VideoEnhancementPipeline(reader, new([encoder]));
+        using var model = new Model(); using var interpolator = new Interpolator();
+        await pipeline.RunAsync(model, "source.mp4", Path.Combine(_root, "output.mp4"), 8, 4, outputFrameRate: 30, interpolator: interpolate ? interpolator : null);
+        CollectionAssert.AreEqual(new byte[] { 20, 20, 20, 80, 90 }, encoder.FramePixels.Select(pixel => pixel.Item0).ToArray());
+        Assert.AreEqual(interpolate ? 2 : 0, interpolator.Runs);
+        if (interpolate) {
+            Assert.AreEqual(1 / 3f, interpolator.Times[0], .00001f);
+            Assert.AreEqual(2 / 3f, interpolator.Times[1], .00001f);
+        }
+        Assert.AreEqual(reader.Opens, reader.Disposals);
+    }
+
     private sealed class Reader : IVideoReader {
         public Exception? InfoError { get; init; }
         public bool ValidResult { get; init; }
@@ -401,6 +419,8 @@ public class VideoEnhancementPipelineTests {
         public bool Empty { get; init; }
         public bool WrongSize { get; init; }
         public byte[] FrameValues { get; init; } = [20, 21];
+        public double[]? FramePositions { get; init; }
+        public double? SourceDuration { get; init; }
         public int Reads { get; private set; }
         public List<bool> PacketChecks { get; } = [];
         public List<bool> DecodedFrameChecks { get; } = [];
@@ -417,15 +437,16 @@ public class VideoEnhancementPipelineTests {
                 streams = new[] { new { index = 0, codec_type = "video", width, height = width / 2,
                     avg_frame_rate = result ? $"{ResultFrameRate}/1" : "30/1",
                     nb_frames = result ? ResultFrameCount.ToString() : FrameValues.Length.ToString(),
-                    duration = ((result ? ResultFrameCount : FrameValues.Length) / (double)(result ? ResultFrameRate : 30))
+                    duration = (result ? ResultFrameCount / (double)ResultFrameRate : SourceDuration ?? FrameValues.Length / 30d)
                         .ToString("R", System.Globalization.CultureInfo.InvariantCulture) } }
             });
             return Task.FromResult(VideoResolutionInfo.Parse(media));
         }
         public Task<byte[]> ReadThumbnailAsync(string path, int maxDimension = 192, CancellationToken token = default) => throw new NotSupportedException();
-        public IVideoFrameReader OpenFrames(string path, VideoResolutionInfo info) { Opens++; return new Frames(this); }
+        public IVideoFrameReader OpenFrames(string path, VideoResolutionInfo info, bool includeTimings = false) { Opens++; return new Frames(this); }
         private sealed class Frames(Reader owner) : IVideoFrameReader {
             private int _index;
+            public VideoFrameTiming Timing { get; private set; }
             public bool Read(Mat destination, CancellationToken token = default) {
                 token.ThrowIfCancellationRequested();
                 owner.Reads++;
@@ -433,6 +454,7 @@ public class VideoEnhancementPipelineTests {
                 if (_index == owner.FrameValues.Length) return false;
                 using var frame = new Mat(2, owner.WrongSize ? 2 : 4, MatType.CV_8UC3, new Scalar(20, 70, 150));
                 frame.Set(0, 0, new Vec3b(owner.FrameValues[_index++], 70, 150));
+                Timing = new(owner.FramePositions?[_index - 1] ?? (_index - 1) / 30d, 1 / 30d);
                 frame.CopyTo(destination); return true;
             }
             public void Dispose() => owner.Disposals++;
@@ -498,6 +520,7 @@ public class VideoEnhancementPipelineTests {
     }
 
     private sealed class Interpolator : IFrameInterpolator {
+        public List<float> Times { get; } = [];
         public int Loads { get; private set; }
         public int Runs { get; private set; }
         public bool IsDisposed { get; private set; }
@@ -509,7 +532,7 @@ public class VideoEnhancementPipelineTests {
             CancelAfterLoad?.Cancel();
         }
         public Mat Interpolate(Mat before, Mat after, float time, CancellationToken token = default) {
-            token.ThrowIfCancellationRequested(); Runs++;
+            token.ThrowIfCancellationRequested(); Runs++; Times.Add(time);
             return before.Clone();
         }
         public void Dispose() => IsDisposed = true;

@@ -11,6 +11,12 @@ remaining source tracks into one temporary result. FFprobe verifies the result
 before it is moved to the final path. There are no per-frame PNGs or silent-video
 intermediates. Network protocols and FFplay are disabled.
 
+Variable-frame-rate inputs are sampled by presentation time at the selected
+output FPS. Enhancement streams per-frame timing from FFprobe alongside the raw
+pixel decoder, with bounded pipe buffers rather than a complete in-memory frame
+table. Thumbnail and first-frame reads do not start the timing reader. Both
+processes are stopped on cancellation or early disposal.
+
 One encoder implementation selects NVIDIA NVENC, Windows Media Foundation
 hardware encoding, then x264/x265 CPU encoding. Global hardware acceleration
 permission controls encoding independently of each task's AI GPU choice; disabling

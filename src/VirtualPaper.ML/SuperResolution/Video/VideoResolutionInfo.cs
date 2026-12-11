@@ -5,6 +5,8 @@ using System.Text.RegularExpressions;
 namespace VirtualPaper.ML.SuperResolution.Video;
 
 public sealed record VideoResolutionInfo(uint Width, uint Height, double FramesPerSecond, int FrameCount, TimeSpan Duration, bool HasAudio) {
+    // 容器时间戳存在毫秒量化；最多容忍 1ms，避免 AVI 等以整帧为时钟刻度的容器提前切帧
+    internal double TimestampTolerance => Math.Clamp(Ratio(Text(PrimaryVideo, "time_base")) / 2 + 1e-6, 1e-6, .001);
     // 保留原媒体清单，复制与校验直接使用原始轨道、章节和标签，避免重新拼装时遗漏字段
     internal JsonElement Media { get; init; }
     internal int PrimaryVideoIndex { get; init; }

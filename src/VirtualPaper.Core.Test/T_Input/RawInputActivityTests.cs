@@ -13,6 +13,7 @@ using VirtualPaper.Views.WindowsMsg;
 namespace VirtualPaper.Core.Test.T_Input;
 
 [TestClass]
+[DoNotParallelize] // 未显示的窗口仍共用 WPF 资源包，不能从多个 STA 并发加载
 public class RawInputActivityTests {
     [STATestMethod]
     public void Jitter_StillPublishesEveryRawMove_ButOnlyMeaningfulUserActivity_WhenForwardingIsOff() {

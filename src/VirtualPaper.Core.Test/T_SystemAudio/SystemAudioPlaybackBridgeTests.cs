@@ -139,6 +139,42 @@ public class SystemAudioPlaybackBridgeTests {
         Assert.IsNull(fixture.Bridge.CurrentSnapshot.Features.Spectrum);
     }
 
+    [TestMethod]
+    public async Task RepeatedLifetimes_DrainWorkersAndSubscriptions_AndKeepOnlyTheLatestPendingState() {
+        var audio = new FakeAudioSource();
+        for (int cycle = 0; cycle < 1000; cycle++) {
+            var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var rendered = new TaskCompletionSource<SystemAudioSnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            int renders = 0;
+            SystemAudioPlaybackBridge? bridge = null;
+            bridge = new(audio, async token => {
+                entered.TrySetResult();
+                await release.Task.WaitAsync(token);
+                Interlocked.Increment(ref renders);
+                rendered.TrySetResult(bridge!.CurrentSnapshot);
+            });
+            using (bridge) {
+                bridge.SetEnabled(true);
+                await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                for (int change = 0; change < 100; change++)
+                    audio.Emit(new(true, SystemAudioCaptureStatus.Capturing, Peak: change / 100f, Revision: (ulong)change));
+                bridge.SetEnabled(false);
+                Assert.AreEqual(0, audio.Subscribers);
+                release.SetResult();
+                Assert.IsFalse((await rendered.Task.WaitAsync(TimeSpan.FromSeconds(5))).Enabled,
+                    "A late render must see the disabled state before disposal");
+                bridge.Dispose();
+                await bridge.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsLessThanOrEqualTo(2, renders, "A busy lifetime must not queue one task per packet");
+                bridge.SetEnabled(true);
+                Assert.IsFalse(bridge.CurrentSnapshot.Enabled);
+                Assert.IsNull(bridge.CurrentSnapshot.Features.Spectrum);
+            }
+        }
+        Assert.AreEqual(0, audio.Subscribers);
+    }
+
     private sealed class Fixture : IDisposable {
         public Fixture() => Bridge = new SystemAudioPlaybackBridge(Audio, RefreshAsync);
         public FakeAudioSource Audio { get; } = new();

@@ -11,6 +11,7 @@ using VirtualPaper.Utils;
 namespace VirtualPaper.Core.Test.T_Workflows;
 
 [TestClass]
+[DoNotParallelize] // Windows 图像编解码器的文件释放检查单独执行，避免跨 STA 夹具干扰
 public class WallpaperImagePropertiesTests {
     private string _root = null!;
 

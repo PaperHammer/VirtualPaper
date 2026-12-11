@@ -10,6 +10,58 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl;
 
 public partial class WallpaperControl_ModeTests {
     [TestMethod]
+    [DataRow(WallpaperArrangement.Per)]
+    [DataRow(WallpaperArrangement.Duplicate)]
+    [DataRow(WallpaperArrangement.Expand)]
+    public async Task BurstOfSupersededCreations_ReleasesEveryLateMode_AndPreservesTheLatestWallpaper(WallpaperArrangement arrangement) {
+        _arrangement = arrangement;
+        await ApplyAsync("other-display", 1);
+        await ApplyAsync("existing", 0);
+        const int count = 50;
+        var creations = Enumerable.Range(0, count).Select(_ => new TaskCompletionSource<IWallpaperPlayMode>(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+        var disposed = Enumerable.Range(0, count).Select(_ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).ToArray();
+        var modes = Enumerable.Range(0, count).Select(index => {
+            var mode = new Mock<IWallpaperPlayMode>(MockBehavior.Strict);
+            mode.Setup(item => item.Stop());
+            mode.Setup(item => item.Dispose()).Callback(() => disposed[index].TrySetResult());
+            return mode;
+        }).ToArray();
+        var tokens = new CancellationToken[count];
+        _loopModeFactory.Setup(factory => factory.CreateAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns((string group, CancellationToken token) => {
+                int index = int.Parse(group, System.Globalization.CultureInfo.InvariantCulture);
+                tokens[index] = token;
+                return creations[index].Task;
+            });
+        var requests = Enumerable.Range(0, count).Select(index => _sut.SetWallpaperAsync(
+            new WallpaperModeRequest.Loop(index.ToString(System.Globalization.CultureInfo.InvariantCulture)), Display(0))).ToArray();
+        try {
+            await ApplyAsync("latest", 0);
+            Assert.IsTrue(tokens.All(token => token.IsCancellationRequested));
+            // 工厂忽略取消，反向交回旧对象；它们不能覆盖已应用的最新内容
+            for (int index = count - 1; index >= 0; index--) creations[index].SetResult(modes[index].Object);
+            var results = await Task.WhenAll(requests).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.IsTrue(results.All(result => !result.IsFinished));
+            await Task.WhenAll(disposed.Select(item => item.Task)).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.HasCount(arrangement == WallpaperArrangement.Per ? 2 : 1, Modes());
+            Assert.HasCount(arrangement == WallpaperArrangement.Expand ? 1 : 2, _sut.Wallpapers);
+            Assert.IsTrue(_sut.Wallpapers.Where(player => arrangement != WallpaperArrangement.Per
+                || player.Monitor?.DeviceId == Display(0).DeviceId).All(player => player.Data.WallpaperUid == "latest"));
+            if (arrangement == WallpaperArrangement.Per)
+                Assert.AreEqual("other-display", _sut.Wallpapers.Single(player => player.Monitor?.DeviceId == Display(1).DeviceId).Data.WallpaperUid);
+            foreach (var mode in modes) {
+                mode.Verify(item => item.Stop(), Times.Once);
+                mode.Verify(item => item.Dispose(), Times.Once);
+                mode.VerifyNoOtherCalls();
+            }
+        }
+        finally {
+            for (int index = 0; index < count; index++) creations[index].TrySetResult(modes[index].Object);
+            await Task.WhenAll(requests).WaitAsync(TimeSpan.FromSeconds(5));
+        }
+    }
+
+    [TestMethod]
     [DataRow("target")]
     [DataRow("all")]
     [DataRow("dispose")]

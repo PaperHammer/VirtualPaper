@@ -42,7 +42,7 @@ Import wallpaper packages through the library; open editable projects in the cre
 
 Organize library wallpapers into groups, add several at once, and enable or disable members without removing them. Open **Screen controls**, choose a group, and set an interval in seconds, minutes, or hours. Play in order or randomly, move to the previous/next wallpaper, and pause or resume. Slideshows also follow your playback rules.
 
-<p align="center">
+<p align="left">
   <a href="resources/readme/wallpaper-loop/README.md"><img src="resources/readme/wallpaper-loop/groups.png" alt="Wallpaper slideshow groups with stacked thumbnails and member enable controls" width="520" /></a>
 </p>
 
@@ -52,7 +52,7 @@ Organize library wallpapers into groups, add several at once, and enable or disa
 
 Choose **regular parallax** to tilt the whole picture, or locally estimated **depth parallax** to move foreground and background differently. Depth wallpapers also support slow automatic movement.
 
-<p align="center">
+<p align="left">
   <a href="resources/readme/parallax.gif"><img src="resources/readme/parallax.gif" alt="Regular whole-image tilt on the left and depth parallax on the right using the same landscape and mouse movement" width="560" /></a>
 </p>
 
@@ -64,10 +64,10 @@ Add **stardust, snow, fireflies, meteors, rain, petals, bokeh, mist, or light sh
 
 <table>
   <tr>
-    <td width="25%" align="center"><img src="resources/readme/snow.gif" alt="Snow drifting across an illustrated landscape" width="176" /><br /><strong>Snow</strong></td>
-    <td width="25%" align="center"><img src="resources/readme/fireflies.gif" alt="Glowing fireflies over the same landscape" width="176" /><br /><strong>Fireflies</strong></td>
-    <td width="25%" align="center"><img src="resources/readme/meteors.gif" alt="Meteors with glowing trails" width="176" /><br /><strong>Meteors</strong></td>
-    <td width="25%" align="center"><img src="resources/readme/petals.gif" alt="Pink petals drifting and turning" width="176" /><br /><strong>Petals</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/snow.gif" alt="Snow drifting across an illustrated landscape" width="176" /><br /><strong>Snow</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/fireflies.gif" alt="Glowing fireflies over the same landscape" width="176" /><br /><strong>Fireflies</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/meteors.gif" alt="Meteors with glowing trails" width="176" /><br /><strong>Meteors</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/petals.gif" alt="Pink petals drifting and turning" width="176" /><br /><strong>Petals</strong></td>
   </tr>
 </table>
 
@@ -77,9 +77,9 @@ Make atmosphere effects **react to music**, or overlay one of **eight audio spec
 
 <table>
   <tr>
-    <td width="33%" align="center"><img src="resources/readme/music/ring.gif" alt="Rainbow angular-ring spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Ring · Angular</strong></td>
-    <td width="33%" align="center"><img src="resources/readme/music/aurora.gif" alt="Aurora silk spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Aurora silk</strong></td>
-    <td width="33%" align="center"><img src="resources/readme/music/orbital.gif" alt="Orbital core spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Orbital core</strong></td>
+    <td width="33%" align="left"><img src="resources/readme/music/ring.gif" alt="Rainbow angular-ring spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Ring · Angular</strong></td>
+    <td width="33%" align="left"><img src="resources/readme/music/aurora.gif" alt="Aurora silk spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Aurora silk</strong></td>
+    <td width="33%" align="left"><img src="resources/readme/music/orbital.gif" alt="Orbital core spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Orbital core</strong></td>
   </tr>
 </table>
 
@@ -91,7 +91,7 @@ Allow system audio capture in **Settings - Privacy & permissions**, then play mu
 
 Enable **Time Perception** to let brightness and color follow **day, dusk, night, and dawn**. Changes blend smoothly around sunrise and sunset, on top of your own effects.
 
-<p align="center">
+<p align="left">
   <a href="resources/readme/time-perception/README.md"><img src="resources/readme/time-perception/time-perception.gif" alt="One landscape changes color from day through dusk and night, then brightens at dawn" width="520" /></a>
 </p>
 
@@ -101,7 +101,7 @@ Enable **Time Perception** to let brightness and color follow **day, dusk, night
 
 Use your desktop wallpaper, a library wallpaper, or a slideshow group as a screen saver on all displays or a selected display. Add effects, a clock, the date, and the wallpaper title, with separate positions for the text. Preview your setup and choose when it starts.
 
-<p align="center">
+<p align="left">
   <a href="resources/readme/screen-saver/README.md"><img src="resources/readme/screen-saver/preview.png" alt="Screen saver with clock, date and wallpaper title" width="520" /></a>
 </p>
 
@@ -111,7 +111,7 @@ Use your desktop wallpaper, a library wallpaper, or a slideshow group as a scree
 
 Create layered image projects with brushes, selections, and effects, or edit Web wallpapers with a live preview. Save your work as editable **`.vpd`** or **`.vpw`** projects, and export finished images or wallpaper packages.
 
-<p align="center">
+<p align="left">
   <a href="resources/readme/editor-light-mica.jpg"><img src="resources/readme/editor-light-mica.jpg" alt="VirtualPaper's layered image editor with brush and layer controls" width="560" /></a>
 </p>
 
@@ -126,9 +126,9 @@ Choose a built-in or custom reference, adjust style strength, and optionally kee
 <table>
   <tr><th>Original</th><th>Style reference</th><th>Style transfer result</th></tr>
   <tr>
-    <td align="center"><img src="src/VirtualPaper.UI/Assets/intelligent/demo/style_transfer/origin.jpg" alt="Original landscape" width="160" /></td>
-    <td align="center"><img src="src/VirtualPaper.UI/Assets/intelligent/preset_styles/watercolor.jpg" alt="Watercolor reference" width="160" /></td>
-    <td align="center"><img src="resources/readme/style-watercolor-result.jpg" alt="The real style transfer result from the pictured reference" width="160" /></td>
+    <td align="left"><img src="src/VirtualPaper.UI/Assets/intelligent/demo/style_transfer/origin.jpg" alt="Original landscape" width="160" /></td>
+    <td align="left"><img src="src/VirtualPaper.UI/Assets/intelligent/preset_styles/watercolor.jpg" alt="Watercolor reference" width="160" /></td>
+    <td align="left"><img src="resources/readme/style-watercolor-result.jpg" alt="The real style transfer result from the pictured reference" width="160" /></td>
   </tr>
 </table>
 
@@ -139,8 +139,8 @@ Restore image detail or enlarge small images with scale and resolution presets. 
 <table>
   <tr><th>Bicubic 4×</th><th>Super resolution 4×</th></tr>
   <tr>
-    <td align="center"><a href="resources/readme/upscale-detail-bicubic.png"><img src="resources/readme/upscale-detail-bicubic.png" alt="Wave detail from bicubic enlargement" width="240" /></a></td>
-    <td align="center"><a href="resources/readme/upscale-detail-model.png"><img src="resources/readme/upscale-detail-model.png" alt="Matching wave detail from the model's 4K result" width="240" /></a></td>
+    <td align="left"><a href="resources/readme/upscale-detail-bicubic.png"><img src="resources/readme/upscale-detail-bicubic.png" alt="Wave detail from bicubic enlargement" width="240" /></a></td>
+    <td align="left"><a href="resources/readme/upscale-detail-model.png"><img src="resources/readme/upscale-detail-model.png" alt="Matching wave detail from the model's 4K result" width="240" /></a></td>
   </tr>
 </table>
 

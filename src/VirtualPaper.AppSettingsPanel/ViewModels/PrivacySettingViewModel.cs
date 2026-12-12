@@ -54,7 +54,7 @@ public sealed partial class PrivacySettingViewModel : ObservableObject {
         if (_isRefreshing) return;
         _isRefreshing = true;
         try {
-            // 切回窗口时先读取 Core 的最新设置，再生成隐私状态卡片
+            // 切回窗口时先读取 Core 的最新设置，再更新隐私状态
             await _settings.LoadAsync<ISettings>();
             _locationStatus = _statusReader.ReadLocationStatus();
             _startupStatus = await _statusReader.ReadStartupStatusAsync();
@@ -108,15 +108,15 @@ public sealed partial class PrivacySettingViewModel : ObservableObject {
         finally { UpdateItems(); }
     }
 
-    // 重新创建少量状态卡片，让语言切换重新本地化；不采样位置、输入或前台窗口
-    public void UpdateItems() {
+    // 普通刷新保留卡片和按钮实例；语言切换才重建，以重新执行本地化绑定
+    public void UpdateItems(bool relocalize = false) {
         string inputStatus = InputForward switch {
             InputForwardMode.off => Text_Off,
             InputForwardMode.mouse => Settings_Privacy_Mouse,
             InputForwardMode.mousekeyboard => Settings_Privacy_MouseKeyboard,
             _ => Settings_Privacy_Unknown
         };
-        Items = [
+        IReadOnlyList<PrivacyPermissionItem> items = [
             new("Location", "\uE707", Settings_Privacy_Location, Settings_Privacy_LocationDescription,
                 _locationStatus, PrivacyAction.Location, Settings_Privacy_WindowsSettings),
             new("Input", "\uE961", Settings_Privacy_Input, Settings_Privacy_InputDescription, inputStatus, PrivacyAction.Input),
@@ -133,7 +133,16 @@ public sealed partial class PrivacySettingViewModel : ObservableObject {
             new("Web", "\uE774", Settings_Privacy_Web, Settings_Privacy_WebDescription,
                 Settings_Privacy_BrowserControlled, PrivacyAction.None)
         ];
-        OnPropertyChanged(nameof(Items));
+        if (!relocalize && Items.Count == items.Count) {
+            for (int index = 0; index < Items.Count; index++) {
+                var state = items[index];
+                Items[index].UpdateState(state.StatusKey, state.ActionKey, state.Detail);
+            }
+        }
+        else {
+            Items = items;
+            OnPropertyChanged(nameof(Items));
+        }
     }
 
     private string _locationStatus = Settings_Privacy_Unknown, _startupStatus = Settings_Privacy_Unknown;

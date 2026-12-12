@@ -49,7 +49,7 @@ public sealed partial class PrivacySetting : Page {
         })) Interlocked.Exchange(ref _audioUpdateQueued, 0);
     }
 
-    private void Language_Updated(object? sender, EventArgs e) => ViewModel.UpdateItems();
+    private void Language_Updated(object? sender, EventArgs e) => ViewModel.UpdateItems(relocalize: true);
     private async void Window_Activated(object sender, WindowActivatedEventArgs e) {
         if (e.WindowActivationState != WindowActivationState.Deactivated) await RefreshAsync();
     }

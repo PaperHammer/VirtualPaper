@@ -8,6 +8,7 @@ using VirtualPaper.Common.Events;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Grpc.Service.CommonModels;
+using VirtualPaper.Grpc.Service.MonitorManager;
 using VirtualPaper.Grpc.Service.WallpaperControl;
 using VirtualPaper.UIOperationTest.Infrastructure;
 using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
@@ -148,11 +149,63 @@ internal static class RenderingTests {
         context.Evidence["DepthOfFieldRenderAndGuideVerified"] = true;
         context.Evidence["DepthOfFieldPixelDifference"] = blurred;
         await VerifyOtherHostsAsync(context, session, fixture, rpc, monitor.DeviceId, folder);
+        // 让真实播放器读取缺失的深度纹理，验证它回退到原图；不替换 JS 或模拟加载结果
+        var runningArgs = await rpc.GetPlayerStartArgsInRunningAsync(new() { MonitorId = monitor.DeviceId });
+        var fallbackArgs = JsonSerializer.Deserialize(runningArgs.Data, StartArgsWebContext.Default.StartArgsWeb)!;
+        fallbackArgs.DepthFilePath = Path.Combine(Path.GetDirectoryName(fallbackArgs.FilePath!)!, "missing-depth-for-acceptance.png");
+        Check(!File.Exists(fallbackArgs.DepthFilePath), "The missing-depth fixture unexpectedly exists");
+        await NeutralColorAsync();
+        await Effect(nameof(Picture3DCostumize.DepthOfField), false);
+        await Task.Delay(750);
+        string fallbackSharp = await Capture("16-fallback-sharp");
+        try {
+            await ReplaceResourcesAsync(JsonSerializer.Serialize(fallbackArgs, StartArgsWebContext.Default.StartArgsWeb));
+            await NeutralColorAsync();
+            await Effect(nameof(Picture3DCostumize.DepthOfField), true);
+            // 内容就绪回执早于 CSS 淡入提交，等待最终像素，不把过渡中的透明度当成虚化
+            await AppProcessSession.WaitAsync(async () => Difference(fallbackSharp, await Capture("17-missing-depth-fallback")) < .02,
+                "Missing depth keeps the sharp original after its transition");
+        }
+        finally {
+            await ReplaceResourcesAsync(runningArgs.Data);
+            await NeutralColorAsync();
+        }
+        await AppProcessSession.WaitAsync(async () => {
+            string recovered = await Capture("18-depth-recovered");
+            return Difference(fallbackSharp, recovered) > .1
+                && Difference(Path.Combine(folder, "14-desktop-saved-blur.png"), recovered) < .02;
+        }, "Returning a valid depth texture restores the saved blur after its transition");
+        context.Evidence["MissingDepthOriginalImageFallbackAndRecoveryVerified"] = true;
+        await VerifyArrangementsAsync(context, session, rpc, folder);
         context.Evidence["RenderArtifacts"] = "logs/UIOperation/rendering";
         await session.StopAsync();
         session.RecordEvidence(context);
-        Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Rendering logged runtime errors");
+        var errors = (string[])context.Evidence["RuntimeErrors"]!;
+        var expectedErrors = errors.Where(line => line.Contains("/missing-depth-for-acceptance.png", StringComparison.Ordinal)
+            && line.Contains("net::ERR_FILE_NOT_FOUND", StringComparison.Ordinal)).ToArray();
+        // 早期日志可能已轮转；仅豁免本次故障注入的指定资源，未知错误仍然失败
+        Check(!errors.Except(expectedErrors).Any(), "Rendering logged unexpected runtime errors");
+        context.Evidence["ExpectedMissingDepthResourceErrors"] = expectedErrors;
         context.Evidence["RealDepthInferenceRenderPauseResumeVerified"] = true;
+
+        async Task NeutralColorAsync() {
+            await Effect(nameof(Picture3DCostumize.TimeAtmoPerception), false);
+            foreach (var (name, value) in new[] { ("Saturation", 1d), ("Hue", 0d), ("Brightness", 1d), ("Contrast", 1d) })
+                await Effect(name, value);
+        }
+
+        async Task ReplaceResourcesAsync(string args) {
+            string requestId = Guid.NewGuid().ToString("N");
+            await Send(new VirtualPaperUpdateCmd { RequestId = requestId, Args = args });
+            await AppProcessSession.WaitAsync(async () => {
+                foreach (string log in Directory.GetFiles(Path.Combine(Constants.CommonPaths.LogDir, "Core"), "*.txt")) {
+                    string contents = await AppProcessSession.ReadTextSharedAsync(log);
+                    if (contents.Split('\n').Any(line => line.Contains(requestId, StringComparison.Ordinal)
+                        && line.Contains("msg_wploaded", StringComparison.Ordinal) && line.Contains("\"Success\":true", StringComparison.Ordinal))) return true;
+                }
+                return false;
+            }, "Player acknowledges the actual replacement textures");
+        }
     }
 
     internal static double Difference(string left, string right) {
@@ -165,6 +218,61 @@ internal static class RenderingTests {
             count += 3;
         }
         return (double)difference / count;
+    }
+
+    private static async Task VerifyArrangementsAsync(UiTestContext context, AppProcessSession session,
+        Grpc_WallpaperControlService.Grpc_WallpaperControlServiceClient rpc, string folder) {
+        var monitors = await new Grpc_MonitorManagerService.Grpc_MonitorManagerServiceClient(
+            new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName)).GetMonitorsAsync(new());
+        var settings = await session.Settings.GetSettingsAsync(new());
+        var original = settings.WallpaperArrangement;
+        var samples = new List<object>();
+        try {
+            foreach (var arrangement in new[] { WallpaperArrangement.Duplicate, WallpaperArrangement.Expand, WallpaperArrangement.Per }) {
+                // 沿用设置页的保存布局 → 主控重启链路，只修改本次隔离配置
+                settings.WallpaperArrangement = (Grpc_WallpaperArrangement)(int)arrangement;
+                await session.Settings.SetSettingsAsync(settings);
+                Check((await rpc.RestartAllWallpapersAsync(new())).IsFinished, "Depth wallpaper failed to change layout: " + arrangement);
+                var layouts = (await session.Settings.GetWallpaperLayoutsAsync(new())).WallpaperLayouts;
+                Check(layouts.Count == (arrangement == WallpaperArrangement.Duplicate ? monitors.Monitors.Count : 1),
+                    "Depth layout restored the wrong number of display targets");
+                // 共享布局的截图 RPC 返回首个播放器；目标数量单独核对，不把它误记为逐屏截图
+                foreach (var layout in layouts.Take(1)) {
+                    string prefix = $"layout-{arrangement}-{samples.Count}";
+                    async Task Effect<T>(string property, T value) => await rpc.SendMessageWallpaperAsync(new() {
+                        MonitorId = layout.MonitorDeviceId,
+                        Msg = JsonSerializer.Serialize<IpcMessage>(new VirtualPaperGeneralEffect {
+                            EffectValue = new EffectValueChanged<T> { PropertyName = property, Value = value }
+                        }, IpcMessageContext.Default.IpcMessage)
+                    });
+                    async Task<string> Capture(string suffix) {
+                        string path = Path.Combine(folder, prefix + suffix + ".png");
+                        await rpc.TakeScreenshotAsync(new() { MonitorId = layout.MonitorDeviceId, SavePath = path },
+                            deadline: DateTime.UtcNow.AddSeconds(15));
+                        return path;
+                    }
+                    await Effect(nameof(Picture3DCostumize.ParallaxAutoDrift), false);
+                    await Effect(nameof(Picture3DCostumize.Parallax), false);
+                    await Effect(nameof(Picture3DCostumize.DepthOfField), false);
+                    await Task.Delay(1500);
+                    string sharp = await Capture("-sharp");
+                    await Effect(nameof(Picture3DCostumize.DepthOfFieldStrength), 100d);
+                    await Effect(nameof(Picture3DCostumize.DepthOfFieldFocus), 0d);
+                    await Effect(nameof(Picture3DCostumize.DepthOfFieldRange), 1d);
+                    await Effect(nameof(Picture3DCostumize.DepthOfField), true);
+                    double difference = 0;
+                    await AppProcessSession.WaitAsync(async () => (difference = Difference(sharp, await Capture("-blur"))) > .1,
+                        $"Depth blur renders on {arrangement} target {layout.MonitorDeviceId}");
+                    samples.Add(new { Arrangement = arrangement.ToString(), Targets = layouts.Count, layout.MonitorDeviceId, Difference = difference });
+                }
+            }
+        }
+        finally {
+            settings.WallpaperArrangement = original;
+            await session.Settings.SetSettingsAsync(settings);
+        }
+        context.Evidence["ConnectedDisplaysForDepthLayoutTest"] = monitors.Monitors.Count;
+        context.Evidence["DepthLayoutRenderSamples"] = samples;
     }
 
     private static async Task VerifyOtherHostsAsync(UiTestContext context, AppProcessSession session, WallpaperFixture fixture,
@@ -222,8 +330,8 @@ internal static class RenderingTests {
             saver ??= session.FindChild(Constants.ModuleName.ScrSaver);
             if (saver == null || saver.HasExited) return Task.FromResult(false);
             foreach (nint candidate in DesktopPlayerWindow.FindVisibleTopLevels(saver.Id)) {
-                WindowSnapshot.SaveVisible(candidate, saverFrame);
                 try {
+                    WindowSnapshot.SaveVisible(candidate, saverFrame);
                     if (Difference(desktop, saverFrame) < 1) { rendered = candidate; return Task.FromResult(true); }
                 }
                 catch (InvalidOperationException) { }
@@ -255,7 +363,7 @@ internal static class RenderingTests {
             AutomationElement? result = null;
             AppProcessSession.WaitAsync(() => Task.Run(() => {
                 foreach (var element in window.FindAll(TreeScope.Descendants, Condition.TrueCondition).Cast<AutomationElement>())
-                    if (element.TryGetCurrentPattern(ScrollPattern.Pattern, out var scrolling) && ((ScrollPattern)scrolling).Current.VerticallyScrollable)
+                    if (element.Current.IsEnabled && element.TryGetCurrentPattern(ScrollPattern.Pattern, out var scrolling) && ((ScrollPattern)scrolling).Current.VerticallyScrollable)
                         ((ScrollPattern)scrolling).SetScrollPercent(ScrollPattern.NoScroll, 100);
                 result = window.FindFirst(TreeScope.Descendants, new PropertyCondition(AutomationElement.AutomationIdProperty, id));
                 return result != null && result.Current.IsEnabled;

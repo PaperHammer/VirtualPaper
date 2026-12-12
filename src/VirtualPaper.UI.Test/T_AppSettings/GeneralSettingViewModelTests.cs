@@ -90,6 +90,7 @@ namespace VirtualPaper.UI.Test.T_AppSettings {
         }
 
         [TestMethod]
+        [DoNotParallelize] // 测试上下文直接执行回调，不能与其他静态语言事件并发重入
         public void WallpaperTransitions_LanguageRefreshPreservesSelectionWithoutSaving() {
             _vm.WallpaperTransitionEffectIndex = 3;
             _vm.WallpaperTransitionEasingIndex = 2;

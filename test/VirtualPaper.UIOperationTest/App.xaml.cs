@@ -38,6 +38,7 @@ public partial class App : Application {
             new UiTestCase("Localization.FontFallback.MixedScripts", FontFallbackTests.RunAsync),
             new UiTestCase("Feedback.Library.ImportCountCancelAndSummary", ImportFeedbackTests.RunAsync),
             new UiTestCase("Feedback.Intelligent.FailureDetails", IntelligentFeedbackTests.RunAsync),
+            new UiTestCase("Library.Information.ReplaceTagsAndReopen", InformationLayoutTests.RunAsync),
             new UiTestCase("Library.WallpaperLoop.ManageAddAndClose", WallpaperLoopDialogTests.RunAsync),
             new UiTestCase("GeneralEffect.RImage.EditRestoreSaveAndReopen",
                 context => GeneralEffectTests.EditRestoreSaveAndReopenAsync(context, RuntimeType.RImage)),
@@ -107,8 +108,11 @@ public partial class App : Application {
             UiAnimation.Initialize(true);
             await LanguageUtil.InitializeLocalizerForUnpackaged("en-US");
             _window = new Window { Title = "VirtualPaper UI operation tests" };
+            string progressPath = Path.GetFullPath(commandLine[2]) + ".progress.log";
+            Directory.CreateDirectory(Path.GetDirectoryName(progressPath)!);
             // Keep the same UI thread and window alive; each case owns its page and files.
             foreach (var testCase in cases) {
+                File.AppendAllText(progressPath, $"{DateTimeOffset.Now:O} BEGIN {testCase.Name}{Environment.NewLine}");
                 var timer = Stopwatch.StartNew();
                 string? error = null;
                 Dictionary<string, object?> evidence = [];
@@ -123,6 +127,7 @@ public partial class App : Application {
                 }
                 results.Add(new(testCase.Name, error == null,
                     timer.ElapsedMilliseconds, error, evidence));
+                File.AppendAllText(progressPath, $"{DateTimeOffset.Now:O} END {testCase.Name} {(error == null ? "Passed" : "Failed")}{Environment.NewLine}");
             }
         }
         catch (Exception ex) {

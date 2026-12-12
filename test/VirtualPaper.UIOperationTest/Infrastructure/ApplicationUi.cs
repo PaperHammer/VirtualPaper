@@ -228,8 +228,10 @@ internal static class ApplicationUi {
     }
 
     public static async Task WakeScreenSaverAsync(nint ownerWindow, Process screenSaver) {
+        GetWindowThreadProcessId(ownerWindow, out int ownerProcess);
+        Check(ownerProcess == screenSaver.Id, "The wake window no longer belongs to this screen saver");
         using var foreground = Foreground(ownerWindow);
-        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the owned screen saver");
+        // Core 接收全局原始输入，唤醒无需抢占焦点；仍只在本次屏保窗口内发送真实输入
         var bounds = AutomationElement.FromHandle(ownerWindow).Current.BoundingRectangle;
         var point = new NativePoint { X = (int)(bounds.Left + bounds.Width / 2), Y = (int)(bounds.Top + bounds.Height / 2) };
         Check(GetCursorPos(out var previous), "Could not read the wake pointer position");
@@ -454,8 +456,7 @@ internal static class ApplicationUi {
                     scroll.Scroll(ScrollAmount.NoAmount, ScrollAmount.LargeIncrement);
                     Thread.Sleep(100);
                 }
-                Check(!element.Current.IsOffscreen, $"Could not scroll to {element.Current.AutomationId}");
-                return;
+                if (!element.Current.IsOffscreen) return;
             }
             parent = TreeWalker.ControlViewWalker.GetParent(parent);
         }

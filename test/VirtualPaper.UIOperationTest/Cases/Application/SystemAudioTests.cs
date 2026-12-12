@@ -56,7 +56,12 @@ internal static class SystemAudioTests {
                 finally { frequencyPlayer.Stop(); }
             }
             context.Evidence["RealLowMidHighFrequencySamples"] = frequencySamples;
-            await AudioRenderingTests.RunAsync(context, session, player);
+            using (var rhythm = CreateTone(rhythmic: true))
+            using (var rhythmPlayer = new SoundPlayer(rhythm)) {
+                rhythmPlayer.Load();
+                await AudioRenderingTests.RunAsync(context, session, rhythmPlayer);
+            }
+            context.Evidence["RhythmicMultibandPlaybackUsedForRendering"] = true;
             root = await OpenPrivacyAsync(session);
             await Task.Delay(400);
             context.Evidence["SilentAfterTestTone"] = (await ReadAsync()).Status == (int)SystemAudioCaptureStatus.Silent;
@@ -134,16 +139,24 @@ internal static class SystemAudioTests {
     });
 
     // 低音量合成音只存于内存，不保留采集到的原始音频
-    private static MemoryStream CreateTone(int frequency = 440) {
+    private static MemoryStream CreateTone(int frequency = 440, bool rhythmic = false) {
         const int rate = 48000, channels = 2, bytesPerSample = 2;
+        int samples = rate * (rhythmic ? 4 : 1);
         var stream = new MemoryStream();
         using (var writer = new BinaryWriter(stream, System.Text.Encoding.ASCII, leaveOpen: true)) {
-            writer.Write("RIFF"u8); writer.Write(36 + rate * channels * bytesPerSample); writer.Write("WAVEfmt "u8);
+            writer.Write("RIFF"u8); writer.Write(36 + samples * channels * bytesPerSample); writer.Write("WAVEfmt "u8);
             writer.Write(16); writer.Write((short)1); writer.Write((short)channels); writer.Write(rate);
             writer.Write(rate * channels * bytesPerSample); writer.Write((short)(channels * bytesPerSample));
-            writer.Write((short)16); writer.Write("data"u8); writer.Write(rate * channels * bytesPerSample);
-            for (int sample = 0; sample < rate; sample++) {
-                short value = (short)(short.MaxValue * .02 * Math.Sin(2 * Math.PI * frequency * sample / rate));
+            writer.Write((short)16); writer.Write("data"u8); writer.Write(samples * channels * bytesPerSample);
+            for (int sample = 0; sample < samples; sample++) {
+                double time = sample / (double)rate;
+                // 低频鼓点、中频和弦、高频脉冲共同经过真实播放端点，不用合成 RPC 特征代替采集
+                double signal = rhythmic
+                    ? .012 * Math.Sin(2 * Math.PI * 110 * time) * Math.Exp(-(time % .5) * 18)
+                        + .006 * (Math.Sin(2 * Math.PI * 440 * time) + Math.Sin(2 * Math.PI * 660 * time)) * (.6 + .4 * Math.Sin(2 * Math.PI * time))
+                        + .004 * Math.Sin(2 * Math.PI * 5000 * time) * Math.Exp(-(time % .25) * 35)
+                    : .02 * Math.Sin(2 * Math.PI * frequency * time);
+                short value = (short)(short.MaxValue * signal);
                 for (int channel = 0; channel < channels; channel++) writer.Write(value);
             }
         }

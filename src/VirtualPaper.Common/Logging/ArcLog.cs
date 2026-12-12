@@ -4,12 +4,8 @@ using NLog;
 using Windows.ApplicationModel.Core;
 
 /*
- *
- * https://github.com/topics/style-transfer 优化
- *
- * https://github.com/topics/super-resolution 优化
-    1. 视频超分
-    2. 硬件加速下-提高分辨率，如 8x
+ * 音乐律动后续扩展
+ *   后续接系统媒体会话的歌曲信息卡片和播放控制；本地 LRC、在线歌词及曲库另行评估
  *
  * https://github.com/topics/image-to-image 文本生成图像
     1. AI 生成壁纸	接入 Stable Diffusion / ComfyUI
@@ -18,17 +14,15 @@ using Windows.ApplicationModel.Core;
  *
  * https://github.com/topics/win2d
  *
- * https://github.com/topics/screensaver 优化
+ * 后续待定需求：
  *
- * readme 更新相关内容及添加时间感知介绍
+ * 光标指针皮肤 - windows 默认图标皮肤
  *
- * 后续需求：
- *
- * 音乐桌面壁纸：先做音乐律动、歌曲信息卡片及播放控制。
- *   宿主统一采集和分析输出音频，读取支持的系统媒体会话，再分发给各屏壁纸。
- *   后续评估本地 LRC 歌词；在线歌词、乐评、曲库及自带播放器另行确定范围。
+ * macOS 版本
  *
  * diff-update 二期
+ *   支持增量更新，如只更新部分文件。
+ *   资源管理 - plugins（独立卸载/安装/更新）、ai 功能（独立卸载/安装/更新）
  *
  * 外部 API 支持
  *   支持外部 API 调用，如天气、日历、RSS 等。

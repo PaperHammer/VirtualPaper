@@ -22,6 +22,8 @@ internal static class GeneralSettingsTests {
         var root = await Task.Run(() => OpenGeneral(ui.MainWindowHandle));
         await VerifyPrivacyInputAsync(session, root);
         context.Evidence["PrivacyInputCancelSaveFallbackAndManagementVerified"] = true;
+        var inputButton = await Task.Run(() => ApplicationUi.Find(root, "Settings.Privacy.Input.Manage"));
+        int[] inputButtonId = inputButton.GetRuntimeId();
         // 外部设置变化后，真实切出再激活窗口，验证页面会重新读取状态
         var updated = await session.Settings.GetSettingsAsync(new Empty());
         updated.InputForward = (VirtualPaper.Grpc.Service.CommonModels.Grpc_InputForwardMode)(int)InputForwardMode.mouse;
@@ -31,6 +33,9 @@ internal static class GeneralSettingsTests {
         string mouse = LocalizedTestStrings.Read(AppContext.BaseDirectory, "zh-CN", Constants.I18n.Settings_Privacy_Mouse);
         await AppProcessSession.WaitAsync(() => Task.Run(() =>
             ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == mouse), "Refresh privacy status on window activation");
+        await Task.Run(() => Check(inputButton.Current.IsEnabled
+            && inputButtonId.SequenceEqual(ApplicationUi.Find(root, "Settings.Privacy.Input.Manage").GetRuntimeId()),
+            "Automatic privacy refresh replaced the existing input button"));
         updated.InputForward = (VirtualPaper.Grpc.Service.CommonModels.Grpc_InputForwardMode)(int)InputForwardMode.off;
         await session.Settings.SetSettingsAsync(updated);
         await Task.Run(() => {
@@ -58,10 +63,13 @@ internal static class GeneralSettingsTests {
                 });
                 await AppProcessSession.WaitForJsonAsync(session.SettingsPath, json => json["Language"]?.GetValue<string>() == locale);
                 string off = LocalizedTestStrings.Read(AppContext.BaseDirectory, locale, Constants.I18n.Text_Off);
+                await Task.Run(() => ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy")));
+                // 页面切入后还会异步读取 Core，不能把刚创建的缓存状态当作刷新已完成
+                await AppProcessSession.WaitAsync(() => Task.Run(() =>
+                    ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == off
+                    && ApplicationUi.Find(root, "Settings.Privacy.Audio.Status").Current.Name == off),
+                    "Privacy displays the latest off states in " + locale);
                 await Task.Run(() => {
-                    ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
-                    Check(ApplicationUi.Find(root, "Settings.Privacy.Input.Status").Current.Name == off, "Input status did not follow " + locale);
-                    Check(ApplicationUi.Find(root, "Settings.Privacy.Audio.Status").Current.Name == off, "Audio status did not follow " + locale);
                     if (locale is "zh-CN" or "ru-RU") {
                         ApplicationUi.BringIntoView(ApplicationUi.Find(root, "Settings.Privacy.Audio.Status"));
                         string capture = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", $"privacy-{locale}-{theme}.png");

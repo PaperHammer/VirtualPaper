@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
 using VirtualPaper.Common.Runtime.PlayerWeb;
@@ -106,6 +107,46 @@ internal static class GeneralEffectTests {
                 && (double)saved["DepthOfFieldFocus"]!["Value"]! == 25
                 && (double)saved["DepthOfFieldRange"]!["Value"]! == 10,
                 "Reopened UI did not retain depth-of-field parameters");
+        }
+        await VerifyLocalizedOptionsAsync(context, payload, runtime);
+    }
+
+    private static async Task VerifyLocalizedOptionsAsync(UiTestContext context, FrameworkPayload payload, RuntimeType runtime) {
+        var samples = new List<object>();
+        try {
+            foreach (string locale in new[] { "de-DE", "fr-FR", "ru-RU" }) {
+                await LanguageUtil.SetLanguageAsync(locale);
+                foreach (var theme in new[] { ElementTheme.Light, ElementTheme.Dark }) {
+                    var page = await context.OpenAsync<GeneralEffect>(payload);
+                    page.RequestedTheme = theme;
+                    await context.ResizeAsync(480, 780);
+                    var groups = ((StackPanel)page.FindName("skPanel")).Children.OfType<DropDownButton>()
+                        .Where(group => group.Name is "AtmosphereOptions" or "SpectrumOptions" or "DepthOfFieldOptions");
+                    foreach (var group in groups) {
+                        group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
+                        await context.WaitForLayoutAsync();
+                        Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();
+                        var panel = GroupPanel(group);
+                        await context.WaitAsync(() => panel.IsLoaded && panel.ActualWidth > 0, "Localized effect flyout");
+                        await context.WaitForLayoutAsync();
+                        Check(panel.ActualWidth <= page.XamlRoot.Size.Width, "Localized effect options overflow the small window");
+                        Check(TextBlocks(panel).All(text => !text.IsTextTrimmed), "Localized effect option text is trimmed");
+                        group.Flyout.Hide();
+                        await context.WaitAsync(() => !panel.IsLoaded);
+                        samples.Add(new { Runtime = runtime.ToString(), Locale = locale, Theme = theme.ToString(), Width = 480, Group = group.Name });
+                    }
+                }
+            }
+        }
+        finally { await LanguageUtil.SetLanguageAsync("en-US"); }
+        context.Evidence["LocalizedEffectOptionLayouts"] = samples;
+
+        static IEnumerable<TextBlock> TextBlocks(DependencyObject root) {
+            for (int index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++) {
+                var child = VisualTreeHelper.GetChild(root, index);
+                if (child is TextBlock text) yield return text;
+                foreach (var descendant in TextBlocks(child)) yield return descendant;
+            }
         }
     }
 

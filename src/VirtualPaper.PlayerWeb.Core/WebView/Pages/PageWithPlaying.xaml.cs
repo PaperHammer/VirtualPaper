@@ -90,6 +90,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                     _scriptExecutor = new WebViewScriptExecutor(Webview2);
                     await _loadedTcs.Task.WaitAsync(_lifetimeToken);
                 });
+                // 初始参数下发完成后才允许编辑，避免迟到的加载覆盖刚修改的效果
+                SidePanel.IsEnabled = true;
             }
             catch (Exception) when (_lifetimeToken.IsCancellationRequested) { }
             catch (Exception ex) {

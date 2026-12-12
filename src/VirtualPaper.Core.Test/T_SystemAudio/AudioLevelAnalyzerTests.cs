@@ -93,4 +93,38 @@ public class AudioLevelAnalyzerTests {
         notifications.OnDeviceAdded("new-output");
         Assert.AreEqual(1, notifications.Dirty);
     }
+
+    [TestMethod]
+    [DataRow(DeviceState.Active)]
+    [DataRow(DeviceState.Disabled)]
+    [DataRow(DeviceState.NotPresent)]
+    [DataRow(DeviceState.Unplugged)]
+    public void DeviceNotifications_CurrentEndpointStateChangesRequestReconnect(DeviceState state) {
+        var notifications = new WasapiSystemAudioBackend.DeviceNotifications { Dirty = 0, DeviceId = "active" };
+        notifications.OnDeviceStateChanged("another", state);
+        Assert.AreEqual(0, notifications.Dirty);
+        notifications.OnDeviceStateChanged("active", state);
+        Assert.AreEqual(1, Interlocked.Exchange(ref notifications.Dirty, 0));
+        Assert.AreEqual(0, notifications.Dirty);
+    }
+
+    [TestMethod]
+    public void DeviceNotifications_ChangeBurstCoalesces_AndFormerEndpointCannotRestartNewDevice() {
+        var notifications = new WasapiSystemAudioBackend.DeviceNotifications { Dirty = 0, DeviceId = "old" };
+        Parallel.For(0, 1000, _ => notifications.OnDefaultDeviceChanged(DataFlow.Render, Role.Multimedia, "new"));
+        Assert.AreEqual(1, Interlocked.Exchange(ref notifications.Dirty, 0), "A notification burst must request only one reconnect");
+
+        // 模拟采集循环已绑定新端点，旧设备迟到的断开/状态回调不应再次打断它
+        notifications.DeviceId = "new";
+        notifications.OnDeviceRemoved("old");
+        notifications.OnDeviceStateChanged("old", DeviceState.Unplugged);
+        notifications.OnDeviceAdded("old");
+        Assert.AreEqual(0, notifications.Dirty);
+        notifications.OnDeviceRemoved("new");
+        Assert.AreEqual(1, Interlocked.Exchange(ref notifications.Dirty, 0));
+
+        notifications.DeviceId = null;
+        notifications.OnDeviceAdded("new");
+        Assert.AreEqual(1, notifications.Dirty, "A new endpoint must wake a disconnected capture loop");
+    }
 }

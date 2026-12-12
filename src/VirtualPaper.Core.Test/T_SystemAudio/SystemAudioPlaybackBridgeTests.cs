@@ -32,9 +32,12 @@ public class SystemAudioPlaybackBridgeTests {
     [DataRow(true, SystemAudioCaptureStatus.Unavailable)]
     public async Task InactiveCapture_ClearsLevelsEvenIfSnapshotContainsOldSamples(bool enabled, SystemAudioCaptureStatus status) {
         using var fixture = new Fixture();
-        fixture.Audio.Emit(new(enabled, status, Peak: 1, Rms: 1));
+        // 设备故障通知也可能携带旧频段，渲染端必须同时清除音量、起音和完整频谱
+        fixture.Audio.Emit(new(enabled, status, Peak: 1, Rms: 1,
+            Features: new(.8f, .6f, .4f, 1, 42, true, Enumerable.Repeat(.9f, AudioFeatures.SpectrumBandCount).ToArray())));
         fixture.Bridge.SetEnabled(true);
         Assert.AreEqual("window.systemAudioChanged?.(0,0);", await fixture.NextAsync());
+        Assert.AreEqual(default, fixture.Bridge.CurrentSnapshot.Features);
     }
 
     [TestMethod]

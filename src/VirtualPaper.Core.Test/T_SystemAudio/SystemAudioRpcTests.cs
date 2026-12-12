@@ -6,6 +6,7 @@ using GrpcDotNetNamedPipes;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.Audio;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Core.Test.T_Grpc;
 using VirtualPaper.Cores.SystemAudio;
@@ -61,6 +62,101 @@ public class SystemAudioRpcTests {
             Assert.IsFalse(JsonNode.Parse(File.ReadAllText(Constants.CommonPaths.UserSettingsPath))!["SystemAudioCaptureEnabled"]!.GetValue<bool>());
         }
         finally { audio?.Dispose(); }
+    }
+
+    [TestMethod]
+    [DataRow(SystemAudioCaptureStatus.NoDevice)]
+    [DataRow(SystemAudioCaptureStatus.Blocked)]
+    [DataRow(SystemAudioCaptureStatus.Unavailable)]
+    public async Task SimulatedDeviceFailure_PropagatesAcrossRpc_ClearsRendering_AndRecoversInOneSession(SystemAudioCaptureStatus failure) {
+        // 只替换设备后端：服务、命名管道、客户端和渲染桥接均使用正式实现，不访问真实设备
+        using var environment = new WorkflowEnvironment();
+        var backend = new FakeAudioBackend();
+        SystemAudioCaptureService? audio = null;
+        environment.StartSettingsServer(pipe => {
+            audio = new(environment.Settings, backend);
+            Grpc_SystemAudioService.BindService(pipe.ServiceBinder, new SystemAudioServer(audio));
+        });
+        try {
+            using var client = new SystemAudioClient(environment.CreateChannel());
+            var frames = System.Threading.Channels.Channel.CreateUnbounded<SystemAudioSnapshot>();
+            SystemAudioPlaybackBridge? bridge = null;
+            using (bridge = new(client, token => {
+                frames.Writer.TryWrite(bridge!.CurrentSnapshot);
+                return Task.CompletedTask;
+            })) {
+                bridge.SetEnabled(true);
+                await client.SetEnabledAsync(true);
+                await backend.NextRunAsync();
+                string savedConsent = File.ReadAllText(Constants.CommonPaths.UserSettingsPath);
+
+                async Task<SystemAudioSnapshot> ReadRenderedAsync(ulong revision) {
+                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                    SystemAudioSnapshot frame;
+                    do { frame = await frames.Reader.ReadAsync(timeout.Token); }
+                    while (frame.Revision < revision);
+                    Assert.AreEqual(revision, frame.Revision);
+                    return frame;
+                }
+
+                async Task<SystemAudioSnapshot> EmitAsync(SystemAudioSnapshot state) {
+                    backend.Emit(state);
+                    ulong revision = audio!.Current.Revision;
+                    await WaitUntilAsync(() => client.Current.Revision == revision);
+                    Assert.AreEqual(state.Status, client.Current.Status);
+                    Assert.AreEqual(state.DeviceName, client.Current.DeviceName);
+                    return await ReadRenderedAsync(revision);
+                }
+
+                var original = new AudioFeatures(.8f, .6f, .4f, 1, 42, true,
+                    Enumerable.Repeat(.9f, AudioFeatures.SpectrumBandCount).ToArray());
+                var frame = await EmitAsync(new(true, SystemAudioCaptureStatus.Capturing, "Speakers", .8f, .5f, Features: original));
+                Assert.AreEqual(.8f, frame.Peak);
+                Assert.IsTrue(frame.Features.IsAvailable);
+                CollectionAssert.AreEqual(original.Spectrum!.ToArray(), frame.Features.Spectrum!.ToArray());
+
+                // 故障快照故意保留旧样本，验证即使上游未清干净，播放器仍停止音量/频谱响应
+                frame = await EmitAsync(new(true, failure, "Speakers", .8f, .5f, Features: original));
+                Assert.IsTrue(frame.Enabled, "A temporary device failure must not revoke user consent");
+                Assert.AreEqual(0f, frame.Peak);
+                Assert.AreEqual(0f, frame.Rms);
+                Assert.AreEqual(default, frame.Features);
+                audio!.Initialize();
+                await client.SetEnabledAsync(true);
+                Assert.AreEqual(1, backend.Runs);
+                Assert.AreEqual(1, backend.Subscribers);
+
+                var recovered = new AudioFeatures(.1f, .3f, .7f, .4f, 1, true,
+                    Enumerable.Repeat(.2f, AudioFeatures.SpectrumBandCount).ToArray());
+                frame = await EmitAsync(new(true, SystemAudioCaptureStatus.Capturing, "Headphones", .4f, .2f, Features: recovered));
+                Assert.AreEqual(.4f, frame.Peak);
+                Assert.AreEqual(1u, frame.Features.OnsetSequence, "The recovered endpoint must replace the former endpoint's features");
+                CollectionAssert.AreEqual(recovered.Spectrum!.ToArray(), frame.Features.Spectrum!.ToArray());
+                Assert.AreEqual(savedConsent, File.ReadAllText(Constants.CommonPaths.UserSettingsPath));
+
+                // 故障期间撤权，旧后端仍在释放时到达的恢复样本不能重新启用采集
+                await EmitAsync(new(true, failure));
+                backend.HoldStop = true;
+                var stopping = client.SetEnabledAsync(false);
+                await backend.CancellationObserved.Task.WaitAsync(TimeSpan.FromSeconds(5));
+                Assert.IsFalse(stopping.IsCompleted);
+                ulong disabledRevision = audio.Current.Revision;
+                backend.Emit(new(true, SystemAudioCaptureStatus.Capturing, "Late device", 1, 1, Features: original));
+                await WaitUntilAsync(() => client.Current.Revision == disabledRevision);
+                frame = await ReadRenderedAsync(disabledRevision);
+                Assert.AreEqual(SystemAudioCaptureStatus.Disabled, frame.Status);
+                Assert.IsFalse(frame.Enabled);
+                Assert.AreEqual(0f, frame.Peak);
+                Assert.AreEqual(default, frame.Features);
+                backend.ReleaseStop.TrySetResult();
+                await stopping;
+                Assert.AreEqual(0, backend.Subscribers);
+                Assert.AreEqual(1, backend.Runs);
+                Assert.IsFalse(environment.Settings.Settings.SystemAudioCaptureEnabled);
+            }
+            await bridge.Completion.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally { backend.ReleaseStop.TrySetResult(); audio?.Dispose(); }
     }
 
     [TestMethod]

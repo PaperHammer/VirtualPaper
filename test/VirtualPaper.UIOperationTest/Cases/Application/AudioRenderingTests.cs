@@ -1,10 +1,16 @@
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Media;
+using System.Text.Json;
 using System.Windows.Automation;
 using GrpcDotNetNamedPipes;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
+using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Grpc.Service.CommonModels;
+using VirtualPaper.Grpc.Service.SystemAudio;
 using VirtualPaper.Grpc.Service.WallpaperControl;
 using VirtualPaper.UIOperationTest.Infrastructure;
 using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
@@ -32,14 +38,14 @@ internal static class AudioRenderingTests {
             ApplicationUi.WaitUntilGone(adjust, "GeneralEffect.Apply");
         });
 
-        void ConfigureSpectrum(AutomationElement window) {
+        void ConfigureSpectrum(AutomationElement window, int style = 1, int position = 1, int color = 5) {
             var options = ApplicationUi.Find(window, "GeneralEffect.SpectrumOptions");
             ApplicationUi.Expand(options);
             var toggle = (TogglePattern)ApplicationUi.Find(window, "GeneralEffect.SpectrumEnabled", visible: true).GetCurrentPattern(TogglePattern.Pattern);
             if (toggle.Current.ToggleState != ToggleState.On) toggle.Toggle();
-            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumStyle", visible: true), 1, new SpectrumStyleProperty().Items.Count);
-            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumPosition", visible: true), 1, 3);
-            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumColor", visible: true), 5, 8);
+            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumStyle", visible: true), style, new SpectrumStyleProperty().Items.Count);
+            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumPosition", visible: true), position, 3);
+            ApplicationUi.SelectComboIndex(ApplicationUi.Find(window, "GeneralEffect.SpectrumColor", visible: true), color, 8);
             foreach (var (name, value) in new[] { ("SpectrumIntensity", 100d), ("SpectrumSize", 100d), ("SpectrumSensitivity", 200d) }) {
                 var slider = ApplicationUi.Find(window, "GeneralEffect." + name, visible: true);
                 ((RangeValuePattern)slider.GetCurrentPattern(RangeValuePattern.Pattern)).SetValue(value);
@@ -54,6 +60,97 @@ internal static class AudioRenderingTests {
             MonitorId = monitor.DeviceId, SavePath = path
         }, deadline: DateTime.UtcNow.AddSeconds(10));
         await VerifyResponseAsync("desktop", CaptureDesktop);
+        // 用户已在隐私页明确同意；暂停时撤回许可也必须清除已绘制的频谱
+        var audio = new Grpc_SystemAudioService.Grpc_SystemAudioServiceClient(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName));
+        try {
+            tone.PlayLooping();
+            await AppProcessSession.WaitAsync(async () => {
+                string path = Path.Combine(folder, "before-paused-revoke.png");
+                await CaptureDesktop(path);
+                return RenderingTests.Difference(Path.Combine(folder, "desktop-silent.png"), path) > .01;
+            }, "Spectrum is visible before pausing");
+            await SendPlayerMessageAsync(new VirtualPaperSuspendCmd());
+            await audio.SetEnabledAsync(new() { Enabled = false });
+            await AppProcessSession.WaitAsync(async () => {
+                var state = await audio.GetStateAsync(new());
+                string path = Path.Combine(folder, "paused-revoked.png");
+                await CaptureDesktop(path);
+                return !state.Enabled && state.Rms == 0 && state.Spectrum.All(value => value == 0)
+                    && RenderingTests.Difference(Path.Combine(folder, "desktop-silent.png"), path) < .01;
+            }, "Revoking consent clears the spectrum while playback is paused");
+        }
+        finally {
+            tone.Stop();
+            await audio.SetEnabledAsync(new() { Enabled = true });
+            await SendPlayerMessageAsync(new VirtualPaperResumeCmd());
+        }
+        await VerifyResponseAsync("desktop-after-paused-revoke", CaptureDesktop);
+        context.Evidence["PausedRendererConsentRevokeClearAndResumeVerified"] = true;
+
+        async Task SendPlayerMessageAsync(IpcMessage message) => await rpc.SendMessageWallpaperAsync(new Grpc_WallpaperMessageRequest {
+            MonitorId = monitor.DeviceId, Msg = JsonSerializer.Serialize(message, IpcMessageContext.Default.IpcMessage)
+        });
+        Task Effect<T>(string property, T value) => SendPlayerMessageAsync(new VirtualPaperGeneralEffect {
+            EffectValue = new EffectValueChanged<T> { PropertyName = property, Value = value }
+        });
+        var atmospheres = new List<string>();
+        try {
+            await Effect(nameof(UniverseCostumise.SpectrumEnabled), false);
+            await Effect(nameof(UniverseCostumise.AtmosphereMusicReactive), true);
+            await Effect(nameof(UniverseCostumise.AtmosphereIntensity), 75d);
+            tone.PlayLooping();
+            foreach (var effect in Enum.GetValues<AtmosphereEffect>().Where(effect => effect is not (AtmosphereEffect.None or AtmosphereEffect.Spectrum))) {
+                await Effect(nameof(UniverseCostumise.Atmosphere), (int)effect);
+                await Effect(nameof(UniverseCostumise.AtmosphereStyle), 0);
+                await Task.Delay(750);
+                string path = Path.Combine(folder, "atmosphere-" + effect + "-rhythmic.png");
+                await AppProcessSession.WaitAsync(async () => {
+                    await CaptureDesktop(path);
+                    return RenderingTests.Difference(Path.Combine(folder, "desktop-silent.png"), path) > .01;
+                }, effect + " renders with real rhythmic playback and without spectrum bars");
+                atmospheres.Add(effect.ToString());
+            }
+        }
+        finally {
+            tone.Stop();
+            await Effect(nameof(UniverseCostumise.Atmosphere), (int)AtmosphereEffect.None);
+            await Effect(nameof(UniverseCostumise.AtmosphereMusicReactive), false);
+            await Effect(nameof(UniverseCostumise.SpectrumEnabled), true);
+        }
+        context.Evidence["AtmosphereRenderSmokeWithRhythmicPlayback"] = atmospheres;
+        // 两个真实库条目使用相同的已保存频谱设置，验证模式切换后音频桥接仍继续工作
+        string secondSource = Path.Combine(context.Root, "audio-loop-second.png");
+        File.Copy(source, secondSource);
+        var second = await rpc.CreateMetadataBasicAsync(new() { FilePath = secondSource, FType = (Grpc_FileType)FileType.FImage });
+        var firstArgs = JsonSerializer.Deserialize((await rpc.GetPlayerStartArgsInRunningAsync(new() { MonitorId = monitor.DeviceId })).Data,
+            StartArgsWebContext.Default.StartArgsWeb)!;
+        // 实际应用后由主控建立运行配置；单纯查询元数据不会创建尚不存在的配置
+        Check((await rpc.SetWallpaperAsync(new() { MonitorId = monitor.DeviceId, WpPlayerData = new() {
+            WallpaperUid = second.WallpaperUid, FilePath = second.FilePath, FolderPath = second.FolderPath,
+            RType = (Grpc_RuntimeType)RuntimeType.RImage
+        } })).IsFinished, "Second audio fixture did not apply");
+        var secondArgs = JsonSerializer.Deserialize((await rpc.GetPlayerStartArgsInRunningAsync(new() { MonitorId = monitor.DeviceId })).Data,
+            StartArgsWebContext.Default.StartArgsWeb)!;
+        File.Copy(firstArgs.WpEffectFilePathUsing!, secondArgs.WpEffectFilePathUsing!, overwrite: true);
+        var store = new WallpaperLoopStore();
+        var originalGroups = await store.LoadAsync();
+        var group = new WallpaperLoopGroup { Name = "Audio rendering acceptance", WallpaperUids = [fixture.Data.WallpaperUid, second.WallpaperUid] };
+        try {
+            await store.SaveAsync([.. originalGroups, group]);
+            await rpc.RefreshWallpaperLoopGroupsAsync(new());
+            Check((await rpc.StartWallpaperLoopAsync(new() { MonitorId = monitor.DeviceId, GroupId = group.Id, IntervalSeconds = 60 })).IsFinished,
+                "Audio loop did not start");
+            string before = (await rpc.GetWallpaperLoopStateAsync(new() { MonitorId = monitor.DeviceId })).WallpaperUid;
+            Check((await rpc.NextWallpaperLoopAsync(new() { MonitorId = monitor.DeviceId })).IsFinished, "Audio loop did not advance");
+            Check((await rpc.GetWallpaperLoopStateAsync(new() { MonitorId = monitor.DeviceId })).WallpaperUid != before,
+                "Audio loop did not change its member");
+            await VerifyResponseAsync("loop-after-next", CaptureDesktop);
+            context.Evidence["SpectrumContinuesAfterLoopSwitch"] = true;
+        }
+        finally {
+            await rpc.StopWallpaperLoopAsync(new() { MonitorId = monitor.DeviceId });
+            await store.SaveAsync(originalGroups);
+        }
 
         await Task.Run(() => {
             WallpaperLibraryTests.OpenItemMenu(fixture.Ui.MainWindowHandle, fixture.Root,
@@ -75,6 +172,16 @@ internal static class AudioRenderingTests {
             WindowSnapshot.SaveVisible(previewWindow, path);
             return Task.CompletedTask;
         });
+        var verifiedStyles = new List<int>();
+        for (int style = 0; style < new SpectrumStyleProperty().Items.Count; style++) {
+            await Task.Run(() => ConfigureSpectrum(preview, style, style % 3, (style + 7) % 8));
+            await VerifyResponseAsync("preview-style-" + style, path => {
+                WindowSnapshot.SaveVisible(previewWindow, path);
+                return Task.CompletedTask;
+            });
+            verifiedStyles.Add(style);
+        }
+        context.Evidence["RealSpectrumStylesWithPositionAndColorChanges"] = verifiedStyles;
         await Task.Run(() => ((WindowPattern)preview.GetCurrentPattern(WindowPattern.Pattern)).Close());
         await Task.Run(() => {
             ApplicationUi.Select(ApplicationUi.Find(fixture.Root, "Library.Tab.ScreenSaver"));

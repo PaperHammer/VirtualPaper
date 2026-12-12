@@ -32,7 +32,7 @@
                     Text="{x:Bind _viewModel.Desc, Mode=OneWay}" />
 
                 <Grid Visibility="{x:Bind _viewModel.IsTagListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
-                    <ItemsRepeater ItemsSource="{x:Bind _viewModel.TagList, Mode=OneWay}"
+                    <ItemsRepeater x:Name="TagsList" ItemsSource="{x:Bind _viewModel.TagList, Mode=OneWay}"
                         ItemTemplate="{StaticResource InfoTokenDisplayTemplate}">
                         <ItemsRepeater.Layout>
                             <layouts:TokenWrapLayout/>

@@ -58,7 +58,7 @@ public class FfmpegToolsTests {
     [TestMethod]
     public async Task CancelRunningProcess_WaitsUntilTheProcessReleasesItsFiles() {
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-mux-cancel-" + Guid.NewGuid().ToString("N"))).FullName;
-        using var cancel = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var cancel = new CancellationTokenSource();
         Task<string>? running = null;
         try {
             string held = Path.Combine(root, "held.txt"), ready = Path.Combine(root, "ready.pid");
@@ -72,12 +72,16 @@ public class FfmpegToolsTests {
             start.ArgumentList.Add("$f=[IO.File]::Open($env:VP_MUX_HELD,'Create','Write','None'); [IO.File]::WriteAllText($env:VP_MUX_READY+'.tmp',[string]$PID); [IO.File]::Move($env:VP_MUX_READY+'.tmp',$env:VP_MUX_READY); while($true){[Console]::Error.WriteLine(('x'*2048))}");
             start.Environment["VP_MUX_HELD"] = held; start.Environment["VP_MUX_READY"] = ready;
             running = FfmpegTools.RunAsync(start, cancel.Token);
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            // 并行推理时子进程启动可能超过 10 秒；启动等待和实际取消不能共用倒计时
+            using var startup = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             int childId = 0;
-            while (!File.Exists(ready) || !int.TryParse(await File.ReadAllTextAsync(ready, timeout.Token), out childId)) {
-                await Task.Delay(20, timeout.Token); if (running.IsCompleted) await running;
+            while (!File.Exists(ready) || !int.TryParse(await File.ReadAllTextAsync(ready, startup.Token), out childId)) {
+                await Task.Delay(20, startup.Token); if (running.IsCompleted) await running;
             }
+            Assert.IsFalse(running.IsCompleted, "The controlled child exited before cancellation.");
+            Assert.Throws<IOException>(() => { using var locked = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None); });
             cancel.Cancel();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(timeout.Token));
             using var exclusive = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         }

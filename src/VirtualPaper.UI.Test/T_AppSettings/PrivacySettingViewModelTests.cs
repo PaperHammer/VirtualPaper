@@ -89,11 +89,32 @@ public class PrivacySettingViewModelTests {
         await fixture.ViewModel.RefreshAsync();
         var previous = fixture.ViewModel.Items;
         fixture.Reader.Invocations.Clear();
-        fixture.ViewModel.UpdateItems();
+        fixture.ViewModel.UpdateItems(relocalize: true);
         Assert.AreNotSame(previous, fixture.ViewModel.Items);
         Assert.AreEqual(Settings_Privacy_Allowed, Status(fixture.ViewModel, "Location"));
         fixture.Reader.VerifyNoOtherCalls();
         fixture.Client.Verify(value => value.SaveAsync<ISettings>(), Times.Never);
+    }
+
+    [TestMethod]
+    public async Task AutomaticRefreshAndInputSave_PreservePermissionCardInstances() {
+        var fixture = Create();
+        var items = fixture.ViewModel.Items;
+        var cards = items.ToArray();
+        int replacements = 0;
+        fixture.ViewModel.PropertyChanged += (_, args) => {
+            if (args.PropertyName == nameof(PrivacySettingViewModel.Items)) replacements++;
+        };
+        await fixture.ViewModel.RefreshAsync();
+        fixture.Reader.Setup(value => value.ReadLocationStatus()).Returns(Settings_Privacy_DeniedBySystem);
+        await fixture.ViewModel.RefreshAsync();
+        await fixture.ViewModel.SaveInputAsync(InputForwardMode.mousekeyboard, true);
+
+        Assert.AreSame(items, fixture.ViewModel.Items);
+        for (int index = 0; index < cards.Length; index++) Assert.AreSame(cards[index], fixture.ViewModel.Items[index]);
+        Assert.AreEqual(0, replacements, "A late status refresh must not detach a focused or clicked button.");
+        Assert.AreEqual(Settings_Privacy_DeniedBySystem, Status(fixture.ViewModel, "Location"));
+        Assert.AreEqual(Settings_Privacy_MouseKeyboard, Status(fixture.ViewModel, "Input"));
     }
 
     [TestMethod]

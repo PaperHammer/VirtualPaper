@@ -14,6 +14,15 @@
 
     <arc:ArcPageHost x:Name="MainHost">
         <Grid x:Name="Root">
+            <!-- 面板先进入自动化树，避免 WebView2 原生节点截断后续控件；视觉层级仍由 ZIndex 保持在上方 -->
+            <Grid x:Name="InputLayer" IsHitTestVisible="True" Canvas.ZIndex="1">
+                <comp:SlidingSidePanel x:Name="SidePanel" IsEnabled="False">
+                    <comp:SlidingSidePanel.PanelContent>
+                        <comp:DataConfig Payload="{x:Bind Payload}"/>
+                    </comp:SlidingSidePanel.PanelContent>
+                </comp:SlidingSidePanel>
+            </Grid>
+
             <WebView2 x:Name="Webview2"
                 AllowDrop="False"
                 IsHitTestVisible="False"
@@ -21,13 +30,6 @@
                 VerticalAlignment="Stretch"
                 NavigationCompleted="Webview2_NavigationCompleted"/>
 
-            <Grid x:Name="InputLayer" IsHitTestVisible="True">
-                <comp:SlidingSidePanel x:Name="SidePanel">
-                    <comp:SlidingSidePanel.PanelContent>
-                        <comp:DataConfig Payload="{x:Bind Payload}"/>
-                    </comp:SlidingSidePanel.PanelContent>
-                </comp:SlidingSidePanel>
-            </Grid>
         </Grid>
     </arc:ArcPageHost>
 </arc:ArcPage>

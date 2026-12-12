@@ -1,6 +1,9 @@
 name: Run project tests
 description: Run a prebuilt test project, validate its TRX report and upload the results.
 inputs:
+  nuget-cache-key:
+    description: Frozen cache key exported by the shared build before version patching
+    required: true
   job-id:
     description: Test job identifier from TestReportSupport.ps1
     required: true
@@ -19,11 +22,11 @@ runs:
     uses: actions/setup-dotnet@v6.1.0
     with:
       dotnet-version: 10.0.x
-  - name: Cache NuGet packages
-    uses: actions/cache@v6.1.0
+  - name: Restore NuGet packages
+    uses: actions/cache/restore@v6.1.0
     with:
       path: ~/.nuget/packages
-      key: nuget-${{ runner.os }}-${{ hashFiles('src/**/*.csproj', 'test/**/*.csproj', 'src/**/*.props') }}
+      key: ${{ inputs.nuget-cache-key }}
       restore-keys: nuget-${{ runner.os }}-
   - name: Run and validate tests
     id: tests

@@ -27,8 +27,38 @@ foreach ($text in @($workflow, $releaseWorkflow)) {
     $buildId = if ($isRelease) { 'build-release' } else { 'build-solution' }
     $artifactName = if ($isRelease) { 'build-release-output' } else { 'build-output' }
     $gates = @($metadata, $buildId)
+    $shaOutput = if ($isRelease) { 'main_sha' } else { 'test_sha' }
     Assert-JobNeeds $buildId @($metadata) $text
-    foreach ($id in @('package-exe', 'package-msix')) { Assert-JobNeeds $id $gates $text }
+    $build = Get-WorkflowJob $buildId $text
+    $cacheKeyStep = [regex]::Match($build, '(?ms)^    - name: Freeze NuGet cache key\r?\n.*?(?=^    - name:|\z)')
+    $buildCache = [regex]::Match($build, '(?ms)^    - name: Cache NuGet packages\r?\n.*?(?=^    - name:|\z)')
+    if (-not $cacheKeyStep.Success -or -not $buildCache.Success -or
+        -not $cacheKeyStep.Value.Contains('id: nuget-cache-key') -or
+        -not $cacheKeyStep.Value.Contains('"key=$env:NUGET_CACHE_KEY" >> $env:GITHUB_OUTPUT') -or
+        -not $build.Contains('nuget_cache_key: ${{ steps.nuget-cache-key.outputs.key }}') -or
+        -not $buildCache.Value.Contains('key: ${{ steps.nuget-cache-key.outputs.key }}') -or
+        $cacheKeyStep.Index -ge $buildCache.Index -or
+        ($isRelease -and $cacheKeyStep.Index -ge $build.IndexOf('    - name: Set application version', [StringComparison]::Ordinal))) {
+        throw 'The shared build must freeze and export its NuGet cache key before restore and version patching.'
+    }
+    foreach ($input in @("'global.json'", "'src/**/*.targets'", "'!src/**/bin/**'", "'!src/**/obj/**'", "'!test/**/bin/**'", "'!test/**/obj/**'")) {
+        if (-not $cacheKeyStep.Value.Contains($input)) { throw "NuGet cache key omits an SDK/source input or generated-output exclusion: $input" }
+    }
+    Assert-JobNeeds 'workflow-contracts' @($metadata) $text
+    $contracts = Get-WorkflowJob 'workflow-contracts' $text
+    if (-not $contracts.Contains('./.github/scripts/validate-test-workflow.ps1') -or
+        -not $contracts.Contains('name: Check out source') -or
+        -not $contracts.Contains('ref: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}') -or
+        (Get-WorkflowJob $buildId $text).Contains('name: Check workflow contracts')) {
+        throw 'Workflow contracts must run against the same source in parallel with compilation.'
+    }
+    foreach ($id in @('package-exe', 'package-msix')) {
+        Assert-JobNeeds $id $gates $text
+        $packageUpload = [regex]::Match((Get-WorkflowJob $id $text), '(?ms)^    - name: Upload ' + $id + '\r?\n.*?(?=^    - name:|\z)')
+        if (-not $packageUpload.Success -or -not $packageUpload.Value.Contains('compression-level: 0')) {
+            throw 'Already compressed EXE/MSIX packages must not be recompressed during artifact upload.'
+        }
+    }
     $msix = Get-WorkflowJob 'package-msix' $text
     $cache = [regex]::Match($msix, '(?ms)^    - name: Cache NuGet packages\r?\n.*?(?=^    - name:|\z)')
     $checkoutIndex = $msix.IndexOf('    - name: Check out source', [StringComparison]::Ordinal)
@@ -54,7 +84,9 @@ foreach ($text in @($workflow, $releaseWorkflow)) {
         Assert-JobNeeds $spec.Id $gates $text
         $job = Get-WorkflowJob $spec.Id $text
         if ($job -match '(?m)^    if:' -or -not $job.Contains('uses: ./test/actions/run-project') -or
-            -not $job.Contains("name: $artifactName") -or -not $job.Contains("require-complete-execution: 'true'")) {
+            -not $job.Contains('nuget-cache-key: ${{ needs.' + $buildId + '.outputs.nuget_cache_key }}') -or
+            -not $job.Contains("name: $artifactName-sources") -or
+            -not $job.Contains("name: $artifactName-$($spec.Id)") -or -not $job.Contains("require-complete-execution: 'true'")) {
             throw 'Project jobs must reuse the fixed build in parallel with packaging and reject skipped tests.'
         }
     }
@@ -108,7 +140,7 @@ foreach ($text in @($workflow, $releaseWorkflow)) {
     $tests = @('test-exe-acceptance', 'test-msix-acceptance')
     foreach ($channel in @('exe', 'msix')) {
         $id = "test-$channel-acceptance"
-        Assert-JobNeeds $id ($gates + @("package-$channel", 'tests-passed')) $text
+        Assert-JobNeeds $id ($gates + @('workflow-contracts', "package-$channel", 'tests-passed')) $text
         $job = Get-WorkflowJob $id $text
         $shaOutput = if ($isRelease) { 'main_sha' } else { 'test_sha' }
         $sourceInput = 'source-sha: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}'
@@ -120,15 +152,26 @@ foreach ($text in @($workflow, $releaseWorkflow)) {
         }
     }
     $build = Get-WorkflowJob $buildId $text
-    foreach ($hostPath in @('test/VirtualPaper.UIOperationTest/bin/x64/Release/', 'test/VirtualPaper.InstallerTest/bin/Release/', 'test/actions/run-project/action.yml')) {
-        if (-not $build.Contains($hostPath)) { throw "Shared build omits $hostPath" }
+    if (-not $build.Contains('uses: ./.github/actions/publish-build') -or -not $build.Contains("name: $artifactName")) {
+        throw 'The single Release build must publish consumer-specific artifacts.'
     }
     if ($build -match 'dotnet test |node .github/scripts/test-') { throw 'Application tests must remain independent of the build.' }
     $summary = Get-WorkflowJob 'summarize-tests' $text
-    Assert-JobNeeds 'summarize-tests' ($gates + @('package-exe', 'package-msix', 'packages-ready', 'tests-passed') + $tests) $text
+    Assert-JobNeeds 'summarize-tests' ($gates + @('workflow-contracts', 'package-exe', 'package-msix', 'packages-ready', 'tests-passed') + $tests) $text
     if (-not $summary.Contains('./test/Summarize-PipelineTests.ps1') -or -not $summary.Contains('${{ toJSON(needs) }}') -or
         -not $summary.Contains('pattern: test-results-*') -or -not $summary.Contains('-AllowUIFailure')) {
         throw 'Summary must require raw reports and package identities while allowing reported extended UI failures.'
+    }
+    $summaryUpload = [regex]::Match($summary, '(?ms)^    - name: Upload test summary\r?\n.*?(?=^    - name:|\z)').Value
+    if (-not $summaryUpload.Contains('TestResults/pipeline-summary.json') -or
+        -not $summaryUpload.Contains('TestResults/pipeline-summary.md') -or
+        $summaryUpload -match '(?m)^        path: TestResults/\s*$') {
+        throw 'Summary must retain its results and original-artifact index without re-uploading all diagnostics.'
+    }
+    if (-not (Get-WorkflowJob 'package-exe' $text).Contains("name: $artifactName-product") -or
+        -not $msix.Contains("name: $artifactName-product") -or -not $msix.Contains("name: $artifactName-msix") -or
+        -not (Get-WorkflowJob 'test-artifacts' $text).Contains("name: $artifactName-product")) {
+        throw 'Packaging and artifact tests must consume the original product payload; MSIX also needs its compilation inputs.'
     }
     foreach ($id in @('package-msix', 'test-msix-acceptance')) {
         $job = Get-WorkflowJob $id $text
@@ -154,7 +197,7 @@ foreach ($jobId in @('smoke', 'ui')) {
         $acceptance -notmatch '(?m)^    runs-on: windows-latest\s*$' -or
         -not $acceptance.Contains("`$env:RUNNER_ENVIRONMENT -cne 'github-hosted'") -or
         -not $acceptance.Contains('ref: ${{ inputs.source-sha }}') -or
-        -not $acceptance.Contains('name: ${{ inputs.build-artifact }}') -or
+        -not $acceptance.Contains('name: ${{ inputs.build-artifact }}-acceptance') -or
         -not $acceptance.Contains('name: package-${{ inputs.channel }}') -or
         -not $acceptance.Contains('Get-PackageArtifact "PackageArtifacts/$env:CHANNEL/package.json" $env:CHANNEL $env:SOURCE_SHA')) {
         throw 'Smoke and UI must run independently on fresh hosted VMs and validate the same frozen source/build/package.'
@@ -241,7 +284,23 @@ foreach ($artifact in @('installer', 'ui-operation', 'msix-smoke', 'msix-ui')) {
         throw 'Both raw smoke/UI uploads remain required, including when the extended UI run fails.'
     }
 }
-foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPackageWorkflow, $action)) {
+if (-not $action.Contains('uses: actions/cache/restore@') -or
+    -not $action.Contains('key: ${{ inputs.nuget-cache-key }}') -or
+    $action.Contains('uses: actions/cache@') -or $action.Contains('uses: actions/cache/save@') -or $action.Contains('hashFiles(')) {
+    throw 'Project consumers must restore the frozen build cache without recomputing its key or saving duplicate caches.'
+}
+$publisher = Get-Content -LiteralPath (Join-Path $repositoryRoot '.github/actions/publish-build/action.yml') -Raw
+if (-not $publisher.Contains('./test/Export-BuildArtifacts.ps1') -or
+    -not $publisher.Contains("if: inputs.include-msix == 'true'")) {
+    throw 'Build publication must partition the fixed outputs and honor the selected MSIX channel.'
+}
+foreach ($consumer in @('sources', 'product', 'acceptance', 'msix') + $specs.Id) {
+    $name = 'name: ${{ inputs.name }}-' + $consumer
+    $path = "path: TestResults/BuildArtifacts/$consumer/"
+    if ([regex]::Matches($publisher, '(?m)^      ' + [regex]::Escape($name) + '\s*$').Count -ne 1 -or
+        -not $publisher.Contains($path)) { throw "Missing or duplicate build consumer: $consumer" }
+}
+foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPackageWorkflow, $action, $publisher)) {
     foreach ($upload in [regex]::Matches($text, '(?ms)uses: actions/upload-artifact@[^\s]+\r?\n.*?(?=^ {2,4}- |^  [\w-]+:|\z)')) {
         if ($upload.Value -notmatch '(?m)^\s+overwrite:\s*true\s*$') { throw 'Artifact uploads must allow retry.' }
     }
@@ -252,7 +311,7 @@ if ($releaseWorkflow -match 'force-with-lease|reset --hard') { throw 'Release sy
 if (-not $action.Contains('-RequireCompleteExecution:')) { throw 'Project gates must reject skipped tests.' }
 $summary = Get-WorkflowJob 'summarize-tests'
 $statusExpression = [regex]::Match($summary, '(?s)const passed = (.*?);').Groups[1].Value
-@{ Expression = $statusExpression; Required = @('validate-pr', 'build-solution', 'packages-ready', 'tests-passed', 'package-exe', 'package-msix') + @('test-exe-acceptance', 'test-msix-acceptance') } |
+@{ Expression = $statusExpression; Required = @('validate-pr', 'build-solution', 'workflow-contracts', 'packages-ready', 'tests-passed', 'package-exe', 'package-msix') + @('test-exe-acceptance', 'test-msix-acceptance') } |
     ConvertTo-Json -Compress | & node -e @'
 const fs = require('fs');
 const f = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));

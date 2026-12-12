@@ -46,12 +46,22 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 
 两个主入口中相同阶段使用一致的显示名称，包括 `Build Release` 和 `Test Summary`。 Windows 和 Ubuntu 的 run 块均默认使用 PowerShell（`pwsh`），包括打包门禁和汇总。
 
-1. 校验 PR，固定源码 SHA 和版本；Pre-release 另行固定本次发布的渠道选择。使用 Visual Studio MSBuild 与解决方案 Any CPU 映射，完整构建一次 Release，包含两个测试宿主。
+1. 校验 PR，固定源码 SHA 和版本；Pre-release 另行固定本次发布的渠道选择。`workflow-contracts` 与编译并行，失败仍阻止安装验收和发布。使用 Visual Studio MSBuild 与解决方案 Any CPU 映射，完整构建一次 Release，包含两个测试宿主。
 2. `package-exe`、`package-msix` 与项目测试并行，消费同一构建。EXE 使用 Inno Setup 6.7.1，MSIX 在独立目录发布自包含程序，不能改变 EXE 输出。`packages-ready` 在最终汇总时要求选中的包全部生成成功，不再阻挡各渠道验收。
-3. Release 构建完成后，九组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出九组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖九组任务，仍校验原始报告。各渠道验收只等待自己的包和 `tests-passed`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
+3. Release 构建完成后，九组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出九组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖九组任务，仍校验原始报告。各渠道验收只等待自己的包、`tests-passed` 和 `workflow-contracts`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
 4. `test-exe-acceptance`、`test-msix-acceptance` 调用同一个 `package-acceptance.yml` 模板，每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四个 job 并行使用独立的全新 GitHub-hosted Windows VM。每个 job 自行检出同一固定源码、下载并核验对应构建与安装包、安装及卸载，分别保留报告。
 5. `Summarize-PipelineTests.ps1` 校验两个汇总关卡、各项目及选中渠道的任务结果和原始冒烟/UI 报告（每渠道两份）、TRX/覆盖率、安装生命周期、真实 UI、源码 SHA 和包哈希。包校验、项目测试和冒烟失败／跳过，身份不符或上传／报告缺失仍阻塞。两个工作流仅允许扩展 UI 运行失败及合法的环境跳过；记录真实步骤结果，继续显示 Failed／Skipped，不伪装为通过。未选择商店渠道显示 `NotSelected`，不能算测试通过。
 6. Pre-merge 在 PR head 回写 `pre-merge-check`。Pre-release 验收通过后仅在 main 提交一次产品版本，再将该 main 合回 dev，原子推送两分支。随后 `Draft Release (GitHub)` 和选中的 `Draft Release (Microsoft Store)` 并行执行，互不依赖；一路草稿失败不会阻止另一路执行。最后汇总两者结果。
+
+共享构建通过 `.github/actions/publish-build` 按消费者发布产物：`-sources` 保留受版本控制的源码／测试入口，`-product` 是普通 Release 载荷，`-acceptance` 只含两个测试宿主及内置壁纸基线，`-test-*` 只含对应项目的运行输出和还原元数据。项目测试下载源码及自己的输出，Artifact Tests 另取产品基线；EXE 打包只取产品载荷，MSIX 另取 `-msix` 依赖输出及当前 Release 中间文件（包括引用程序集和生成的 WinUI 内容），仍重新生成各进程中间文件。安装验收只下载工具并运行已安装 Core。EXE-only 发布不导出 MSIX 专用输入。`test/Export-BuildArtifacts.ps1` 输出各份文件数／字节数，拒绝缺失输出或复用已有目标目录。
+
+Summary 仍下载并验证全部原始报告和所选包，仅上传 `pipeline-summary.json` 与 `pipeline-summary.md`，其中保留原始报告产物名称及本轮链接。原截图／日志继续保留在各 job 的产物中，沿用原有保留期，不再由 Summary 重复上传。
+
+暂存时复制受版本控制的源码快照，只读构建输出使用同盘硬链接，避免额外占用一整份构建的磁盘空间。上传内容仍是普通文件字节，各下游 job 独立运行。
+
+公共源码不含 ML 的 `.onnx` 权重及外部 `.onnx.data` 数据，模型仍完整保留在产品和相关测试运行输出中；源码元数据和测试素材保留。已经压缩的 EXE／MSIX 成品上传采用 `compression-level: 0`，构建产物和诊断文本沿用原压缩策略。
+
+构建在检出后、还原及 Pre-release 改写版本前固定共享 NuGet key，包含 SDK、项目／props／targets 和根目录 NuGet 配置，排除生成的 bin/obj。九组项目测试通过构建输出接收同一个 key，仅使用 `actions/cache/restore`，不对下载的元数据或改写后的版本重新计算，也不重复保存缓存；共享缓存由构建任务写入，未命中时沿用前缀回退。
 
 MSIX 打包在检出源码后、下载构建产物前恢复 `~/.nuget/packages`，避免生成的 `bin/obj` 影响 key。独立的 `nuget-msix` 缓存 key 包含依赖文件、SDK 选择及 MSIX 发布配置，依次回退到旧 MSIX 缓存和共享构建缓存；未命中时仍正常执行 restore。
 

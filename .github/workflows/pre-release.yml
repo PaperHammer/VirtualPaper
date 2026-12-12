@@ -171,10 +171,28 @@ jobs:
         $manifest = New-ComponentManifest -BuildNumber $env:BUILD_NUMBER -PluginUpdate:($env:HAS_PLUGIN_UPDATE -eq 'true') -UpdatePlugins $plugins -Previous $baseline.manifest
         $json = $manifest | ConvertTo-Json -Depth 10 -Compress
         "app_comp_manifest=$json" >> $env:GITHUB_OUTPUT
+  workflow-contracts:
+    name: Workflow Contracts
+    runs-on: windows-latest
+    needs: prepare-metadata
+    steps:
+    - name: Check out source
+      uses: actions/checkout@v4
+      with:
+        ref: ${{ needs.prepare-metadata.outputs.main_sha }}
+        persist-credentials: false
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v6.1.0
+      with:
+        dotnet-version: 10.0.x
+    - name: Check workflow contracts
+      run: ./.github/scripts/validate-test-workflow.ps1
   build-release:
     name: Build Release
     runs-on: windows-latest
     needs: prepare-metadata
+    outputs:
+      nuget_cache_key: ${{ steps.nuget-cache-key.outputs.key }}
 
     steps:
     - name: Check out source
@@ -183,20 +201,22 @@ jobs:
         ref: ${{ needs.prepare-metadata.outputs.main_sha }}
         token: ${{ secrets.GITHUB_TOKEN }}
 
-    - name: Check workflow contracts
-      shell: pwsh
-      run: ./.github/scripts/validate-test-workflow.ps1
-
     - name: Set up .NET
       uses: actions/setup-dotnet@v6.1.0
       with:
         dotnet-version: '10.0.x'
 
+    - name: Freeze NuGet cache key
+      id: nuget-cache-key
+      env:
+        NUGET_CACHE_KEY: nuget-${{ runner.os }}-${{ hashFiles('src/**/*.csproj', 'test/**/*.csproj', 'src/**/*.props', 'src/**/*.targets', 'global.json', 'nuget.config', 'NuGet.Config', '!src/**/bin/**', '!src/**/obj/**', '!test/**/bin/**', '!test/**/obj/**') }}
+      run: '"key=$env:NUGET_CACHE_KEY" >> $env:GITHUB_OUTPUT'
+
     - name: Cache NuGet packages
       uses: actions/cache@v6.1.0
       with:
         path: ~/.nuget/packages
-        key: nuget-${{ runner.os }}-${{ hashFiles('src/**/*.csproj', 'test/**/*.csproj', 'src/**/*.props') }}
+        key: ${{ steps.nuget-cache-key.outputs.key }}
         restore-keys: nuget-${{ runner.os }}-
 
     - name: Set application version
@@ -225,20 +245,10 @@ jobs:
         Copy-Item "$env:RELEASE_BIN_DIR/app_comp_manifest.json" app_comp_manifest.json
 
     - name: Upload build output
-      uses: actions/upload-artifact@v7.0.2
+      uses: ./.github/actions/publish-build
       with:
-        overwrite: true
         name: build-release-output
-        path: |
-          src/
-          test/actions/run-project/action.yml
-          test/Run-ProjectTests.ps1
-          test/TestReportSupport.ps1
-          test/VirtualPaper.UIOperationTest/VirtualPaper.UIOperationTest.csproj
-          test/VirtualPaper.UIOperationTest/bin/x64/Release/
-          test/VirtualPaper.InstallerTest/VirtualPaper.InstallerTest.csproj
-          test/VirtualPaper.InstallerTest/bin/Release/
-        retention-days: 7
+        include-msix: ${{ needs.prepare-metadata.outputs.msstore_enabled }}
 
     - name: Upload component manifest
       uses: actions/upload-artifact@v7.0.2
@@ -260,7 +270,7 @@ jobs:
     - name: Download build output
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-product
         path: .
     - name: Install Inno Setup 6.7.1
       run: choco install innosetup --version=6.7.1 --no-progress -y
@@ -277,6 +287,7 @@ jobs:
       uses: actions/upload-artifact@v7.0.2
       with:
         overwrite: true
+        compression-level: 0
         name: package-exe
         path: dist/exe/
         if-no-files-found: error
@@ -304,7 +315,12 @@ jobs:
     - name: Download build output
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-product
+        path: .
+    - name: Download MSIX publishing inputs
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-msix
         path: .
     - name: Set up .NET
       uses: actions/setup-dotnet@v6.1.0
@@ -325,6 +341,7 @@ jobs:
       uses: actions/upload-artifact@v7.0.2
       with:
         overwrite: true
+        compression-level: 0
         name: package-msix
         path: |
           dist/msix/*.msix
@@ -356,14 +373,25 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-artifacts
+        path: .
+    - name: Download product baseline
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-product
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-artifacts
         require-complete-execution: 'true'
   test-core:
@@ -371,14 +399,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-core
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-core
         require-complete-execution: 'true'
   test-screensaver:
@@ -386,14 +420,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-screensaver
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-screensaver
         require-complete-execution: 'true'
   test-ui-logic:
@@ -406,10 +446,15 @@ jobs:
       with:
         ref: ${{ needs.prepare-metadata.outputs.main_sha }}
         persist-credentials: false
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-ui-logic
         path: .
     - name: Set up Node.js
       uses: actions/setup-node@v4
@@ -424,6 +469,7 @@ jobs:
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-ui-logic
         require-complete-execution: 'true'
   test-images:
@@ -431,14 +477,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-images
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-images
         require-complete-execution: 'true'
   test-web-backdrop:
@@ -446,14 +498,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-web-backdrop
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-web-backdrop
         require-complete-execution: 'true'
   test-ui-components:
@@ -461,14 +519,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-ui-components
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-ui-components
         require-complete-execution: 'true'
   test-ml:
@@ -476,14 +540,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-ml
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-ml
         require-complete-execution: 'true'
         include-ml-integration: 'true'
@@ -492,14 +562,20 @@ jobs:
     runs-on: windows-latest
     needs: [prepare-metadata, build-release]
     steps:
-    - name: Download build output
+    - name: Download source context
       uses: actions/download-artifact@v8.0.2
       with:
-        name: build-release-output
+        name: build-release-output-sources
+        path: .
+    - name: Download project output
+      uses: actions/download-artifact@v8.0.2
+      with:
+        name: build-release-output-test-shader
         path: .
     - name: Run project tests
       uses: ./test/actions/run-project
       with:
+        nuget-cache-key: ${{ needs.build-release.outputs.nuget_cache_key }}
         job-id: test-shader
         require-complete-execution: 'true'
   tests-passed:
@@ -523,7 +599,7 @@ jobs:
         }
   test-exe-acceptance:
     name: EXE Installed Acceptance
-    needs: [prepare-metadata, build-release, package-exe, tests-passed]
+    needs: [prepare-metadata, build-release, workflow-contracts, package-exe, tests-passed]
     uses: ./.github/workflows/package-acceptance.yml
     with:
       channel: exe
@@ -531,7 +607,7 @@ jobs:
       build-artifact: build-release-output
   test-msix-acceptance:
     name: MSIX Installed Acceptance
-    needs: [prepare-metadata, build-release, package-msix, tests-passed]
+    needs: [prepare-metadata, build-release, workflow-contracts, package-msix, tests-passed]
     if: needs.prepare-metadata.outputs.msstore_enabled == 'true'
     uses: ./.github/workflows/package-acceptance.yml
     with:
@@ -541,7 +617,7 @@ jobs:
   summarize-tests:
     name: Test Summary
     runs-on: ubuntu-latest
-    needs: [prepare-metadata, build-release, package-exe, package-msix, packages-ready, tests-passed, test-exe-acceptance, test-msix-acceptance]
+    needs: [prepare-metadata, build-release, workflow-contracts, package-exe, package-msix, packages-ready, tests-passed, test-exe-acceptance, test-msix-acceptance]
     if: always() && needs.prepare-metadata.result == 'success'
     outputs:
       ui_outcome: ${{ steps.reports.outputs.ui_outcome }}
@@ -583,7 +659,9 @@ jobs:
       with:
         overwrite: true
         name: release-test-summary
-        path: TestResults/
+        path: |
+          TestResults/pipeline-summary.json
+          TestResults/pipeline-summary.md
         if-no-files-found: warn
         retention-days: 30
 

@@ -605,7 +605,11 @@ Pre-merge 与 Pre-release 各自执行验收，发布不依赖之前的 Pre-merg
 
 CI SDK 配置、NuGet 缓存及产物上传/下载 action 内置 Node.js 24，要求 Actions Runner 至少 `2.327.1`，与本地/Web 脚本的 Node.js 设置独立。版本及摘要校验说明见[工作流指南](../.github/workflows/README.zh-CN.md)。
 
-共享 Release 构建完成后，CI 同时运行所选渠道打包及九组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总九组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包和 `tests-passed` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
+共享 Release 构建完成后，CI 同时运行所选渠道打包及九组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总九组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包、`tests-passed` 和并行的 `workflow-contracts` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
+
+工作流契约内的 `test/Test-BuildArtifactSupport.ps1` 使用隔离夹具验证不同目标框架、完整运行／还原数据、各测试项目隔离、已安装 Core 边界、缺失输入及重试／路径拒绝。共享发布器分开源码、普通产品载荷、MSIX 输入、项目运行输出和安装验收工具，各测试 job 不再下载所有项目的 bin/obj。本地项目入口及 no-build／报告门禁不变。Summary 仍验证原始产物，仅上传 JSON／Markdown 和原报告索引，诊断附件保留在原上传中。
+
+公共源码省略 ML 权重及外部模型数据，同一契约验证推理运行输出仍完整保留二者。项目测试只恢复构建固定的 NuGet key，不对生成元数据重新计算，也不重复保存缓存。EXE／MSIX 成品上传不重复压缩，原始报告沿用既有压缩和保留期。
 
 仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 

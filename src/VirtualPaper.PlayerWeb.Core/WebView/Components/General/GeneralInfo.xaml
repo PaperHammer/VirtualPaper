@@ -40,6 +40,20 @@
                     </ItemsRepeater>
                 </Grid>
 
+                <Grid ColumnSpacing="0"
+                    Visibility="{x:Bind _viewModel.IsAuthorListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock l:Uids.Uid="Ui_WebBackdrop_Author_Text"
+                        Style="{StaticResource BodyTextBlockStyle}"/>
+                    <TextBlock Grid.Column="1" Text=": " Style="{StaticResource BodyTextBlockStyle}"/>
+                    <TextBlock Grid.Column="2" Text="{x:Bind _viewModel.AuthorDisplayText, Mode=OneWay}"
+                        TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}"/>
+                </Grid>
+
                 <TextBlock x:Name="publishDateText" 
                     Visibility="{x:Bind _viewModel.IsPublishDateVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
                     HorizontalAlignment="Right"
@@ -118,29 +132,6 @@
                             Style="{StaticResource BodyTextBlockStyle}" />
                     </StackPanel>
                 </StackPanel>
-                <Grid Visibility="{x:Bind _viewModel.IsAuthorListVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
-                    HorizontalAlignment="Right">
-                    <ItemsView ItemsSource="{x:Bind _viewModel.AuthorList, Mode=OneWay}" SelectionMode="None">
-                        <ItemsView.Layout>
-                            <LinedFlowLayout
-                                ItemsStretch="Fill"
-                                LineSpacing="3"
-                                MinItemSpacing="10"/>
-                        </ItemsView.Layout>
-                        <ItemsView.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <ItemContainer>
-                                    <Grid>
-                                        <TextBlock
-                                            Text="{x:Bind}"
-                                            Style="{StaticResource BodyTextBlockStyle}"
-                                            HorizontalTextAlignment="Center"/>
-                                    </Grid>
-                                </ItemContainer>
-                            </DataTemplate>
-                        </ItemsView.ItemTemplate>
-                    </ItemsView>
-                </Grid>
 
             </StackPanel>
         </ScrollViewer>

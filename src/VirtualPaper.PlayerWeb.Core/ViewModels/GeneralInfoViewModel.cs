@@ -71,8 +71,10 @@ namespace VirtualPaper.PlayerWeb.Core.ViewModels {
         private List<string> _authorList = [];
         public List<string> AuthorList {
             get => _authorList;
-            private set { _authorList = value; OnPropertyChanged(); }
+            private set { _authorList = value; OnPropertyChanged(); OnPropertyChanged(nameof(AuthorDisplayText)); }
         }
+
+        public string AuthorDisplayText => string.Join("; ", AuthorList);
 
         private List<string> _tagList = [];
         public List<string> TagList {

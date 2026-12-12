@@ -27,6 +27,16 @@ public class GeneralInfoViewModelTests {
     }
 
     [TestMethod]
+    public void Authors_DisplayAsSemicolonSeparatedNames_WithoutChangingMetadata() {
+        var data = new WpBasicData { Authors = " Alice ;; Bob ; " };
+        var model = new GeneralInfoViewModel(data);
+
+        Assert.AreEqual("Alice; Bob", model.AuthorDisplayText);
+        Assert.IsTrue(model.IsAuthorListVisible);
+        Assert.AreEqual(" Alice ;; Bob ; ", data.Authors);
+    }
+
+    [TestMethod]
     public void UpdatingTheExistingInformationModel_NotifiesBindings_AndClearsRemovedContent() {
         var data = new WpBasicData { Title = "Before", Desc = "Description", Authors = "Author", Tags = "Source" };
         var model = new GeneralInfoViewModel(data, ["Personal"]);
@@ -40,6 +50,8 @@ public class GeneralInfoViewModelTests {
         Assert.IsFalse(model.IsTagListVisible);
         Assert.IsEmpty(model.TagList);
         Assert.IsEmpty(model.AuthorList);
+        Assert.AreEqual("", model.AuthorDisplayText);
+        CollectionAssert.Contains(changed, nameof(model.AuthorDisplayText));
         CollectionAssert.Contains(changed, nameof(model.TagList));
         CollectionAssert.Contains(changed, nameof(model.IsTagListVisible));
         CollectionAssert.Contains(changed, nameof(model.Title));

@@ -1,1 +1,1 @@
-define("vs/language/json/monaco.contribution",["exports","../../editor.api-CAe2ycGC","../../monaco.contribution-BSkbIEql"],(function(e,t,o){"use strict";e.getWorker=o.getWorker,e.jsonDefaults=o.jsonDefaults,Object.defineProperty(e,Symbol.toStringTag,{value:"Module"})}));
+define("vs/language/json/monaco.contribution",["exports","../../editor.api-BG5f_fKX","../../monaco.contribution-Bp3JwBOa"],(function(e,t,o){"use strict";e.getWorker=o.getWorker,e.jsonDefaults=o.jsonDefaults,Object.defineProperty(e,Symbol.toStringTag,{value:"Module"})}));

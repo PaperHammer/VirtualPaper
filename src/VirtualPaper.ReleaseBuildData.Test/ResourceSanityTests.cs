@@ -1,6 +1,7 @@
 using System.Resources;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace VirtualPaper.ReleaseBuildData.Test {
@@ -40,6 +41,24 @@ namespace VirtualPaper.ReleaseBuildData.Test {
         }
 
         // ── UI Plugin 资源文件 ────────────────────────────────────────────────
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        public void Plugin_UI_Monaco_ContainsPatchedSanitizerMatchingItsMetadata() {
+            string root = Path.Combine(PluginsDir, "UI", "WebBackdrop", "Assets", "monaco-editor");
+            using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "package.json")));
+            string expected = package.RootElement.GetProperty("dependencies").GetProperty("dompurify").GetString()!;
+            Assert.IsTrue(Version.Parse(expected) >= new Version(3, 5, 0), "DOMPurify must cover the template-sanitization advisories.");
+
+            // 检查实际净化器初始化代码，不能只改版本声明，也不能残留旧的哈希文件
+            var bundled = new List<string>();
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "min"), "*.js", SearchOption.AllDirectories)) {
+                foreach (Match match in Regex.Matches(File.ReadAllText(file), @"\.version=""([^""]+)"",\w+\.removed=\[\]"))
+                    bundled.Add(match.Groups[1].Value);
+            }
+            Assert.HasCount(1, bundled, "Expected one sanitizer runtime without stale bundled copies.");
+            Assert.AreEqual(expected, bundled[0], "The packaged JavaScript must match its DOMPurify declaration.");
+        }
 
         [TestMethod]
         [TestCategory("ReleaseBuild")]

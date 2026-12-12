@@ -122,6 +122,8 @@ namespace VirtualPaper.GrpcServers {
             _userSetting.Settings.AppName = request.AppName;
             _userSetting.Settings.AppVersion = request.AppVersion;
             _userSetting.Settings.IsFirstRun = request.IsFirstRun;
+            // 旧客户端或其他页面的旧快照不能清除一次性导入标记
+            _userSetting.Settings.WindowsWallpapersImportAttempted |= request.WindowsWallpapersImportAttempted;
             if (request.HasRemindUnpreservedIntelligentResults) {
                 _userSetting.Settings.RemindUnpreservedIntelligentResults = request.RemindUnpreservedIntelligentResults;
             }

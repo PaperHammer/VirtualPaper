@@ -56,6 +56,11 @@ namespace VirtualPaper.Common {
             /// 壁纸存储目录
             /// </summary>
             public static string LibraryDir => Path.Combine(AppDataDir, "Library");
+            public static string WindowsWallpapersDir => Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "Wallpaper");
+            public static string WindowsTouchKeyboardWallpapersDir => Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "touchkeyboard");
+            public static string WindowsWallpaperSpotlightDir => Path.Combine(WindowsWallpapersDir, "Spotlight");
 
             public static string GetBuiltInWallpapersDir(string wallpaperDir) {
                 string libraryRoot = string.IsNullOrWhiteSpace(wallpaperDir)

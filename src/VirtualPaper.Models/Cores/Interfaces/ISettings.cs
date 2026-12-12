@@ -20,6 +20,8 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         bool IsUpdated { get; set; }
         bool IsAutoStart { get; set; }
         bool IsFirstRun { get; set; }
+        /// <summary>已自动触发过 Windows 自带壁纸导入，取消或升级后也不再触发</summary>
+        bool WindowsWallpapersImportAttempted { get; set; }
         bool NavigationAnimationsEnabled { get; set; }
         bool UiHardwareAccelerationEnabled { get; set; }
         bool RemindUnpreservedIntelligentResults { get; set; }

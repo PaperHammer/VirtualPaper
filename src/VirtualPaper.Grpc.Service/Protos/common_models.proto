@@ -158,6 +158,7 @@ message Grpc_SettingsData {
     Grpc_ScreenSaverOverlay screen_saver_overlay = 39;
     // Readable in general settings; only SystemAudio.SetEnabled changes consent.
     optional bool system_audio_capture_enabled = 40;
+    optional bool windows_wallpapers_import_attempted = 41;
 }
 
 message Grpc_ScreenSaverOverlay {

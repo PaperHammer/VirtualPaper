@@ -184,7 +184,9 @@ For bug reports, include your VirtualPaper version, Windows version, steps to re
 
 ### Contribute
 
-See the [developer documentation](doc/README.md), [testing guide](test/README.md), and [workflow guide](.github/workflows/README.md). AI contributors can start with [AGENTS.md](AGENTS.md). Open pull requests against `dev`; discuss larger changes in an issue first.
+Start with the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). See the [developer documentation](doc/README.md), [testing guide](test/README.md), and [workflow guide](.github/workflows/README.md). AI contributors can start with [AGENTS.md](AGENTS.md). Open pull requests against `dev`; discuss larger changes in an issue first.
+
+Report security vulnerabilities through the [security policy](SECURITY.md).
 
 ## Made possible by open source
 

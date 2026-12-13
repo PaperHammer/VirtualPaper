@@ -1,6 +1,7 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'UIOperationTestSupport.ps1')
 . (Join-Path $PSScriptRoot 'CIUiDisplay.ps1')
+& (Join-Path $PSScriptRoot 'Test-UIHostDiagnostics.ps1')
 
 function Assert-Equal($Actual, $Expected, $Message) {
     if ($Actual -cne $Expected) { throw "$Message (expected=$Expected, actual=$Actual)" }

@@ -108,8 +108,21 @@ public partial class App : Application {
             UiAnimation.Initialize(true);
             await LanguageUtil.InitializeLocalizerForUnpackaged("en-US");
             _window = new Window { Title = "VirtualPaper UI operation tests" };
+            UiTestContext.InitializeHostWindow(_window);
             string progressPath = Path.GetFullPath(commandLine[2]) + ".progress.log";
             Directory.CreateDirectory(Path.GetDirectoryName(progressPath)!);
+            try {
+                using var process = Process.GetCurrentProcess();
+                var xaml = process.Modules.Cast<ProcessModule>().FirstOrDefault(module => module.ModuleName == "Microsoft.UI.Xaml.dll");
+                File.WriteAllText(Path.GetFullPath(commandLine[2]) + ".runtime.json", JsonSerializer.Serialize(new {
+                    ProcessId = process.Id,
+                    Framework = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                    OS = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+                    XamlPath = xaml?.FileName, XamlVersion = xaml?.FileVersionInfo.FileVersion,
+                    RuntimeDirectoryOverride = Environment.GetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY")
+                }, new JsonSerializerOptions { WriteIndented = true }));
+            }
+            catch (Exception ex) { File.AppendAllText(progressPath, $"{DateTimeOffset.Now:O} Runtime snapshot: {ex}{Environment.NewLine}"); }
             // Keep the same UI thread and window alive; each case owns its page and files.
             foreach (var testCase in cases) {
                 File.AppendAllText(progressPath, $"{DateTimeOffset.Now:O} BEGIN {testCase.Name}{Environment.NewLine}");
@@ -117,7 +130,7 @@ public partial class App : Application {
                 string? error = null;
                 Dictionary<string, object?> evidence = [];
                 try {
-                    using var context = new UiTestContext(_window);
+                    using var context = new UiTestContext(_window, progressPath);
                     evidence = context.Evidence;
                     await testCase.Run(context);
                 }

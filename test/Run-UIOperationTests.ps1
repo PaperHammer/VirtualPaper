@@ -37,6 +37,7 @@ if ($DataRoot) {
 if ($Suite -eq 'Extended' -and -not $PSBoundParameters.ContainsKey('TimeoutSeconds')) { $TimeoutSeconds = 900 }
 . (Join-Path $PSScriptRoot 'UIOperationTestSupport.ps1')
 . (Join-Path $PSScriptRoot 'CIUiDisplay.ps1')
+. (Join-Path $PSScriptRoot 'UIHostDiagnostics.ps1')
 $projectPath = Join-Path $PSScriptRoot 'VirtualPaper.UIOperationTest/VirtualPaper.UIOperationTest.csproj'
 $repositoryRoot = Split-Path -Parent $PSScriptRoot
 $reportFullPath = [IO.Path]::GetFullPath($ReportPath)
@@ -141,7 +142,9 @@ if ($PackageFullName) {
     [void]$startInfo.Environment.Remove('VIRTUALPAPER_TEST_ACTIVATION_RESUMER')
 }
 $process = $null
+$hostDiagnostics = $null
 try {
+    $hostDiagnostics = Start-CIUIHostDiagnostics $PackageFullName $targetExe $artifactPath
     $process = [Diagnostics.Process]::Start($startInfo)
     $runTimer = [Diagnostics.Stopwatch]::StartNew()
     while (-not $process.WaitForExit(1000)) {
@@ -181,9 +184,12 @@ catch {
     throw
 }
 finally {
-    if ($null -ne $process) {
-        if (-not $process.HasExited) { $process.Kill($true); $process.WaitForExit(5000) | Out-Null }
-        $process.Dispose()
+    try {
+        if ($null -ne $process -and -not $process.HasExited) { $process.Kill($true); $process.WaitForExit(5000) | Out-Null }
+    }
+    finally {
+        Complete-CIUIHostDiagnostics $hostDiagnostics $process
+        if ($null -ne $process) { $process.Dispose() }
     }
     # Preserve only this isolated run's logs/config for diagnostics, then remove its temporary root.
     if (Test-Path -LiteralPath (Join-Path $sessionRoot 'logs')) {

@@ -20,6 +20,7 @@ namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class GeneralEffectTests {
     public static async Task EditRestoreSaveAndReopenAsync(UiTestContext context, RuntimeType runtime) {
+        context.RecordStep($"GeneralEffect {runtime}: prepare parameters");
         var properties = EffectPresets.Defaults(runtime);
         if (runtime == RuntimeType.RImage) {
             properties.Remove(nameof(Picture3DCostumize.Parallax));
@@ -51,6 +52,7 @@ internal static class GeneralEffectTests {
         var atmosphere = groups.Single(group => group.Name == "AtmosphereOptions");
 
         for (int i = 0; i < 5; i++) {
+            context.RecordStep($"GeneralEffect {runtime}: restore iteration {i + 1}");
             var slider = await OpenIntensityAsync(context, atmosphere);
             Pattern<IRangeValueProvider>(slider, PatternInterface.RangeValue).SetValue(75);
             await context.WaitAsync(() => effects.Intensity == 75);
@@ -66,12 +68,18 @@ internal static class GeneralEffectTests {
             Check(groups.All(group => panel.Children.Contains(group)), "A flyout detached after restore");
         }
 
+        context.RecordStep($"GeneralEffect {runtime}: preset trial");
         await VerifyPresetTrialAsync(context, page, effects, args);
+        context.RecordStep($"GeneralEffect {runtime}: atmosphere choices");
         await VerifyNewAtmosphereChoicesAsync(context, atmosphere, effects);
+        context.RecordStep($"GeneralEffect {runtime}: spectrum");
         await VerifySpectrumAsync(context, page, groups.Single(group => group.Name == "SpectrumOptions"));
-        if (runtime == RuntimeType.RImage3D)
+        if (runtime == RuntimeType.RImage3D) {
+            context.RecordStep("GeneralEffect RImage3D: depth controls");
             await VerifyDepthOfFieldAsync(context, groups.Single(group => group.Name == "DepthOfFieldOptions"), effects);
+        }
 
+        context.RecordStep($"GeneralEffect {runtime}: save and reopen");
         var edited = await OpenIntensityAsync(context, atmosphere);
         Pattern<IRangeValueProvider>(edited, PatternInterface.RangeValue).SetValue(71);
         await context.WaitAsync(() => effects.Intensity == 71);
@@ -108,6 +116,7 @@ internal static class GeneralEffectTests {
                 && (double)saved["DepthOfFieldRange"]!["Value"]! == 10,
                 "Reopened UI did not retain depth-of-field parameters");
         }
+        context.RecordStep($"GeneralEffect {runtime}: localized layouts");
         await VerifyLocalizedOptionsAsync(context, payload, runtime);
     }
 
@@ -123,6 +132,7 @@ internal static class GeneralEffectTests {
                     var groups = ((StackPanel)page.FindName("skPanel")).Children.OfType<DropDownButton>()
                         .Where(group => group.Name is "AtmosphereOptions" or "SpectrumOptions" or "DepthOfFieldOptions");
                     foreach (var group in groups) {
+                        context.RecordStep($"GeneralEffect {runtime}: {locale} {theme} {group.Name}");
                         group.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
                         await context.WaitForLayoutAsync();
                         Pattern<IExpandCollapseProvider>(group, PatternInterface.ExpandCollapse).Expand();

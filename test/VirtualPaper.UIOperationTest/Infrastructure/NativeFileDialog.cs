@@ -113,8 +113,8 @@ internal static class NativeFileDialog {
         int actionId = path == null ? 2 : 1;
         InvokeAction(pickerWindow, actionId, () => {
             trace($"Action {actionId} submitted; waiting for the native picker to close.");
-            // Keep the pointer over the submitted control until Shell consumes
-            // the real click. A missing/replaced UIA provider is not success.
+            // Observe the actual dialog closing, not just successful submission.
+            // A missing/replaced UIA provider is not success.
             UiOperationWait.Until(() => !IsWindow(pickerWindow) || !IsWindowVisible(pickerWindow), closed => closed,
                 $"Native picker action {actionId} (hwnd={pickerWindow})", timeout: TimeSpan.FromSeconds(5));
         });
@@ -136,10 +136,14 @@ internal static class NativeFileDialog {
             $"Ready native picker action {actionId}", IsTransientProviderError)!;
         nint button = open.Current.NativeWindowHandle;
         if (button != 0 && open.Current.ClassName == "Button" && GetDlgCtrlID(button) == actionId) {
-            // A real click transfers focus out of the filename edit and lets
-            // Shell commit its value. It also avoids synchronous UIA/COM calls
-            // inside the native Save handler on Windows Server.
-            ApplicationUi.ClickPointerElement(pickerWindow, open, afterInput);
+            Check(GetAncestor(button, 2) == pickerWindow, "The native action no longer belongs to this picker");
+            using var foreground = ApplicationUi.Foreground(pickerWindow);
+            Check(SetForegroundWindow(pickerWindow) || GetForegroundWindow() == pickerWindow, "Could not activate the owned native picker");
+            // BM_CLICK uses the native button's own handler. Posting avoids a
+            // synchronous UIA/COM call blocking inside Shell's modal Save handler.
+            // Some native buttons have no UIA focus support; activation does not require it.
+            Check(PostMessage(button, ButtonClick, 0, 0), "Could not submit the owned native picker action: " + Marshal.GetLastWin32Error());
+            afterInput?.Invoke();
         }
         else {
             ((InvokePattern)open.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
@@ -207,4 +211,9 @@ internal static class NativeFileDialog {
     [DllImport("user32.dll")] private static extern int GetDlgCtrlID(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindow(nint hwnd);
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    private const uint ButtonClick = 0x00F5; // BM_CLICK
+    [DllImport("user32.dll", EntryPoint = "PostMessageW", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)] private static extern bool PostMessage(nint hwnd, uint message, nuint wParam, nint lParam);
 }

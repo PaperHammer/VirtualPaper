@@ -6,13 +6,13 @@ $repositoryRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 & (Join-Path $repositoryRoot 'test/Test-LegalDocuments.ps1')
 & (Join-Path $repositoryRoot 'test/Test-LocalizationResources.ps1')
 & (Join-Path $repositoryRoot 'test/Test-LocalizationResourceSupport.ps1')
-& (Join-Path $repositoryRoot 'test/Test-BuildArtifactSupport.ps1')
+& (Join-Path $repositoryRoot 'test/Test-AllProjectTests.ps1')
 . (Join-Path $repositoryRoot 'test/TestReportSupport.ps1')
 $workflow = Get-Content -LiteralPath (Join-Path $repositoryRoot '.github/workflows/pre-merge-check.yml') -Raw
 $releaseWorkflow = Get-Content -LiteralPath (Join-Path $repositoryRoot '.github/workflows/pre-release.yml') -Raw
 $acceptanceWorkflow = Get-Content -LiteralPath (Join-Path $repositoryRoot '.github/workflows/package-acceptance.yml') -Raw
 $manualPackageWorkflow = Get-Content -LiteralPath (Join-Path $repositoryRoot '.github/workflows/manual-package.yml') -Raw
-$action = Get-Content -LiteralPath (Join-Path $repositoryRoot 'test/actions/run-project/action.yml') -Raw
+$projectRunner = Get-Content -LiteralPath (Join-Path $repositoryRoot 'test/Run-AllProjectTests.ps1') -Raw
 $solution = Get-Content -LiteralPath (Join-Path $repositoryRoot 'src/VirtualPaper.sln') -Raw
 $installerRunner = Get-Content -LiteralPath (Join-Path $repositoryRoot 'test/Run-InstallerTests.ps1') -Raw
 $specs = @(Get-ProjectTestSpecs)
@@ -49,8 +49,9 @@ if (-not $storeDraft.Contains('name: store-materials') -or -not $storeDraft.Cont
     throw 'Store drafts must retain the exported listing and screenshot evidence.'
 }
 if (-not $releasePrepare.Contains('Assert-ReleaseTagAvailable') -or
-    -not (Get-WorkflowJob 'test-ui-logic' $releaseWorkflow).Contains('node .github/scripts/test-depth-player.cjs') -or
-    -not (Get-WorkflowJob 'test-ml' $releaseWorkflow).Contains("include-ml-integration: 'true'")) {
+    -not $projectRunner.Contains('node .github/scripts/test-depth-player.cjs') -or
+    -not $projectRunner.Contains('-RequireCompleteExecution') -or
+    -not (Get-WorkflowJob 'build-release' $releaseWorkflow).Contains("INCLUDE_ML_INTEGRATION: 'true'")) {
     throw 'Release must check conflicts before building and retain depth scripts and real model integration.'
 }
 $manifestDownload = [regex]::Match($releaseDraft, '(?ms)^    - name: Download component manifest\r?\n.*?(?=^    - name:|\z)').Value

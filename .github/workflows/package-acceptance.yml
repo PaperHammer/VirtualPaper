@@ -12,7 +12,7 @@ on:
         required: true
         type: string
       build-artifact:
-        description: 'Shared Release build artifact prefix'
+        description: 'Installed acceptance tools artifact prefix'
         required: true
         type: string
     outputs:
@@ -55,7 +55,7 @@ jobs:
       with:
         ref: ${{ inputs.source-sha }}
         persist-credentials: false
-    - name: Download build output
+    - name: Download installed acceptance tools
       uses: actions/download-artifact@v8.0.2
       with:
         name: ${{ inputs.build-artifact }}-acceptance
@@ -141,7 +141,7 @@ jobs:
       with:
         ref: ${{ inputs.source-sha }}
         persist-credentials: false
-    - name: Download build output
+    - name: Download installed acceptance tools
       uses: actions/download-artifact@v8.0.2
       with:
         name: ${{ inputs.build-artifact }}-acceptance

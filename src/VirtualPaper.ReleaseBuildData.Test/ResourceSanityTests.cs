@@ -47,6 +47,8 @@ namespace VirtualPaper.ReleaseBuildData.Test {
         public void Plugin_UI_Monaco_ContainsPatchedSanitizerMatchingItsMetadata() {
             string root = Path.Combine(PluginsDir, "UI", "WebBackdrop", "Assets", "monaco-editor");
             using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "package.json")));
+            Assert.IsFalse(package.RootElement.TryGetProperty("scripts", out _), "The shipped Monaco manifest must not contain upstream build scripts.");
+            Assert.IsFalse(package.RootElement.TryGetProperty("devDependencies", out _), "The shipped Monaco manifest must not declare unused development dependencies.");
             string expected = package.RootElement.GetProperty("dependencies").GetProperty("dompurify").GetString()!;
             Assert.IsTrue(Version.Parse(expected) >= new Version(3, 5, 0), "DOMPurify must cover the template-sanitization advisories.");
 

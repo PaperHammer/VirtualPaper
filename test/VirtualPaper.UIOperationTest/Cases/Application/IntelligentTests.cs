@@ -25,10 +25,10 @@ internal static class IntelligentTests {
             ApplicationUi.Select(ApplicationUi.Find(window, "Intelligent.Tab.SuperResolution"));
             OpenTask(window);
             CheckConfirm(window, false);
-            ApplicationUi.Invoke(ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
+            ApplicationUi.ClickPointerElement(ownerWindow, ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
             NativeFileDialog.Cancel(ui, ownerWindow);
             CheckConfirm(window, false);
-            ApplicationUi.Invoke(ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
+            ApplicationUi.ClickPointerElement(ownerWindow, ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
             NativeFileDialog.OpenFile(ui, ownerWindow, source);
             return window;
         });

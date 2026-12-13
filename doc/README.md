@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-These guides are for contributors who want to read, debug, or maintain VirtualPaper. They describe the current source code and CI configuration. For user-facing features, see the root [README](../README.md).
+These guides are for contributors who want to read, debug, or maintain VirtualPaper. They describe the current source code and CI configuration. For user-facing highlights, see the root [README](../README.md); detailed options and usage live in the [feature guide](features.md).
 
 ## Guides
 
@@ -10,6 +10,7 @@ The detailed guides linked below are currently in Chinese.
 
 - [Project overview](project-overview.md): product scope, technology stack, main processes, and source modules.
 - [Architecture](architecture.md): Core, dependency direction, wallpaper runtimes, and data flows.
+- [Wallpaper library](../src/VirtualPaper.WpSettingsPanel/Utils/README.md): full-index queries, personal tags, pagination and the one-time Windows wallpaper import.
 - [Development and builds](development-guide.md): prerequisites, builds, tests, and a suggested reading order.
 - [Packaging](../packaging/README.md): EXE/MSIX build entry points, outputs and acceptance.
 - [Microsoft Store MSIX](../packaging/msix/README.md): Core-first packaging, local preview and Store identity parameters.
@@ -24,6 +25,7 @@ The detailed guides linked below are currently in Chinese.
 | Core startup and service registration | [VirtualPaper/App.xaml.cs](../src/VirtualPaper/App.xaml.cs) |
 | WinUI startup | [VirtualPaper.UI/App.xaml.cs](../src/VirtualPaper.UI/App.xaml.cs) |
 | Wallpaper runtime selection | [RuntimeFactory.cs](../src/Workloads.Entry/RuntimeFactory.cs) |
+| System audio capture and music response | [SystemAudio](../src/VirtualPaper/Cores/SystemAudio/), [architecture](architecture.md#系统音频与音乐响应) |
 | Web project editor | [WebEditor.xaml.cs](../src/WebBackdrop/Views/Components/WebEditor.xaml.cs) |
 | Web project file tree | [WebFileTreeControl.xaml.cs](../src/WebBackdrop/Views/Tools/WebFileTreeControl.xaml.cs) |
 | Web project manifest | [WebDesignFileUtil.cs](../src/WebBackdrop/Models/SerializableData/WebDesignFileUtil.cs) |

@@ -12,6 +12,12 @@ namespace VirtualPaper.UIComponent.Utils {
     /// when the application is elevated, unlike Windows.Storage.Pickers.
     /// </summary>
     public static class WindowsStoragePickers {
+        /// <summary>使用带分类筛选的系统文件对话框；当前 Windows App SDK 的打开选择器仅提供扁平扩展名列表</summary>
+        public static async Task<StorageFile[]> PickFilesAsync(nint hwnd, IReadOnlyDictionary<string, string[]> fileTypeChoices) {
+            string? path = GroupedFileOpenPicker.PickFile(hwnd, fileTypeChoices);
+            return path == null ? [] : [await StorageFile.GetFileFromPathAsync(path)];
+        }
+
         public static async Task<StorageFile[]> PickFilesAsync(nint hwnd, string[] fileTypeFilter, bool multiSelect = false) {
             var picker = new FileOpenPicker(Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd));
             foreach (var extension in fileTypeFilter) picker.FileTypeFilter.Add(extension);

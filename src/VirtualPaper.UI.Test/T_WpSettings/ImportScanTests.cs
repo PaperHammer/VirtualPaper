@@ -22,6 +22,59 @@ public class ImportScanTests {
     }
 
     [TestMethod]
+    public async Task WindowsWallpaperScan_ImportsOnlyImages_AndIgnoresFolderMetadata() {
+        string image = Write("Windows/img0.jpg", Convert.FromHexString("FFD8FFE000104A46494600"));
+        string png = Write("Windows/img1.png", Convert.FromHexString("89504E470D0A1A0A"));
+        Write("Windows/desktop.ini", "[.ShellClassInfo]"u8.ToArray());
+        Write("other.gif", "GIF89a"u8.ToArray());
+        var result = new LibraryContentsViewModel.ImportResult();
+
+        var values = await LibraryContentsViewModel.ScanImportFilesAsync([_root], result, CancellationToken.None, FileType.FImage);
+
+        CollectionAssert.AreEqual(new[] { image, png }, values.Select(item => item.FilePath).ToArray());
+        Assert.IsEmpty(result.Failed);
+        Assert.IsEmpty(result.Unsupported);
+    }
+
+    [TestMethod]
+    public async Task WindowsWallpaperRoots_IncludeTouchKeyboard_AndExcludeOnlyTheSpotlightSubtree() {
+        byte[] header = Convert.FromHexString("89504E470D0A1A0A");
+        string desktop = Write("Wallpaper/Windows/desktop.png", header);
+        string keyboard = Write("touchkeyboard/keyboard.png", header);
+        string similarName = Write("Wallpaper/Spotlight-extra/keep.png", header);
+        string otherSpotlight = Write("touchkeyboard/Spotlight/keep.png", header);
+        string excludedImage = Write("Wallpaper/Spotlight/nested/skip.png", header);
+        string spotlight = Path.Combine(_root, "Wallpaper", "Spotlight");
+        string[] roots = [Path.Combine(_root, "Wallpaper"), Path.Combine(_root, "touchkeyboard"), spotlight];
+        var result = new LibraryContentsViewModel.ImportResult();
+
+        var values = await LibraryContentsViewModel.ScanImportFilesAsync(roots, result, CancellationToken.None,
+            FileType.FImage, [spotlight.ToUpperInvariant() + Path.DirectorySeparatorChar]);
+
+        CollectionAssert.AreEquivalent(new[] { desktop, keyboard, similarName, otherSpotlight }, values.Select(item => item.FilePath).ToArray());
+        Assert.IsEmpty(result.Failed);
+        var manualImport = await LibraryContentsViewModel.ScanImportFilesAsync([spotlight], new(), CancellationToken.None, FileType.FImage);
+        Assert.AreEqual(excludedImage, manualImport.Single().FilePath);
+    }
+
+    [TestMethod]
+    public async Task WindowsWallpaperExclusion_AlsoSkipsJunctionAliases() {
+        byte[] header = Convert.FromHexString("89504E470D0A1A0A");
+        string kept = Write("Wallpaper/Windows/keep.png", header);
+        Write("Wallpaper/Spotlight/skip.png", header);
+        string spotlight = Path.Combine(_root, "Wallpaper", "Spotlight");
+        string alias = Path.Combine(_root, "Wallpaper", "alias");
+        CreateJunction(alias, spotlight);
+        var result = new LibraryContentsViewModel.ImportResult();
+
+        var values = await LibraryContentsViewModel.ScanImportFilesAsync([Path.Combine(_root, "Wallpaper"), alias], result,
+            CancellationToken.None, FileType.FImage, [spotlight]);
+
+        Assert.AreEqual(kept, values.Single().FilePath);
+        Assert.IsEmpty(result.Failed);
+    }
+
+    [TestMethod]
     public async Task JunctionAlias_AndAncestorCycle_ImportEachPhysicalFileOnlyOnce() {
         string first = Write("first.png", Convert.FromHexString("89504E470D0A1A0A"));
         string child = Write("nested/child.gif", "GIF89a"u8.ToArray());

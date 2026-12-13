@@ -10,11 +10,10 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.Files;
-using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using VirtualPaper.ML.Inference;
+using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent;
 using VirtualPaper.UIComponent.Utils;
@@ -35,7 +34,9 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             }
         }
 
-        public SuperResolutionViewModel() {
+        public SuperResolutionViewModel(IMediaEnhancementService mediaEnhancement) {
+            ArgumentNullException.ThrowIfNull(mediaEnhancement);
+            _mediaEnhancement = mediaEnhancement;
             InitEvent();
         }
 
@@ -55,9 +56,10 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             var taskItem = new SuperResolutionTaskItem(data);
             taskItem.RemoveCommand = new RelayCommand(() => RemoveTask(taskItem), () => !taskItem.IsPreserving);
-            taskItem.PreviewCommand = new RelayCommand(() => PreviewResult(taskItem), () => taskItem.IsCompleted);
+            taskItem.PreviewCommand = new RelayCommand(async () => await PreviewResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsOpeningPreview);
+            taskItem.CompareCommand = new RelayCommand(async () => await CompareResultAsync(taskItem), () => taskItem.IsCompleted);
             taskItem.SaveCommand = new RelayCommand(async () => await SaveResultAsync(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
-            taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving);
+            taskItem.ImportCommand = new RelayCommand(() => ImportResult(taskItem), () => taskItem.IsCompleted && !taskItem.IsPreserving && CanImportResult(taskItem.Data.ResultFilePath));
 
             Tasks.Add(taskItem);
             taskItem.Execution = ProcessTaskAsync(taskItem);
@@ -86,38 +88,27 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 ct.ThrowIfCancellationRequested();
 
                 var data = taskItem.Data;
-                using var model = await AppServiceLocator.Services.GetRequiredService<IInferenceModelProvider<ISuperResolution>>()
-                    .AcquireAsync(data.UseGpu, ct);
-                ct.ThrowIfCancellationRequested();
                 taskItem.Status = TaskStatus.Running;
                 tempDir = Path.Combine(Constants.CommonPaths.TempDir, Path.GetRandomFileName());
-                Directory.CreateDirectory(tempDir);
-
-                string ext = Path.GetExtension(data.SourceFilePath);
-                string tmpOutPath_realesrgan = Path.Combine(tempDir, $"upscaled{ext}");
-
-                var superResolution = model.Model;
-                using (taskItem.ObserveInference(superResolution)) {
-                    await Task.Run(() => {
-                        ct.ThrowIfCancellationRequested();
-
-                        superResolution.LoadModel();
-
-                        ct.ThrowIfCancellationRequested();
-
-                        superResolution.RunAndSave(
-                            data.SourceFilePath,
-                            tmpOutPath_realesrgan,
-                            (uint)data.TargetWidth,
-                            (uint)data.TargetHeight,
-                            ct);
-
-                        ct.ThrowIfCancellationRequested();
-
-                        data.SetResult(tmpOutPath_realesrgan);
-                    }, ct);
-                }
-
+                taskItem.WorkingDirectory = tempDir;
+                string outputPath = Path.Combine(tempDir, $"upscaled{Path.GetExtension(data.SourceFilePath)}");
+                taskItem.IsIndeterminate = !VideoEnhancementRules.IsSupportedInput(data.SourceFilePath);
+                var progress = new Progress<MediaEnhancementProgress>(update => {
+                    if (update.Inference is { } state) taskItem.UpdateBackend(state);
+                    if (update.Percentage is { } value && taskItem.IsProcessing) {
+                        if (value == 0) taskItem.BeginProgressTiming();
+                        taskItem.Progress = value;
+                    }
+                });
+                await _mediaEnhancement.RunAsync(
+                    new(data.SourceFilePath, outputPath, data.TargetWidth, data.TargetHeight) {
+                        UseGpu = data.UseGpu,
+                        Quality = data.Quality,
+                        UseSuperResolution = data.RequiresSuperResolution,
+                        OutputFrameRate = data.OutputFrameRate,
+                        UseFrameInterpolation = data.UseFrameInterpolation
+                    }, progress, ct);
+                data.SetResult(outputPath);
                 ct.ThrowIfCancellationRequested();
 
                 taskItem.NotifyResultChanged();
@@ -144,6 +135,7 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// 任务被取消后的清理工作
         /// </summary>
         private static void CleanupTaskFiles(SuperResolutionTaskItem taskItem, string? tempDir) {
+            taskItem.WorkingDirectory = null;
             if (tempDir != null) {
                 try {
                     if (Directory.Exists(tempDir)) {
@@ -182,25 +174,58 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
 
             // 对于已完成的任务，结果文件也需要清理
             if (taskItem.IsCompleted && taskItem.Data.ResultFilePath != null) {
-                _ = FileUtil.TryDeleteFileAsync(taskItem.Data.ResultFilePath);
+                if (taskItem.WorkingDirectory != null) _ = FileUtil.TryDeleteDirectoryAsync(taskItem.WorkingDirectory);
+                else _ = FileUtil.TryDeleteFileAsync(taskItem.Data.ResultFilePath);
             }
         }
 
-        private async void PreviewResult(SuperResolutionTaskItem taskItem) {
-            if (string.IsNullOrEmpty(taskItem.Data.ResultFilePath)) {
-                GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
-                return;
-            }
+        internal async Task CompareResultAsync(SuperResolutionTaskItem taskItem) {
+            if (_isComparing || _disposed) return;
+            _isComparing = true;
+            try {
+                if (!taskItem.IsCompleted || !File.Exists(taskItem.SourceFilePath) || !File.Exists(taskItem.ResultFilePath)) {
+                    GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
+                    return;
+                }
 
-            var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
-                PanelContracts.WpSettings.Id,
-                PanelContracts.WpSettings.Action_PreviewFile,
-                new PreviewFileArgs(taskItem.Data.ResultFilePath, ArcPageContextManager.GetContext<Intelligent>()));
-
-            if (!found) {
-                GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
-                ArcLog.GetLogger<SuperResolutionViewModel>().Error("WpSettings panel is not available for previewing file.");
+                if (await AppServiceLocator.Services.GetRequiredService<IIntelligentTaskDialogs>().ShowComparisonAsync(taskItem))
+                    await PreviewResultAsync(taskItem);
             }
+            catch (Exception ex) { ArcLog.GetLogger<SuperResolutionViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally { _isComparing = false; }
+        }
+
+        internal async Task PreviewResultAsync(SuperResolutionTaskItem taskItem) {
+            if (_isPreviewing || _disposed || IsClosing || taskItem.IsClosing) return;
+            _isPreviewing = true;
+            taskItem.IsOpeningPreview = true;
+            try {
+                // 结果预览不依赖源文件；对比时才需要两份素材都可读取
+                if (!taskItem.IsCompleted || !File.Exists(taskItem.ResultFilePath)) {
+                    GlobalMessageUtil.ShowError(Constants.I18n.Text_File_Not_Available, isNeedLocalizer: true);
+                    return;
+                }
+
+                // 普通预览不支持的容器仍使用系统关联播放器，不生成转换副本
+                if (VideoEnhancementRules.IsSupportedInput(taskItem.ResultFilePath) && !CanImportResult(taskItem.ResultFilePath)) {
+                    var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(taskItem.ResultFilePath!);
+                    if (!await Windows.System.Launcher.LaunchFileAsync(file))
+                        throw new InvalidOperationException("The video could not be opened in the associated player.");
+                    return;
+                }
+
+                var (found, _) = await PanelMessageCenter.TryInvokeAsync<PreviewFileArgs, bool>(
+                    PanelContracts.WpSettings.Id,
+                    PanelContracts.WpSettings.Action_PreviewFile,
+                    new PreviewFileArgs(taskItem.ResultFilePath!, ArcPageContextManager.GetContext<Intelligent>()));
+
+                if (!found) {
+                    GlobalMessageUtil.ShowError("Text_PanelUnavailable", isNeedLocalizer: true);
+                    ArcLog.GetLogger<SuperResolutionViewModel>().Error("WpSettings panel is not available for previewing file.");
+                }
+            }
+            catch (Exception ex) { ArcLog.GetLogger<SuperResolutionViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
+            finally { taskItem.IsOpeningPreview = false; _isPreviewing = false; }
         }
 
         private async Task SaveResultAsync(SuperResolutionTaskItem taskItem) {
@@ -217,12 +242,12 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
                 return false;
             }
 
-            var suggestFilename = Path.GetFileName(taskItem.SourceFilePath);
+            var suggestFilename = Path.GetFileNameWithoutExtension(taskItem.SourceFilePath) + taskItem.ResultFileExt;
             var saveFile = await WindowsStoragePickers.PickSaveFileAsync(
                 WindowConsts.WindowHandle,
                 suggestFilename,
                 new Dictionary<string, string[]>() {
-                    [taskItem.SourceFileExt[..1].ToUpper()] = [taskItem.SourceFileExt]
+                    [taskItem.ResultFileExt![1..].ToUpperInvariant()] = [taskItem.ResultFileExt!]
                 }
             );
 
@@ -277,13 +302,21 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
             HasTasks = Tasks.Count > 0;
         }
 
+        internal static bool CanImportResult(string? path) => !VideoEnhancementRules.IsSupportedInput(path)
+            || string.Equals(Path.GetExtension(path), ".mp4", StringComparison.OrdinalIgnoreCase);
+
         private bool _disposed;
+        private bool _isPreviewing;
+        private bool _isComparing;
         public void Dispose() {
             if (_disposed) return;
 
             Tasks.CollectionChanged -= OnTasksCollectionChanged;
             LanguageUtil.LanguageUpdated -= OnLanguageUpdated;
-            foreach (var task in Tasks) task.Cts.Cancel();
+            foreach (var task in Tasks) {
+                task.Cts.Cancel();
+                if (task.IsCompleted && task.WorkingDirectory != null) _ = FileUtil.TryDeleteDirectoryAsync(task.WorkingDirectory);
+            }
             Tasks.Clear();
             _disposed = true;
         }
@@ -293,5 +326,6 @@ namespace VirtualPaper.IntelligentPanel.ViewModels {
         /// </summary>
         private readonly SemaphoreSlim _concurrencyGate = new(MaxConcurrency, MaxConcurrency);
         private const int MaxConcurrency = 2;
+        private readonly IMediaEnhancementService _mediaEnhancement;
     }
 }

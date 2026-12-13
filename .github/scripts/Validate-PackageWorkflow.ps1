@@ -166,11 +166,12 @@ $acceptanceSteps = @($smokeSteps) + @($uiSteps)
 if ([regex]::Matches($acceptanceWorkflow, '(?m)^    continue-on-error: true\s*$').Count -ne 1 -or
     -not (Get-WorkflowJob 'ui' $acceptanceWorkflow).Contains('    continue-on-error: true') -or
     (Get-WorkflowJob 'smoke' $acceptanceWorkflow) -match 'continue-on-error:' -or
+    -not $acceptanceWorkflow.Contains('value: ${{ jobs.smoke.result }}') -or
     -not $acceptanceWorkflow.Contains('value: ${{ jobs.ui.outputs.ui_run_result }}') -or
     -not $acceptanceWorkflow.Contains('value: ${{ jobs.ui.outputs.ui_upload_result }}') -or
     -not (Get-WorkflowJob 'ui' $acceptanceWorkflow).Contains("ui_run_result: `${{ inputs.channel == 'exe' && steps.exe-ui.outcome || steps.msix-ui.outcome }}") -or
     -not (Get-WorkflowJob 'ui' $acceptanceWorkflow).Contains("ui_upload_result: `${{ inputs.channel == 'exe' && steps.upload-exe-ui.outcome || steps.upload-msix-ui.outcome }}")) {
-    throw 'Expose actual UI run/upload outcomes; only the UI job may tolerate failure while retaining a failed check.'
+    throw 'Expose the smoke job result and actual UI run/upload outcomes; only the UI job may tolerate failure while retaining a failed check.'
 }
 foreach ($step in $acceptanceSteps) {
     if ($step -match 'continue-on-error:') {
@@ -259,6 +260,7 @@ const f = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
 if (!f.Expression) throw Error('Missing PR gate');
 const evaluate = new Function('process', `return (${f.Expression});`);
 const jobs = Object.fromEntries(f.Required.map(name => [name, {result:'success'}]));
+for (const name of ['test-exe-acceptance', 'test-msix-acceptance']) jobs[name].outputs = {smoke_result:'success'};
 function check(expected, value, ui='Passed', report='success') {
   const env={JOB_RESULTS:JSON.stringify(value),UI_OUTCOME:ui,REPORT_JOB_STATUS:report};
   if (evaluate({env}) !== expected) throw Error(`Incorrect strict PR gate: ${JSON.stringify(env)}`);
@@ -266,8 +268,12 @@ function check(expected, value, ui='Passed', report='success') {
 check(true,jobs);
 for(const name of f.Required) for(const result of ['failure','cancelled','skipped']) check(false,{...jobs,[name]:{result}});
 for (const name of ['test-exe-acceptance', 'test-msix-acceptance']) {
-  const failed = {result:'failure', outputs:{ui_run_result:'failure',ui_upload_result:'success'}};
+  const failed = {result:'failure', outputs:{smoke_result:'success',ui_run_result:'failure',ui_upload_result:'success'}};
   check(true,{...jobs,[name]:failed},'Failed');
+  for (const smoke_result of ['failure','cancelled','skipped',undefined]) {
+    check(false,{...jobs,[name]:{...jobs[name],outputs:{smoke_result}}});
+    check(false,{...jobs,[name]:{...failed,outputs:{...failed.outputs,smoke_result}}},'Failed');
+  }
   for (const ui_upload_result of ['failure','cancelled','skipped',undefined]) {
     check(false,{...jobs,[name]:{...failed,outputs:{...failed.outputs,ui_upload_result}}},'Failed');
   }

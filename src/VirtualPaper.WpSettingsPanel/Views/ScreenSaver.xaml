@@ -21,6 +21,17 @@
 
     <ScrollView>
         <StackPanel x:Name="VirtualPaperScreenSaver" Margin="16 12 16 16" Spacing="16">
+            <Grid ColumnSpacing="16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock l:Uids.Uid="Ui_ScreenSaver_PreviewExplain" TextWrapping="Wrap" VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                <Button Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_Preview" Click="Preview_Click"
+                    AutomationProperties.AutomationId="ScreenSaver.Preview"
+                    IsEnabled="{x:Bind _viewModel.CanPreview, Mode=OneWay}" VerticalAlignment="Center"/>
+            </Grid>
             <layout:ArcExpander Padding="20 0" CornerRadius="12"
                 AutomationProperties.AutomationId="ScreenSaver.Options"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -47,15 +58,16 @@
                     </Grid>
                 </layout:ArcExpander.Header>
                 <layout:ArcExpander.Content>
-                    <ContentControl IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
-                        HorizontalContentAlignment="Stretch">
+                    <ContentControl HorizontalContentAlignment="Stretch">
                         <StackPanel Margin="44 4 0 16" Spacing="16">
                             <NumberBox Width="200" HorizontalAlignment="Left"
+                                IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
                                 AutomationProperties.AutomationId="ScreenSaver.WaitMinutes"
                                 l:Uids.Uid="Ui_ScreenSaver_WaitingTime_Header"
                                 Value="{x:Bind _viewModel.WaitingTime, Mode=TwoWay}"
                                 SpinButtonPlacementMode="Inline" Minimum="1" Maximum="60" SmallChange="1" LargeChange="1"/>
-                            <CheckBox IsChecked="{x:Bind _viewModel.IsRunningLock, Mode=TwoWay}">
+                            <CheckBox IsEnabled="{x:Bind _viewModel.IsScreenSaverOn, Mode=OneWay}"
+                                IsChecked="{x:Bind _viewModel.IsRunningLock, Mode=TwoWay}">
                                 <StackPanel Spacing="4">
                                     <TextBlock l:Uids.Uid="Ui_ScreenSaver_RunningLock_Text" TextWrapping="Wrap"/>
                                     <TextBlock l:Uids.Uid="Ui_ScreenSaver_RunningLockExplain_Text" TextWrapping="Wrap"
@@ -66,7 +78,7 @@
                                 <TextBlock l:Uids.Uid="Ui_ScreenSaver_DynamicEffects_Text"/>
                                 <TextBlock l:Uids.Uid="Ui_ScreenSaver_DynamicEffectsExplain_Text" TextWrapping="Wrap"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                                <ComboBox x:Name="DynamicEffectsCombo" Width="200" Margin="0 4 0 0"
+                                <ComboBox x:Name="DynamicEffectsCombo" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left" Margin="0 4 0 0"
                                     AutomationProperties.AutomationId="ScreenSaver.Effect"
                                     ItemsSource="{x:Bind _viewModel.Effects, Mode=OneWay}"
                                     SelectedIndex="{x:Bind _viewModel.SeletedEffectIndx, Mode=TwoWay}"/>
@@ -75,6 +87,118 @@
                     </ContentControl>
                 </layout:ArcExpander.Content>
             </layout:ArcExpander>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_SourceTitle" FontWeight="SemiBold"/>
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_SourceExplain" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ComboBox l:Uids.Uid="Ui_ScreenSaver_SourceKind" MinWidth="200" HorizontalAlignment="Left" AutomationProperties.AutomationId="ScreenSaver.Source"
+                        ItemsSource="{x:Bind _viewModel.SourceNames, Mode=OneWay}" SelectedIndex="{x:Bind _viewModel.SourceIndex, Mode=TwoWay}"/>
+                    <Button Click="ChooseWallpaper_Click" HorizontalAlignment="Left" MaxWidth="440"
+                        AutomationProperties.AutomationId="ScreenSaver.ChooseWallpaper"
+                        Visibility="{x:Bind _viewModel.IsWallpaperSource, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=True}">
+                        <TextBlock Text="{x:Bind _viewModel.SourceWallpaperName, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
+                    </Button>
+                    <StackPanel Spacing="12" Visibility="{x:Bind _viewModel.IsGroupSource, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=True}">
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_Group" MinWidth="240" MaxWidth="440" HorizontalAlignment="Left" DisplayMemberPath="Name" AutomationProperties.AutomationId="ScreenSaver.Group"
+                            ItemsSource="{x:Bind _viewModel.SourceGroups}" SelectedItem="{x:Bind _viewModel.SelectedSourceGroup, Mode=TwoWay}"/>
+                        <Grid ColumnSpacing="8" HorizontalAlignment="Left">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <NumberBox l:Uids.Uid="Ui_ScreenSaver_Interval" Minimum="1" Maximum="{x:Bind _viewModel.SourceIntervalMaximum, Mode=OneWay}"
+                                Value="{x:Bind _viewModel.SourceIntervalValue, Mode=TwoWay}" SpinButtonPlacementMode="Inline"
+                                AutomationProperties.AutomationId="ScreenSaver.Interval"/>
+                            <ComboBox l:Uids.Uid="Ui_ScreenSaver_IntervalUnit" Grid.Column="1" MinWidth="120" VerticalAlignment="Bottom" ItemsSource="{x:Bind _viewModel.SourceIntervalUnits, Mode=OneWay}"
+                                SelectedIndex="{x:Bind _viewModel.SourceIntervalUnitIndex, Mode=TwoWay}" AutomationProperties.AutomationId="ScreenSaver.IntervalUnit"/>
+                        </Grid>
+                        <CheckBox l:Uids.Uid="Ui_ScreenSaver_Random" IsChecked="{x:Bind _viewModel.SourceRandom, Mode=TwoWay}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_DisplayTitle" FontWeight="SemiBold"/>
+                    <ComboBox l:Uids.Uid="Ui_ScreenSaver_DisplayMode" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left"
+                        AutomationProperties.AutomationId="ScreenSaver.DisplayMode"
+                        ItemsSource="{x:Bind _viewModel.DisplayModes, Mode=OneWay}" SelectedIndex="{x:Bind _viewModel.DisplayModeIndex, Mode=TwoWay}"/>
+                    <StackPanel Spacing="8" Visibility="{x:Bind _viewModel.IsSelectedDisplay, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}, ConverterParameter=True}">
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_DisplayTarget" MinWidth="200" MaxWidth="440" HorizontalAlignment="Left"
+                            AutomationProperties.AutomationId="ScreenSaver.DisplayTarget" DisplayMemberPath="Name"
+                            ItemsSource="{x:Bind _viewModel.DisplayChoices}" SelectedItem="{x:Bind _viewModel.SelectedDisplay, Mode=TwoWay}"/>
+                        <TextBlock l:Uids.Uid="Ui_ScreenSaver_DisplayFallback" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayTitle" FontWeight="SemiBold"/>
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayExplain" TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowClock" AutomationProperties.AutomationId="ScreenSaver.ShowClock"
+                        IsOn="{x:Bind _viewModel.ShowClock, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowDate" AutomationProperties.AutomationId="ScreenSaver.ShowDate"
+                        IsOn="{x:Bind _viewModel.ShowDate, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_ShowTitle" AutomationProperties.AutomationId="ScreenSaver.ShowTitle"
+                        IsOn="{x:Bind _viewModel.ShowTitle, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_OverlayPosition" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.HasTimeInformation, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Position"
+                            ItemsSource="{x:Bind _viewModel.OverlayPositions, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.OverlayPositionIndex, Mode=TwoWay}"/>
+                        <ComboBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_TitlePosition" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowTitle, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.TitlePosition"
+                            ItemsSource="{x:Bind _viewModel.OverlayPositions, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.TitlePositionIndex, Mode=TwoWay}"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_TimeStyle" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowClock, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.TimeStyle"
+                            ItemsSource="{x:Bind _viewModel.TimeStyles, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.TimeStyleIndex, Mode=TwoWay}"/>
+                        <ComboBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_DateStyle" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.ShowDate, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.DateStyle"
+                            ItemsSource="{x:Bind _viewModel.DateStyles, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.DateStyleIndex, Mode=TwoWay}"/>
+                    </Grid>
+                    <Grid ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ComboBox l:Uids.Uid="Ui_ScreenSaver_OverlaySize" HorizontalAlignment="Stretch" MinWidth="0"
+                            IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Size"
+                            ItemsSource="{x:Bind _viewModel.OverlaySizes, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.OverlaySizeIndex, Mode=TwoWay}"/>
+                        <NumberBox Grid.Column="1" l:Uids.Uid="Ui_ScreenSaver_OverlayOpacity" HorizontalAlignment="Stretch" MinWidth="0"
+                            AutomationProperties.AutomationId="ScreenSaver.Overlay.Opacity"
+                            IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                            Value="{x:Bind _viewModel.OverlayOpacityPercent, Mode=TwoWay}" Minimum="10" Maximum="100"
+                            SmallChange="5" LargeChange="10" SpinButtonPlacementMode="Compact"/>
+                    </Grid>
+                    <ToggleSwitch l:Uids.Uid="Ui_ScreenSaver_OverlayDrift" AutomationProperties.AutomationId="ScreenSaver.Overlay.Drift"
+                        IsEnabled="{x:Bind _viewModel.HasOverlayInformation, Mode=OneWay}"
+                        IsOn="{x:Bind _viewModel.OverlayDrift, Mode=TwoWay}" OnContent="" OffContent=""/>
+                    <TextBlock l:Uids.Uid="Ui_ScreenSaver_OverlayDriftExplain" TextWrapping="Wrap"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+            </Border>
 
             <Border x:Name="WhiteList" Padding="20" CornerRadius="12"
                 Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"

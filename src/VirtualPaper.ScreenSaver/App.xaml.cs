@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Windows;
 using VirtualPaper.Common.Utils.IPC;
+using VirtualPaper.ScreenSaver.Runtime;
 
 namespace VirtualPaper.ScreenSaver {
     /// <summary>
@@ -10,17 +11,21 @@ namespace VirtualPaper.ScreenSaver {
         public App() {
         }
 
-        private void Application_Startup(object sender, StartupEventArgs e) {
-            this.SessionEnding += (s, a) => {
-                if (a.ReasonSessionEnding == ReasonSessionEnding.Shutdown || a.ReasonSessionEnding == ReasonSessionEnding.Logoff) {
-                    a.Cancel = true;
-                }
-            };
-
+        private async void Application_Startup(object sender, StartupEventArgs e) {
             SetupUnhandledExceptionLogging();
 
-            MainWindow wnd = new(e.Args);
-            wnd.Show();
+            try {
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                _host = new ScreenSaverHost();
+                Exit += (_, _) => _host.Dispose();
+                await _host.StartAsync(e.Args);
+            }
+            catch (OperationCanceledException) when (_host?.IsStopping == true) { }
+            catch (Exception ex) {
+                LogUnhandledException(ex, "Startup");
+                WriteToParent(new VirtualPaperMessageWallpaperLoaded { Success = false });
+                Shutdown(1);
+            }
         }
 
         private void SetupUnhandledExceptionLogging() {
@@ -45,8 +50,13 @@ namespace VirtualPaper.ScreenSaver {
             Console.WriteLine(JsonSerializer.Serialize(obj, IpcMessageContext.Default.IpcMessage));
         }
 
-        public static void ShutDown() {
-            Application.Current.Dispatcher.Invoke(Application.Current.Shutdown);
+        public static void ShutDown(int exitCode = 0) {
+            var application = Application.Current;
+            if (application == null || application.Dispatcher.HasShutdownStarted) return;
+            // 输入线程不阻塞等待 UI，窗口关闭时不再递归调用 Shutdown
+            _ = application.Dispatcher.BeginInvoke(() => application.Shutdown(exitCode));
         }
+
+        private ScreenSaverHost? _host;
     }
 }

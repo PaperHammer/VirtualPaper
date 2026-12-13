@@ -31,11 +31,28 @@ namespace VirtualPaper.Common {
         None,
         [Description("Bubble")]
         Bubble,
+        [Description("Stardust")]
+        Stardust,
+        [Description("Snow")]
+        Snow,
+        [Description("Rain")]
+        Rain,
+        [Description("Fireflies")]
+        Fireflies,
+        [Description("Bokeh")]
+        Bokeh,
+        [Description("Meteors")]
+        Meteors,
     }
     #endregion
 
     #region play utils
     public enum PlaybackMode {
+        Normal,
+        Loop,
+    }
+
+    public enum PlaybackStatus {
         [Description("All Wallpapers Silence")]
         Silence,
         [Description("All Wallpapers Paused")]
@@ -195,6 +212,9 @@ namespace VirtualPaper.Common {
         Rain = 5,
         Petals = 6,
         Bokeh = 7,
+        Fog = 8,
+        LightShafts = 9,
+        Spectrum = 10, // 仅用于识别早期配置，频谱现在由独立开关控制
     }
 
     public class UniverseCostumise {
@@ -222,6 +242,25 @@ namespace VirtualPaper.Common {
         [JsonPropertyOrder(16)]
         public AtmosphereIntensity AtmosphereIntensity { get; } = new();
 
+        [JsonPropertyOrder(17)]
+        public AtmosphereMusicReactive AtmosphereMusicReactive { get; } = new();
+
+        [JsonPropertyOrder(18)]
+        public SpectrumPositionProperty SpectrumPosition { get; } = new();
+        [JsonPropertyOrder(19)]
+        public SpectrumSizeProperty SpectrumSize { get; } = new();
+        [JsonPropertyOrder(20)]
+        public SpectrumColorProperty SpectrumColor { get; } = new();
+        [JsonPropertyOrder(21)]
+        public SpectrumSensitivityProperty SpectrumSensitivity { get; } = new();
+
+        [JsonPropertyOrder(22)]
+        public SpectrumEnabledProperty SpectrumEnabled { get; } = new();
+        [JsonPropertyOrder(23)]
+        public SpectrumStyleProperty SpectrumStyle { get; } = new();
+        [JsonPropertyOrder(24)]
+        public SpectrumIntensityProperty SpectrumIntensity { get; } = new();
+
         public UniverseCostumise() {
             Saturation = new();
             Hue = new();
@@ -238,6 +277,14 @@ namespace VirtualPaper.Common {
                 { nameof(Atmosphere), Atmosphere },
                 { nameof(AtmosphereStyle), AtmosphereStyle },
                 { nameof(AtmosphereIntensity), AtmosphereIntensity },
+                { nameof(AtmosphereMusicReactive), AtmosphereMusicReactive },
+                { nameof(SpectrumPosition), SpectrumPosition },
+                { nameof(SpectrumSize), SpectrumSize },
+                { nameof(SpectrumColor), SpectrumColor },
+                { nameof(SpectrumSensitivity), SpectrumSensitivity },
+                { nameof(SpectrumEnabled), SpectrumEnabled },
+                { nameof(SpectrumStyle), SpectrumStyle },
+                { nameof(SpectrumIntensity), SpectrumIntensity },
             };
         }
 
@@ -322,6 +369,18 @@ namespace VirtualPaper.Common {
         [JsonPropertyOrder(18)]
         public ParallaxAutoDrift ParallaxAutoDrift { get; } = new();
 
+        [JsonPropertyOrder(19)]
+        public DepthOfField DepthOfField { get; } = new();
+
+        [JsonPropertyOrder(20)]
+        public DepthOfFieldStrength DepthOfFieldStrength { get; } = new();
+
+        [JsonPropertyOrder(21)]
+        public DepthOfFieldFocus DepthOfFieldFocus { get; } = new();
+
+        [JsonPropertyOrder(22)]
+        public DepthOfFieldRange DepthOfFieldRange { get; } = new();
+
         public Picture3DCostumize() {
             Scaling = new();
             Parallax = new();
@@ -330,6 +389,10 @@ namespace VirtualPaper.Common {
             _properties[nameof(Parallax)] = Parallax;
             _properties[nameof(ParallaxStrength)] = ParallaxStrength;
             _properties[nameof(ParallaxAutoDrift)] = ParallaxAutoDrift;
+            _properties[nameof(DepthOfField)] = DepthOfField;
+            _properties[nameof(DepthOfFieldStrength)] = DepthOfFieldStrength;
+            _properties[nameof(DepthOfFieldFocus)] = DepthOfFieldFocus;
+            _properties[nameof(DepthOfFieldRange)] = DepthOfFieldRange;
         }
     }
 
@@ -469,13 +532,13 @@ namespace VirtualPaper.Common {
         public string Type { get; init; } = "Dropdown";
         public string Text { get; init; } = "Atmosphere";
         public int Min => (int)AtmosphereEffect.None;
-        public int Max => (int)AtmosphereEffect.Bokeh;
+        public int Max => (int)AtmosphereEffect.LightShafts;
         private int _value;
         public int Value {
             get => _value;
             set => _value = Enum.IsDefined(typeof(AtmosphereEffect), value) ? value : Min;
         }
-        public List<string> Items { get; init; } = ["None", "Stardust", "Snow", "Fireflies", "Meteor", "Rain", "Petals", "Bokeh"];
+        public List<string> Items { get; init; } = ["None", "Stardust", "Snow", "Fireflies", "Meteor", "Rain", "Petals", "Bokeh", "Fog", "LightShafts"];
     }
 
     public class AtmosphereStyleProperty {
@@ -499,8 +562,18 @@ namespace VirtualPaper.Common {
             AtmosphereEffect.Rain => ["Drizzle", "Downpour"],
             AtmosphereEffect.Petals => ["CherryBlossoms", "RosePetals"],
             AtmosphereEffect.Bokeh => ["SoftLights", "Bubbles"],
+            AtmosphereEffect.Fog => ["LightMist", "CoolMist"],
+            AtmosphereEffect.LightShafts => ["MorningLight", "Moonlight"],
+            AtmosphereEffect.Spectrum => ["LinearSpectrum", "CircularSpectrum"],
             _ => [],
         };
+    }
+
+    public class AtmosphereMusicReactive {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "AtmosphereMusicReactive";
+        public string Help { get; init; } = Constants.I18n.Effect_Help_AtmosphereMusicReactive;
+        public bool Value { get; set; }
     }
 
     public class AtmosphereIntensity : SliderProperty<int> {
@@ -508,6 +581,68 @@ namespace VirtualPaper.Common {
         public override int Min => 0;
         public override int Max => 100;
         public override int DefaultValue => 50;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumPositionProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumPosition";
+        public int Min => 0;
+        public int Max => 2;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["Bottom", "Center", "Top"];
+    }
+
+    public class SpectrumEnabledProperty {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "SpectrumEnabled";
+        public string Help { get; init; } = Constants.I18n.Effect_Help_SpectrumEnabled;
+        public bool Value { get; set; }
+    }
+
+    public class SpectrumStyleProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumStyle";
+        public int Min => 0;
+        public int Max => 7;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["LinearSpectrum", "CircularSpectrum", "WaveSpectrum", "CircularWaveSpectrum", "MediumBarsSpectrum",
+            "AuroraSpectrum", "OrbitalSpectrum", "TerrainSpectrum"];
+    }
+
+    public class SpectrumIntensityProperty : SliderProperty<int> {
+        public override string Text => "SpectrumIntensity";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 50;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumColorProperty {
+        public string Type { get; init; } = "Dropdown";
+        public string Text { get; init; } = "SpectrumColor";
+        public int Min => 0;
+        public int Max => 7;
+        private int _value;
+        public int Value { get => _value; set => _value = Math.Clamp(value, Min, Max); }
+        public List<string> Items { get; init; } = ["Ice", "Violet", "Warm", "White", "Cool", "Pink", "Red", "Rainbow"];
+    }
+
+    public class SpectrumSizeProperty : SliderProperty<int> {
+        public override string Text => "SpectrumSize";
+        public override int Min => 20;
+        public override int Max => 100;
+        public override int DefaultValue => 60;
+        public int Step { get; init; } = 1;
+    }
+
+    public class SpectrumSensitivityProperty : SliderProperty<int> {
+        public override string Text => "SpectrumSensitivity";
+        public override int Min => 0;
+        public override int Max => 200;
+        public override int DefaultValue => 100;
         public int Step { get; init; } = 1;
     }
 
@@ -536,6 +671,40 @@ namespace VirtualPaper.Common {
         public string Text { get; init; } = "ParallaxAutoDrift";
         public bool Value { get; set; } = false;
         public string Help { get; init; } = "Effect_Help_ParallaxAutoDrift";
+    }
+
+    public class DepthOfField {
+        public string Type { get; init; } = "CheckBox";
+        public string Text { get; init; } = "DepthOfField";
+        public bool Value { get; set; } = false;
+        public string Help { get; init; } = "Effect_Help_DepthOfField";
+    }
+
+    public class DepthOfFieldStrength : SliderProperty<int> {
+        public override string Text => "DepthOfFieldStrength";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 40;
+        public int Step => 1;
+    }
+
+    public class DepthOfFieldFocus : SliderProperty<int> {
+        public override string Text => "DepthOfFieldFocus";
+        public override int Min => 0;
+        public override int Max => 100;
+        public override int DefaultValue => 75;
+        public int Step => 1;
+        public string Help => "Effect_Help_DepthOfFieldFocus";
+    }
+
+    public class DepthOfFieldRange : SliderProperty<int> {
+        public const int Minimum = 1, Maximum = 30;
+        public override string Text => "DepthOfFieldRange";
+        public override int Min => Minimum;
+        public override int Max => Maximum;
+        public override int DefaultValue => 10;
+        public int Step => 1;
+        public string Help => "Effect_Help_DepthOfFieldRange";
     }
 
     //public class Speed {

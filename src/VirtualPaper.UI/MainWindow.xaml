@@ -24,6 +24,7 @@
                 IsPaneToggleButtonVisible="False"
                 IsSettingsVisible="False"
                 IsTabStop="False"
+                BackRequested="Navigation_BackRequested"
                 SelectionChanged="OnNavigationViewSelectionChanged">
                 <navi:ArcNavigationView.MenuItems>
                     <!--<NavigationViewItem 

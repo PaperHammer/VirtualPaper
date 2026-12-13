@@ -1,8 +1,10 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using VirtualPaper.Common;
+using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent.Utils;
 
@@ -25,6 +27,12 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string StyleFileSize => Data.StyleFileSize;
         public string StyleFileExt => Data.StyleFileExt;
 
+        public string ParametersText => string.Format(CultureInfo.CurrentCulture,
+            LanguageUtil.GetI18n(Constants.I18n.Intelligent_Style_TaskParameters),
+            Data.Strength.ToString("P0", CultureInfo.CurrentCulture),
+            LanguageUtil.GetI18n(Data.PreserveColor ? Constants.I18n.Text_On : Constants.I18n.Text_Off),
+            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off));
+
         public string? ResultFilePath => Data.ResultFilePath;
         public string? ResultResolution => Data.ResultResolution;
         public string? ResultFileSize => Data.ResultFileSize;
@@ -32,12 +40,15 @@ namespace VirtualPaper.IntelligentPanel.Models {
         #endregion
 
         #region task status
+        internal override TaskTimingKey? TimingKey => new(Data.Strength == 0 ? "StyleCopy" : "StyleTransfer",
+            Data.UseGpu, Data.Width, Data.Height, Data.Width, Data.Height);
         private TaskStatus _status = TaskStatus.Created;
         public TaskStatus Status {
             get => _status;
             set {
                 if (_status == value) return;
                 _status = value;
+                UpdateTaskTiming();
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(IsPending));
@@ -82,7 +93,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         private double _progress;
         public double Progress {
             get => _progress;
-            set { if (_progress == value) return; _progress = value; OnPropertyChanged(); }
+            set { if (_progress == value) return; _progress = value; ReportTimingProgress(value); OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -114,9 +125,11 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         internal void RefreshLanguage() {
             OnPropertyChanged(nameof(StyleName));
+            OnPropertyChanged(nameof(ParametersText));
             OnPropertyChanged(nameof(StatusText));
             RefreshPreservation();
             RefreshBackend();
+            RefreshTiming();
         }
 
         protected override void NotifyCommandsCanExecuteChanged() {

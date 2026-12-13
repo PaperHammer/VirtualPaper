@@ -56,6 +56,11 @@ namespace VirtualPaper.Common {
             /// 壁纸存储目录
             /// </summary>
             public static string LibraryDir => Path.Combine(AppDataDir, "Library");
+            public static string WindowsWallpapersDir => Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "Wallpaper");
+            public static string WindowsTouchKeyboardWallpapersDir => Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Web", "touchkeyboard");
+            public static string WindowsWallpaperSpotlightDir => Path.Combine(WindowsWallpapersDir, "Spotlight");
 
             public static string GetBuiltInWallpapersDir(string wallpaperDir) {
                 string libraryRoot = string.IsNullOrWhiteSpace(wallpaperDir)
@@ -69,6 +74,7 @@ namespace VirtualPaper.Common {
             public static string WallpaperLayoutPath => Path.Combine(AppDataDir, "wallpaper_layout.json");
             public static string UserSettingsPath => Path.Combine(AppDataDir, "user_settings.json");
             public static string RecentUsedPath => Path.Combine(AppDataDir, "recent_used.json");
+            public static string WallpaperLoopsPath => Path.Combine(AppDataDir, "wallpaper_loops.json");
 
             public static string TempWebView2Dir => Path.Combine(AppDataDir, "WebView2");
             public static string TempScrWebView2Dir => Path.Combine(AppDataDir, "ScrWebView2");
@@ -114,6 +120,7 @@ namespace VirtualPaper.Common {
             /// </summary>
             public static string WpStoreFolderName => "wallpapers";
             public const string BuiltInWallpapersFolderName = "BuiltInWallpapers";
+            public const string UserDefaultsFolderName = "UserDefaults";
         }
 
         public static class WorkingDir {
@@ -125,6 +132,7 @@ namespace VirtualPaper.Common {
             public static string ML_StyleTransfer_AI_Models => Path.Combine(ML_StyleTransfer, "ai_models");
             public static string ML_SuperResolution => Path.Combine(ML, "SuperResolution");
             public static string ML_SuperResolution_AI_Models => Path.Combine(ML_SuperResolution, "ai_models");
+            public static string ML_FrameInterpolation_AI_Models => Path.Combine(ML, "FrameInterpolation", "ai_models");
             public static string PlayerWeb => Path.Combine("Plugins", "PlayerWeb");
             //public static string PlayerWeb => Path.Combine("Plugins", "PlayerWeb", "win-x64");
             public static string ScrSaver => Path.Combine("Plugins", "ScrSaver");
@@ -169,6 +177,62 @@ namespace VirtualPaper.Common {
         }
 
         public static class I18n {
+            public const string EffectPrefix_AtmosphereMusicReactive = nameof(EffectPrefix_AtmosphereMusicReactive);
+            public const string Effect_Help_AtmosphereMusicReactive = nameof(Effect_Help_AtmosphereMusicReactive);
+            public const string Effect_Help_SpectrumEnabled = nameof(Effect_Help_SpectrumEnabled);
+            public const string SystemAudio_Allow = nameof(SystemAudio_Allow);
+            public const string SystemAudio_Stop = nameof(SystemAudio_Stop);
+            public const string SystemAudio_ConsentTitle = nameof(SystemAudio_ConsentTitle);
+            public const string SystemAudio_ConsentBody = nameof(SystemAudio_ConsentBody);
+            public const string SystemAudio_Starting = nameof(SystemAudio_Starting);
+            public const string SystemAudio_Capturing = nameof(SystemAudio_Capturing);
+            public const string SystemAudio_Silent = nameof(SystemAudio_Silent);
+            public const string SystemAudio_NoDevice = nameof(SystemAudio_NoDevice);
+            public const string Settings_Privacy_Tab = nameof(Settings_Privacy_Tab);
+            public const string Settings_Privacy_Manage = nameof(Settings_Privacy_Manage);
+            public const string Settings_Privacy_WindowsSettings = nameof(Settings_Privacy_WindowsSettings);
+            public const string Settings_Privacy_Review = nameof(Settings_Privacy_Review);
+            public const string Settings_Privacy_Location = nameof(Settings_Privacy_Location);
+            public const string Settings_Privacy_LocationDescription = nameof(Settings_Privacy_LocationDescription);
+            public const string Settings_Privacy_Input = nameof(Settings_Privacy_Input);
+            public const string Settings_Privacy_InputDescription = nameof(Settings_Privacy_InputDescription);
+            public const string Settings_Privacy_Mouse = nameof(Settings_Privacy_Mouse);
+            public const string Settings_Privacy_MouseKeyboard = nameof(Settings_Privacy_MouseKeyboard);
+            public const string Settings_Privacy_MouseOutside = nameof(Settings_Privacy_MouseOutside);
+            public const string Settings_Privacy_Foreground = nameof(Settings_Privacy_Foreground);
+            public const string Settings_Privacy_ForegroundDescription = nameof(Settings_Privacy_ForegroundDescription);
+            public const string Settings_Privacy_Startup = nameof(Settings_Privacy_Startup);
+            public const string Settings_Privacy_StartupDescription = nameof(Settings_Privacy_StartupDescription);
+            public const string Settings_Privacy_Ai = nameof(Settings_Privacy_Ai);
+            public const string Settings_Privacy_AiDescription = nameof(Settings_Privacy_AiDescription);
+            public const string Settings_Privacy_Audio = nameof(Settings_Privacy_Audio);
+            public const string Settings_Privacy_AudioDescription = nameof(Settings_Privacy_AudioDescription);
+            public const string Settings_Privacy_Web = nameof(Settings_Privacy_Web);
+            public const string Settings_Privacy_WebDescription = nameof(Settings_Privacy_WebDescription);
+            public const string Settings_Privacy_Allowed = nameof(Settings_Privacy_Allowed);
+            public const string Settings_Privacy_DeniedByUser = nameof(Settings_Privacy_DeniedByUser);
+            public const string Settings_Privacy_DeniedBySystem = nameof(Settings_Privacy_DeniedBySystem);
+            public const string Settings_Privacy_NotRequested = nameof(Settings_Privacy_NotRequested);
+            public const string Settings_Privacy_NotDeclared = nameof(Settings_Privacy_NotDeclared);
+            public const string Settings_Privacy_EnabledByPolicy = nameof(Settings_Privacy_EnabledByPolicy);
+            public const string Settings_Privacy_Registered = nameof(Settings_Privacy_Registered);
+            public const string Settings_Privacy_NotRegistered = nameof(Settings_Privacy_NotRegistered);
+            public const string Settings_Privacy_CheckWindows = nameof(Settings_Privacy_CheckWindows);
+            public const string Settings_Privacy_Unknown = nameof(Settings_Privacy_Unknown);
+            public const string Settings_Privacy_AppControlled = nameof(Settings_Privacy_AppControlled);
+            public const string Settings_Privacy_Acknowledged = nameof(Settings_Privacy_Acknowledged);
+            public const string Settings_Privacy_NotAcknowledged = nameof(Settings_Privacy_NotAcknowledged);
+            public const string Settings_Privacy_NotUsed = nameof(Settings_Privacy_NotUsed);
+            public const string Settings_Privacy_BrowserControlled = nameof(Settings_Privacy_BrowserControlled);
+            public const string Settings_Privacy_OpenFailed = nameof(Settings_Privacy_OpenFailed);
+            public const string Settings_WallpaperTransition_None = nameof(Settings_WallpaperTransition_None);
+            public const string Settings_WallpaperTransition_Fade = nameof(Settings_WallpaperTransition_Fade);
+            public const string Settings_WallpaperTransition_Slide = nameof(Settings_WallpaperTransition_Slide);
+            public const string Settings_WallpaperTransition_Zoom = nameof(Settings_WallpaperTransition_Zoom);
+            public const string Settings_WallpaperTransition_EaseInOut = nameof(Settings_WallpaperTransition_EaseInOut);
+            public const string Settings_WallpaperTransition_Linear = nameof(Settings_WallpaperTransition_Linear);
+            public const string Settings_WallpaperTransition_EaseIn = nameof(Settings_WallpaperTransition_EaseIn);
+            public const string Settings_WallpaperTransition_EaseOut = nameof(Settings_WallpaperTransition_EaseOut);
             public const string Dialog_Content_ApplyError = nameof(Dialog_Content_ApplyError);
             public const string Dialog_Content_GetMonitorsAsync = nameof(Dialog_Content_GetMonitorsAsync);
             public const string Dialog_Content_Import_Failed_Lib = nameof(Dialog_Content_Import_Failed_Lib);
@@ -215,6 +279,9 @@ namespace VirtualPaper.Common {
             public const string Settings_Perforemance_System__statuMechanism_per = nameof(Settings_Perforemance_System__statuMechanism_per);
             public const string Text_AspectRatio = nameof(Text_AspectRatio);
             public const string Text_Cancel = nameof(Text_Cancel);
+            public const string Text_Close = nameof(Text_Close);
+            public const string Text_Preview = nameof(Text_Preview);
+            public const string Text_Compare = nameof(Text_Compare);
             public const string Text_Confirm = nameof(Text_Confirm);
             public const string Text_Adjust = nameof(Text_Adjust);
             public const string Text_Details = nameof(Text_Details);
@@ -292,6 +359,34 @@ namespace VirtualPaper.Common {
             public const string Intelligent_Style_Type_ColoredPencil = nameof(Intelligent_Style_Type_ColoredPencil);
             public const string Intelligent_Style_Type_OutlineDrawing = nameof(Intelligent_Style_Type_OutlineDrawing);
             public const string Intelligent_Style_Type_Ukiyoe = nameof(Intelligent_Style_Type_Ukiyoe);
+            public const string Intelligent_Style_TaskParameters = nameof(Intelligent_Style_TaskParameters);
+            public const string Intelligent_Enhance_ProcessingQuality = nameof(Intelligent_Enhance_ProcessingQuality);
+            public const string Intelligent_Enhance_Quality = nameof(Intelligent_Enhance_Quality);
+            public const string Intelligent_Enhance_Fast = nameof(Intelligent_Enhance_Fast);
+            public const string Intelligent_Enhance_FastHint = nameof(Intelligent_Enhance_FastHint);
+            public const string Intelligent_Enhance_TaskParameters = nameof(Intelligent_Enhance_TaskParameters);
+            public const string Intelligent_Task_TimeEstimating = nameof(Intelligent_Task_TimeEstimating);
+            public const string Intelligent_Task_TimeRemaining = nameof(Intelligent_Task_TimeRemaining);
+            public const string Intelligent_Task_ElapsedTime = nameof(Intelligent_Task_ElapsedTime);
+            public const string Intelligent_Task_DurationSeconds = nameof(Intelligent_Task_DurationSeconds);
+            public const string Intelligent_Task_DurationMinutes = nameof(Intelligent_Task_DurationMinutes);
+            public const string Intelligent_Task_DurationHours = nameof(Intelligent_Task_DurationHours);
+            public const string Intelligent_Enhance_TaskFrameRates = nameof(Intelligent_Enhance_TaskFrameRates);
+            public const string Intelligent_Enhance_Interpolation = nameof(Intelligent_Enhance_Interpolation);
+            public const string Intelligent_Enhance_FrameRateValue = nameof(Intelligent_Enhance_FrameRateValue);
+            public const string Intelligent_Enhance_VideoEncoderWarning = nameof(Intelligent_Enhance_VideoEncoderWarning);
+            public const string Intelligent_Enhance_CpuProcessingHint = nameof(Intelligent_Enhance_CpuProcessingHint);
+            public const string Intelligent_Enhance_VideoOutputLimit = nameof(Intelligent_Enhance_VideoOutputLimit);
+            public const string Intelligent_Enhance_OutputSizeWarning = nameof(Intelligent_Enhance_OutputSizeWarning);
+            public const string Intelligent_Enhance_AllFiles = nameof(Intelligent_Enhance_AllFiles);
+            public const string Intelligent_Enhance_ImageFiles = nameof(Intelligent_Enhance_ImageFiles);
+            public const string Intelligent_Enhance_VideoFiles = nameof(Intelligent_Enhance_VideoFiles);
+            public const string Intelligent_Enhance_PlayResult = nameof(Intelligent_Enhance_PlayResult);
+            public const string Intelligent_Enhance_Play = nameof(Intelligent_Enhance_Play);
+            public const string Intelligent_Enhance_Pause = nameof(Intelligent_Enhance_Pause);
+            public const string Intelligent_Enhance_ResultAudio = nameof(Intelligent_Enhance_ResultAudio);
+            public const string Intelligent_Enhance_PlaybackPosition = nameof(Intelligent_Enhance_PlaybackPosition);
+            public const string Intelligent_Enhance_VideoPreviewUnavailable = nameof(Intelligent_Enhance_VideoPreviewUnavailable);
             public const string Intelligent_Backend_Gpu = nameof(Intelligent_Backend_Gpu);
             public const string Intelligent_Backend_Cpu = nameof(Intelligent_Backend_Cpu);
             public const string Intelligent_Backend_Mixed = nameof(Intelligent_Backend_Mixed);

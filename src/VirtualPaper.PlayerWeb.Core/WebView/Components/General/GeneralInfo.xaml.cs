@@ -1,6 +1,6 @@
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
-using VirtualPaper.Models.Cores;
+using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.PlayerWeb.Core.ViewModels;
 using VirtualPaper.UIComponent.Utils;
 
@@ -19,17 +19,13 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         protected override void OnNavigatedTo(NavigationEventArgs e) {
             base.OnNavigatedTo(e);
             if (e.Parameter is FrameworkPayload payload) {
-                if (payload.TryGet(NaviPayloadKey.IWpBasicData.ToString(), out _wpBasicData)) {
-                    InitViewModel();
-                }
+                if (payload.TryGet(GeneralInfoViewModel.PayloadKey, out GeneralInfoViewModel information)) _viewModel = information;
+                else if (payload.TryGet(NaviPayloadKey.IWpBasicData.ToString(), out IWpBasicData data)) _viewModel.UpdateData(data);
+                // 缓存页面再次进入时，重新绑定当前信息模型，不能继续显示上一份标签
+                Bindings.Update();
             }
         }
 
-        private void InitViewModel() {
-            _viewModel ??= new GeneralInfoViewModel(_wpBasicData);
-        }
-
-        private WpBasicData? _wpBasicData;
-        private GeneralInfoViewModel _viewModel = null!;
+        private GeneralInfoViewModel _viewModel = new(null);
     }
 }

@@ -6,6 +6,7 @@ Only a private headless browser and a loopback HTTP server are started.
 
 import argparse
 import base64
+import hashlib
 import io
 import json
 import os
@@ -32,21 +33,41 @@ HTML = """<!doctype html><html lang="en"><meta charset="utf-8">
 <script src="/src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/fireflies.js"></script>
 <script src="/src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/meteor.js"></script>
 <script src="/src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/petals.js"></script>
+<script src="/src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/spectrum-premium.js"></script>
+<script src="/src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/spectrum.js"></script>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
 const scene=new Image(); scene.src='/resources/readme/scene.svg';
 window.ready=scene.decode();
-let preset, particles, sprite, elapsed, style;
+let preset, particles, sprite, elapsed, style, spectrumSettings;
 window.setup=(id, nextStyle)=>{
     let seed=29137;
     Math.random=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296;};
-    preset=vpAtmosphereEffects.presets[id]; style=nextStyle; elapsed=0;
+    preset=vpAtmosphereEffects.presets[id]; style=nextStyle; elapsed=0; spectrumSettings=null;
     particles=preset.createParticles(85,style); sprite=preset.createSprite?.(style);
+};
+window.setupSpectrum=(nextStyle)=>{
+    vpAtmosphereEffects.spectrum.reset(ctx);
+    elapsed=0;
+    spectrumSettings={style:nextStyle,position:1,size:90,color:7,intensity:70,sensitivity:100};
 };
 window.draw=()=>{
     elapsed+=0.08; ctx.globalAlpha=1; ctx.drawImage(scene,0,0,480,270);
-    preset.draw(ctx,particles,{dt:0.08,elapsed,width:480,height:270,
-        scale:270/1080,opacity:0.3+85/160,style},sprite);
+    if(spectrumSettings){
+        // Deterministic illustrative input, not captured music or an audio-analysis benchmark.
+        const phase=elapsed/(64*0.08)*Math.PI*2;
+        const spectrum=Array.from({length:32},(_,i)=>{
+            const wave=(1+Math.sin(i*0.62+phase*2))/2;
+            const beat=Math.pow(Math.max(0,Math.cos(phase*4-i*0.09)),5);
+            return Math.pow(10,(-62+36*wave+16*beat)/20);
+        });
+        vpAtmosphereEffects.spectrum.draw(ctx,null,{dt:0.08,elapsed,width:480,height:270,
+            audio:{spectrum,level:0.7,bass:0.6,mid:0.4,treble:0.3,pulse:Math.max(0,Math.cos(phase*4))},
+            spectrumSettings});
+    }else{
+        preset.draw(ctx,particles,{dt:0.08,elapsed,width:480,height:270,
+            scale:270/1080,opacity:0.3+85/160,style},sprite);
+    }
     ctx.globalAlpha=1;
     return canvas.toDataURL('image/png').split(',')[1];
 };
@@ -115,6 +136,7 @@ def save_gif(frames, name):
     palette = strip.quantize(colors=192, method=Image.Quantize.MEDIANCUT)
     encoded = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
     target = OUTPUT / name
+    target.parent.mkdir(parents=True, exist_ok=True)
     encoded[0].save(target, save_all=True, append_images=encoded[1:],
                     duration=80, loop=0, optimize=True, disposal=1)
     print(f"{name}: {len(frames)} frames, 480x270, {target.stat().st_size / 1024:.0f} KiB", flush=True)
@@ -123,6 +145,7 @@ def save_gif(frames, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", help="Chrome or Edge executable")
+    parser.add_argument("--spectrum", action="store_true", help="Render only the three spectrum examples using simulated bands")
     args = parser.parse_args()
     artifacts = ROOT / "TestResults/readme-refresh-20261104"
     artifacts.mkdir(parents=True, exist_ok=True)
@@ -160,20 +183,47 @@ def main():
                 raise RuntimeError("Preview scripts did not load.")
             time.sleep(0.1)
         page.evaluate("window.ready")
-        for preset, style, name in [(2, 1, "snow.gif"), (3, 0, "fireflies.gif"),
-                                    (4, 0, "meteors.gif"), (6, 0, "petals.gif")]:
-            page.evaluate(f"window.setup({preset},{style})")
+        examples = [(2, 1, "snow.gif"), (3, 0, "fireflies.gif"),
+                    (4, 0, "meteors.gif"), (6, 0, "petals.gif")]
+        if args.spectrum:
+            examples = [(None, 3, "music/ring.gif"), (None, 5, "music/aurora.gif"),
+                        (None, 6, "music/orbital.gif")]
+        for preset, style, name in examples:
+            if args.spectrum:
+                page.evaluate(f"window.setupSpectrum({style})")
+                # Initialize the renderer before capturing its steady response.
+                for _ in range(64):
+                    page.evaluate("window.draw()")
+            else:
+                page.evaluate(f"window.setup({preset},{style})")
             frames = []
             for _ in range(64):
                 raw = base64.b64decode(page.evaluate("window.draw()"))
                 frames.append(Image.open(io.BytesIO(raw)).convert("RGB"))
             save_gif(frames, name)
-        sheet = Image.new("RGB", (960, 540))
-        for i, name in enumerate(["snow.gif", "fireflies.gif", "meteors.gif", "petals.gif"]):
+        sheet = Image.new("RGB", (1440, 270) if args.spectrum else (960, 540))
+        for i, (_, _, name) in enumerate(examples):
             with Image.open(OUTPUT / name) as gif:
                 gif.seek(24)
-                sheet.paste(gif.convert("RGB"), ((i % 2) * 480, (i // 2) * 270))
-        sheet.save(artifacts / "gif-contact-sheet.png")
+                position = (i * 480, 0) if args.spectrum else ((i % 2) * 480, (i // 2) * 270)
+                sheet.paste(gif.convert("RGB"), position)
+        sheet.save(artifacts / ("spectrum-contact-sheet.png" if args.spectrum else "gif-contact-sheet.png"))
+        if args.spectrum:
+            sources = ["common.js", "spectrum-premium.js", "spectrum.js"]
+            effect_root = ROOT / "src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects"
+            metadata = {
+                "Description": "Production spectrum drawing with deterministic simulated 32-band input; not a music recording or analysis benchmark.",
+                "SourceSha": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                "Dimensions": [480, 270], "Frames": 64, "FrameDurationMs": 80,
+                "Settings": {"position": 1, "size": 90, "color": 7, "intensity": 70, "sensitivity": 100},
+                "RendererSha256": {name: hashlib.sha256((effect_root / name).read_bytes()).hexdigest() for name in sources},
+                "HtmlSha256": hashlib.sha256(HTML.encode()).hexdigest(),
+                "SceneSha256": hashlib.sha256((OUTPUT / "scene.svg").read_bytes()).hexdigest(),
+                "Images": [{"File": Path(name).name, "Style": style,
+                            "Sha256": hashlib.sha256((OUTPUT / name).read_bytes()).hexdigest()}
+                           for _, style, name in examples],
+            }
+            (OUTPUT / "music/index.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     finally:
         if page:
             page.socket.close()

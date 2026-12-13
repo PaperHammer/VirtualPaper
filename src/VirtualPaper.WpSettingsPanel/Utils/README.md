@@ -1,169 +1,74 @@
-# WpSettingsPanel indexing and filtering
+# Wallpaper library indexing, queries and imports
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 ## Data flow
 
 ```text
-Wallpaper directories on disk
-    │  Parallel startup scan; sort by CreateTime descending
-    ▼
-WallpaperIndexFile.Items               Full metadata list
-    │
-    ▼
-WallpaperIndexService                  Runtime index
-  _index.Items                         Metadata entries
-  _uidToIndex: Dictionary<UID, int>     UID → position in Items
-    │  Query(offset, limit)
-    ▼
-_libraryWallpapers                     Loaded, unfiltered objects
-    │  Filtering changes only the visible collection
-    ▼
-LibraryWallpapers                      ObservableCollection shown in the UI
+WallpaperLibraryDirectories → WallpaperIndexFile.RebuildIndexAsync
+    Read wp_metadata_basic.json into lightweight WallpaperIndexEntry snapshots
+    ↓
+WallpaperIndexService.Query(offset, limit, FilterContext)
+    Filter and sort the complete index; cache the current result snapshot
+    ↓
+LibraryContentsViewModel.LoadPageAsync
+    Resolve full metadata only for the requested page
+    ↓
+_libraryWallpapers: Dictionary<UID, IWpBasicData> → LibraryWallpapers
+    Reuse loaded objects by UID                       Visible collection
 ```
 
-The initial scan orders entries newest first. Pagination loads full wallpaper objects only when needed. Filtering operates on the loaded objects, not every metadata entry on disk.
+The index is rebuilt from the configured library roots at initialization. It is an in-memory metadata index, not a persistent catalog of external image folders. Full wallpaper objects are loaded on demand; filtering after initialization covers the complete index, including entries that have not been displayed yet.
 
-## Core structures
+## Index and query ownership
 
-### WallpaperIndexEntry
+- `WallpaperIndexEntry` carries the UID, folder/JSON paths, creation time, title, description, author, tags, file type and thumbnail information. `DisplayName` falls back from title to file name to UID without changing saved metadata.
+- `WallpaperIndexService` owns `_index.Items` and the case-insensitive `_uidToIndex` position map under its lock. `TryGetValue` exposes an index position for service lookup, not a position in the visible UI collection.
+- `WallpaperLibraryQuery.Apply` implements the shared filtering and sorting rules. `Query(offset, limit, filter)` caches one result snapshot for the current filter and culture; later pages slice it. Metadata, organization and rebuild operations invalidate the relevant caches.
+- `WallpaperIndexFile.RebuildIndexAsync` scans the immediate wallpaper directories under the configured roots in parallel. It loads metadata through `WpBasicData.LoadAsync` and skips unreadable or unavailable entries.
 
-A lightweight metadata snapshot for ordering and searching. It does not hold a complete `WpBasicData` object.
+## Filtering and pagination
 
-| Field | Purpose |
+`FilterContext` combines these conditions:
+
+| Field | Behavior |
 | --- | --- |
-| `Uid` | Unique wallpaper identifier used as the mapping key |
-| `FolderPath` | Wallpaper directory metadata |
-| `JsonPath` | Path to `WpBasicData.json`, read when loading a page |
-| `CreateTime` | Initial descending sort order |
-| `Title` / `Author` / `Tags` | Search metadata; only Title currently participates in filtering |
+| `TitleKeyword` | Case-insensitive substring search across title, description, author and original/personal tags |
+| `ActiveTypes` | Accepted file types; null or an empty set accepts all types |
+| `Tag` | Case-insensitive substring of an original or personal tag |
+| `FavoritesOnly` | Include only user favorites |
+| `SortOrder` | Newest, oldest, title or author; UID breaks ties consistently |
 
-### WallpaperIndexService
+`IFilterable.ApplyFilter(string)` remains the keyword compatibility entry point. The settings ViewModel broadcasts the combined context to registered consumers through weak references.
 
-- `_index.Items` stores metadata entries in index order.
-- `_uidToIndex` maps a UID to its global index for O(1) dictionary lookup.
-- Removing entries or appending new entries rebuilds the position map with `RebuildUidIndexMapUnsafe()`.
+The library normally loads 30 entries per page. `ReloadQueryAsync` serializes queries, debounces keyword/tag changes by 180 ms and discards superseded results. `LoadPageAsync` consumes index offsets even for invalid metadata and continues filling the page, so one missing file cannot trap pagination. Only the current query commits its offset and visible results. If a filter reload fails, the previous cards remain visible; the next load retries the requested filter before paging the old query.
 
-## Lifecycle
+For the same filter, a metadata refresh preserves the loaded range. A changed filter restarts the range and raises `QueryReset`. `ReplaceVisible` reconciles by UID and object identity, moving retained cards and replacing only changed objects. `_libraryWallpapers` is a UID dictionary: its entries and the visible collection do not have to share the metadata index's positions.
 
-### Initialization
+## Updates, favorites and personal tags
 
-```text
-WallpaperIndexService.Initialize(dirs)
-  └─ WallpaperIndexFile.RebuildIndexAsync(dirs)
-       Scan wallpaper directories in parallel
-       Read WpBasicData.json and create WallpaperIndexEntry snapshots
-       Sort Items by CreateTime descending
-  └─ RebuildUidIndexMapUnsafe()
-  └─ Initialized.TrySetResult(true)
-```
+`UpdateLib` updates the UID cache and metadata index, then refreshes the query. Batch import uses `UpdateLibAsync` to publish each imported wallpaper while refreshing the list once. Deletion removes the UID from the cache, visible collection and index, then reloads the remaining query.
 
-### Incremental loading
+Favorites and personal tags live in `wallpaper_library.json` under the application data directory, separately from the wallpaper's original tags. `UpdateOrganizationAsync` serializes writes and updates memory only after the file write succeeds. An unreadable preferences file is reported instead of silently overwritten. Source and personal tags are combined for searching and display.
 
-```text
-LibraryContentsViewModel.InitContentAsync() / LoadMoreAsync()
-  └─ _wallpaperIndexService.Query(_offset, _limit)
-       Items.Skip(offset).Take(limit)
-       Read the full WpBasicData for each entry
-       LibraryWallpapers.Add(data)
-       _libraryWallpapers.Add(data)   // The same object reference
-       _offset++
-```
+After metadata or personal tags are saved, `RefreshOpenInformation` updates the existing information models of open previews and details. Tags wrap without a character limit; the author row appears below them, with a localized label and semicolon-separated names.
 
-The positional assumption is that `_libraryWallpapers[i]` corresponds to `_index.Items[i]`. Initial pagination establishes this alignment. Updates must preserve it; see the limitations below.
+## First Windows wallpaper import
 
-### Adding and updating: UpdateLib
+`LibraryContents.Page_Loaded` initializes the library, then calls `ImportWindowsWallpapersAsync`. It runs only while the library is active with an available, idle loading surface. The sources are relative to the current Windows directory:
 
-The current ViewModel implementation follows this shape:
+- `Web/Wallpaper`
+- `Web/touchkeyboard`
 
-```csharp
-if (_wallpaperIndexService.TryGetValue(data.WallpaperUid, out int idx)) {
-    LibraryWallpapers[idx] = data;
-    _libraryWallpapers[idx] = data;
-}
-else {
-    // Put newly imported items at the front of both loaded collections.
-    LibraryWallpapers.Insert(0, data);
-    _libraryWallpapers.Insert(0, data);
-}
-_wallpaperIndexService.Update(data);
-```
+Automatic import excludes `Web/Wallpaper/Spotlight` and its descendants, including directory aliases resolved into that subtree. Similarly named sibling directories and unrelated `Spotlight` directories remain eligible. Only still-image files recognized by the existing file-header checks are imported; folder metadata and other file types are ignored.
 
-The service replaces an existing metadata entry in place, but appends a new one to `_index.Items`. Consequently, insertion at the front of the loaded collections does not itself preserve alignment with the index. `UpdateLib` also publishes the wallpaper-imported panel event for consumers such as previews and counters.
+The operation uses the normal import scan, progress/cancel overlay, Core creation RPC, library refresh and result summary. Images are copied into the user library; the Windows folders are not added to the managed library roots or watched in the background. Manual import does not apply the automatic Spotlight exclusion.
 
-### Deleting: HandleDelete
+`WindowsWallpapersImportAttempted` is saved through the existing settings RPC inside the loading operation, before scanning. Canceling, import failure, deleting imported items and later upgrades do not trigger a second automatic attempt. If saving the marker fails, the client rolls back its local marker and request guard. A configuration without the field is initially unattempted; if neither source directory exists, no attempt is recorded. Core preserves an existing true marker when an old client omits the optional field or submits a stale false value.
 
-```text
-LibraryWallpapers.Remove(data)       Remove from the visible collection
-_libraryWallpapers.Remove(data)      Remove from loaded objects
-_wallpaperIndexService.Remove(data)  Remove metadata and rebuild the UID map
-```
+## Source entry points
 
-Rebuilding the map updates global positions after removal. Filtering then derives its results from the remaining loaded objects.
-
-## Filtering: IFilterable and FilterContext
-
-### Interface
-
-```text
-IFilterable
-  FilterKey FilterKeyword          Identifies the consumer's filter dimension
-  ApplyFilter(string keyword)      Compatibility entry point: title only
-  ApplyFilter(FilterContext ctx)   Combined filter conditions
-```
-
-`FilterContext` is an immutable record carrying the active conditions. Its relevant fields are:
-
-```text
-TitleKeyword: string                  Empty means no title filter
-ActiveTypes: IReadOnlySet<FileType>?   null means all types
-```
-
-New conditions can be added to the context without changing the interface signatures. Consumers read the fields they support.
-
-### Broadcasting
-
-```text
-Search box / type selection
-    ▼
-WpSettingsViewModel.BroadcastFilter()
-  Create FilterContext { TitleKeyword, ActiveTypes }
-    ├─► LibraryContentsViewModel.ApplyFilter(ctx)
-    └─► Other registered IFilterable consumers
-```
-
-Consumers are registered as `WeakReference<IFilterable>` so the subscription does not prevent garbage collection.
-
-### Ordered synchronization
-
-`ApplyFilter` selects an ordered subset of `_libraryWallpapers` by title and active file types. LINQ `Where` preserves the loaded list's order.
-
-1. Remove nonmatching visible items from the end toward the beginning. Remaining entries keep their relative order and form an ordered subsequence of the filtered result.
-2. Walk the filtered result from the beginning. If the visible item at that position is already the same object, continue; otherwise insert the missing object at that position.
-
-Phase 2 needs no Move operation because phase 1 preserves the order of retained objects. The number of insertions equals the filtered count minus the retained count. This bounds the number of insertions, not the total running time: membership checks and collection shifts have their own costs.
-
-After deletion, the filtered result comes from the latest `_libraryWallpapers`, so it reflects removed objects. The final visible order follows that loaded list; agreement with the metadata index depends on the positional assumption above.
-
-## Type groups
-
-`WpTypeFilterItem` exposes four groups:
-
-| UI category | FileType values |
-| --- | --- |
-| Static images | `FImage` |
-| Animated images | `FGif`, `FImageAI` |
-| Video | `FVideo` |
-| Interactive Web | `FWebZip` |
-
-`FDesign`, `FWebDesign`, and `FUnknown` have no group and appear when no type filter is active.
-
-## Current constraints
-
-| Constraint | Implication |
-| --- | --- |
-| Filtering treats `_libraryWallpapers` as read-only | Only `LibraryWallpapers` is changed by filtering. |
-| `UpdateLib` uses a global index for both loaded collections | The index must be loaded and the visible collection must have matching positions. An active filter can make the visible index incorrect. |
-| New-item ordering differs between the ViewModel and index service | Loaded collections insert at the front; service metadata appends. Global positions can diverge after an import. |
-| Incremental loading adds directly to both collections | Newly loaded items bypass an already active filter until filtering is reapplied. |
-| Reinsertion uses ReferenceEquals | Both collections must share the same wallpaper object instances. |
+- [Query and sorting rules](WallpaperLibraryQuery.cs), [index service](WallpaperIndexService.cs), [organization persistence](WallpaperIndexService.Organization.cs)
+- [Filter contract](IFilterable.cs), [index snapshots](WallpaperIndexEntry.cs), [initial scan](WallpaperIndexFile.cs)
+- [Library ViewModel](../ViewModels/LibraryContentsViewModel.cs), [library page](../Views/LibraryContents.xaml.cs)
+- Regression coverage: `src/VirtualPaper.UI.Test/T_WpSettings/ImportScanTests.cs`, `LibraryContentsViewModelTests.cs`, and `src/VirtualPaper.Core.Test/T_Workflows/SettingsWorkflowTests.cs`

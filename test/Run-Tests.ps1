@@ -55,7 +55,7 @@ try {
             & ./test/Run-ProjectTests.ps1 -JobId $jobId -ResultsDirectory $directory -IncludeMLIntegration:$includeML
         }
     }
-    Write-Host 'Running eight project test jobs in parallel...'
+    Write-Host 'Running registered project test jobs in parallel...'
     $jobs | Wait-Job | Out-Null
     foreach ($job in $jobs) {
         Receive-Job $job -ErrorAction Continue *> (Join-Path $ResultsRoot "$($job.Name).log")

@@ -19,15 +19,15 @@
             }
             ctx.fill();
         }),
-        draw(ctx, particles, { dt, elapsed, width, height, scale, opacity }, sprite) {
-            const wind = 0.016 + Math.sin(elapsed * 0.24) * 0.006;
+        draw(ctx, particles, { dt, elapsed, width, height, scale, opacity, audio = effects.quietAudio }, sprite) {
+            const wind = 0.016 + Math.sin(elapsed * 0.24) * 0.006 + Math.sin(elapsed * .6) * audio.bass * .04;
             for (const p of particles) {
                 effects.drift(p, dt, wind, 0.018 + p.depth * 0.04);
-                const x = (p.x - 0.05 + Math.sin(elapsed * 0.8 + p.phase) * 0.012) * width;
+                const x = (p.x - 0.05 + Math.sin(elapsed * 0.8 + p.phase) * .012 * (1 + audio.bass * .8)) * width;
                 const y = (p.y - 0.05) * height;
                 const size = Math.max(7, (8 + p.depth * 16) * scale);
                 ctx.globalAlpha = opacity * (0.55 + p.depth * 0.4);
-                ctx.save(); ctx.translate(x, y); ctx.rotate(p.phase + elapsed * (0.3 + p.speed * 0.6));
+                ctx.save(); ctx.translate(x, y); ctx.rotate(p.phase + elapsed * (0.3 + p.speed * 0.6) + audio.mid * Math.sin(p.phase + elapsed) * .7);
                 ctx.scale(0.35 + (0.5 + 0.5 * Math.sin(elapsed * 0.9 + p.phase)) * 0.65, 1);
                 ctx.drawImage(sprite, -size / 2, -size / 2, size, size); ctx.restore();
             }

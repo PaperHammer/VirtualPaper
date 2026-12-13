@@ -21,9 +21,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Cannot extract Monaco sources.' }
 $source = Join-Path $work 'monaco-editor-0.55.1'
 
 $purifyArchive = Join-Path $work 'dompurify.tgz'
-Invoke-WebRequest 'https://registry.npmjs.org/dompurify/-/dompurify-3.4.17.tgz' -OutFile $purifyArchive
+Invoke-WebRequest 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz' -OutFile $purifyArchive
 $purifyHash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($purifyArchive)))
-if ($purifyHash -cne 'B/pSlYVHQ58kqISD/yDjuJ1yfzI34m1gF4lAod2bwSRhiN4K5Cl3H8Af7hqB2PmTL911tdEudnnXn5FnhRoz0w==') {
+if ($purifyHash -cne 'LYC0ZkE8P1V42JsRYTwMdme/2ET8SpOc5AA2eOFjP/IadvRd2fwiT4TVz5vkfy0XUx12aS2UaRkTnfVPNOv9vw==') {
     throw 'DOMPurify package integrity mismatch.'
 }
 $purify = Join-Path $work 'dompurify'
@@ -57,8 +57,8 @@ $output = Join-Path $work 'runtime/package'
 [void](New-Item -ItemType Directory -Path $output -Force)
 Copy-Item -LiteralPath (Join-Path $source 'out/monaco-editor/min') -Destination $output -Recurse
 $sanitizerBundles = @(Get-ChildItem -LiteralPath (Join-Path $output 'min/vs') -Filter '*.js' -File |
-    Where-Object { [IO.File]::ReadAllText($_.FullName) -match '\.version="3\.4\.17"' })
-if ($sanitizerBundles.Count -ne 1) { throw 'Expected exactly one bundle containing DOMPurify 3.4.17.' }
+    Where-Object { [IO.File]::ReadAllText($_.FullName) -match '\.version="3\.5\.0"' })
+if ($sanitizerBundles.Count -ne 1) { throw 'Expected exactly one bundle containing DOMPurify 3.5.0.' }
 
 $trackedPackage = Join-Path $repositoryRoot 'src/WebBackdrop/Assets/monaco-editor-0.55.1/package'
 foreach ($file in @('LICENSE', 'ThirdPartyNotices.txt', 'package.json')) {
@@ -67,7 +67,7 @@ foreach ($file in @('LICENSE', 'ThirdPartyNotices.txt', 'package.json')) {
 Copy-Item -LiteralPath (Join-Path $purify 'package/LICENSE') -Destination (Join-Path $output 'DOMPurify.LICENSE')
 $metadataPath = Join-Path $output 'package.json'
 $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
-$metadata.dependencies.dompurify = '3.4.17'
+$metadata.dependencies.dompurify = '3.5.0'
 [IO.File]::WriteAllText($metadataPath, ($metadata | ConvertTo-Json -Depth 20) + "`n", [Text.UTF8Encoding]::new($false))
 Write-Output "Patched runtime staged at: $output"
 Write-Output 'Replace the tracked min directory as a whole; do not merge it with old hashed bundles.'

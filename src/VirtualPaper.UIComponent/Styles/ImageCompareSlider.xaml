@@ -10,16 +10,20 @@
 
     <Grid x:Name="RootGrid">
         <Image x:Name="BeforeImage"
-               Source="{x:Bind BeforeImageSourceKey, Converter={StaticResource ResourceKeyToImageConverter}}"
-               Stretch="UniformToFill"
+               Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
 
+        <ContentPresenter x:Name="BeforeContentPresenter" Content="{x:Bind BeforeContent, Mode=OneWay}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
+
         <Image x:Name="AfterImage"
-               Source="{x:Bind AfterImageSourceKey, Converter={StaticResource ResourceKeyToImageConverter}}"
-               Stretch="UniformToFill"
+               Stretch="{x:Bind ImageStretch, Mode=OneWay}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Stretch"/>
+
+        <ContentPresenter x:Name="AfterContentPresenter" Content="{x:Bind AfterContent, Mode=OneWay}"
+                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
 
         <!-- 
             分割线容器：

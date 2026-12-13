@@ -29,7 +29,7 @@ CI 明确使用 MSBuild，因为 `.sln` 中的 Platform Mapping 会把部分项�
 
 - 完整程序：先启动 `VirtualPaper`，由 Core 的正式启动路径拉起 `VirtualPaper.UI`。
 - WebBackdrop 编辑与预览：使用 `VirtualPaper.UI` 的草稿工作区。
-- 安装产物验证：使用 `test/Run-InstallerTests.ps1 -InstallerPath <setup.exe> -RunUIOperationTests`，实际安装、首次启动、执行真实 UI 并卸载；完整链路使用 `test/Run-Tests.ps1`。
+- 安装产物验证：使用 `test/Run-InstallerTests.ps1 -InstallerPath <setup.exe> -NoBuild` 执行真实安装、启动、同包重装、配置保留／全新配置和卸载冒烟；若要针对该安装执行扩展 UI，再提供新的 `-ExtendedUIReportPath <report.json>`。完整本地链路使用 `test/Run-Tests.ps1`。
 
 实际启动项目、架构（通常为 x64）和打包模式以对应 `.csproj.user`、解决方案配置及本机调试目标为准。
 
@@ -43,7 +43,7 @@ pwsh -NoProfile -File test/Run-Tests.ps1
 pwsh -NoProfile -File test/Run-Tests.ps1 -IncludeMLIntegration
 ```
 
-流程为工作流契约校验、完整 Release 重构建、8 个并行项目测试、ISS 打包、安装、首次启动和正常退出、安装后的扩展真实 UI、卸载及报告汇总。失败会阻止后续阶段，安装后的清理仍会执行。已有日常安装时入口会拒绝运行；不要绕过保护或未经授权删除用户数据。
+流程为工作流契约校验、完整 Release 重构建、九个并行项目任务、ISS 打包、安装／启动／正常退出／同包重装／配置检查／卸载冒烟，然后针对 Release 构建独立执行扩展真实 UI 并汇总。项目任务以 `test/TestReportSupport.ps1` 登记为准，包括独立屏保测试和发布产物检查。失败会阻止后续阶段，安装后的清理仍会执行。已有日常安装时入口会拒绝运行；不要绕过保护或未经授权删除用户数据。
 
 单项开发可在完整 Release 构建后运行 `test/Run-ProjectTests.ps1 -JobId test-core`，或通过 `test/Run-UIOperationTests.ps1 -Configuration Release -Module GeneralSettings` 测试一个真实 UI 模块。真实 WinUI 宿主位于独立的 `test` 目录，不使用 `dotnet test` 启动。无可用桌面时真实 UI 明确跳过，不视为 UI 验收通过。
 

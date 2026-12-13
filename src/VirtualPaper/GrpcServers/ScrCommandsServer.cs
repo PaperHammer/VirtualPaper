@@ -37,6 +37,9 @@ namespace VirtualPaper.GrpcServers {
             return Task.FromResult(new Empty());
         }
 
+        public override async Task<BoolValue> Preview(Empty request, ServerCallContext context) =>
+            new() { Value = await _scrControl.PreviewAsync(context.CancellationToken) };
+
         private readonly IScrControl _scrControl = scrControl;
     }
 }

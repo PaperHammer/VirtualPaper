@@ -46,6 +46,8 @@ internal sealed class AppProcessSession : IAsyncDisposable {
         var settings = new Settings {
             IsFirstRun = false, IsUpdated = false, IsAutoStart = false, IsScreenSaverOn = false,
             NavigationAnimationsEnabled = true, Language = "en-US",
+            // Library cases use their own fixtures rather than machine-specific Windows images.
+            WindowsWallpapersImportAttempted = true,
             // Unrelated cases use an acknowledged profile; first-use cases explicitly reset this to zero.
             AiUseNoticeVersion = 1,
             // A host runs several application cases; each Core must get an empty library.

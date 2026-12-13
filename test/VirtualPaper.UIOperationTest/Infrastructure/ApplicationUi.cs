@@ -35,7 +35,11 @@ internal static class ApplicationUi {
         // Click only this verified window's title bar to give it real input focus.
         var bounds = AutomationElement.FromHandle(window).Current.BoundingRectangle;
         var point = new NativePoint { X = (int)(bounds.Left + 80), Y = (int)(bounds.Top + 12) };
-        Check(GetAncestor(WindowFromPoint(point), 2) == window, "The test host title bar is covered by another window");
+        nint hit = WindowFromPoint(point);
+        GetWindowThreadProcessId(hit, out int hitProcess);
+        GetWindowThreadProcessId(window, out int ownerProcess);
+        Check(GetAncestor(hit, 2) == window,
+            $"The test host title bar is covered by another window (owner {window}/{ownerProcess}, hit {hit}/{hitProcess}, root {GetAncestor(hit, 2)}, point {point.X},{point.Y})");
         Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position the pointer over the test host");
         try {
             mouse_event(0x0002, 0, 0, 0, 0);
@@ -223,18 +227,44 @@ internal static class ApplicationUi {
         ClickPointer(ownerWindow, element, 0x0002, 0x0004, afterInput);
     }
 
-    public static void MovePointerOverOwnedWindow(nint ownerWindow) {
+    public static async Task WakeScreenSaverAsync(nint ownerWindow, Process screenSaver) {
+        GetWindowThreadProcessId(ownerWindow, out int ownerProcess);
+        Check(ownerProcess == screenSaver.Id, "The wake window no longer belongs to this screen saver");
         using var foreground = Foreground(ownerWindow);
-        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the owned screen saver");
+        // Core 接收全局原始输入，唤醒无需抢占焦点；仍只在本次屏保窗口内发送真实输入
         var bounds = AutomationElement.FromHandle(ownerWindow).Current.BoundingRectangle;
         var point = new NativePoint { X = (int)(bounds.Left + bounds.Width / 2), Y = (int)(bounds.Top + bounds.Height / 2) };
+        Check(GetCursorPos(out var previous), "Could not read the wake pointer position");
+        // Keep a clear displacement even when the pointer already rests near the center.
+        if (Math.Abs((long)point.X - previous.X) < 16 && Math.Abs((long)point.Y - previous.Y) < 16)
+            point.X += 32;
         Check(GetAncestor(WindowFromPoint(point), 2) == ownerWindow, "Screen saver wake target is covered by another window");
-        Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position wake pointer");
-        try { mouse_event(0x0001, 1, 0, 0, 0); }
+        Check(SetCursorPos(point.X, point.Y), "Could not position wake pointer");
+        try {
+            mouse_event(0x0001, 1, 0, 0, 0);
+            // Core reads the cursor position when handling raw input; restoring it early can hide the movement.
+            await screenSaver.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+        }
         finally { SetCursorPos(previous.X, previous.Y); }
     }
 
-    private static void ClickPointer(nint ownerWindow, AutomationElement element, uint down, uint up, Action? afterInput = null) {
+    public static void BackShortcut(nint ownerWindow) {
+        using var foreground = Foreground(ownerWindow);
+        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI for Back");
+        keybd_event(0x12, 0, 0, 0); // Alt
+        try {
+            keybd_event(0x25, 0, 1, 0); // Extended Left
+            keybd_event(0x25, 0, 3, 0);
+        }
+        finally { keybd_event(0x12, 0, 2, 0); }
+    }
+
+    public static void BackPointer(nint ownerWindow, AutomationElement element, Action afterInput) {
+        using var foreground = Foreground(ownerWindow);
+        ClickPointer(ownerWindow, element, 0x0080, 0x0100, afterInput, buttonData: 1);
+    }
+
+    private static void ClickPointer(nint ownerWindow, AutomationElement element, uint down, uint up, Action? afterInput = null, uint buttonData = 0) {
         BringIntoView(element);
         Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI");
         var bounds = element.Current.BoundingRectangle;
@@ -246,8 +276,8 @@ internal static class ApplicationUi {
             "Pointer target is covered by another application's window");
         Check(GetCursorPos(out var previous) && SetCursorPos(point.X, point.Y), "Could not position the pointer over the owned row");
         try {
-            mouse_event(down, 0, 0, 0, 0);
-            mouse_event(up, 0, 0, 0, 0);
+            mouse_event(down, 0, 0, buttonData, 0);
+            mouse_event(up, 0, 0, buttonData, 0);
             // Explorer handles notification clicks asynchronously. Keep the
             // pointer on the icon until the expected menu has actually opened.
             afterInput?.Invoke();
@@ -257,21 +287,55 @@ internal static class ApplicationUi {
 
     public static void TypeAtEditorSurface(nint ownerWindow, AutomationElement surface, string text) {
         using var foreground = Foreground(ownerWindow);
-        ClickPointer(ownerWindow, surface, 0x0002, 0x0004);
-        var focusTimer = Stopwatch.StartNew();
-        while (true) {
-            var info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
-            var name = new System.Text.StringBuilder(256);
-            if (GetGUIThreadInfo(0, ref info)) GetClassName(info.Focus, name, name.Capacity);
-            if (name.ToString().StartsWith("Chrome_", StringComparison.Ordinal) && GetAncestor(info.Focus, 2) == ownerWindow) break;
-            Check(focusTimer.Elapsed < TimeSpan.FromSeconds(5), "The editor browser did not receive native keyboard focus: " + name);
-            Thread.Sleep(20);
-        }
-        Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation before typing");
-        keybd_event(0x11, 0, 0, 0);
+        // 编辑器接管焦点和输入之前保持指针，避免把抬起消息与恢复位置交错
+        ClickPointer(ownerWindow, surface, 0x0002, 0x0004, () => {
+            var focusTimer = Stopwatch.StartNew();
+            while (true) {
+                var info = new GuiThreadInfo { Size = (uint)Marshal.SizeOf<GuiThreadInfo>() };
+                var name = new System.Text.StringBuilder(256);
+                if (GetGUIThreadInfo(0, ref info)) GetClassName(info.Focus, name, name.Capacity);
+                if (name.ToString().StartsWith("Chrome_", StringComparison.Ordinal) && GetAncestor(info.Focus, 2) == ownerWindow) break;
+                Check(focusTimer.Elapsed < TimeSpan.FromSeconds(5), "The editor browser did not receive native keyboard focus: " + name);
+                Thread.Sleep(20);
+            }
+            Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation before typing");
+            keybd_event(0x11, 0, 0, 0);
+            try {
+                keybd_event(0x24, 0, 1, 0);
+                keybd_event(0x24, 0, 3, 0);
+            }
+            finally { keybd_event(0x11, 0, 2, 0); }
+            var input = new NativeInput[text.Length * 2];
+            for (int i = 0; i < text.Length; i++) {
+                input[i * 2] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 4 } } };
+                input[i * 2 + 1] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 6 } } };
+            }
+            Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
+            for (int i = 0; i < input.Length; i += 2) {
+                Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
+                Check(SendInput(2, [input[i], input[i + 1]], Marshal.SizeOf<NativeInput>()) == 2,
+                    "Could not send text to the owned editor surface: " + Marshal.GetLastWin32Error());
+                Thread.Sleep(20); // Pace real key events so browser input is not flooded in one dispatch.
+            }
+        });
+    }
+
+    public static void DismissFlyout(nint ownerWindow) {
+        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI");
+        keybd_event(0x1B, 0, 0, 0);
+        keybd_event(0x1B, 0, 2, 0);
+    }
+
+    public static void ReplaceTextWithKeyboard(nint ownerWindow, AutomationElement element, string text) {
+        using var foreground = Foreground(ownerWindow);
+        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the text input owner");
+        element.SetFocus();
+        Check(AutomationElement.FocusedElement.Equals(element) && GetForegroundWindow() == ownerWindow,
+            "The owned text input did not receive keyboard focus");
+        keybd_event(0x11, 0, 0, 0); // Ctrl+A replaces the existing filename, including its suggested extension.
         try {
-            keybd_event(0x24, 0, 1, 0);
-            keybd_event(0x24, 0, 3, 0);
+            keybd_event(0x41, 0, 0, 0);
+            keybd_event(0x41, 0, 2, 0);
         }
         finally { keybd_event(0x11, 0, 2, 0); }
         var input = new NativeInput[text.Length * 2];
@@ -279,19 +343,9 @@ internal static class ApplicationUi {
             input[i * 2] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 4 } } };
             input[i * 2 + 1] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 6 } } };
         }
-        Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
-        for (int i = 0; i < input.Length; i += 2) {
-            Check(GetForegroundWindow() == ownerWindow, "The owned editor window lost activation during typing");
-            Check(SendInput(2, [input[i], input[i + 1]], Marshal.SizeOf<NativeInput>()) == 2,
-                "Could not send text to the owned editor surface: " + Marshal.GetLastWin32Error());
-            Thread.Sleep(20); // Pace real key events so browser input is not flooded in one dispatch.
-        }
-    }
-
-    public static void DismissFlyout(nint ownerWindow) {
-        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the test UI");
-        keybd_event(0x1B, 0, 0, 0);
-        keybd_event(0x1B, 0, 2, 0);
+        Check(GetForegroundWindow() == ownerWindow, "The text input owner lost activation before typing");
+        Check(SendInput((uint)input.Length, input, Marshal.SizeOf<NativeInput>()) == input.Length,
+            "Could not send the complete text to the owned control");
     }
 
     public static void WaitUntilGone(AutomationElement root, string id) {
@@ -409,8 +463,8 @@ internal static class ApplicationUi {
         if (element.TryGetCurrentPattern(ScrollItemPattern.Pattern, out var scrollItem)) {
             ((ScrollItemPattern)scrollItem).ScrollIntoView();
             for (int i = 0; element.Current.IsOffscreen && i < 10; i++) Thread.Sleep(100);
-            Check(!element.Current.IsOffscreen, $"Element stayed outside the viewport: {element.Current.AutomationId}");
-            return;
+            if (!element.Current.IsOffscreen) return;
+            // 部分 WinUI 控件提供 ScrollItem，但不会滚动外层页面，继续查找实际滚动容器
         }
         var parent = TreeWalker.ControlViewWalker.GetParent(element);
         while (parent != null) {
@@ -424,8 +478,7 @@ internal static class ApplicationUi {
                     scroll.Scroll(ScrollAmount.NoAmount, ScrollAmount.LargeIncrement);
                     Thread.Sleep(100);
                 }
-                Check(!element.Current.IsOffscreen, $"Could not scroll to {element.Current.AutomationId}");
-                return;
+                if (!element.Current.IsOffscreen) return;
             }
             parent = TreeWalker.ControlViewWalker.GetParent(parent);
         }

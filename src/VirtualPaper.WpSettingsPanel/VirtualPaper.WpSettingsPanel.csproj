@@ -15,6 +15,9 @@
 	  <None Remove="Views\ScreenFitDialog.xaml" />
 	  <None Remove="WpSettings.xaml" />
 	</ItemGroup>
+	<ItemGroup>
+		<Content Include="Assets\WallpaperThumbnailPlaceholderLight.svg;Assets\WallpaperThumbnailPlaceholderDark.svg" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7175" />

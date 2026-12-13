@@ -18,6 +18,8 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string StyleFileExt { get; }
         // 仅控制后续高清处理，风格迁移本身仍使用 CPU。
         public bool UseGpu { get; }
+        public float Strength { get; }
+        public bool PreserveColor { get; }
 
         public string? ResultFilePath { get; private set; }
         public string? ResultResolution { get; private set; }
@@ -30,7 +32,10 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public StyleTransferData(
             string sourcePath, string sourceFileSize, string sourceFileExt, uint width, uint height,
             string styleImagePath, string? styleName, string styleFileSize, string styleFileExt,
-            string? styleNameKey = null, bool useGpu = true) {
+            string? styleNameKey = null, bool useGpu = true, float strength = 1f,
+            bool preserveColor = false) {
+            if (!float.IsFinite(strength) || strength is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(strength));
+
             Id = Guid.NewGuid();
             SourceFilePath = sourcePath;
             Width = width;
@@ -42,7 +47,9 @@ namespace VirtualPaper.IntelligentPanel.Models {
             StyleNameKey = styleNameKey;
             StyleFileSize = styleFileSize;
             StyleFileExt = styleFileExt;
-            UseGpu = useGpu;
+            Strength = strength;
+            PreserveColor = preserveColor;
+            UseGpu = useGpu && strength > 0;
         }
 
         public async Task SetResultAsync(string resultPath) {

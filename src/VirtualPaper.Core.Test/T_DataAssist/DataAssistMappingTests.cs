@@ -271,6 +271,20 @@ public class DataAssistMappingTests {
     }
 
     [TestMethod]
+    public void Settings_Roundtrip_PreservesTransitionOptions_AndOlderServersUseDefault() {
+        var settings = MakeSettings();
+        settings.WallpaperTransition = new() {
+            Effect = Common.Runtime.PlayerWeb.WallpaperTransitionEffect.Zoom, DurationMs = 900,
+            Easing = Common.Runtime.PlayerWeb.WallpaperTransitionEasing.EaseIn,
+        };
+        var grpc = DataAssist.SettingsToGrpc(settings);
+        var wire = Grpc_SettingsData.Parser.ParseFrom(grpc.ToByteArray());
+        Assert.AreEqual(settings.WallpaperTransition, DataAssist.GrpcToSettings(wire).WallpaperTransition);
+        wire.WallpaperTransition = null;
+        Assert.AreEqual(new Common.Runtime.PlayerWeb.WallpaperTransitionOptions(), DataAssist.GrpcToSettings(wire).WallpaperTransition);
+    }
+
+    [TestMethod]
     public void Settings_Roundtrip_PreservesBoolFields() {
         var src = MakeSettings();
 

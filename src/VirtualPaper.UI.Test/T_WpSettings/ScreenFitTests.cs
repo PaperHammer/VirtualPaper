@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Cv = OpenCvSharp;
 using Moq;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
@@ -9,6 +10,8 @@ using VirtualPaper.Common.Utils.Storage.Adapter;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.ML.SuperResolution.Interfaces;
+using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.Inference;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.WpSettingsPanel.Utils;
@@ -45,10 +48,13 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         }
 
         private string _root = null!, _source = null!;
+        private byte[] _sourceBytes = null!;
+        private string? _importSource;
+        private Cv.Size _importSize;
         private Mock<IMonitorManagerClient> _monitors = null!;
         private Mock<IWallpaperControlClient> _wallpapers = null!;
         private Mock<ISettings> _settings = null!;
-        private Mock<ISuperResolution> _model = null!;
+        private Mock<ISuperResolutionModel> _model = null!;
         private Mock<IStoragePicker> _picker = null!;
         private ScreenFitViewModel _vm = null!;
         private IMonitor _monitor = null!;
@@ -57,7 +63,11 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         public void Setup() {
             _root = Path.Combine(Path.GetTempPath(), "VirtualPaper-ScreenFit-Test-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_root);
-            _source = Path.Combine(_root, "source.png"); File.WriteAllText(_source, "original");
+            _source = Path.Combine(_root, "source.png");
+            using (var source = new Cv.Mat(1000, 1000, Cv.MatType.CV_8UC3, new Cv.Scalar(30, 70, 150))) source.ImWrite(_source);
+            _sourceBytes = File.ReadAllBytes(_source);
+            _importSource = null;
+            _importSize = default;
             _monitor = new VirtualPaper.Models.Cores.Monitor {
                 DeviceId = "screen-2", Content = "2", Bounds = new Rectangle(-1920, 0, 1920, 1080)
             };
@@ -65,10 +75,19 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             _monitors.SetupGet(m => m.Monitors).Returns(new ReadOnlyCollection<IMonitor>([_monitor]));
             _monitors.SetupGet(m => m.PrimaryMonitor).Returns(_monitor);
             _wallpapers = new(); _model = new(); _settings = new();
+            _model.Setup(m => m.Run(It.IsAny<Cv.Mat>(), It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<CancellationToken>()))
+                .Returns((Cv.Mat input, uint width, uint height, CancellationToken ct) => {
+                    ct.ThrowIfCancellationRequested();
+                    var result = new Cv.Mat(); Cv.Cv2.Resize(input, result, new Cv.Size(width, height)); return result;
+                });
             _settings.SetupProperty(s => s.WallpaperArrangement, WallpaperArrangement.Per);
             var user = new Mock<IUserSettingsClient>(); user.SetupGet(s => s.Settings).Returns(_settings.Object);
             _picker = new();
-            _vm = new ScreenFitViewModel(_monitors.Object, _wallpapers.Object, user.Object, _picker.Object, () => _model.Object);
+            var models = new Mock<IInferenceModelProvider<ISuperResolutionModel>>();
+            models.Setup(m => m.AcquireAsync(false, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(() => new InferenceModelLease<ISuperResolutionModel>(_model.Object, _model.Object.Dispose));
+            _vm = new ScreenFitViewModel(_monitors.Object, _wallpapers.Object, user.Object, _picker.Object,
+                new MediaEnhancementService(models.Object));
             _vm.SetSource(_source, 1000, 1000);
             _args = new StartArgsWeb {
                 WpEffectFilePathUsing = Path.Combine(_root, "using.json"),
@@ -77,6 +96,12 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             };
             File.WriteAllText(_args.WpEffectFilePathUsing, """{"Scaling":{"Value":0},"Atmosphere":{"Value":2}}""");
             _wallpapers.Setup(w => w.CreateBasicDataAsync(It.IsAny<string>(), FileType.FImage, It.IsAny<CancellationToken>(), false))
+                .Callback((string path, FileType _, CancellationToken _, bool _) => {
+                    _importSource = path;
+                    using var image = Cv.Cv2.ImRead(path);
+                    Assert.IsFalse(image.Empty(), "The image pipeline must provide a readable file for import");
+                    _importSize = image.Size();
+                })
                 .ReturnsAsync(new Grpc_WpBasicData { WallpaperUid = "fit-wallpaper", FType = (Grpc_FileType)FileType.FImage,
                     FilePath = _source, FolderPath = _root, AppInfo = new() { AppVersion = "1.0" } });
             _wallpapers.Setup(w => w.GetPlayerStartArgsAsync(It.IsAny<IWpBasicData>(), RuntimeType.RImage, null, It.IsAny<CancellationToken>(), null))
@@ -132,17 +157,13 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             await _vm.SelectLibraryImageAsync(entry);
             byte[] metadata = await File.ReadAllBytesAsync(entry.JsonPath);
             byte[] source = await File.ReadAllBytesAsync(_vm.SourcePath);
-            string? generated = null;
-            _model.Setup(m => m.RunAndSave(_vm.SourcePath, It.IsAny<string>(), It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<CancellationToken>()))
-                .Returns((string input, string output, uint width, uint height, CancellationToken ct) => {
-                    generated = output; File.WriteAllText(output, "enhanced"); return output;
-                });
             _vm.UseEnhancement = true;
 
             Assert.IsTrue(await _vm.ApplyAsync(CancellationToken.None));
-            Assert.IsNotNull(generated);
-            Assert.IsFalse(File.Exists(generated));
-            _wallpapers.Verify(w => w.CreateBasicDataAsync(generated, FileType.FImage, It.IsAny<CancellationToken>(), false), Times.Once);
+            Assert.IsNotNull(_importSource);
+            Assert.AreEqual(new Cv.Size(_vm.Plan!.OutputWidth, _vm.Plan.OutputHeight), _importSize);
+            Assert.IsFalse(File.Exists(_importSource));
+            _wallpapers.Verify(w => w.CreateBasicDataAsync(_importSource, FileType.FImage, It.IsAny<CancellationToken>(), false), Times.Once);
             CollectionAssert.AreEqual(metadata, await File.ReadAllBytesAsync(entry.JsonPath));
             CollectionAssert.AreEqual(source, await File.ReadAllBytesAsync(_vm.SourcePath));
         }
@@ -156,8 +177,10 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             string selected = _vm.SourcePath;
             var failed = entry with { Uid = "broken", JsonPath = Path.Combine(_root, "missing.json") };
             if (invalidImage) {
+                string brokenImage = Path.Combine(_root, "broken.png");
+                File.WriteAllText(brokenImage, "invalid image");
                 var data = new WpBasicData {
-                    WallpaperUid = "broken", FType = FileType.FImage, FolderPath = _root, FilePath = _source,
+                    WallpaperUid = "broken", FType = FileType.FImage, FolderPath = _root, FilePath = brokenImage,
                     AppInfo = new() { AppVersion = "0.6.1.0" }
                 };
                 await data.SaveMetadataAsync();
@@ -264,7 +287,7 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             bool imported = false; _vm.Imported += _ => imported = true;
             Assert.IsTrue(await _vm.ApplyAsync(CancellationToken.None));
             Assert.IsTrue(imported);
-            Assert.AreEqual("original", File.ReadAllText(_source));
+            CollectionAssert.AreEqual(_sourceBytes, File.ReadAllBytes(_source));
             _model.Verify(m => m.LoadModel(It.IsAny<string?>()), Times.Never);
             foreach (var path in new[] { _args.WpEffectFilePathUsing, _args.WpEffectFilePathTemplate, _args.WpEffectFilePathTemporary }) {
                 var json = JsonNode.Parse(File.ReadAllText(path!))!;
@@ -276,20 +299,24 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         }
         [TestMethod]
         public async Task Enhancement_UsesAspectPreservingSize_AndCleansOnlyItsTemporaryCopy() {
-            string? generated = null;
-            _model.Setup(m => m.RunAndSave(_source, It.IsAny<string>(), 1920, 1920, It.IsAny<CancellationToken>()))
-                .Returns((string input, string output, uint width, uint height, CancellationToken ct) => {
+            Cv.Mat? enhanced = null;
+            _model.Setup(m => m.Run(It.IsAny<Cv.Mat>(), 1920, 1920, It.IsAny<CancellationToken>()))
+                .Returns((Cv.Mat input, uint width, uint height, CancellationToken ct) => {
                     Assert.IsFalse(_vm.CanEdit);
                     Assert.IsFalse(_vm.CanConfigure);
-                    generated = output; File.WriteAllText(output, "enhanced"); return output;
+                    Assert.AreEqual(new Cv.Size(1000, 1000), input.Size());
+                    enhanced = new Cv.Mat(); Cv.Cv2.Resize(input, enhanced, new Cv.Size(width, height)); return enhanced;
                 });
             _vm.UseEnhancement = true;
             Assert.IsTrue(await _vm.ApplyAsync(CancellationToken.None));
-            Assert.IsNotNull(generated);
-            Assert.IsFalse(File.Exists(generated));
+            Assert.IsNotNull(_importSource);
+            Assert.AreEqual(new Cv.Size(1920, 1920), _importSize);
+            Assert.IsFalse(File.Exists(_importSource));
+            Assert.IsNotNull(enhanced);
+            Assert.IsTrue(enhanced.IsDisposed);
             Assert.IsTrue(_vm.CanConfigure);
-            Assert.AreEqual("original", File.ReadAllText(_source));
-            _wallpapers.Verify(w => w.CreateBasicDataAsync(generated, FileType.FImage, It.IsAny<CancellationToken>(), false), Times.Once);
+            CollectionAssert.AreEqual(_sourceBytes, File.ReadAllBytes(_source));
+            _wallpapers.Verify(w => w.CreateBasicDataAsync(_importSource, FileType.FImage, It.IsAny<CancellationToken>(), false), Times.Once);
             _model.Verify(m => m.Dispose(), Times.Once);
         }
         [TestMethod]
@@ -299,7 +326,22 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             Assert.IsFalse(await _vm.ApplyAsync(CancellationToken.None));
             Assert.IsFalse(_vm.IsBusy);
             _wallpapers.Verify(w => w.CreateBasicDataAsync(It.IsAny<string>(), It.IsAny<FileType>(), It.IsAny<CancellationToken>(), false), Times.Never);
-            Assert.AreEqual("original", File.ReadAllText(_source));
+            CollectionAssert.AreEqual(_sourceBytes, File.ReadAllBytes(_source));
+            _vm.UseEnhancement = false;
+            Assert.IsTrue(await _vm.ApplyAsync(CancellationToken.None));
+        }
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task InvalidOrFailedFrame_ReleasesModelAndAllowsRetry(bool emptyFrame) {
+            _vm.UseEnhancement = true;
+            _model.Setup(m => m.Run(It.IsAny<Cv.Mat>(), It.IsAny<uint>(), It.IsAny<uint>(), It.IsAny<CancellationToken>()))
+                .Returns(() => emptyFrame ? new Cv.Mat() : throw new IOException("inference failed"));
+            Assert.IsFalse(await _vm.ApplyAsync(CancellationToken.None));
+            Assert.IsFalse(_vm.IsBusy);
+            _model.Verify(m => m.Dispose(), Times.Once);
+            _wallpapers.Verify(w => w.CreateBasicDataAsync(It.IsAny<string>(), It.IsAny<FileType>(), It.IsAny<CancellationToken>(), false), Times.Never);
+            CollectionAssert.AreEqual(_sourceBytes, File.ReadAllBytes(_source));
             _vm.UseEnhancement = false;
             Assert.IsTrue(await _vm.ApplyAsync(CancellationToken.None));
         }
@@ -314,15 +356,20 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         [TestMethod]
         public async Task CancellationDuringEnhancement_DoesNotImportOrApply() {
             using var cts = new CancellationTokenSource();
+            Cv.Mat? enhanced = null;
             _vm.UseEnhancement = true;
-            _model.Setup(m => m.RunAndSave(_source, It.IsAny<string>(), 1920, 1920, It.IsAny<CancellationToken>()))
-                .Returns((string input, string output, uint width, uint height, CancellationToken ct) => {
-                    File.WriteAllText(output, "partial"); cts.Cancel(); ct.ThrowIfCancellationRequested(); return output;
+            _model.Setup(m => m.Run(It.IsAny<Cv.Mat>(), 1920, 1920, It.IsAny<CancellationToken>()))
+                .Returns((Cv.Mat input, uint width, uint height, CancellationToken ct) => {
+                    enhanced = new Cv.Mat((int)height, (int)width, Cv.MatType.CV_8UC3);
+                    cts.Cancel(); return enhanced;
                 });
             Assert.IsFalse(await _vm.ApplyAsync(cts.Token));
             Assert.IsFalse(_vm.IsBusy);
+            Assert.IsNotNull(enhanced);
+            Assert.IsTrue(enhanced.IsDisposed);
+            _model.Verify(m => m.Dispose(), Times.Once);
             _wallpapers.Verify(w => w.CreateBasicDataAsync(It.IsAny<string>(), It.IsAny<FileType>(), It.IsAny<CancellationToken>(), false), Times.Never);
-            Assert.AreEqual("original", File.ReadAllText(_source));
+            CollectionAssert.AreEqual(_sourceBytes, File.ReadAllBytes(_source));
         }
         [TestMethod]
         public async Task DisplayChangesDuringImport_DoNotApplyToAnotherDisplay() {

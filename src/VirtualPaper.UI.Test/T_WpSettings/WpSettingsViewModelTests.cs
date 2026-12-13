@@ -183,6 +183,28 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         // ── InitMonitors 索引恢复 ─────────────────────────────────────
 
         [TestMethod]
+        [DataRow(WallpaperArrangement.Duplicate)]
+        [DataRow(WallpaperArrangement.Expand)]
+        public void InitMonitors_WithoutPrimaryMonitor_RemainsEmptyUntilReconnected(WallpaperArrangement arrangement) {
+            _settings.Object.WallpaperArrangement = arrangement;
+            _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns((IMonitor?)null);
+
+            _vm = CreateVm();
+
+            Assert.IsEmpty(_vm.Monitors);
+            _primaryMonitor.Verify(m => m.CloneWithPrimaryInfo(), Times.Never);
+            _vm.UpdateAdjustWindowCache();
+            _vm.WpAdjustCommand!.Execute(null);
+            Assert.IsTrue(_vm.WpAdjustCommand.CanExecute(null), "An absent target must not leave adjustment marked as busy.");
+
+            _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns(_primaryMonitor.Object);
+            _vm.InitFlyoutData();
+
+            Assert.HasCount(1, _vm.Monitors);
+            Assert.AreEqual(arrangement.ToString(), _vm.Monitors[0].Content);
+        }
+
+        [TestMethod]
         public void InitMonitors_WhenCachedIndexValid_RestoresSelectedMonitorIndex() {
             _settings.Object.WallpaperArrangement = WallpaperArrangement.Per;
             var m0 = MakeMonitor(0);
@@ -477,6 +499,53 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
             await _vm.CloseAsync();
 
             Assert.AreEqual(string.Empty, _vm.Monitors[0].ThumbnailPath);
+        }
+
+        [TestMethod]
+        [DataRow(-1)]
+        [DataRow(0)]
+        [DataRow(2)]
+        public async Task Close_WithoutSelectedMonitor_IsIgnoredAndCanBeRetried(int selectedIndex) {
+            _vm = CreateVm([]);
+            _vm.SelectedMonitorIndex = selectedIndex;
+
+            await _vm.CloseAsync();
+
+            _wpControlClient.Verify(w => w.CloseWallpaperAsync(It.IsAny<IMonitor>()), Times.Never);
+            Assert.IsTrue(_vm.WpCloseCommand!.CanExecute(null));
+
+            var monitor = MakeMonitor(0);
+            monitor.Object.ThumbnailPath = "preview";
+            _vm.Monitors.Add(monitor.Object);
+            _vm.SelectedMonitorIndex = 0;
+            await _vm.CloseAsync();
+
+            _wpControlClient.Verify(w => w.CloseWallpaperAsync(monitor.Object), Times.Once);
+            Assert.AreEqual(string.Empty, monitor.Object.ThumbnailPath);
+        }
+
+        [TestMethod]
+        public async Task Close_WhenSelectionChangesDuringRpc_UpdatesOnlyTheOriginalMonitor() {
+            var original = MakeMonitor(0);
+            original.Object.ThumbnailPath = "original-preview";
+            var replacement = MakeMonitor(1);
+            replacement.Object.ThumbnailPath = "replacement-preview";
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            _wpControlClient.Setup(w => w.CloseWallpaperAsync(original.Object)).Returns(completion.Task);
+            _vm = CreateVm([original.Object]);
+
+            var closing = _vm.CloseAsync();
+            try {
+                _vm.Monitors.Clear();
+                _vm.Monitors.Add(replacement.Object);
+            }
+            finally { completion.TrySetResult(); }
+            await closing;
+
+            _wpControlClient.Verify(w => w.CloseWallpaperAsync(original.Object), Times.Once);
+            Assert.AreEqual(string.Empty, original.Object.ThumbnailPath);
+            Assert.AreEqual("replacement-preview", replacement.Object.ThumbnailPath);
+            Assert.IsTrue(_vm.WpCloseCommand!.CanExecute(null));
         }
 
         // ── Commands IsNotNull ────────────────────────────────────────

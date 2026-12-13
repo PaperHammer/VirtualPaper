@@ -54,7 +54,12 @@ public partial class DrawingEditingRegressionTests {
         AppServiceLocator.Services = _previous!;
         CrossThreadInvoker.Initialize(_previousUi!);
         Constants.CommonPaths.TestRootDir = _oldRoot;
-        Directory.Delete(_root, recursive: true);
+        try { Directory.Delete(_root, recursive: true); }
+        catch (DirectoryNotFoundException) {
+            // 撤销缓存的后台清理可能已删除枚举到的子目录，重试删除剩余内容
+            if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
+        }
+        Assert.IsFalse(Directory.Exists(_root), "The drawing test left temporary files behind");
     }
 
     [TestMethod]

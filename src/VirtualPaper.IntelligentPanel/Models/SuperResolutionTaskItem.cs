@@ -1,14 +1,19 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using VirtualPaper.Common;
+using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Video;
+using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.UIComponent.Utils;
 
 namespace VirtualPaper.IntelligentPanel.Models {
     public partial class SuperResolutionTaskItem : IntelligentTaskItem {
         public SuperResolutionData Data { get; }
+        internal string? WorkingDirectory { get; set; }
         public Guid Id => Data.Id;
 
         #region data
@@ -20,23 +25,36 @@ namespace VirtualPaper.IntelligentPanel.Models {
         public string? ResultFilePath => Data.ResultFilePath;
         public string? ResultResolution => $"{Data.TargetWidth} * {Data.TargetHeight}";
         public string? ResultFileSize => Data.ResultFileSize;
-        public string? ResultFileExt => Data.SourceFileExt;
+        public string? ResultFileExt => Data.ResultFileExt;
 
         public int Magnification => Data.Magnification;
-        public string ModeText => Data.Mode switch {
+        public string ModeText => (Data.Mode switch {
             EnhanceMode.QualityRestore => LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_QualityRestore),
-            EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} x{Magnification}",
+            EnhanceMode.SuperResolution => $"{LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_SuperResolution)} "
+                + (Data.ResolutionPreset is int preset ? Consts.ResolutionPresets[preset].Name : $"x{Magnification}"),
             _ => string.Empty
-        };
+        }) + (Data.RequiresSuperResolution && VideoEnhancementRules.IsSupportedInput(SourceFilePath)
+            ? " · " + LanguageUtil.GetI18n(Data.Quality == EnhancementQuality.Fast
+                ? Constants.I18n.Intelligent_Enhance_Fast : Constants.I18n.Intelligent_Enhance_Quality) : string.Empty);
+        public string ParametersText => string.Format(CultureInfo.CurrentCulture,
+            LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters),
+            Data.OutputSize.Width, Data.OutputSize.Height,
+            LanguageUtil.GetI18n(Data.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off))
+            + (Data.SourceFrameRate is { } sourceFps ? " · " + string.Format(CultureInfo.CurrentCulture,
+                LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskFrameRates), sourceFps, Data.OutputFrameRate ?? sourceFps) : string.Empty)
+            + (Data.UseFrameInterpolation ? " · " + LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_Interpolation) : string.Empty);
         #endregion
 
         #region task status
+        internal override TaskTimingKey? TimingKey => !Data.RequiresSuperResolution || VideoEnhancementRules.IsSupportedInput(Data.SourceFilePath) ? null
+            : new("Enhancement", Data.UseGpu, Data.Width, Data.Height, Data.TargetWidth, Data.TargetHeight);
         private TaskStatus _status = TaskStatus.Created;
         public TaskStatus Status {
             get => _status;
             set {
                 if (_status == value) return;
                 _status = value;
+                UpdateTaskTiming();
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(StatusText));
                 OnPropertyChanged(nameof(IsPending));
@@ -81,7 +99,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
         private double _progress;
         public double Progress {
             get => _progress;
-            set { if (_progress == value) return; _progress = value; OnPropertyChanged(); }
+            set { if (_progress == value) return; _progress = value; ReportTimingProgress(value); OnPropertyChanged(); }
         }
 
         /// <summary>
@@ -102,6 +120,7 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         #region commands
         public ICommand? PreviewCommand { get; set; }
+        public ICommand? CompareCommand { get; set; }
         public ICommand? ImportCommand { get; set; }
         public ICommand? SaveCommand { get; set; }
         public ICommand? RemoveCommand { get; set; }
@@ -113,14 +132,17 @@ namespace VirtualPaper.IntelligentPanel.Models {
 
         internal void RefreshLanguage() {
             OnPropertyChanged(nameof(ModeText));
+            OnPropertyChanged(nameof(ParametersText));
             OnPropertyChanged(nameof(StatusText));
             RefreshPreservation();
             RefreshBackend();
+            RefreshTiming();
         }
 
         protected override void NotifyCommandsCanExecuteChanged() {
             (RemoveCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (PreviewCommand as RelayCommand)?.RaiseCanExecuteChanged();
+            (CompareCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (ImportCommand as RelayCommand)?.RaiseCanExecuteChanged();
             (SaveCommand as RelayCommand)?.RaiseCanExecuteChanged();
         }

@@ -2,11 +2,13 @@ using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
+using VirtualPaper.Models.Cores;
 
 namespace VirtualPaper.Grpc.Client.Interfaces {
     public interface IWallpaperControlClient : IDisposable {
         event EventHandler? WallpaperChanged;
         event EventHandler<Exception>? WallpaperError;
+        event EventHandler? PlayModeChanged;
 
         Version AssemblyVersion { get; }
         string BaseDirectory { get; }
@@ -24,6 +26,15 @@ namespace VirtualPaper.Grpc.Client.Interfaces {
         Task<string> GetPlayerStartArgsByMonitorIdAsync(string monitorId, CancellationToken token);
         Task<Grpc_RestartWallpaperResponse> RestartAllWallpapersAsync();
         Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(IMonitor monitor, IWpBasicData metaData, RuntimeType rtype, bool isFromPreview, string? depthFilePath, string? wpEffectFilePathUsing, string? wpEffectFilePathTemplate, string? wpEffectFilePathTemporary, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> StartWallpaperLoopAsync(IMonitor monitor, string groupId, int intervalSeconds, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> StartWallpaperLoopAsync(IMonitor monitor, string groupId, int intervalSeconds, bool random, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> NextWallpaperLoopAsync(IMonitor monitor, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> PreviousWallpaperLoopAsync(IMonitor monitor, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> SetWallpaperLoopRandomAsync(IMonitor monitor, bool enabled, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> SetWallpaperLoopPausedAsync(IMonitor monitor, bool paused, CancellationToken token);
+        Task<Grpc_SetWallpaperResponse> StopWallpaperLoopAsync(IMonitor monitor, CancellationToken token);
+        Task<WallpaperLoopState> GetWallpaperLoopStateAsync(IMonitor monitor, CancellationToken token);
+        Task RefreshWallpaperLoopGroupsAsync(CancellationToken token);
         #endregion
 
         #region data

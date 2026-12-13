@@ -1,0 +1,25 @@
+syntax = "proto3";
+package VirtualPaper.Grpc.Service.SystemAudio;
+import "google/protobuf/empty.proto";
+
+service Grpc_SystemAudioService {
+    rpc GetState (google.protobuf.Empty) returns (Grpc_SystemAudioState);
+    rpc SetEnabled (Grpc_SystemAudioEnabled) returns (Grpc_SystemAudioState);
+    rpc SubscribeState (google.protobuf.Empty) returns (stream Grpc_SystemAudioState);
+}
+message Grpc_SystemAudioEnabled { bool enabled = 1; }
+message Grpc_SystemAudioState {
+    bool enabled = 1;
+    int32 status = 2;
+    string device_name = 3;
+    float peak = 4;
+    float rms = 5;
+    uint64 revision = 6;
+    float bass = 7;
+    float mid = 8;
+    float treble = 9;
+    float onset = 10;
+    uint32 onset_sequence = 11;
+    bool features_available = 12;
+    repeated float spectrum = 13; // 32 normalized logarithmic bands, low to high; absent on older backends
+}

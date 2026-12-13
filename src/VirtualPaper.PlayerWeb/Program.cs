@@ -2,6 +2,7 @@ using System.Data;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.IPC;
 
@@ -31,7 +32,8 @@ namespace VirtualPaper.PlayerWeb {
 
             _startArgs = JsonSerializer.Deserialize<StartArgsWeb>(msg) ?? throw new NoNullAllowedException($"The argument for {nameof(StartArgsWeb)} is null. Please check the command msg arguments.");
             ApplicationConfiguration.Initialize();
-            Application.Run(new Form1(_startArgs));
+            using var audio = new IpcSystemAudioSource(WriteToParent);
+            Application.Run(new Form1(_startArgs, audio));
         }
 
         private static bool IsWebView2Available() {

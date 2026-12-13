@@ -156,9 +156,7 @@ namespace VirtualPaper.PlayerWeb.Core.Utils {
             var sb = new StringBuilder();
             sb.Append(functionName).Append('(');
 
-            var filtered = parameters.Where(p => p != null).ToArray();
             for (int i = 0; i < parameters.Length; i++) {
-                if (parameters[i] == null) continue;
                 sb.Append(JsonSerializer.Serialize(parameters[i]));
                 if (i < parameters.Length - 1)
                     sb.Append(", ");

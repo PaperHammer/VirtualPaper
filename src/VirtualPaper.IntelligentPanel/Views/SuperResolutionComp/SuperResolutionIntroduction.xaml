@@ -53,6 +53,7 @@
                         BeforeImageSourceKey="{x:Bind _intelli_Demo_SuperResolution_Origin}"
                         AfterImageSourceKey="{x:Bind _intelli_Demo_SuperResolution_Result}"
                         AutoAnimate="True"
+                        FollowAnimationSettings="False"
                         AnimationDuration="0:0:2.5"
                         PauseDuration="0:0:1"/>
                 </Viewbox>

@@ -27,6 +27,7 @@ internal static class MsixProfileTests {
         // A fresh package must open its UI itself; ShowUI cannot hide a broken first launch.
         var ui = prepare ? await session.WaitForUiAsync(firstRun: true) : await session.OpenUiAsync();
         var settings = await session.Settings.GetSettingsAsync(new Empty());
+        WpBasicData? retainedWallpaper = null;
         if (!prepare) {
             Check(settings.Language == baseline!["Language"]!.GetValue<string>(), "Reinstall changed the saved language.");
             Check(settings.WallpaperDir == baseline["WallpaperDir"]!.GetValue<string>(), "Reinstall changed the saved library.");
@@ -55,6 +56,8 @@ internal static class MsixProfileTests {
             // Retain a real imported card across package reinstallation.
             string image = Path.Combine(Constants.CommonPaths.AppDataDir, "retained-import.png");
             WallpaperLibraryTests.WriteImage(image);
+            long imageLength = new FileInfo(image).Length;
+            byte[] imageHash = SHA256.HashData(await File.ReadAllBytesAsync(image));
             await Task.Run(() => {
                 var window = AutomationElement.FromHandle(ui.MainWindowHandle);
                 ApplicationUi.Select(ApplicationUi.Find(window, "App.Navigation.Library"));
@@ -62,15 +65,21 @@ internal static class MsixProfileTests {
                 ApplicationUi.Invoke(ApplicationUi.Find(window, "Library.Import.Files"));
                 NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, image);
             });
-            await AppProcessSession.WaitAsync(() => Task.FromResult(
-                Directory.GetFiles(settings.WallpaperDir, Constants.Field.WpBasicDataFileName, SearchOption.AllDirectories).Length == 1),
-                "First-run MSIX imported a retained wallpaper");
+            // A real first run also imports Windows wallpapers; identify this fixture by content.
+            await AppProcessSession.WaitAsync(() => {
+                retainedWallpaper = Directory.EnumerateFiles(settings.WallpaperDir, Constants.Field.WpBasicDataFileName, SearchOption.AllDirectories)
+                    .Select(WpBasicData.Load).SingleOrDefault(item => File.Exists(item.FilePath)
+                        && new FileInfo(item.FilePath).Length == imageLength
+                        && imageHash.AsSpan().SequenceEqual(SHA256.HashData(File.ReadAllBytes(item.FilePath))));
+                return Task.FromResult(retainedWallpaper != null);
+            }, "First-run MSIX imported the retained image unchanged");
         } else {
-            var item = WpBasicData.Load(Directory.GetFiles(settings.WallpaperDir,
-                Constants.Field.WpBasicDataFileName, SearchOption.AllDirectories).Single());
-            Check(item.WallpaperUid == baseline!["WallpaperUid"]!.GetValue<string>() && File.Exists(item.FilePath),
+            var item = Directory.EnumerateFiles(settings.WallpaperDir, Constants.Field.WpBasicDataFileName, SearchOption.AllDirectories)
+                .Select(WpBasicData.Load).SingleOrDefault(item => item.WallpaperUid == baseline!["WallpaperUid"]!.GetValue<string>())
+                ?? throw new InvalidOperationException("Reinstall lost the imported wallpaper metadata.");
+            Check(File.Exists(item.FilePath),
                 "Reinstall lost the imported wallpaper.");
-            Check(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FilePath))) == baseline["MediaSha256"]!.GetValue<string>(),
+            Check(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FilePath))) == baseline!["MediaSha256"]!.GetValue<string>(),
                 "Reinstall changed the imported media.");
             await Task.Run(() => {
                 var window = AutomationElement.FromHandle(ui.MainWindowHandle);
@@ -81,8 +90,7 @@ internal static class MsixProfileTests {
         await session.StopAsync();
         if (prepare) {
             baseline = JsonNode.Parse(await File.ReadAllTextAsync(session.SettingsPath))!;
-            var item = WpBasicData.Load(Directory.GetFiles(settings.WallpaperDir,
-                Constants.Field.WpBasicDataFileName, SearchOption.AllDirectories).Single());
+            var item = retainedWallpaper!;
             baseline["WallpaperUid"] = item.WallpaperUid;
             baseline["MediaSha256"] = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(item.FilePath)));
             await File.WriteAllTextAsync(Baseline, baseline.ToJsonString());

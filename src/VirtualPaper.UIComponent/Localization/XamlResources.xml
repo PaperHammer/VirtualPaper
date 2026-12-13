@@ -1,6 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- XAML property key -> source string key. Translations live in localization/Strings/<locale>/Resources.resw. -->
 <Resources>
+  <Resource Name="Ui_Settings_Privacy_Tab.Text" Source="Settings_Privacy_Tab" />
+  <Resource Name="Ui_Intelligent_Enhance_ProcessingQuality_Text.Text" Source="Intelligent_Enhance_ProcessingQuality" />
+  <Resource Name="Ui_Intelligent_Enhance_Quality_Text.Text" Source="Intelligent_Enhance_Quality" />
+  <Resource Name="Ui_Intelligent_Enhance_Fast_Text.Text" Source="Intelligent_Enhance_Fast" />
+  <Resource Name="Ui_Intelligent_Enhance_FastHint_Text.Text" Source="Intelligent_Enhance_FastHint" />
+  <Resource Name="Ui_Intelligent_Enhance_ResultAudio.Content" Source="Intelligent_Enhance_ResultAudio" />
+  <Resource Name="Ui_Intelligent_Enhance_PlaybackPosition.AutomationProperties.Name" Source="Intelligent_Enhance_PlaybackPosition" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoPreviewUnavailable.Message" Source="Intelligent_Enhance_VideoPreviewUnavailable" />
+  <Resource Name="Ui_Intelligent_Enhance_ByScale_Content.Content" Source="Intelligent_Enhance_ByScale" />
+  <Resource Name="Ui_Intelligent_Enhance_ByResolution_Content.Content" Source="Intelligent_Enhance_ByResolution" />
+  <Resource Name="Ui_Intelligent_Enhance_Interpolation_Text.Text" Source="Intelligent_Enhance_Interpolation" />
+  <Resource Name="Ui_Intelligent_Enhance_OutputSizing_Text.Text" Source="Intelligent_Enhance_OutputSizing" />
+  <Resource Name="Ui_Intelligent_Enhance_CompareHint.Text" Source="Intelligent_Enhance_CompareHint" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoCompareHint.Text" Source="Intelligent_Enhance_VideoCompareHint" />
+  <Resource Name="Ui_Intelligent_Enhance_OutputSizeWarning.Text" Source="Intelligent_Enhance_OutputSizeWarning" />
+  <Resource Name="Ui_Intelligent_Enhance_Import_AutomationProperties_Name.AutomationProperties.Name" Source="Intelligent_Enhance_Import" />
+  <Resource Name="Ui_Intelligent_Enhance_FrameRate_Text.Text" Source="Intelligent_Enhance_FrameRate" />
+  <Resource Name="Ui_Intelligent_Enhance_KeepFrameRate_Content.Content" Source="Intelligent_Enhance_KeepFrameRate" />
+  <Resource Name="Ui_Intelligent_Enhance_Import_Text.Text" Source="Intelligent_Enhance_Import" />
+  <Resource Name="Ui_Intelligent_Enhance_VideoHint.Text" Source="Intelligent_Enhance_VideoHint" />
+  <Resource Name="Ui_Intelligent_Enhance_CpuProcessingHint.Message" Source="Intelligent_Enhance_CpuProcessingHint" />
+  <Resource Name="Ui_StyleTransfer_Options.Text" Source="Intelligent_Style_Options" />
+  <Resource Name="Ui_StyleTransfer_Strength.Text" Source="Intelligent_Style_Strength" />
+  <Resource Name="Ui_StyleTransfer_StrengthSlider.AutomationProperties.Name" Source="Intelligent_Style_Strength" />
+  <Resource Name="Ui_StyleTransfer_PreserveColor.Text" Source="Intelligent_Style_PreserveColor" />
+  <Resource Name="Ui_Settings_WallpaperTransition_Title.Text" Source="Settings_WallpaperTransition_Title" />
+  <Resource Name="Ui_Settings_WallpaperTransition_Explain.Text" Source="Settings_WallpaperTransition_Explain" />
+  <Resource Name="Ui_Settings_WallpaperTransition_Effect.Header" Source="Settings_WallpaperTransition_Effect" />
+  <Resource Name="Ui_Settings_WallpaperTransition_Duration.Header" Source="Settings_WallpaperTransition_Duration" />
+  <Resource Name="Ui_Settings_WallpaperTransition_Easing.Header" Source="Settings_WallpaperTransition_Easing" />
   <Resource Name="Ui_Settings_Others_Legal_Privacy.Text" Source="Settings_Others_Legal_Privacy" />
   <Resource Name="Ui_Settings_Others_Legal_Ai.Text" Source="Settings_Others_Legal_Ai" />
   <Resource Name="Ui_Settings_Others_Legal_Copyright.Text" Source="Settings_Others_Legal_Copyright" />
@@ -32,7 +62,8 @@
   <Resource Name="Ui_Intelligent_Enhance_QualityRestore_Text.Text" Source="Intelligent_Enhance_QualityRestore" />
   <Resource Name="Ui_Intelligent_Enhance_SuperResolution_Desc_Text.Text" Source="Intelligent_Enhance_SuperResolution_Desc" />
   <Resource Name="Ui_Intelligent_Enhance_SuperResolution_Text.Text" Source="Intelligent_Enhance_SuperResolution" />
-  <Resource Name="Ui_Intelligent_Enhance_Tip_Text.Text" Source="Intelligent_Enhance_Tip" />
+  <Resource Name="Ui_Intelligent_Enhance_QualityRestoreTip_Text.Text" Source="Intelligent_Enhance_QualityRestoreTip" />
+  <Resource Name="Ui_Intelligent_Enhance_SuperResolutionTip_Text.Text" Source="Intelligent_Enhance_SuperResolutionTip" />
   <Resource Name="Ui_Intelligent_Intro_Desc_Text.Text" Source="Intelligent_Intro_Desc" />
   <Resource Name="Ui_Intelligent_Intro_Title_Text.Text" Source="Intelligent_Intro_Title" />
   <Resource Name="Ui_Intelligent_Intro_Warning_Text.Text" Source="Intelligent_Intro_Warning" />
@@ -280,6 +311,7 @@
   <Resource Name="Ui_Text_Name_Text.Text" Source="Text_Name" />
   <Resource Name="Ui_Text_NoPreview_Text.Text" Source="Text_NoPreview" />
   <Resource Name="Ui_Text_Preview_Text.Text" Source="Text_Preview" />
+  <Resource Name="Ui_Text_Compare_Text.Text" Source="Text_Compare" />
   <Resource Name="Ui_Text_RemoveFromLib_Text.Text" Source="Text_RemoveFromLib" />
   <Resource Name="Ui_Text_Resolution_Text.Text" Source="Text_Resolution" />
   <Resource Name="Ui_Text_Restore_Content.Content" Source="Text_Restore" />
@@ -455,4 +487,94 @@
   <Resource Name="Ui_WpLib_ClearSearchAndFilters.Content" Source="WpLib_ClearSearchAndFilters" />
   <Resource Name="Ui_WpLib_UnsupportedFilesDescription.Text" Source="WpLib_UnsupportedFilesDescription" />
   <Resource Name="Ui_WpLib_RevealUnsupportedFile.AutomationProperties.HelpText" Source="Text_ShowOnDisk" />
+  <Resource Name="Ui_WallpaperLoop_Manage.Text" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_Manager.Title" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_Groups.Text" Source="WallpaperLoop_Groups" />
+  <Resource Name="Ui_WallpaperLoop_New.AutomationProperties.Name" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_New.ToolTipService.ToolTip" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_DeleteGroup.Content" Source="WallpaperLoop_DeleteGroup" />
+  <Resource Name="Ui_WallpaperLoop_DeleteConfirm.Text" Source="WallpaperLoop_DeleteConfirm" />
+  <Resource Name="Ui_WallpaperLoop_DeleteConfirmButton.Content" Source="Text_Delete" />
+  <Resource Name="Ui_WallpaperLoop_Name.Header" Source="Text_Name" />
+  <Resource Name="Ui_WallpaperLoop_SameTypeHint.Text" Source="WallpaperLoop_SameTypeHint" />
+  <Resource Name="Ui_WallpaperLoop_AddWallpapers.Content" Source="WallpaperLoop_AddWallpapers" />
+  <Resource Name="Ui_WallpaperLoop_Enable.ToolTipService.ToolTip" Source="WallpaperLoop_EnableHint" />
+  <Resource Name="Ui_WallpaperLoop_Favorites.ToolTipService.ToolTip" Source="WpLib_Favorites" />
+  <Resource Name="Ui_WallpaperLoop_Favorites.AutomationProperties.Name" Source="WpLib_Favorites" />
+  <Resource Name="Ui_WallpaperLoop_MemberMenu.AutomationProperties.Name" Source="Text_More" />
+  <Resource Name="Ui_WallpaperLoop_MemberMenu.ToolTipService.ToolTip" Source="Text_More" />
+  <Resource Name="Ui_WallpaperLoop_NoGroups.Text" Source="WallpaperLoop_NoGroups" />
+  <Resource Name="Ui_WallpaperLoop_CreateFirst.Content" Source="WallpaperLoop_NewGroup" />
+  <Resource Name="Ui_WallpaperLoop_NoMatches.Text" Source="WallpaperLoop_NoMatches" />
+  <Resource Name="Ui_WallpaperLoop_Search.PlaceholderText" Source="EffectPreset_SourceSearch" />
+  <Resource Name="Ui_WallpaperLoop_Search.AutomationProperties.Name" Source="EffectPreset_SourceSearch" />
+  <Resource Name="Ui_WallpaperLoop_Unsaved.Text" Source="EffectPreset_Modified" />
+  <Resource Name="Ui_Dialog_DiscardChangesAndCloseQuestion.Text" Source="Text_DiscardChangesAndCloseQuestion" />
+  <Resource Name="Ui_Dialog_DiscardAndClose.Content" Source="Text_DiscardAndClose" />
+  <Resource Name="Ui_WallpaperLoop_ControlsTitle.Text" Source="WallpaperLoop_Title" />
+  <Resource Name="Ui_WallpaperLoop_ManageGroups.Content" Source="WallpaperLoop_ManageGroups" />
+  <Resource Name="Ui_WallpaperLoop_GroupPicker.PlaceholderText" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_WallpaperLoop_GroupPicker.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_WallpaperLoop_Previous.ToolTipService.ToolTip" Source="WallpaperLoop_Previous" />
+  <Resource Name="Ui_WallpaperLoop_Previous.AutomationProperties.Name" Source="WallpaperLoop_Previous" />
+  <Resource Name="Ui_WallpaperLoop_Random.ToolTipService.ToolTip" Source="WallpaperLoop_Random" />
+  <Resource Name="Ui_WallpaperLoop_Random.AutomationProperties.Name" Source="WallpaperLoop_Random" />
+  <Resource Name="Ui_WallpaperLoop_Next.ToolTipService.ToolTip" Source="WallpaperLoop_Next" />
+  <Resource Name="Ui_WallpaperLoop_Next.AutomationProperties.Name" Source="WallpaperLoop_Next" />
+  <Resource Name="Ui_WallpaperLoop_Stop.ToolTipService.ToolTip" Source="WallpaperLoop_Stop" />
+  <Resource Name="Ui_WallpaperLoop_Stop.AutomationProperties.Name" Source="WallpaperLoop_Stop" />
+  <Resource Name="Ui_WallpaperLoop_ControlsUnavailable.Text" Source="WallpaperLoop_ControlsUnavailable" />
+  <Resource Name="Ui_WallpaperLoop_Interval.Header" Source="WallpaperLoop_Interval" />
+  <Resource Name="Ui_WallpaperLoop_Interval.AutomationProperties.Name" Source="WallpaperLoop_Interval" />
+  <Resource Name="Ui_WallpaperLoop_IntervalUnit.AutomationProperties.Name" Source="WallpaperLoop_IntervalUnit" />
+  <Resource Name="Ui_WallpaperLoop_Seconds.Content" Source="WallpaperLoop_Seconds" />
+  <Resource Name="Ui_WallpaperLoop_Minutes.Content" Source="WallpaperLoop_Minutes" />
+  <Resource Name="Ui_WallpaperLoop_Hours.Content" Source="WallpaperLoop_Hours" />
+  <Resource Name="Ui_WallpaperLoop_Start.Text" Source="WallpaperLoop_Start" />
+  <Resource Name="Ui_ScreenSaver_Preview.Content" Source="ScreenSaver_Preview" />
+  <Resource Name="Ui_ScreenSaver_OverlayTitle.Text" Source="ScreenSaver_OverlayTitle" />
+  <Resource Name="Ui_ScreenSaver_OverlayExplain.Text" Source="ScreenSaver_OverlayExplain" />
+  <Resource Name="Ui_ScreenSaver_ShowClock.Header" Source="ScreenSaver_ShowClock" />
+  <Resource Name="Ui_ScreenSaver_ShowDate.Header" Source="ScreenSaver_ShowDate" />
+  <Resource Name="Ui_ScreenSaver_ShowTitle.Header" Source="ScreenSaver_ShowTitle" />
+  <Resource Name="Ui_ScreenSaver_OverlayPosition.Header" Source="ScreenSaver_OverlayPosition" />
+  <Resource Name="Ui_ScreenSaver_TitlePosition.Header" Source="ScreenSaver_TitlePosition" />
+  <Resource Name="Ui_ScreenSaver_TimeStyle.Header" Source="ScreenSaver_TimeStyle" />
+  <Resource Name="Ui_ScreenSaver_DateStyle.Header" Source="ScreenSaver_DateStyle" />
+  <Resource Name="Ui_ScreenSaver_OverlaySize.Header" Source="ScreenSaver_OverlaySize" />
+  <Resource Name="Ui_ScreenSaver_OverlayOpacity.Header" Source="Project_StaticImg_Text_OpacityPercent" />
+  <Resource Name="Ui_ScreenSaver_OverlayDrift.Header" Source="ScreenSaver_OverlayDrift" />
+  <Resource Name="Ui_ScreenSaver_OverlayDriftExplain.Text" Source="ScreenSaver_OverlayDriftExplain" />
+  <Resource Name="Ui_ScreenSaver_PreviewExplain.Text" Source="ScreenSaver_PreviewExplain" />
+  <Resource Name="Ui_ScreenSaver_SourceTitle.Text" Source="ScreenSaver_SourceTitle" />
+  <Resource Name="Ui_ScreenSaver_SourceExplain.Text" Source="ScreenSaver_SourceExplain" />
+  <Resource Name="Ui_ScreenSaver_Interval.Header" Source="WallpaperLoop_Interval" />
+  <Resource Name="Ui_ScreenSaver_Random.Content" Source="WallpaperLoop_Random" />
+  <Resource Name="Ui_ScreenSaver_Group.PlaceholderText" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_ScreenSaver_SourceKind.AutomationProperties.Name" Source="ScreenSaver_SourceTitle" />
+  <Resource Name="Ui_ScreenSaver_IntervalUnit.AutomationProperties.Name" Source="WallpaperLoop_IntervalUnit" />
+  <Resource Name="Ui_ScreenSaver_Group.AutomationProperties.Name" Source="WallpaperLoop_ChooseGroup" />
+  <Resource Name="Ui_ScreenSaver_DisplayTitle.Text" Source="ScreenSaver_DisplayTitle" />
+  <Resource Name="Ui_ScreenSaver_DisplayMode.AutomationProperties.Name" Source="ScreenSaver_DisplayTitle" />
+  <Resource Name="Ui_ScreenSaver_DisplayTarget.AutomationProperties.Name" Source="ScreenSaver_DisplaySelected" />
+  <Resource Name="Ui_ScreenSaver_DisplayFallback.Text" Source="ScreenSaver_DisplayFallback" />
+  <Resource Name="Ui_LockScreen_Tab.Content" Source="LockScreen_Tab" />
+  <Resource Name="Ui_LockScreen_Refresh.Content" Source="LockScreen_Refresh" />
+  <Resource Name="Ui_LockScreen_Choose.Content" Source="LockScreen_Choose" />
+  <Resource Name="Ui_LockScreen_Explain.Text" Source="LockScreen_Explain" />
+  <Resource Name="Ui_LockScreen_FromLibrary.Text" Source="LockScreen_FromLibrary" />
+  <Resource Name="Ui_LockScreen_FromFile.Text" Source="LockScreen_FromFile" />
+  <Resource Name="Ui_LockScreen_PreviewUnavailable.Text" Source="LockScreen_PreviewUnavailable" />
+  <Resource Name="Ui_LockScreen_SystemTitle.Text" Source="LockScreen_SystemTitle" />
+  <Resource Name="Ui_LockScreen_SystemExplain.Text" Source="LockScreen_SystemExplain" />
+  <Resource Name="Ui_LockScreen_OpenSettings.Content" Source="LockScreen_OpenSettings" />
+  <Resource Name="Ui_LockScreen_Preview.AutomationProperties.Name" Source="LockScreen_Current" />
+  <Resource Name="Ui_LockScreen_RefreshHint.Text" Source="LockScreen_RefreshHint" />
+  <Resource Name="Ui_LockScreen_SupportedTypes.Text" Source="LockScreen_SupportedTypes" />
+  <Resource Name="Ui_LockScreen_Recent.Text" Source="LockScreen_Recent" />
+  <Resource Name="Ui_LockScreen_RecentEmpty.Text" Source="LockScreen_RecentEmpty" />
+  <Resource Name="Ui_LockScreen_Apply.Content" Source="Text_ApplyToLockBG" />
+  <Resource Name="Ui_LockScreen_Unsaved.Text" Source="EffectPreset_Modified" />
+  <Resource Name="Ui_MainNavigationBack.AutomationProperties.Name" Source="Account_BackText" />
+  <Resource Name="Ui_MainNavigationBack_ToolTip.Content" Source="Account_BackText" />
 </Resources>

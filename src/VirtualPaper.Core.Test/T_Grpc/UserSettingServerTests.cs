@@ -19,6 +19,25 @@ namespace VirtualPaper.Core.Test.T_Grpc;
 [TestClass]
 public class UserSettingServerTests {
     [TestMethod]
+    [DataRow(null)]
+    [DataRow("")]
+    public async Task GetSettings_SharedMapper_PreservesEmptyMonitorIdAndWhitelistStatus(string? deviceId) {
+        var fixture = new ServerFixture();
+        fixture.Settings.SelectedMonitor.DeviceId = deviceId!;
+        fixture.Settings.WhiteListScr.Add(new ProcInfo("active", "active.exe", "icon.png") { IsRunning = true });
+
+        var response = await fixture.Server.GetSettings(new Empty(), null!);
+
+        Assert.AreEqual(string.Empty, response.SelectedMonitor.DeviceId);
+        Assert.HasCount(1, response.WhiteListScr);
+        Assert.IsTrue(response.WhiteListScr[0].IsRunning);
+        Assert.AreEqual("active", response.WhiteListScr[0].ProcName);
+        Assert.AreEqual("active.exe", response.WhiteListScr[0].ProcPath);
+        Assert.AreEqual("icon.png", response.WhiteListScr[0].IconPath);
+        fixture.UserSettings.Verify(item => item.Save<ISettings>(), Times.Never);
+    }
+
+    [TestMethod]
     public async Task GetRecentUseds_MapsEveryFieldWithoutMutatingSource() {
         var fixture = new ServerFixture();
         fixture.RecentUseds.Add(new RecentUsed(
@@ -197,6 +216,27 @@ public class UserSettingServerTests {
         await fixture.Server.SetSettings(request, null!);
 
         Assert.IsFalse(fixture.Settings.NavigationAnimationsEnabled);
+    }
+
+    [TestMethod]
+    public async Task WallpaperTransition_RoundTripsWithoutRestart_AndOlderClientsPreservePreference() {
+        var fixture = new ServerFixture();
+        var request = await fixture.Server.GetSettings(new Empty(), null!);
+        request.WallpaperTransition = new() { Effect = 2, DurationMs = 1300, Easing = 1 };
+        await fixture.Server.SetSettings(request, null!);
+        var response = await fixture.Server.GetSettings(new Empty(), null!);
+        Assert.AreEqual(request.WallpaperTransition, response.WallpaperTransition);
+        request.WallpaperTransition = null;
+        await fixture.Server.SetSettings(request, null!);
+        Assert.AreEqual(response.WallpaperTransition, (await fixture.Server.GetSettings(new Empty(), null!)).WallpaperTransition);
+        request.WallpaperTransition = new() { Effect = -1, DurationMs = -200, Easing = 100 };
+        await fixture.Server.SetSettings(request, null!);
+        var normalized = (await fixture.Server.GetSettings(new Empty(), null!)).WallpaperTransition;
+        Assert.AreEqual(1, normalized.Effect);
+        Assert.AreEqual(0, normalized.DurationMs);
+        Assert.AreEqual(0, normalized.Easing);
+        fixture.UserSettings.Verify(service => service.Save<ISettings>(), Times.Exactly(3));
+        fixture.UiRunner.Verify(service => service.RestartUIAsync(), Times.Never);
     }
 
     private static T AssertSingle<T>(IEnumerable<T> values) {

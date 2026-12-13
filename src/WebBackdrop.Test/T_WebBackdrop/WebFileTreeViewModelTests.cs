@@ -53,6 +53,37 @@ public class WebFileTreeViewModelTests {
     }
 
     [TestMethod]
+    public void Refresh_BetweenProjectsWithSameFileNames_UsesCurrentProjectPaths() {
+        string original = Directory.CreateDirectory(Path.Combine(_testRoot, "Original")).FullName;
+        string copy = Directory.CreateDirectory(Path.Combine(_testRoot, "Copy")).FullName;
+        string originalEntry = Path.Combine(original, "index.html");
+        string copyEntry = Path.Combine(copy, "index.html");
+        File.WriteAllText(originalEntry, "original");
+        File.WriteAllText(copyEntry, "copy");
+        var viewModel = CreateViewModel();
+        viewModel.Refresh(original);
+        WebFileItem originalItem = viewModel.FindItem(originalEntry)!;
+        originalItem.IsActiveFile = true;
+
+        viewModel.Refresh(copy);
+
+        Assert.AreEqual(copy, viewModel.ProjectFolder);
+        Assert.AreEqual(copy, AssertSingle(viewModel.FileItems).FilePath);
+        Assert.AreEqual(copyEntry, viewModel.FindItem(copyEntry)!.FilePath);
+        Assert.IsNull(viewModel.FindItem(originalEntry));
+
+        viewModel.Refresh(original);
+
+        WebFileItem reopenedItem = viewModel.FindItem(originalEntry)!;
+        Assert.AreEqual(original, viewModel.ProjectFolder);
+        Assert.AreEqual(original, AssertSingle(viewModel.FileItems).FilePath);
+        Assert.AreEqual(originalEntry, reopenedItem.FilePath);
+        Assert.AreNotSame(originalItem, reopenedItem);
+        Assert.IsFalse(reopenedItem.IsActiveFile);
+        Assert.IsNull(viewModel.FindItem(copyEntry));
+    }
+
+    [TestMethod]
     public async Task CreateRenameAndDelete_KeepDiskAndTreeInSync() {
         var viewModel = CreateViewModel();
         viewModel.Refresh(_testRoot);

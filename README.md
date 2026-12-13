@@ -18,40 +18,15 @@
 <p align="center">
   <a href="#features">Features</a> ·
   <a href="#download">Download</a> ·
-  <a href="https://github.com/PaperHammer/VirtualPaper/wiki">Documentation</a> ·
+  <a href="doc/features.md">Documentation</a> ·
   <a href="#support">Support</a>
 </p>
 
 ## Features
 
-### Live wallpapers
+### Wallpapers for every display
 
-Use your own images, GIFs, videos, and Web wallpapers. Keep them together in your library, preview a wallpaper, and apply it to your desktop.
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🖼️ Images, videos, and more</h3>
-      Choose a still image, play an animated wallpaper, or use an interactive Web wallpaper.
-    </td>
-    <td width="50%" valign="top">
-      <h3>🌌 3D wallpapers</h3>
-      Give a picture a sense of depth. Let the view follow your mouse or move slowly on its own, and adjust how much it moves.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🖥️ Multiple displays</h3>
-      Use a different wallpaper on each display, show the same one on every display, or stretch one wallpaper across them all.
-    </td>
-    <td width="50%" valign="top">
-      <h3>✨ Fit your screen</h3>
-      Preview how a picture fills your display. Keep the whole image or crop to fill, and optionally enhance small images before applying them.
-    </td>
-  </tr>
-</table>
-
-### Supported formats
+Use your own images, GIFs, videos, and interactive Web wallpapers. Apply a different wallpaper to each display, duplicate one across displays, or span the entire desktop. Built-in wallpapers and a one-time import of Windows' included pictures help you get started.
 
 | Content | Formats |
 | --- | --- |
@@ -61,133 +36,157 @@ Use your own images, GIFs, videos, and Web wallpapers. Keep them together in you
 | Web wallpaper packages | `.zip`, `.rar`, `.7z` containing a supported Web wallpaper project |
 | Editable projects | `.vpd` for images; `.vpw` for Web projects |
 
-Import wallpaper packages through the library. Open editable `.vpd` image projects and `.vpw` Web projects in the creation workspace.
+Import wallpaper packages through the library; open editable projects in the creation workspace.
+
+### Wallpaper slideshow
+
+Organize library wallpapers into groups, add several at once, and enable or disable members without removing them. Open **Screen controls**, choose a group, and set an interval in seconds, minutes, or hours. Play in order or randomly, move to the previous/next wallpaper, and pause or resume. Slideshows also follow your playback rules.
+
+<p align="left">
+  <a href="resources/readme/wallpaper-loop/README.md"><img src="resources/readme/wallpaper-loop/groups.png" alt="Wallpaper slideshow groups with stacked thumbnails and member enable controls" width="520" /></a>
+</p>
+
+[Groups and playback controls](resources/readme/wallpaper-loop/README.md)
 
 ### Parallax effects
 
-Choose **regular parallax** to tilt the whole picture with your mouse, or **depth parallax** to move foreground and background by different amounts. Both views below use the same image and mouse movement; depth parallax uses the Standard preset.
+Choose **regular parallax** to tilt the whole picture, or locally estimated **depth parallax** to move foreground and background differently. Depth wallpapers also support slow automatic movement.
 
-<a href="resources/readme/parallax.gif"><img src="resources/readme/parallax.gif" alt="Synchronized comparison of regular whole-image tilt on the left and Standard depth parallax on the right, using the same green hills photograph" width="960" /></a>
+<p align="left">
+  <a href="resources/readme/parallax.gif"><img src="resources/readme/parallax.gif" alt="Regular whole-image tilt on the left and depth parallax on the right using the same landscape and mouse movement" width="560" /></a>
+</p>
 
-Depth is estimated locally. Depth wallpapers also support slow automatic movement.
+**Depth of field** keeps a chosen depth range sharp and softens the rest. Adjust blur strength, focus position, and focus width; a temporary outline helps you see the sharp range while adjusting.
 
 ### Atmosphere effects
 
-Add **stardust, snow, fireflies, meteors, rain, petals, or bokeh** to your wallpaper. Choose a style and adjust the intensity. The effects work with images, videos, 3D wallpapers, and Web wallpapers.
+Add **stardust, snow, fireflies, meteors, rain, petals, bokeh, mist, or light shafts**. Choose a style and intensity, from drifting particles to soft mist and beams of light. These effects work with images, videos, 3D wallpapers, and Web wallpapers.
 
 <table>
   <tr>
-    <td width="50%" align="center">
-      <img src="resources/readme/snow.gif" alt="Snowflakes drifting across an illustrated mountain lake" width="400" /><br />
-      <h3>Snow</h3>
-    </td>
-    <td width="50%" align="center">
-      <img src="resources/readme/fireflies.gif" alt="Glowing fireflies moving and fading over the same landscape" width="400" /><br />
-      <h3>Fireflies</h3>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="resources/readme/meteors.gif" alt="Meteors with glowing trails crossing the night sky" width="400" /><br />
-      <h3>Meteors</h3>
-    </td>
-    <td width="50%" align="center">
-      <img src="resources/readme/petals.gif" alt="Pink petals gently falling and turning in front of the landscape" width="400" /><br />
-      <h3>Petals</h3>
-    </td>
+    <td width="25%" align="left"><img src="resources/readme/snow.gif" alt="Snow drifting across an illustrated landscape" width="176" /><br /><strong>Snow</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/fireflies.gif" alt="Glowing fireflies over the same landscape" width="176" /><br /><strong>Fireflies</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/meteors.gif" alt="Meteors with glowing trails" width="176" /><br /><strong>Meteors</strong></td>
+    <td width="25%" align="left"><img src="resources/readme/petals.gif" alt="Pink petals drifting and turning" width="176" /><br /><strong>Petals</strong></td>
   </tr>
 </table>
+
+### Music-reactive effects and audio spectrum
+
+Make atmosphere effects **react to music**, or overlay one of **eight audio spectrum styles**. Choose bars, rings, waves, aurora, orbital, or terrain effects and adjust position, size, color, intensity, and sensitivity.
+
+<table>
+  <tr>
+    <td width="33%" align="left"><img src="resources/readme/music/ring.gif" alt="Rainbow angular-ring spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Ring · Angular</strong></td>
+    <td width="33%" align="left"><img src="resources/readme/music/aurora.gif" alt="Aurora silk spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Aurora silk</strong></td>
+    <td width="33%" align="left"><img src="resources/readme/music/orbital.gif" alt="Orbital core spectrum drawn by the production renderer with simulated bands" width="220" /><br /><strong>Orbital core</strong></td>
+  </tr>
+</table>
+
+*Illustrations use the production drawing code with simulated audio input. [How these previews are made](resources/readme/music/README.md).*
+
+Allow system audio capture in **Settings - Privacy & permissions**, then play music to see a response. Capture is opt-in and analyzed locally, with no microphone use or raw-audio saving or uploading. [Effects and audio setup](doc/features.md#music-reactive-effects-and-audio-spectrum).
+
+### Time-aware wallpaper
+
+Enable **Time Perception** to let brightness and color follow **day, dusk, night, and dawn**. Changes blend smoothly around sunrise and sunset, on top of your own effects.
+
+<p align="left">
+  <a href="resources/readme/time-perception/README.md"><img src="resources/readme/time-perception/time-perception.gif" alt="One landscape changes color from day through dusk and night, then brightens at dawn" width="520" /></a>
+</p>
+
+*Accelerated illustration using AI-generated artwork. Actual changes happen gradually throughout the day.*
 
 ### Screen saver
 
-Keep your wallpaper on screen when you step away. Use your primary display's wallpaper as a screen saver, choose when it starts, and exclude apps that should keep it from appearing.
+Use your desktop wallpaper, a library wallpaper, or a slideshow group as a screen saver on all displays or a selected display. Add effects, a clock, the date, and the wallpaper title, with separate positions for the text. Preview your setup and choose when it starts.
 
-### Playback controls
+<p align="left">
+  <a href="resources/readme/screen-saver/README.md"><img src="resources/readme/screen-saver/preview.png" alt="Screen saver with clock, date and wallpaper title" width="520" /></a>
+</p>
 
-- Choose whether wallpapers keep playing or pause when a fullscreen or focused app is running.
-- Set separate playback rules for battery power, power saving, and Remote Desktop.
-- Adjust wallpaper settings and effects from the library.
+[More screen saver previews and settings](resources/readme/screen-saver/README.md)
 
 ### Create and customize
 
-- **Edit pictures.** Work with layers, brushes, selections, and image effects.
-- **Make Web wallpapers.** Edit your project and see the result in a live preview.
-- **Improve image quality.** Enlarge small images, restore details, or try a different look with reference-image style transfer.
-- **Match your desktop.** Choose a light or dark interface and set a library image as your Windows lock screen background.
+Create layered image projects with brushes, selections, and effects, or edit Web wallpapers with a live preview. Save your work as editable **`.vpd`** or **`.vpw`** projects, and export finished images or wallpaper packages.
 
-<img src="resources/readme/editor-light-mica.jpg" alt="VirtualPaper image editor with an original blue mountain and lake drawing, brush settings, palette, and layers" width="760" />
-
-Save your work as an editable project. Export images as PNG, BMP, JPEG, or JPEG XR, and Web wallpapers as packages for your library.
+<p align="left">
+  <a href="resources/readme/editor-light-mica.jpg"><img src="resources/readme/editor-light-mica.jpg" alt="VirtualPaper's layered image editor with brush and layer controls" width="560" /></a>
+</p>
 
 ### Image enhancement
 
-AI image tools process pictures locally on your PC. Results and processing time depend on the image and your hardware.
+Local AI tools offer **style transfer**, **quality restoration**, and **super resolution**. Processing time and results depend on the source and your hardware.
 
-**Style transfer**
+#### Style transfer
+
+Choose a built-in or custom reference, adjust style strength, and optionally keep the original colors. The result returns to the original dimensions and preserves transparency.
 
 <table>
-  <tr><th width="33%">Original</th><th width="33%">Style reference</th><th width="33%">Result</th></tr>
+  <tr><th>Original</th><th>Style reference</th><th>Style transfer result</th></tr>
   <tr>
-    <td align="center"><img src="src/VirtualPaper.UI/Assets/intelligent/demo/style_transfer/origin.jpg" alt="Original landscape" width="240" /></td>
-    <td align="center"><img src="src/VirtualPaper.UI/Assets/intelligent/preset_styles/watercolor.jpg" alt="Watercolor reference used to generate the result" width="240" /></td>
-    <td align="center"><img src="resources/readme/style-watercolor-result.jpg" alt="Landscape processed by the application's style transfer model using the watercolor reference" width="240" /></td>
+    <td align="left"><img src="src/VirtualPaper.UI/Assets/intelligent/demo/style_transfer/origin.jpg" alt="Original landscape" width="160" /></td>
+    <td align="left"><img src="src/VirtualPaper.UI/Assets/intelligent/preset_styles/watercolor.jpg" alt="Watercolor reference" width="160" /></td>
+    <td align="left"><img src="resources/readme/style-watercolor-result.jpg" alt="The real style transfer result from the pictured reference" width="160" /></td>
   </tr>
 </table>
 
-**Super resolution**
+#### Super resolution
 
-<a href="resources/readme/upscale-result-4k.jpg"><img src="resources/readme/upscale-result-4k.jpg" alt="Sunrise beach and ocean waves upscaled from 960 by 540 to 3840 by 2160 pixels using VirtualPaper" width="760" /></a>
-
-[960 × 540 input](resources/readme/upscale-input-960.jpg) → [3840 × 2160 result](resources/readme/upscale-result-4k.jpg). The input was prepared by downsampling a photograph.
+Restore image detail or enlarge small images with scale and resolution presets. The matching detail crops below compare bicubic enlargement with the real model result, without additional sharpening.
 
 <table>
-  <tr><th width="50%">Bicubic 4×</th><th width="50%">Super resolution 4×</th></tr>
+  <tr><th>Bicubic 4×</th><th>Super resolution 4×</th></tr>
   <tr>
-    <td align="center"><img src="resources/readme/upscale-detail-bicubic.png" alt="Wave and sea foam detail from bicubic enlargement of the 960 by 540 input" width="360" /></td>
-    <td align="center"><img src="resources/readme/upscale-detail-model.png" alt="The same wave and sea foam detail from the model's 4K result" width="360" /></td>
+    <td align="left"><a href="resources/readme/upscale-detail-bicubic.png"><img src="resources/readme/upscale-detail-bicubic.png" alt="Wave detail from bicubic enlargement" width="240" /></a></td>
+    <td align="left"><a href="resources/readme/upscale-detail-model.png"><img src="resources/readme/upscale-detail-model.png" alt="Matching wave detail from the model's 4K result" width="240" /></a></td>
   </tr>
 </table>
 
-The detail crops show the same region at the same display size, without additional sharpening.
+[View the full input and result](doc/features.md#image-enhancement). The input was prepared by downsampling a photograph.
+
+#### Video enhancement — experimental
+
+Restore or upscale low-resolution videos, choose **Quality** or **Fast** processing, and generate intermediate frames locally. Long videos and large outputs can take considerable time. [Options and real comparison captures](doc/features.md#video-enhancement--experimental).
+
+### More features
+
+- **Library organization:** search the whole library, filter by type/tags/favorites, and batch-edit personal tags.
+- **Lock screen pictures:** preview a choice before applying it, with five recent pictures at hand.
+- **Playback rules:** pause or mute wallpapers for fullscreen apps, battery use, power saving, or Remote Desktop.
+- **Privacy controls:** review audio, location, wallpaper input, startup, and AI notices in one place.
+
+[Supported formats and feature guide](doc/features.md) · [Example sources and capture details](resources/readme/README.md)
 
 ## Download
 
 <p>
-  <a href="https://github.com/PaperHammer/VirtualPaper/releases/latest"><img src="resources/readme/download.svg" alt="Download for Windows" width="246" height="48" /></a>
+  <a href="https://apps.microsoft.com/detail/9PNNND6CC1J0"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download from Microsoft Store" width="176" height="48" /></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://github.com/PaperHammer/VirtualPaper/releases/latest"><img src="resources/readme/download.svg" alt="Download the Windows EXE installer" width="176" height="48" /></a>
 </p>
+
+**Both editions are free, have the same features, and are updated in sync.** Choose Microsoft Store or the EXE installer according to your preference.
 
 **Windows 10 version 2004 (build 19041) or later · Windows 11 · x64**
 
-1. Download the installer above, install, and open VirtualPaper.
-2. Add an image, video, animated image, or Web wallpaper to your library.
-3. Preview it, apply it to your desktop, and adjust its effects.
-
-See the [user guide](https://github.com/PaperHammer/VirtualPaper/wiki) for more help getting started.
-
-The installer checks for the **.NET 10 Desktop Runtime** and **ASP.NET Core 10 Runtime** (used by Web previews), and downloads them when needed. The **Microsoft Edge WebView2 Runtime** is also required. The Microsoft Store package includes its .NET dependencies.
+Install, add a wallpaper to your library, then preview and apply it. See the [feature guide](doc/features.md) for supported formats and settings, or [installation details](doc/features.md#installation-and-updates) for runtime requirements.
 
 > [!NOTE]
 > See the [release notes](https://github.com/PaperHammer/VirtualPaper/releases) for the features available in each version.
 
 ## Support
 
-Found a problem or have an idea for VirtualPaper? Let us know.
-
 [Report a bug](https://github.com/PaperHammer/VirtualPaper/issues/new?template=bug_report.yml) · [Suggest a feature](https://github.com/PaperHammer/VirtualPaper/issues/new?template=feature_request.yml) · [Improve a translation](https://github.com/PaperHammer/VirtualPaper/issues/new?template=translation_issue.yml)
 
-For bug reports, include your VirtualPaper version, Windows version, and the steps to reproduce the problem. Screenshots and relevant logs help us investigate.
-
-You can also help by improving translations, contributing fixes, or sharing VirtualPaper with others.
+For bug reports, include your VirtualPaper version, Windows version, steps to reproduce, and relevant screenshots or logs. You can also help by contributing fixes, sharing the app, or starring this repository.
 
 ### Contribute
 
-See the [developer documentation](doc/README.md) for source setup and builds, and the [testing guide](test/README.md) for running tests. Some detailed developer guides are in Chinese.
+Start with the [contribution guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md). See the [developer documentation](doc/README.md), [testing guide](test/README.md), and [workflow guide](.github/workflows/README.md). AI contributors can start with [AGENTS.md](AGENTS.md). Open pull requests against `dev`; discuss larger changes in an issue first.
 
-For complete local acceptance, run `pwsh -NoProfile -File test/Run-Tests.ps1` from elevated PowerShell 7.2+ on a clean Windows test installation. See the testing guide for required tools, models and the install/UI/uninstall stages.
-
-AI contributors can start with [AGENTS.md](AGENTS.md) and the [repository testing skill](.agents/skills/testing/SKILL.md). CI and release behavior is documented in the [workflow guide](.github/workflows/README.md).
-
-Open pull requests against `dev`. Please discuss larger changes in an issue first.
+Report security vulnerabilities through the [security policy](SECURITY.md).
 
 ## Made possible by open source
 

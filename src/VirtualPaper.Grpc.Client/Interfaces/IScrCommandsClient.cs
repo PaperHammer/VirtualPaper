@@ -5,5 +5,6 @@ namespace VirtualPaper.Grpc.Client.Interfaces {
         void RemoveFromWhiteList(string procName);
         void Start();
         void Stop();
+        Task<bool> PreviewAsync(CancellationToken token = default);
     }
 }

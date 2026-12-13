@@ -20,6 +20,8 @@ foreach ($project in Get-ChildItem "$root/src/*/*.csproj", "$root/test/*/*.cspro
 }
 foreach ($file in @('src/VirtualPaper.UI/Package.appxmanifest', 'packaging/msix/Package.appxmanifest')) {
     [xml]$manifest = Get-Content -LiteralPath (Join-Path $root $file) -Raw
+    $previewCapability = @($manifest.SelectNodes('//*[local-name()="Capabilities"]/*[local-name()="Capability" and @Name="picturesLibrary" and namespace-uri()="http://schemas.microsoft.com/appx/manifest/uap/windows10"]'))
+    Require ($previewCapability.Count -eq 1) "Missing lock screen preview capability: $file"
     $families = @($manifest.SelectNodes('//*[local-name()="TargetDeviceFamily"]'))
     Require ($families.Count -gt 0) "Missing Windows device family: $file"
     foreach ($family in $families) {

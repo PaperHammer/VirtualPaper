@@ -20,6 +20,9 @@ namespace VirtualPaper.Models.Cores {
         public string MonitorDeviceId { get; set; } = monitorDeviceId;
         public string MonitorContent { get; set; } = monitorContent;
         public string RType { get; set; } = rtype;
+        // 模式自行解释状态；旧布局缺少此字段时仍按普通壁纸恢复
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public System.Text.Json.JsonElement? PlayMode { get; set; }
 
     }
 }

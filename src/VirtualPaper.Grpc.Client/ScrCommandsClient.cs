@@ -7,9 +7,14 @@ using VirtualPaper.Grpc.Service.ScrCommands;
 
 namespace VirtualPaper.Grpc.Client {
     public class ScrCommandsClient : IScrCommandsClient {
-        public ScrCommandsClient() {
-            _client = new Grpc_ScrCommandsService.Grpc_ScrCommandsServiceClient(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName));
+        public ScrCommandsClient() : this(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName)) { }
+
+        internal ScrCommandsClient(NamedPipeChannel channel) {
+            _client = new Grpc_ScrCommandsService.Grpc_ScrCommandsServiceClient(channel);
         }
+
+        public async Task<bool> PreviewAsync(CancellationToken token = default) =>
+            (await _client.PreviewAsync(new Empty(), cancellationToken: token)).Value;
 
         public async void Start() {
             await _client.StartAsync(new Empty());

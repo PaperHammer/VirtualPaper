@@ -46,13 +46,24 @@ namespace VirtualPaper.IntelligentPanel.Services {
             var tasks = Tasks;
             foreach (var task in tasks) {
                 task.IsClosing = true;
-                task.Cts.Cancel();
-            }
-            if (_dontRemind) {
-                _settings.Settings.RemindUnpreservedIntelligentResults = false;
-                try { await _settings.SaveAsync<ISettings>().WaitAsync(TimeSpan.FromSeconds(2)); }
+                try { task.Cts.Cancel(); }
                 catch (Exception ex) { ArcLog.GetLogger<IntelligentTaskCloseCoordinator>().Error(ex); }
             }
+            Task preference = Task.CompletedTask;
+            if (_dontRemind) {
+                _settings.Settings.RemindUnpreservedIntelligentResults = false;
+                preference = SavePreferenceAsync();
+            }
+            // 偏好保存与任务清理并行，原生推理不响应取消时也不会累加两段等待
+            await Task.WhenAll(preference, WaitForTasksAsync(tasks));
+        }
+
+        private async Task SavePreferenceAsync() {
+            try { await _settings.SaveAsync<ISettings>().WaitAsync(TimeSpan.FromSeconds(2)); }
+            catch (Exception ex) { ArcLog.GetLogger<IntelligentTaskCloseCoordinator>().Error(ex); }
+        }
+
+        private static async Task WaitForTasksAsync(IntelligentTaskItem[] tasks) {
             try {
                 await Task.WhenAll(tasks.SelectMany(t => new[] { t.Execution, t.Preservation })).WaitAsync(TimeSpan.FromSeconds(3));
             }

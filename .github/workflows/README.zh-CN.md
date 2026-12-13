@@ -24,7 +24,9 @@ MSIX 复用已签名的 CI 侧载包：每次运行采用独立测试身份及 `
 
 安装后的 UI 验收入口仅在一次性的 GitHub-hosted Windows VM 上准备 1920×1080 会话显示区域，并保存调整前后证据。准备失败生成失败报告；本机／自托管显示设置和桌面可用性规则保持不变。选择器提交／关闭诊断及虚拟列表绑定等待见[测试说明](../../test/README.zh-CN.md#安装冒烟与独立-ui-验收)。
 
-覆盖率按产品源码所属模块展示。七组常规项目的正式报告按规范化源码路径和行号合并，命中取并集，每行只计一次；报告缺失或损坏仍阻塞。该指标仅代表已采集的产品源码，安装版 UI、脚本契约及未采集进程仍单独验收。
+MSIX UI job 另在既有 UI 报告产物内保留宿主专属 WER 证据（实际崩溃时最多一份完整转储）、runner／驱动／桌面快照、实际 WinUI／运行时版本和实时用例阶段日志。WER 临时注册仅针对一次性 CI 测试宿主，退出时清理；不修改正式应用的崩溃配置，也不重试失败用例。诊断范围详见同一测试说明。
+
+覆盖率按产品源码所属模块展示。八组常规项目的正式报告按规范化源码路径和行号合并，命中取并集，每行只计一次；报告缺失或损坏仍阻塞。该指标仅代表已采集的产品源码，安装版 UI、脚本契约及未采集进程仍单独验收。
 
 共享构建和测试使用 .NET 10。EXE 首次安装及静默升级均检测并补装 x64 Desktop Runtime 和 Web 预览所需的 ASP.NET Core Runtime；MSIX 为每个进程发布已修补的自包含 .NET 10。安装包命名、更新路由和应用标识保持不变。
 
@@ -34,7 +36,13 @@ MSIX 复用已签名的 CI 侧载包：每次运行采用独立测试身份及 `
 
 EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主用例恰好出现一次，包括多语言、壁纸整理、预设、反馈及硬件检查。契约对照必需清单与宿主登记，逐项拒绝缺少或重复的用例；可选真实空闲测试和显式 MSIX 配置阶段仍独立执行。受控反馈夹具不替代真实推理、安装版应用用例或干净机运行时补装。
 
+必需的信息布局用例另覆盖实时替换标签、清空／恢复、完整长文字换行，以及亮暗主题和宽窄窗口下的重开。
+
+扩展屏保预览用例通过真实 Core 启动链路检查八种特效选项、额外信息保存、壁纸／文本渲染和输入后正常退出，也可用 `-Module ScreenSaver` 单独执行。真实空闲等待和会话锁定不在该用例范围内。诊断截图仅使用静态 PNG，不录制 GIF。
+
 共用 UI 测试要求包含 `ProjectActivation` 模块，验证真实 Core/UI 的项目打开链路，不修改日常文件关联。
+
+必需的 `LockScreen.ReadOnlyPreviewAndReopen` 用例在两轮 UI 会话中检查新增标签页、预览／不可用状态和刷新。不设置系统锁屏图片、不打开 Windows 设置；这些持久化系统操作继续排除在无人值守验收之外。
 
 共享真实 UI 测试集新增壁纸整理与效果预设管理用例，详见[测试清单](../../test/README.zh-CN.md#壁纸库)。标准／扩展测试集均包含两项，渠道隔离及冒烟必须通过且无跳过的门禁保持不变。本地源码／编译检查与实际执行 UI 用例分别记录。
 
@@ -42,14 +50,14 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 
 1. 校验 PR，固定源码 SHA 和版本；Pre-release 另行固定本次发布的渠道选择。使用 Visual Studio MSBuild 与解决方案 Any CPU 映射，完整构建一次 Release，包含两个测试宿主。
 2. `package-exe`、`package-msix` 与项目测试并行，消费同一构建。EXE 使用 Inno Setup 6.7.1，MSIX 在独立目录发布自包含程序，不能改变 EXE 输出。`packages-ready` 在最终汇总时要求选中的包全部生成成功，不再阻挡各渠道验收。
-3. Release 构建完成后，八组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出八组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖八组任务，仍校验原始报告。各渠道验收只等待自己的包和 `tests-passed`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
+3. Release 构建完成后，九组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出九组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖九组任务，仍校验原始报告。各渠道验收只等待自己的包和 `tests-passed`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
 4. `test-exe-acceptance`、`test-msix-acceptance` 调用同一个 `package-acceptance.yml` 模板，每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四个 job 并行使用独立的全新 GitHub-hosted Windows VM。每个 job 自行检出同一固定源码、下载并核验对应构建与安装包、安装及卸载，分别保留报告。
 5. `Summarize-PipelineTests.ps1` 校验两个汇总关卡、各项目及选中渠道的任务结果和原始冒烟/UI 报告（每渠道两份）、TRX/覆盖率、安装生命周期、真实 UI、源码 SHA 和包哈希。包校验、项目测试和冒烟失败／跳过，身份不符或上传／报告缺失仍阻塞。两个工作流仅允许扩展 UI 运行失败及合法的环境跳过；记录真实步骤结果，继续显示 Failed／Skipped，不伪装为通过。未选择商店渠道显示 `NotSelected`，不能算测试通过。
 6. Pre-merge 在 PR head 回写 `pre-merge-check`。Pre-release 验收通过后仅在 main 提交一次产品版本，再将该 main 合回 dev，原子推送两分支。随后 `Draft Release (GitHub)` 和选中的 `Draft Release (Microsoft Store)` 并行执行，互不依赖；一路草稿失败不会阻止另一路执行。最后汇总两者结果。
 
 MSIX 打包在检出源码后、下载构建产物前恢复 `~/.nuget/packages`，避免生成的 `bin/obj` 影响 key。独立的 `nuget-msix` 缓存 key 包含依赖文件、SDK 选择及 MSIX 发布配置，依次回退到旧 MSIX 缓存和共享构建缓存；未命中时仍正常执行 restore。
 
-仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
+仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求冒烟整个 job（含报告上传）的 `smoke_result=success`，UI 同时失败也不能豁免。另要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 
 子流程的两个独立 job 均固定使用 `windows-latest`，各自拒绝非 GitHub-hosted runner，因此每个 Smoke／UI job 使用独立 Windows VM 和桌面；不要求或承诺云端物理宿主不同。同一台自托管 Windows 上的两个 runner 进程不满足隔离要求。冒烟和 UI 各自安装、配置、卸载，互不等待或复用。冒烟及其清理失败仍阻止整体验收，但独立 UI job 可继续完成并上传诊断报告。需要活动且未锁定的 Default 桌面、Explorer、有效显示器、安装/证书信任所需提升权限、运行库和预置模型。桌面不可用必须明确跳过：冒烟仍阻止门禁，扩展 UI 有上传报告时可不阻塞；不能放宽检测或将跳过算作通过。
 
@@ -160,3 +168,5 @@ PR 有新提交后需要手动重跑：旧 SHA 的成功状态不能满足新提
 该入口同时运行语言生成契约：清单／key／占位符一致性，UI/Core/Common/安装器/MSIX 输出，临时第三语种，过期输出检测和源目录保护。两个渠道共用[语言清单与文案](../../localization/README.zh-CN.md)。包体检查核验实际应用翻译及 MSIX 语种声明，不能用框架卫星资源目录代替产品翻译覆盖。
 
 资源载荷契约还拒绝不完整／过期的 UI 字典及缺失的 Core/Common 资源；产物 runner 在运行 TRX 测试前检查真实 Release 资源，已安装 EXE 与最终 MSIX 使用同一严格校验。真实 UI 用例遍历全部语种，并增加德／法／俄语布局样本。法语安装为本地／手动可选入口，不改变 CI 必需的默认中英文冒烟顺序。
+
+默认壁纸组维护在 `resources/UserDefaults`，随共用 Release 输出交付 EXE 与 MSIX。Core 测试验证配置部署和追加合并不会覆盖用户数据，Artifact Tests 用内嵌预期校验交付配置。已注册的扩展 UI 用例 `Library.WallpaperLoop.ManageAddAndClose` 仅验证编辑，沿用现有 UI 验收策略。

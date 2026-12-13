@@ -1402,7 +1402,7 @@
     <value>Стиль</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>Добавить в библиотеку</value>
+    <value>Импорт</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>Результат</value>
@@ -1452,8 +1452,11 @@
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>Разрешение результата: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>Используйте восстановление качества при достаточном разрешении и низком качестве; сверхразрешение — при недостаточном разрешении.</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>Восстановление качества: при достаточном разрешении.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>Сверхразрешение: при низком разрешении.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>Возможно, файл повреждён и не может быть использован.</value>
@@ -1973,7 +1976,7 @@
   <data name="WpLib_Empty" xml:space="preserve"><value>Библиотека пуста. Добавьте обои, чтобы начать.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Предустановки эффектов</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Другие действия библиотеки</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Предустановки эффектов…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Предустановки эффектов</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Сохранение записывает предустановку. Примените её в панели эффектов нужных обоев.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Предустановки</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Сохраните предустановку, чтобы оставить изменения. При переключении или закрытии они будут отменены.</value></data>
@@ -2209,4 +2212,316 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Не удалось отобразить обои на рабочем столе. Перезапустите Проводник Windows или компьютер и повторите попытку.</value></data>
   <data name="UserError_DisplayMissing" xml:space="preserve"><value>Выбранный монитор больше не подключён. Подключите его снова или выберите другой монитор.</value></data>
   <data name="UserError_ComponentMissing" xml:space="preserve"><value>Отсутствует компонент воспроизведения обоев. Переустановите Virtual Paper и повторите попытку.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Смена обоев</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Группы</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Новая группа</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Удалить группу</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Удалить группу? Обои останутся.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>Обои: {0}</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Подходящих обоев нет</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Создайте группу и добавьте обои.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Недоступно в библиотеке</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Убрать из группы</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Переместить вверх</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Переместить вниз</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Отключённые обои пропускаются. Удаление из группы не удаляет файлы.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Совет: обои одного типа могут сменяться плавнее.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Имена групп: уникальные, от 1 до 80 символов.</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Группы не загружены. Сохранённые данные не изменены; откройте окно заново.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Группы не сохранены. Правки остаются здесь; проверьте доступ к папке и повторите.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Включено</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Отключено</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Добавить</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>Включено: {0} · В группе: {1}</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Включить эти обои в ротацию</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Список не обновлён. Правки остаются здесь; измените поиск и повторите.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Добавить обои</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Добавьте обои из библиотеки.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Управление группами</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Выберите группу обоев</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Загрузка групп…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Начать смену</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Предыдущие обои</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Следующие обои</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Остановить смену</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Управление сменой обоев пока недоступно.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Отменить несохранённые изменения и закрыть?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Отменить и закрыть</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Приостановить показ</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Продолжить показ</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>Интервал</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>Единица интервала</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>Секунды</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>Минуты</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>Часы</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Не удалось выполнить действие. Повторите попытку.</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Показ приостановлен: не удалось применить следующие обои.</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Показ приостановлен</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Показ обоев</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Выберите группу для запуска показа обоев.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Случайное воспроизведение</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Слайд-шоу приостановлено правилами воспроизведения</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Переходы обоев</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Настройте переходы между совместимыми обоями. Применяется со следующей смены.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Эффект</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Длительность (секунды)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Движение</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>Без эффекта</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Плавное затухание</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Сдвиг</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Масштабирование</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Плавное начало и конец</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Равномерно</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Плавное начало</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Плавный конец</value>
+  </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>Дымка</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>Лучи света</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>Лёгкая дымка</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Холодная дымка</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Утренний свет</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Лунный свет</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>Содержимое заставки</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>Используйте обои рабочего стола, обои из библиотеки или группу обоев.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>Как на рабочем столе</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Обои из библиотеки</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Группа обоев</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Выбрать обои</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Экраны</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Все экраны</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Выбранный экран</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Основной экран</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Отключённый экран</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Экран {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Остальные экраны будут чёрными. При отключении выбранного экрана временно используется основной.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Предпросмотр</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Просмотр текущей заставки. Движение мыши или нажатие клавиши завершит просмотр без блокировки.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Предпросмотр недоступен. Проверьте выбранные материалы или повторите попытку позже.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Дополнительная информация</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Выберите информацию и её оформление для предпросмотра и автоматической заставки.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Показывать время</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Показывать дату</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Показывать название обоев</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Положение часов</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Положение названия</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Формат времени</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Формат даты</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>Как в системе</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 часа (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 часов (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Полная дата</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Краткая дата</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Год–месяц–день</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Слева внизу</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Справа внизу</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Слева вверху</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Справа вверху</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>По центру</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Размер текста</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Маленький</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Обычный</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Большой</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Плавное движение</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Текст плавно перемещается по экрану.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Звёздная пыль</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Снег</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Мелкий дождь</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Светлячки</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Мягкое боке</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Метеоры</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Экран блокировки</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Предпросмотр экрана блокировки</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Обновить</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Выбрать изображение</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF отображается как статичное изображение.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Из библиотеки обоев</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Выбрать файл</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>Предпросмотр текущего экрана блокировки недоступен. Посмотреть или изменить фон можно в параметрах экрана блокировки Windows.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Источник фона Windows</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Чтобы отказаться от фона экрана блокировки, установленного Virtual Paper, или использовать «Windows: интересное» либо слайд-шоу, выберите источник фона в параметрах экрана блокировки Windows.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Открыть параметры</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Не удалось изменить фон экрана блокировки. Попробуйте изображение JPG, PNG или BMP либо проверьте параметры экрана блокировки Windows.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Не удалось открыть параметры экрана блокировки Windows.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>После изменения экрана блокировки в параметрах системы обновите предпросмотр.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Форматы:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Недавние изображения</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Здесь появятся изображения, установленные через VirtualPaper.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Параметры стиля</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Интенсивность стиля</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Сохранить исходные цвета</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Сила: {0} · Исходные цвета: {1} · Улучшение на GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Результат: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Выбрать изображение или видео</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Обработка видео пока является экспериментальной функцией.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Этот размер недоступен. Уменьшите масштаб или выберите исходный файл меньшего размера.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Перетащите разделитель для сравнения оригинала и результата.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Оба видео воспроизводятся синхронно. По умолчанию включён звук обработанного видео.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Просмотр результата</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Выходное видео: до {0} пикселей по каждой стороне и около {1:F1} Мп всего. Уменьшите масштаб или выберите исходник меньшего размера.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>Этот формат, размер или частота кадров не поддерживаются. Уменьшите размер или частоту. Для 6K/8K используйте MP4, MOV или MKV.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Выходная частота кадров</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Как в оригинале</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} кадр/с</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Все поддерживаемые файлы</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Изображения</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Видео</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>По масштабу</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>По разрешению</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>ИИ-интерполяция кадров</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Размер на выходе</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Обработка видео высокого разрешения на CPU может занять много времени.</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>Воспроизвести</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>Пауза</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>Звук результата</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>Позиция воспроизведения</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>Не удалось воспроизвести сравнение. Откройте просмотр результата.</value>
+  </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Оценка… · прошло {0}</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>Осталось ~{0} · прошло {1}</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Затрачено: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0} с</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0} мин {1} с</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0} ч {1} мин {2} с</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>Сравнить</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Обработка</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Качество</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Быстро</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Быстрый режим: меньше времени, более мягкое восстановление деталей.</value>
+  </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Глубина резкости</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Сила размытия</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Положение фокуса</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Ширина зоны резкости</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Сохраняет резкость в зоне фокуса и размывает другие планы. Работает без параллакса.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 — фокус на заднем плане, 100 — на переднем.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Чем меньше значение, тем уже диапазон резкости по глубине. При настройке размытые области временно затемняются, а резкие остаются без изменений.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Конфиденциальность и разрешения</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Настроить</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Параметры Windows</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Прочитать уведомление</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Местоположение</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Обои с учётом времени используют местоположение для расчёта восхода и заката. Если оно недоступно, используется место по умолчанию. Для версии EXE проверьте доступ проигрывателей в Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Ввод для обоев</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Управляет только вводом для интерактивных обоев. Пока приложение работает, определение активности мыши и клавиатуры для заставки остаётся включённым, даже при выборе «Выкл.» или «Только мышь».</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Мышь</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Мышь и клавиатура</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Передавать движение указателя и вне рабочего стола</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Активные приложения</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Правила воспроизведения проверяют активное окно и приложение для паузы или отключения звука обоев. Настройки доступны в разделе производительности.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Автозапуск</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Запускать Virtual Paper при входе. Для версии EXE показано, добавлена ли запись автозапуска. Включена ли она, проверьте в разделе автозагрузки приложений в параметрах Windows.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Локальная обработка ИИ</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Изображения обрабатываются на вашем устройстве. Перед первой задачей ИИ нужно подтвердить уведомление об использовании и правах. Это не разрешение Windows.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Захват системного звука</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>С вашего согласия воспроизводимый звук анализируется локально для музыкальных эффектов. Микрофон не используется, исходный звук не сохраняется и не отправляется.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Разрешения веб-обоев</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Веб-обои могут запрашивать дополнительные разрешения через браузер. Предоставляйте их только доверенному содержимому.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Разрешено</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Отключено пользователем</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Заблокировано Windows или политикой</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Ещё не разрешено</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Не объявлено в этом пакете</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Включено политикой</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Запись автозапуска добавлена; включение проверьте в Windows</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Запись автозапуска не добавлена</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Проверьте в параметрах Windows</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Статус недоступен</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Управляется правилами воспроизведения</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Уведомление подтверждено</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Уведомление ещё не подтверждено</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Не используется встроенными функциями</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Управляется браузером</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Не удалось открыть параметры Windows. Откройте их вручную и повторите попытку.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Разрешить захват</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Отключить захват</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Разрешить захват системного звука?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper анализирует только воспроизводимый системой звук, локально и в реальном времени. Исходный звук не сохраняется и не отправляется, микрофон не используется. Анализируется звук текущего устройства воспроизведения, который может включать звонки и другое личное аудио. Захват действует во время работы и при следующих запусках, пока вы не отключите его в разделе конфиденциальности.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Запуск захвата</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Захват системного звука</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Включено; звук отсутствует</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Нет доступного устройства воспроизведения</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Реагировать на музыку</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Требуется разрешить захват системного звука в настройках конфиденциальности. Влияет только на атмосферные эффекты этих обоев.</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>Спектр звука</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>Полосы · Тонкие</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>Кольцо · Плавное</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>Положение спектра</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>Размер спектра</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>Цвет спектра</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>Чувствительность</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>Внизу</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>По центру</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>Вверху</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>Ледяной синий</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>Фиолетовый</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>Тёплый</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>Белый</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>Холодный</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>Розовый</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>Красный</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>Радуга</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>Включить спектр</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>Стиль спектра</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>Яркость спектра</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>Спектр отображается при воспроизведении системного звука. Разрешите его захват в настройках конфиденциальности.</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>Кривая</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>Кольцо · Угловатое</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>Полосы · Средние</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>Ленты сияния</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>Орбитальное ядро</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>Спектральный рельеф</value></data>
 </root>

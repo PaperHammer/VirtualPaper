@@ -53,8 +53,7 @@ internal static class ScreenSaverIdleTests {
             }, "Real screen saver confirms its resource loaded");
             context.Evidence["ScreenSaverProcessId"] = owned.Id;
             WindowSnapshot.Save(window, Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", $"idle-screen-saver-{round}.png"));
-            await Task.Run(() => ApplicationUi.MovePointerOverOwnedWindow(window));
-            await owned.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(15));
+            await Task.Run(() => ApplicationUi.WakeScreenSaverAsync(window, owned));
             Check(owned.ExitCode == 0, $"Screen saver exit code: {owned.ExitCode}");
             rounds.Add(new { ProcessId = owned.Id, IdleSeconds = waiting.Elapsed.TotalSeconds, ExitedNormally = true });
         }

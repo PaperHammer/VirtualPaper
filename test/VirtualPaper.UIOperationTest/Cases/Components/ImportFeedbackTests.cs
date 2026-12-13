@@ -128,10 +128,19 @@ internal static class ImportFeedbackTests {
             }
             foreach (var (path, bytes) in originals) Check(bytes.SequenceEqual(File.ReadAllBytes(path)), "Feedback/import modified an original source");
             await ClearAsync(context, window);
+            // Exercise a large summary without creating another thousand source files
+            var manyMessages = Enumerable.Range(0, 1000).Select(i => $"Failure {i:D4}: unavailable source").ToArray();
+            using (GlobalMessageUtil.BeginBatch()) {
+                GlobalMessageUtil.ShowInfo("Large message batch", arcWindow: window);
+                foreach (string message in manyMessages) GlobalMessageUtil.ShowError(message, arcWindow: window);
+            }
+            await VerifyDetailsAsync(context, window, manyMessages);
+            await ClearAsync(context, window);
             await VerifyImmediateMessagesAsync(context, window);
             context.Evidence["ImportCountsSuccessZeroAndCancellation"] = new[] { 3, 0, 0, 1 };
             context.Evidence["PartialFailureCount"] = 1;
             context.Evidence["BatchedErrorCount"] = failures.Length;
+            context.Evidence["LargeVirtualizedMessageCount"] = manyMessages.Length;
             context.Evidence["DetailsScrolledAndClosed"] = true;
             context.Evidence["FixtureKind"] = "Production controls and import flow with controlled RPC replies";
         }
@@ -177,12 +186,18 @@ internal static class ImportFeedbackTests {
                 .FirstOrDefault();
             return dialog?.IsLoaded == true;
         }, "Open batch-message details");
+        await context.WaitForLayoutAsync();
         var list = FeedbackTestWindow.Descendants<ListView>(dialog!).Single();
         Check(dialog!.RequestedTheme == window.ContentHost.AppRoot.RequestedTheme, "Message details use the wrong theme");
         var messages = ((IEnumerable<string>)list.ItemsSource).ToArray();
         Check(messages.Length == paths.Length && paths.All(path => messages.Any(message => message.Contains(path, StringComparison.Ordinal))),
             "Batch details lost or duplicated a failed file");
         Check(list.ItemsPanelRoot is ItemsStackPanel, "Batch details lost list virtualization");
+        var outerScroll = FeedbackTestWindow.Descendants<ScrollViewer>(dialog!).Single(scroll => scroll.Name == "ContentScrollViewer");
+        Check(outerScroll.VerticalScrollMode == ScrollMode.Disabled && outerScroll.ScrollableHeight < 1,
+            "The outer dialog must not scroll the virtualized list");
+        Check(list.ActualHeight > 0 && list.ActualHeight <= outerScroll.ViewportHeight,
+            "Message list must have a finite height inside the dialog body");
         Check(list.ContainerFromIndex(paths.Length - 1) == null, "Batch details eagerly realized the entire long list");
         list.ScrollIntoView(list.Items[^1]);
         await context.WaitAsync(() => list.ContainerFromIndex(paths.Length - 1) is ListViewItem item
@@ -193,7 +208,8 @@ internal static class ImportFeedbackTests {
         nint owner = WinRT.Interop.WindowNative.GetWindowHandle(window);
         await Task.Run(() => {
             var root = System.Windows.Automation.AutomationElement.FromHandle(owner);
-            var close = ApplicationUi.DialogButton(root, "PrimaryButton");
+            // This single-action details dialog has no SecondaryButton, unlike unsaved-change dialogs.
+            var close = ApplicationUi.Find(root, "PrimaryButton", visible: true);
             Check(root.Current.BoundingRectangle.Contains(close.Current.BoundingRectangle), "Details close button is clipped outside the window");
             Check(!close.Current.IsOffscreen && close.Current.IsEnabled, "Details close button is not available");
         });

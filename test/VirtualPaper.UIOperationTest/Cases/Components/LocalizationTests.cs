@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using VirtualPaper.Common;
@@ -10,6 +11,7 @@ using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
 using VirtualPaper.IntelligentPanel.Views.StyleTransferComp;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.Cores;
 using VirtualPaper.PlayerWeb.Core.WebView.Windows;
 using VirtualPaper.UIComponent.Utils;
@@ -28,6 +30,7 @@ internal static class LocalizationTests {
         var regionalCulture = System.Globalization.CultureInfo.CurrentCulture;
         var previousServices = AppServiceLocator.Services;
         using var services = new ServiceCollection()
+            .AddSingleton(previousServices.GetRequiredService<IMediaEnhancementService>())
             .AddSingleton<StyleTransferAddTaskViewModel>()
             .AddSingleton<StyleTranferViewModel>()
             .BuildServiceProvider();
@@ -105,11 +108,12 @@ internal static class LocalizationTests {
             foreach (string language in Languages) {
                 await LanguageUtil.SetLanguageAsync(language);
                 await context.WaitAsync(() => Descendants<TextBlock>(tasks).Any(text => text.Text == preset.StyleName)
-                    && Descendants<TextBlock>(tasks).Any(text => text.Name == "styleNameFallback"
-                        && text.Text == Expected(language, Constants.I18n.Intelligent_Task_Style_Img_Import)
-                        && text.Visibility == Visibility.Visible), "Translate queued styles and the unnamed style prompt");
+                    && Descendants<TextBlock>(tasks).Count(text => AutomationProperties.GetAutomationId(text) == "Intelligent.Task.StyleMetadata"
+                        && text.Text.Contains(Expected(language, Constants.I18n.Text_FileSize), StringComparison.Ordinal)) == 3,
+                    "Translate queued style names and all three metadata blocks");
                 Check(preset.StyleName == Expected(language, Constants.I18n.Intelligent_Style_Type_Anime), "Queued preset retained its old name");
                 Check(custom.StyleName == "My custom style" && queue.Tasks.Count == 3, "Language change modified custom task data");
+                Check(unnamed.StyleName == null, "Language change replaced an unnamed style with unrelated text");
                 Check(options[0].Name == detachedPresetName, "An unloaded task page retained its language event subscription");
             }
             context.Evidence["QueuedPresetAndFallbackUpdated"] = true;

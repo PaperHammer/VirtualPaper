@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json.Nodes;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Navigation;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.PlayerWeb.Core.Interfaces;
@@ -48,18 +51,24 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
 
         private void InitUI() {
             PreCleanup();
-            if (AnyFilePathsEmpty()) {
+            string? path = _startArgs?.WpEffectFilePathUsing;
+            if (_effectService == null || string.IsNullOrWhiteSpace(path)) {
                 return;
             }
 
-            SetParameters(JsonNodeUtil.GetWritableJson(_startArgs.WpEffectFilePathUsing).AsObject(), false);
+            SetParameters(JsonNodeUtil.GetWritableJson(path).AsObject(), false);
         }
 
         private void PreCleanup() {
+            SetDepthOfFieldGuide(false);
             _atmosphereButton?.Flyout?.Hide();
             _atmospherePanel.Children.Clear();
+            _spectrumButton?.Flyout?.Hide();
+            _spectrumPanel.Children.Clear();
             _parallaxButton?.Flyout?.Hide();
             _parallaxPanel.Children.Clear();
+            _depthOfFieldButton?.Flyout?.Hide();
+            _depthOfFieldPanel.Children.Clear();
             skPanel.Children.Clear();
         }
 
@@ -75,41 +84,56 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             if (_wpEffectData == null) return;
 
             UIElement? obj = null;
-            foreach (var item in _wpEffectData.AsObject()) {
-                string uiElementType = item.Value["Type"].ToString();
+            foreach (var item in _wpEffectData.AsObject().OrderBy(item => SpectrumPropertyOrder(item.Key))) {
+                if (item.Value == null) {
+                    ArcLog.GetLogger<GeneralEffect>().Warn($"Skipping empty effect property '{item.Key}'.");
+                    continue;
+                }
+                var property = item.Value.AsObject();
+                if (GetRequiredProperty(property, "Type") is not { } typeNode
+                    || GetRequiredProperty(property, "Value") is not { } valueNode) continue;
+                string uiElementType = typeNode.ToString();
                 if (uiElementType.Equals("Slider", StringComparison.OrdinalIgnoreCase)) {
                     Slider slider;
-                    if (_controls.TryGetValue(item.Key, out UIElement? value)) {
-                        slider = value as Slider;
-                        slider.Value = (double)item.Value["Value"];
+                    if (_controls.TryGetValue(item.Key, out var value) && value is Slider cachedSlider) {
+                        slider = cachedSlider;
+                        slider.Value = JsonNodeUtil.GetDouble(valueNode);
                     }
                     else {
+                        if (GetRequiredProperty(property, "Max") is not { } maxNode
+                            || GetRequiredProperty(property, "Min") is not { } minNode) continue;
                         slider = new Slider() {
                             Name = item.Key,
                             MinWidth = MIN_WIDTH,
                             Margin = MARGIN,
-                            Maximum = (double)item.Value["Max"],
-                            Minimum = (double)item.Value["Min"],
-                            Value = (double)item.Value["Value"],
+                            Maximum = JsonNodeUtil.GetDouble(maxNode),
+                            Minimum = JsonNodeUtil.GetDouble(minNode),
+                            Value = JsonNodeUtil.GetDouble(valueNode),
                         };
-                        var stepJsonNode = item.Value["Step"];
+                        var stepJsonNode = property["Step"];
                         if (stepJsonNode != null) {
-                            slider.StepFrequency = (double)stepJsonNode;
+                            slider.StepFrequency = JsonNodeUtil.GetDouble(stepJsonNode);
                         }
                         slider.ValueChanged += Slider_ValueChanged;
+                        if (IsFocusGuideSlider(slider)) {
+                            slider.AddHandler(PointerPressedEvent, new PointerEventHandler(DepthSlider_PointerPressed), true);
+                            slider.AddHandler(PointerReleasedEvent, new PointerEventHandler(DepthSlider_PointerEnded), true);
+                            slider.AddHandler(PointerCaptureLostEvent, new PointerEventHandler(DepthSlider_PointerEnded), true);
+                            slider.AddHandler(PointerCanceledEvent, new PointerEventHandler(DepthSlider_PointerCanceled), true);
+                        }
                     }
                     obj = slider;
                 }
                 else if (uiElementType.Equals("Textbox", StringComparison.OrdinalIgnoreCase)) {
                     TextBox tb;
-                    if (_controls.TryGetValue(item.Key, out UIElement value)) {
-                        tb = value as TextBox;
-                        tb.Text = item.Value["Value"].ToString();
+                    if (_controls.TryGetValue(item.Key, out var value) && value is TextBox cachedTextBox) {
+                        tb = cachedTextBox;
+                        tb.Text = valueNode.ToString();
                     }
                     else {
                         tb = new TextBox {
                             Name = item.Key,
-                            Text = item.Value["Value"].ToString(),
+                            Text = valueNode.ToString(),
                             AcceptsReturn = true,
                             MaxWidth = MIN_WIDTH,
                             MinWidth = MIN_WIDTH,
@@ -121,22 +145,23 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                     obj = tb;
                 }
                 else if (uiElementType.Equals("CheckBox", StringComparison.OrdinalIgnoreCase)) {
+                    if (GetRequiredProperty(property, "Text") is not { } textNode) continue;
                     CheckBox chk;
-                    if (_controls.TryGetValue(item.Key, out UIElement value)) {
-                        chk = value as CheckBox;
-                        chk.IsChecked = (bool)item.Value["Value"];
-                        chk.Content = LanguageUtil.GetI18n(string.Concat(Constants.I18n.EffectPrefix_, item.Value["Text"].ToString()));
+                    if (_controls.TryGetValue(item.Key, out var value) && value is CheckBox cachedCheckBox) {
+                        chk = cachedCheckBox;
+                        chk.IsChecked = (bool)valueNode;
+                        chk.Content = LanguageUtil.GetI18n(string.Concat(Constants.I18n.EffectPrefix_, textNode.ToString()));
                     }
                     else {
                         chk = new CheckBox {
                             Name = item.Key,
-                            Content = LanguageUtil.GetI18n(string.Concat(Constants.I18n.EffectPrefix_, item.Value["Text"].ToString())),
-                            IsChecked = (bool)item.Value["Value"],
+                            Content = LanguageUtil.GetI18n(string.Concat(Constants.I18n.EffectPrefix_, textNode.ToString())),
+                            IsChecked = (bool)valueNode,
                             HorizontalAlignment = HorizontalAlignment.Left,
                             MinWidth = MIN_WIDTH,
                             Margin = MARGIN
                         };
-                        var helpJsonNode = item.Value["Help"];
+                        var helpJsonNode = property["Help"];
                         if (helpJsonNode != null) {
                             ToolTipService.SetToolTip(
                                 chk,
@@ -149,42 +174,49 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 }
                 else if (uiElementType.Equals("Dropdown", StringComparison.OrdinalIgnoreCase)) {
                     ComboBox cmbBox;
-                    if (_controls.TryGetValue(item.Key, out UIElement value)) {
-                        cmbBox = value as ComboBox;
-                        cmbBox.SelectedIndex = (int)item.Value["Value"];
+                    if (_controls.TryGetValue(item.Key, out var value) && value is ComboBox cachedComboBox) {
+                        cmbBox = cachedComboBox;
+                        cmbBox.SelectedIndex = (int)valueNode;
                     }
                     else {
+                        if (GetRequiredProperty(property, "Items") is not { } itemsNode) continue;
                         cmbBox = new ComboBox() {
                             Name = item.Key,
                             MinWidth = MIN_WIDTH,
                             HorizontalAlignment = HorizontalAlignment.Left,
                             Margin = MARGIN,
                         };
-                        var array = item.Value["Items"].AsArray();
+                        var array = itemsNode.AsArray();
                         foreach (var dropItem in array) {
-                            cmbBox.Items.Add(GetDropdownItemText(item.Key, dropItem.ToString()));
+                            if (dropItem == null) {
+                                ArcLog.GetLogger<GeneralEffect>().Warn($"Dropdown '{item.Key}' contains an empty item.");
+                                cmbBox.Items.Add(string.Empty);
+                                continue;
+                            }
+                            string text = dropItem.ToString();
+                            cmbBox.Items.Add(GetDropdownItemText(item.Key, text));
                         }
                         // Selecting before Items exist can coerce a saved choice to -1.
-                        cmbBox.SelectedIndex = (int)item.Value["Value"];
+                        cmbBox.SelectedIndex = (int)valueNode;
                         cmbBox.SelectionChanged += ComboBox_SelectionChanged;
                     }
                     obj = cmbBox;
                 }
                 else if (uiElementType.Equals("Label", StringComparison.OrdinalIgnoreCase)) {
                     TextBlock label;
-                    if (_controls.TryGetValue(item.Key, out UIElement value)) {
-                        label = value as TextBlock;
-                        label.Text = item.Value["Value"].ToString();
+                    if (_controls.TryGetValue(item.Key, out var value) && value is TextBlock cachedLabel) {
+                        label = cachedLabel;
+                        label.Text = valueNode.ToString();
                     }
                     else {
                         label = new TextBlock {
                             Name = item.Key,
-                            Text = item.Value["Value"].ToString(),
+                            Text = valueNode.ToString(),
                             MinWidth = MIN_WIDTH,
                             HorizontalAlignment = HorizontalAlignment.Left,
                             Margin = MARGIN
                         };
-                        var helpJsonNode = item.Value["Help"];
+                        var helpJsonNode = property["Help"];
                         if (helpJsonNode != null) {
                             ToolTipService.SetToolTip(
                                 label,
@@ -198,7 +230,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 }
 
                 // Title for Slider, ComboBox..
-                var textJsonNode = item.Value["Text"];
+                var textJsonNode = property["Text"];
                 if (textJsonNode != null &&
                     !uiElementType.Equals("Checkbox", StringComparison.OrdinalIgnoreCase) &&
                     !uiElementType.Equals("Label", StringComparison.OrdinalIgnoreCase)) {
@@ -206,7 +238,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                     var title = LanguageUtil.GetI18n(string.Concat(Constants.I18n.EffectPrefix_, textJsonNode.ToString()));
                     TextBlock tb;
                     if (uiElementType.Equals("Slider", StringComparison.OrdinalIgnoreCase)) {
-                        tb = SetSliderExtra(item, title);
+                        tb = SetSliderExtra(item.Key, JsonNodeUtil.GetDouble(valueNode), title);
                     }
                     else {
                         tb = new TextBlock {
@@ -217,7 +249,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                         AddUIElement(item.Key + "_Title", tb, false);
                     }
 
-                    var helpJsonNode = item.Value["Help"];
+                    var helpJsonNode = property["Help"];
                     if (helpJsonNode != null) {
                         ToolTipService.SetToolTip(
                             tb,
@@ -228,13 +260,19 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 AddUIElement(item.Key, obj, true);
             }
             RefreshAtmosphereStyleOptions();
+            RefreshSpectrumOptions();
             UpdateAtmosphereSummary();
+            UpdateSpectrumSummary();
             UpdateParallaxSummary();
+            UpdateDepthOfFieldSummary();
         }
 
         private static string GetDropdownItemText(string propertyName, string item) => propertyName switch {
             nameof(UniverseCostumise.Atmosphere) => LanguageUtil.GetI18n("Atmosphere_" + item),
             nameof(UniverseCostumise.AtmosphereStyle) => LanguageUtil.GetI18n("AtmosphereStyle_" + item),
+            nameof(UniverseCostumise.SpectrumStyle) => LanguageUtil.GetI18n("AtmosphereStyle_" + item),
+            nameof(UniverseCostumise.SpectrumPosition) => LanguageUtil.GetI18n("SpectrumPosition_" + item),
+            nameof(UniverseCostumise.SpectrumColor) => LanguageUtil.GetI18n("SpectrumColor_" + item),
             nameof(Picture3DCostumize.ParallaxStrength) => LanguageUtil.GetI18n("ParallaxStrength_" + item),
             _ => item,
         };
@@ -256,16 +294,48 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 && intensity is Slider slider) {
                 slider.IsEnabled = hasStyles;
             }
+            if (_controls.TryGetValue(nameof(UniverseCostumise.AtmosphereMusicReactive), out var music)
+                && music is CheckBox checkbox) checkbox.IsEnabled = hasStyles;
         }
 
-        private TextBlock SetSliderExtra(KeyValuePair<string, JsonNode?> item, string title) {
+        private static int SpectrumPropertyOrder(string name) => name switch {
+            nameof(UniverseCostumise.SpectrumEnabled) => 1,
+            nameof(UniverseCostumise.SpectrumStyle) => 2,
+            nameof(UniverseCostumise.SpectrumIntensity) => 3,
+            nameof(UniverseCostumise.SpectrumPosition) => 4,
+            nameof(UniverseCostumise.SpectrumSize) => 5,
+            nameof(UniverseCostumise.SpectrumColor) => 6,
+            nameof(UniverseCostumise.SpectrumSensitivity) => 7,
+            _ => 0
+        };
+
+        private void RefreshSpectrumOptions() {
+            bool enabled = _wpEffectData?[nameof(UniverseCostumise.SpectrumEnabled)]?["Value"]?.GetValue<bool>() == true;
+            foreach (var (name, element) in _controls) {
+                if (AtmosphereProperties.IsSpectrumProperty(name) && name != nameof(UniverseCostumise.SpectrumEnabled)
+                    && element is Control control) control.IsEnabled = enabled;
+            }
+        }
+
+        private void UpdateSpectrumSummary() {
+            if (_spectrumSummary == null || _wpEffectData == null) return;
+            string text = LanguageUtil.GetI18n("Atmosphere_None");
+            if (_controls.TryGetValue(nameof(UniverseCostumise.SpectrumEnabled), out var toggle) && toggle is CheckBox { IsChecked: true }
+                && _controls.TryGetValue(nameof(UniverseCostumise.SpectrumStyle), out var style) && style is ComboBox selected) {
+                double intensity = JsonNodeUtil.GetDouble(_wpEffectData[nameof(UniverseCostumise.SpectrumIntensity)]!["Value"]!);
+                text = $"{selected.SelectedItem} · {intensity:0.#}%";
+            }
+            _spectrumSummary.Text = text;
+        }
+
+        private TextBlock SetSliderExtra(string name, double value, string title) {
             var valueText = new TextBlock {
-                Name = item.Key + "_Value",
+                Name = name + "_Value",
                 HorizontalAlignment = HorizontalAlignment.Right,
-                Text = ((double)item.Value["Value"]).ToString("0.#"),
+                Text = value.ToString("0.#"),
                 FontWeight = Microsoft.UI.Text.FontWeights.Bold
             };
-            _controls[item.Key + "_Value"] = valueText;
+            _controls[name + "_Value"] = valueText;
 
             var grid = new Grid {
                 HorizontalAlignment = HorizontalAlignment.Stretch,
@@ -285,7 +355,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             grid.Children.Add(tb);
             grid.Children.Add(valueText);
 
-            AddUIElement(item.Key + "_Title", grid, false);
+            AddUIElement(name + "_Title", grid, false);
 
             return tb;
         }
@@ -293,9 +363,22 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private void AddUIElement(string name, UIElement obj, bool needTrack) {
             if (needTrack) AutomationProperties.SetAutomationId(obj, "GeneralEffect." + name);
             var propertyName = name.EndsWith("_Title", StringComparison.Ordinal) ? name[..^6] : name;
-            if (propertyName is nameof(UniverseCostumise.Atmosphere)
+            if (AtmosphereProperties.IsSpectrumProperty(propertyName)) {
+                if (_spectrumPanel.Children.Count == 0)
+                    AddEffectFlyout("SpectrumOptions", "Atmosphere_Spectrum", _spectrumPanel, ref _spectrumButton, ref _spectrumSummary);
+                if (obj is FrameworkElement element) element.HorizontalAlignment = HorizontalAlignment.Stretch;
+                _spectrumPanel.Children.Add(WrapPresetParameter(obj, needTrack));
+                if (propertyName == nameof(UniverseCostumise.SpectrumEnabled) && needTrack)
+                    _spectrumPanel.Children.Add(new TextBlock {
+                        Text = LanguageUtil.GetI18n(Constants.I18n.Effect_Help_SpectrumEnabled),
+                        FontSize = 12, Opacity = .75, TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 0, 0, 8)
+                    });
+            }
+            else if (propertyName is nameof(UniverseCostumise.Atmosphere)
                 or nameof(UniverseCostumise.AtmosphereStyle)
-                or nameof(UniverseCostumise.AtmosphereIntensity)) {
+                or nameof(UniverseCostumise.AtmosphereIntensity)
+                or nameof(UniverseCostumise.AtmosphereMusicReactive)) {
                 if (_atmospherePanel.Children.Count == 0) {
                     AddEffectFlyout("AtmosphereOptions", "EffectPrefix_Atmosphere", _atmospherePanel,
                         ref _atmosphereButton, ref _atmosphereSummary);
@@ -317,6 +400,18 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 }
                 _parallaxPanel.Children.Add(WrapPresetParameter(obj, needTrack));
             }
+            else if (CurrentRuntimeType == RuntimeType.RImage3D
+                && propertyName is nameof(Picture3DCostumize.DepthOfField)
+                    or nameof(Picture3DCostumize.DepthOfFieldStrength)
+                    or nameof(Picture3DCostumize.DepthOfFieldFocus)
+                    or nameof(Picture3DCostumize.DepthOfFieldRange)) {
+                if (_depthOfFieldPanel.Children.Count == 0) {
+                    AddEffectFlyout("DepthOfFieldOptions", "EffectPrefix_DepthOfField", _depthOfFieldPanel,
+                        ref _depthOfFieldButton, ref _depthOfFieldSummary);
+                }
+                if (obj is FrameworkElement element) element.HorizontalAlignment = HorizontalAlignment.Stretch;
+                _depthOfFieldPanel.Children.Add(WrapPresetParameter(obj, needTrack));
+            }
             else {
                 skPanel.Children.Add(WrapPresetParameter(obj, needTrack));
             }
@@ -336,9 +431,17 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                     HorizontalAlignment = HorizontalAlignment.Left,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
                     Margin = MARGIN,
-                    Flyout = new Flyout { Content = panel, Placement = FlyoutPlacementMode.Bottom }
+                    Flyout = new Flyout {
+                        Content = name is "AtmosphereOptions" or "SpectrumOptions" ? new ScrollViewer {
+                            Content = panel, MaxHeight = 520, Padding = new Thickness(0, 0, 12, 0),
+                            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                            VerticalScrollBarVisibility = ScrollBarVisibility.Auto
+                        } : panel,
+                        Placement = FlyoutPlacementMode.Bottom
+                    }
                 };
                 AutomationProperties.SetAutomationId(button, "GeneralEffect." + name);
+                if (name == "DepthOfFieldOptions") button.Flyout.Closed += DepthOfFieldFlyout_Closed;
             }
             UpdatePresetSummaryLayout(button, summary);
             skPanel.Children.Add(new TextBlock { Text = LanguageUtil.GetI18n(titleKey) });
@@ -367,6 +470,22 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             ToolTipService.SetToolTip(_parallaxButton, text);
         }
 
+        private void UpdateDepthOfFieldSummary() {
+            if (_depthOfFieldSummary == null || _depthOfFieldButton == null) return;
+            bool enabled = _controls.TryGetValue(nameof(Picture3DCostumize.DepthOfField), out var control)
+                && control is CheckBox { IsChecked: true };
+            foreach (string name in new[] { nameof(Picture3DCostumize.DepthOfFieldStrength),
+                nameof(Picture3DCostumize.DepthOfFieldFocus), nameof(Picture3DCostumize.DepthOfFieldRange) }) {
+                if (_controls.TryGetValue(name, out var parameter)) ((Control)parameter).IsEnabled = enabled;
+            }
+            var text = LanguageUtil.GetI18n(enabled ? "Text_On" : "Text_Off");
+            if (enabled && _controls.TryGetValue(nameof(Picture3DCostumize.DepthOfFieldStrength), out var strength)
+                && strength is Slider slider) text += $" · {slider.Value:0}%";
+            _depthOfFieldSummary.Text = text;
+            AutomationProperties.SetName(_depthOfFieldButton, $"{LanguageUtil.GetI18n("EffectPrefix_DepthOfField")}: {text}");
+            ToolTipService.SetToolTip(_depthOfFieldButton, text);
+        }
+
         private void UpdateAtmosphereSummary() {
             if (_atmosphereSummary == null || _atmosphereButton == null || _wpEffectData == null) return;
             var text = LanguageUtil.GetI18n("Atmosphere_None");
@@ -374,7 +493,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 && effectControl is ComboBox { SelectedIndex: > 0 } effects
                 && _controls.TryGetValue(nameof(UniverseCostumise.AtmosphereStyle), out var styleControl)
                 && styleControl is ComboBox { SelectedIndex: >= 0 } styles) {
-                var intensity = (double)_wpEffectData[nameof(UniverseCostumise.AtmosphereIntensity)]!["Value"]!;
+                var intensity = JsonNodeUtil.GetDouble(_wpEffectData[nameof(UniverseCostumise.AtmosphereIntensity)]!["Value"]!);
                 text = $"{effects.SelectedItem} · {styles.SelectedItem} · {intensity:0.#}%";
             }
             _atmosphereSummary.Text = text;
@@ -383,10 +502,17 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         }
 
         private void UnSubscribe() {
+            SetDepthOfFieldGuide(false);
             foreach (var kvp in _controls) {
                 var control = kvp.Value;
                 if (control is Slider slider) {
                     slider.ValueChanged -= Slider_ValueChanged;
+                    if (IsFocusGuideSlider(slider)) {
+                        slider.RemoveHandler(PointerPressedEvent, new PointerEventHandler(DepthSlider_PointerPressed));
+                        slider.RemoveHandler(PointerReleasedEvent, new PointerEventHandler(DepthSlider_PointerEnded));
+                        slider.RemoveHandler(PointerCaptureLostEvent, new PointerEventHandler(DepthSlider_PointerEnded));
+                        slider.RemoveHandler(PointerCanceledEvent, new PointerEventHandler(DepthSlider_PointerCanceled));
+                    }
                 }
                 else if (control is TextBox tb) {
                     tb.TextChanged -= Textbox_TextChanged;
@@ -410,31 +536,75 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private bool CanUpdateParameter(Control control) => !_rebuildingParameters && !_isDisposed
             && _controls.TryGetValue(control.Name, out var current) && ReferenceEquals(current, control);
 
+        private static bool IsFocusGuideSlider(Slider slider) => slider.Name is
+            nameof(Picture3DCostumize.DepthOfFieldFocus)
+            or nameof(Picture3DCostumize.DepthOfFieldRange);
+
+        private uint? _depthOfFieldPointerId;
+        private void DepthSlider_PointerPressed(object sender, PointerRoutedEventArgs e) {
+            if (_depthOfFieldPointerId.HasValue || sender is not Slider slider || !CanUpdateParameter(slider)) return;
+            _depthOfFieldPointerId = e.Pointer.PointerId;
+            SetDepthOfFieldGuideDragging(true);
+        }
+
+        private void DepthSlider_PointerEnded(object sender, PointerRoutedEventArgs e) {
+            if (_depthOfFieldPointerId != e.Pointer.PointerId) return;
+            _depthOfFieldPointerId = null;
+            SetDepthOfFieldGuideDragging(false);
+        }
+
+        private void DepthSlider_PointerCanceled(object sender, PointerRoutedEventArgs e) {
+            if (_depthOfFieldPointerId == e.Pointer.PointerId) SetDepthOfFieldGuide(false);
+        }
+        private void DepthOfFieldFlyout_Closed(object? sender, object e) => SetDepthOfFieldGuide(false);
+
+        private void SetDepthOfFieldGuideDragging(bool dragging) =>
+            _effectService?.UpdateEffectValue(new EffectValueChanged<bool> {
+                ControlName = "Checkbox", PropertyName = ParallaxProperties.DepthOfFieldGuideDragging, Value = dragging
+            });
+
+        private bool _depthOfFieldGuideVisible;
+        private void SetDepthOfFieldGuide(bool visible) {
+            bool wasDragging = _depthOfFieldPointerId.HasValue;
+            if (!visible) _depthOfFieldPointerId = null;
+            if (!visible && !_depthOfFieldGuideVisible && !wasDragging) return;
+            _depthOfFieldGuideVisible = visible;
+            _effectService?.UpdateEffectValue(new EffectValueChanged<bool> {
+                ControlName = "Checkbox", PropertyName = ParallaxProperties.DepthOfFieldGuide, Value = visible
+            });
+        }
+
         #region slider
         private void Slider_ValueChanged(object sender, RangeBaseValueChangedEventArgs? e = null) {
             try {
                 var item = (Slider)sender;
-                if (!CanUpdateParameter(item) || (double)_wpEffectData![item.Name]!["Value"]! == item.Value) return;
-                _wpEffectData[item.Name]["Value"] = item.Value;
+                if (!CanUpdateParameter(item) || _wpEffectData?[item.Name] is not JsonObject property
+                    || GetRequiredProperty(property, "Value") is not { } valueNode
+                    || JsonNodeUtil.GetDouble(valueNode) == item.Value) return;
+                property["Value"] = item.Value;
 
                 string valueKey = item.Name + "_Value";
-                if (_controls.TryGetValue(valueKey, out UIElement valueTb)) {
-                    ((TextBlock)valueTb).Text = item.Value.ToString("0.#");
+                if (_controls.TryGetValue(valueKey, out var control) && control is TextBlock valueText) {
+                    valueText.Text = item.Value.ToString("0.#");
                 }
 
                 OnEffectValueChanged(new EffectValueChanged<double> { ControlName = "Slider", PropertyName = item.Name, Value = (double)item.Value });
+                if (IsFocusGuideSlider(item)) SetDepthOfFieldGuide(true);
+                else if (item.Name == nameof(Picture3DCostumize.DepthOfFieldStrength)) SetDepthOfFieldGuide(false);
             }
             catch { }
         }
         #endregion
 
         #region dropdown
-        private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e = default) {
+        private void ComboBox_SelectionChanged(object sender, SelectionChangedEventArgs? e = null) {
             try {
                 var item = (ComboBox)sender;
                 if (!CanUpdateParameter(item) || item.SelectedIndex < 0
-                    || (int)_wpEffectData![item.Name]!["Value"]! == item.SelectedIndex) return;
-                _wpEffectData[item.Name]["Value"] = item.SelectedIndex;
+                    || _wpEffectData?[item.Name] is not JsonObject property
+                    || GetRequiredProperty(property, "Value") is not { } valueNode
+                    || (int)valueNode == item.SelectedIndex) return;
+                property["Value"] = item.SelectedIndex;
                 if (item.Name == nameof(UniverseCostumise.Atmosphere)) {
                     AtmosphereProperties.UpdateStyleItems(_wpEffectData.AsObject());
                     RefreshAtmosphereStyleOptions();
@@ -604,13 +774,15 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
 
         #region button
         private void RestoretBtn_Click(object sender, RoutedEventArgs e) {
-            if (AnyFilePathsEmpty()) {
+            string? sourcePath = _startArgs?.WpEffectFilePathUsing;
+            string? temporaryPath = _startArgs?.WpEffectFilePathTemporary;
+            if (_effectService == null || string.IsNullOrWhiteSpace(sourcePath) || string.IsNullOrWhiteSpace(temporaryPath)) {
                 return;
             }
 
             btnRestore.IsEnabled = false;
 
-            File.Copy(_startArgs.WpEffectFilePathUsing, _startArgs.WpEffectFilePathTemporary, true);
+            File.Copy(sourcePath, temporaryPath, true);
             InitUI();
             SendAllEffectValues();
             EndPresetTrial();
@@ -630,23 +802,28 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         #endregion
 
         #region checkbox
-        private void Checkbox_CheckedChanged(object sender, RoutedEventArgs e = default) {
+        private void Checkbox_CheckedChanged(object sender, RoutedEventArgs? e = null) {
             try {
                 var item = (CheckBox)sender;
-                if (!CanUpdateParameter(item) || (bool)_wpEffectData![item.Name]!["Value"]! == (item.IsChecked == true)) return;
-                _wpEffectData[item.Name]["Value"] = item.IsChecked == true;
-                OnEffectValueChanged(new EffectValueChanged<bool> { ControlName = "Checkbox", PropertyName = item.Name, Value = (bool)item.IsChecked });
+                bool isChecked = item.IsChecked == true;
+                if (!CanUpdateParameter(item) || _wpEffectData?[item.Name] is not JsonObject property
+                    || GetRequiredProperty(property, "Value") is not { } valueNode
+                    || (bool)valueNode == isChecked) return;
+                property["Value"] = isChecked;
+                OnEffectValueChanged(new EffectValueChanged<bool> { ControlName = "Checkbox", PropertyName = item.Name, Value = isChecked });
             }
             catch { }
         }
         #endregion
 
         #region textbox
-        private void Textbox_TextChanged(object sender, TextChangedEventArgs e = default) {
+        private void Textbox_TextChanged(object sender, TextChangedEventArgs? e = null) {
             try {
                 var item = (TextBox)sender;
-                if (!CanUpdateParameter(item) || _wpEffectData![item.Name]!["Value"]!.ToString() == item.Text) return;
-                _wpEffectData[item.Name]["Value"] = item.Text;
+                if (!CanUpdateParameter(item) || _wpEffectData?[item.Name] is not JsonObject property
+                    || GetRequiredProperty(property, "Value") is not { } valueNode
+                    || valueNode.ToString() == item.Text) return;
+                property["Value"] = item.Text;
                 OnEffectValueChanged(new EffectValueChanged<string> { ControlName = "Textbox", PropertyName = item.Name, Value = item.Text });
             }
             catch { }
@@ -660,6 +837,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
             ShowCustomPresetSelection();
             _effectService?.UpdateEffectValue(e);
             ParametersChanged?.Invoke(this, EventArgs.Empty);
+            if (e.PropertyName == nameof(UniverseCostumise.SpectrumEnabled)) RefreshSpectrumOptions();
+            if (AtmosphereProperties.IsSpectrumProperty(e.PropertyName)) UpdateSpectrumSummary();
             if (e.PropertyName is nameof(UniverseCostumise.Atmosphere)
                 or nameof(UniverseCostumise.AtmosphereStyle)
                 or nameof(UniverseCostumise.AtmosphereIntensity)) {
@@ -670,20 +849,29 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 or nameof(Picture3DCostumize.ParallaxAutoDrift)) {
                 UpdateParallaxSummary();
             }
+            if (e.PropertyName is nameof(Picture3DCostumize.DepthOfField)
+                or nameof(Picture3DCostumize.DepthOfFieldStrength)
+                or nameof(Picture3DCostumize.DepthOfFieldFocus)
+                or nameof(Picture3DCostumize.DepthOfFieldRange)) {
+                UpdateDepthOfFieldSummary();
+                if (e.PropertyName == nameof(Picture3DCostumize.DepthOfField) && e.Value is false)
+                    SetDepthOfFieldGuide(false);
+            }
         }
         #endregion
 
         #region utils
-        private void UpdatePropertyFile(bool isSave) {
-            if (isSave) {
-                JsonNodeUtil.Write(_startArgs.WpEffectFilePathUsing, _wpEffectData);
-            }
+        private static JsonNode? GetRequiredProperty(JsonObject property, string name) {
+            if (property[name] is { } value) return value;
+            ArcLog.GetLogger<GeneralEffect>().Warn($"Required effect property '{name}' is missing.");
+            return null;
         }
 
-        private bool AnyFilePathsEmpty() {
-            return _effectService == null ||
-                _startArgs == null ||
-                _startArgs.WpEffectFilePathUsing == string.Empty;
+        private void UpdatePropertyFile(bool isSave) {
+            string? path = _startArgs?.WpEffectFilePathUsing;
+            if (isSave && !string.IsNullOrWhiteSpace(path) && _wpEffectData != null) {
+                JsonNodeUtil.Write(path, _wpEffectData);
+            }
         }
         #endregion
 
@@ -694,7 +882,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
                 if (disposing) {
                     DetachPresetEvents();
                     _atmosphereButton?.Flyout?.Hide();
+                    _spectrumButton?.Flyout?.Hide();
                     _parallaxButton?.Flyout?.Hide();
+                    _depthOfFieldButton?.Flyout?.Hide();
                     UnSubscribe();
                 }
                 _controls.Clear();
@@ -711,16 +901,22 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Components.General {
         private Thickness MARGIN = new Thickness(0, 4, 0, 12);
         private const double MIN_WIDTH = 200;
         private readonly StackPanel _atmospherePanel = new() { MinWidth = 260, MaxWidth = 320 };
+        private readonly StackPanel _spectrumPanel = new() { MinWidth = 260, MaxWidth = 320 };
+        private DropDownButton? _spectrumButton;
+        private TextBlock? _spectrumSummary;
         private DropDownButton? _atmosphereButton;
         private TextBlock? _atmosphereSummary;
         private readonly StackPanel _parallaxPanel = new() { MinWidth = 260, MaxWidth = 320 };
         private DropDownButton? _parallaxButton;
         private TextBlock? _parallaxSummary;
+        private readonly StackPanel _depthOfFieldPanel = new() { MinWidth = 260, MaxWidth = 320 };
+        private DropDownButton? _depthOfFieldButton;
+        private TextBlock? _depthOfFieldSummary;
         private JsonNode? _wpEffectData;
         private StartArgsWeb _startArgs = null!;
         private IEffectService _effectService = null!;
         private readonly Dictionary<string, UIElement> _controls = [];
         private bool _isInitialized;
-        private IApplyService _applyService;
+        private IApplyService? _applyService;
     }
 }

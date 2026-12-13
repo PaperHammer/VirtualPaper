@@ -16,6 +16,7 @@ namespace VirtualPaper.Grpc.Client {
     public partial class WallpaperControlClient : IWallpaperControlClient {
         public event EventHandler? WallpaperChanged;
         public event EventHandler<Exception>? WallpaperError;
+        public event EventHandler? PlayModeChanged;
 
         public Version AssemblyVersion { get; private set; }
         public string BaseDirectory { get; private set; } = string.Empty;
@@ -33,10 +34,16 @@ namespace VirtualPaper.Grpc.Client {
             }).Wait();
 
             _ctsWallpaperChanged = new CancellationTokenSource();
-            _wallpaperChangedTask = Task.Run(() => SubscribeWallpaperChangedStream(_ctsWallpaperChanged.Token));
+            var wallpaperChangedToken = _ctsWallpaperChanged.Token;
+            _wallpaperChangedTask = Task.Run(() => SubscribeWallpaperChangedStream(wallpaperChangedToken));
 
             _ctsWallpaperError = new CancellationTokenSource();
-            _wallpaperErrorTask = Task.Run(() => SubscribeWallpaperErrorStream(_ctsWallpaperError.Token));
+            var wallpaperErrorToken = _ctsWallpaperError.Token;
+            _wallpaperErrorTask = Task.Run(() => SubscribeWallpaperErrorStream(wallpaperErrorToken));
+
+            _ctsPlayModeChanged = new();
+            var playModeChangedToken = _ctsPlayModeChanged.Token;
+            _playModeChangedTask = Task.Run(() => SubscribePlayModeChangedStream(playModeChangedToken));
         }
 
         #region wallpaper actions
@@ -205,8 +212,9 @@ namespace VirtualPaper.Grpc.Client {
         #region private utils
         private async Task SubscribeWallpaperChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeWallpaperChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeWallpaperChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _wallpaperChangedLock.WaitAsync(token);
                     try {
                         _ = call.ResponseStream.Current;
@@ -231,8 +239,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeWallpaperErrorStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeWallpaperError(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeWallpaperError(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     var response = call.ResponseStream.Current;
 
                     var exp = response.Error switch {
@@ -273,27 +282,30 @@ namespace VirtualPaper.Grpc.Client {
             if (disposing) {
                 WallpaperChanged = null;
                 WallpaperError = null;
+                PlayModeChanged = null;
 
                 try {
                     _ctsWallpaperChanged?.Cancel();
                     _ctsWallpaperError?.Cancel();
-
-                    _wallpaperChangedTask?.ContinueWith(t => {
-                        if (t.Exception != null)
-                            ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
-                    }, TaskContinuationOptions.OnlyOnFaulted);
-
-                    _wallpaperErrorTask?.ContinueWith(t => {
-                        if (t.Exception != null)
-                            ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
-                    }, TaskContinuationOptions.OnlyOnFaulted);
+                    _ctsPlayModeChanged.Cancel();
                 }
                 catch (AggregateException ex) { ArcLog.GetLogger<WallpaperControlClient>().Error("Task cancelled during Dispose", ex); }
                 catch (OperationCanceledException) { }
 
+                _ = _playModeChangedTask.ContinueWith(task => ArcLog.GetLogger<WallpaperControlClient>().Error(task.Exception),
+                    TaskContinuationOptions.OnlyOnFaulted);
+                _ = _wallpaperErrorTask.ContinueWith(t => ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception),
+                    TaskContinuationOptions.OnlyOnFaulted);
+                // 订阅任务的 finally 仍可能归还信号量，等待退出后再释放
+                _ = _wallpaperChangedTask.ContinueWith(t => {
+                    if (t.Exception != null)
+                        ArcLog.GetLogger<WallpaperControlClient>().Error(t.Exception);
+                    _wallpaperChangedLock.Dispose();
+                }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
                 _ctsWallpaperChanged?.Dispose();
                 _ctsWallpaperError?.Dispose();
-                _wallpaperChangedLock.Dispose();
+                _ctsPlayModeChanged.Dispose();
             }
 
             _disposed = true;
@@ -311,5 +323,7 @@ namespace VirtualPaper.Grpc.Client {
         private readonly SemaphoreSlim _wallpaperChangedLock = new(1, 1);
         private readonly CancellationTokenSource _ctsWallpaperChanged, _ctsWallpaperError;
         private readonly Task _wallpaperChangedTask, _wallpaperErrorTask;
+        private readonly CancellationTokenSource _ctsPlayModeChanged;
+        private readonly Task _playModeChangedTask;
     }
 }

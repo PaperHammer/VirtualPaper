@@ -4,11 +4,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Moq;
+using OpenCvSharp;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils.Storage;
 using VirtualPaper.Common.Utils.Storage.Adapter;
 using VirtualPaper.Core.Test.Infrastructure;
+using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.WpSettingsPanel.ViewModels;
@@ -154,9 +156,9 @@ public class RecentFeaturesWorkflowTests {
         Assert.IsEmpty(environment.Control.Wallpapers);
     }
 
-    private static ScreenFitViewModel CreateFit(WallpaperWorkflowEnvironment environment, ISuperResolution model) {
+    private static ScreenFitViewModel CreateFit(WallpaperWorkflowEnvironment environment, ISuperResolutionModel model) {
         var viewModel = new ScreenFitViewModel(environment.MonitorClient.Object, environment.Client,
-            environment.SettingsClient, Mock.Of<IStoragePicker>(), () => model);
+            environment.SettingsClient, Mock.Of<IStoragePicker>(), new MediaEnhancementService(new FitModelProvider(model)));
         viewModel.SetSource(environment.SourcePath, 48, 64);
         return viewModel;
     }
@@ -185,22 +187,28 @@ public class RecentFeaturesWorkflowTests {
             ? Directory.GetDirectories(Constants.CommonPaths.TempDir, "screen-fit-*") : []);
     }
 
+    private sealed class FitModelProvider(ISuperResolutionModel model) : VirtualPaper.ML.Inference.IInferenceModelProvider<ISuperResolutionModel> {
+        public Task<VirtualPaper.ML.Inference.InferenceModelLease<ISuperResolutionModel>> AcquireAsync(bool useGpu, CancellationToken token = default) =>
+            Task.FromResult(new VirtualPaper.ML.Inference.InferenceModelLease<ISuperResolutionModel>(model, model.Dispose));
+    }
+
     // Deterministic model boundary: real image output, no GPU/model dependency in workflow CI.
     // Real inference remains covered by the existing ML Integration category.
-    private sealed class TestUpscaler : ISuperResolution {
-        public string ModelPath => "workflow-test-model";
+    private sealed class TestUpscaler : ISuperResolutionModel {
         public int Runs { get; private set; }
         public bool Disposed { get; private set; }
         public Action<CancellationToken>? BeforeRun { get; init; }
         public void LoadModel(string? path = null) { }
-        public string RunAndSave(string input, string output, uint width, uint height, CancellationToken ct = default) {
+        public Mat Run(Mat input, uint width, uint height, CancellationToken ct = default) {
             Runs++;
             BeforeRun?.Invoke(ct);
             ct.ThrowIfCancellationRequested();
-            using var source = new Bitmap(input);
-            using var resized = new Bitmap(source, checked((int)width), checked((int)height));
-            resized.Save(output, ImageFormat.Png);
-            return output;
+            var result = new Mat();
+            try {
+                Cv2.Resize(input, result, new OpenCvSharp.Size(checked((int)width), checked((int)height)));
+                return result;
+            }
+            catch { result.Dispose(); throw; }
         }
         public void Dispose() => Disposed = true;
     }

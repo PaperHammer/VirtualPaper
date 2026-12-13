@@ -3,6 +3,7 @@ using System.Windows.Interop;
 using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.ScreenSaver;
 using VirtualPaper.lang;
 using MessageBox = System.Windows.MessageBox;
 
@@ -13,9 +14,10 @@ namespace VirtualPaper.Views.WindowsMsg {
     public partial class WndProcMsgWindow : Window {
         public WndProcMsgWindow(
             IMonitorManager monitorManager,
-            IWallpaperControl wpControl) {
+            IWallpaperControl wpControl, IScreenSaverEnvironment screenSaverEnvironment) {
             _monitorManager = monitorManager;
             _wpControl = wpControl;
+            _screenSaverEnvironment = screenSaverEnvironment;
 
             InitializeComponent();
         }
@@ -26,6 +28,14 @@ namespace VirtualPaper.Views.WindowsMsg {
             source?.AddHook(WndProc);
             var helper = new WindowInteropHelper(this);
             HiddenWindowForWPF(helper);
+            _screenSaverEnvironment.RegisterNotifications(helper.Handle);
+        }
+
+        protected override void OnClosing(System.ComponentModel.CancelEventArgs e) {
+            base.OnClosing(e);
+            if (e.Cancel) return;
+            _screenSaverEnvironment.Dispose();
+            (PresentationSource.FromVisual(this) as HwndSource)?.RemoveHook(WndProc);
         }
 
         private static void HiddenWindowForWPF(WindowInteropHelper helper) {
@@ -43,6 +53,7 @@ namespace VirtualPaper.Views.WindowsMsg {
         /// <param name="handled"></param>
         /// <returns></returns>
         private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled) {
+            _screenSaverEnvironment.OnWndProc(msg, wParam, lParam);
             if (msg == WM_TASKBARCREATED) {
                 App.Log.Info("WM_TASKBARCREATED: New taskbar created.");
                 int newExplorerPid = GetTaskbarExplorerPid();
@@ -85,6 +96,12 @@ namespace VirtualPaper.Views.WindowsMsg {
             //Monitor message processing...
             _ = _monitorManager.OnWndProc(hwnd, (uint)msg, wParam, lParam);
 
+            // 电源消息先经过完整处理链，再按 Windows 约定返回 TRUE
+            if (msg == (int)Native.WM.POWERBROADCAST) {
+                handled = true;
+                return (IntPtr)1;
+            }
+
             return IntPtr.Zero;
         }
 
@@ -104,5 +121,6 @@ namespace VirtualPaper.Views.WindowsMsg {
         private DateTime prevCrashTime = DateTime.MinValue;
         private readonly IMonitorManager _monitorManager;
         private readonly IWallpaperControl _wpControl;
+        private readonly IScreenSaverEnvironment _screenSaverEnvironment;
     }
 }

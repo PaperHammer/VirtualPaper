@@ -49,7 +49,8 @@
             <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}"/>
         </Style>
         <DataTemplate x:Key="FolderTemplate" x:DataType="models:WebFileItem">
-            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName}"
+            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}"
+                AutomationProperties.HelpText="{x:Bind FilePath, Mode=OneWay}"
                 HorizontalContentAlignment="Stretch"
                 Opacity="{x:Bind CutOpacity, Mode=OneWay}"
                 IsContextMenuTarget="{x:Bind IsContextMenuTarget, Mode=OneWay}"
@@ -142,7 +143,8 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FileTemplate" x:DataType="models:WebFileItem">
-            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName}" HorizontalContentAlignment="Stretch"
+            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}" HorizontalContentAlignment="Stretch"
+                AutomationProperties.HelpText="{x:Bind FilePath, Mode=OneWay}"
                 ExpandCollapseGlyphVisibility="Collapsed"
                 Opacity="{x:Bind CutOpacity, Mode=OneWay}"
                 ItemsSource="{x:Bind Children}"

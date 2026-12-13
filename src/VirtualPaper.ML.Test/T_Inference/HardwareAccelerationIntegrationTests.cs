@@ -55,7 +55,7 @@ public class HardwareAccelerationIntegrationTests {
                 case "super-resolution":
                     using (var model = new Realesrgan(policy)) {
                         model.LoadModel(modelPath);
-                        model.RunAndSave(input, output, 128, 96);
+                        VirtualPaper.ML.SuperResolution.Image.ImageSuperResolution.RunAndSave(model, input, output, 128, 96);
                         state = model.InferenceState;
                     }
                     break;

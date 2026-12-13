@@ -46,9 +46,14 @@ namespace VirtualPaper.UIComponent.Utils {
                     PrimaryButtonText = LanguageUtil.GetI18n("Text_Close"),
                     DefaultButton = ContentDialogButton.Primary,
                     DialogWidth = 720,
+                    DialogHeight = 560,
+                    VerticalContentAlignment = VerticalAlignment.Stretch,
                     XamlRoot = owner.Content.XamlRoot,
                     RequestedTheme = owner.ContentHost.AppRoot.RequestedTheme
                 };
+                // 列表自己滚动，关闭外层滚动以提供有限高度，保留行虚拟化
+                ScrollViewer.SetVerticalScrollMode(dialog, ScrollMode.Disabled);
+                ScrollViewer.SetVerticalScrollBarVisibility(dialog, ScrollBarVisibility.Disabled);
                 await dialog.ShowAsync();
             }
             catch (Exception ex) {

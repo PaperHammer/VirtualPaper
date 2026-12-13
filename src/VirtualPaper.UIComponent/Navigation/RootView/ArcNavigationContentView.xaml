@@ -19,6 +19,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="utils:GlobalMsgInfo">
                     <InfoBar
+                        AutomationProperties.AutomationId="Messages.Item"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Top"
                         IsIconVisible="True"

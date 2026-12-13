@@ -23,6 +23,7 @@ using VirtualPaper.Models.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Mvvm;
 using VirtualPaper.PlayerWeb.Core.WebView.Windows;
+using VirtualPaper.PlayerWeb.Core.ViewModels;
 using VirtualPaper.UIComponent.Context;
 using VirtualPaper.UIComponent.Dialogs;
 using VirtualPaper.UIComponent.Others;
@@ -36,7 +37,6 @@ using VirtualPaper.WpSettingsPanel.Utils;
 using VirtualPaper.WpSettingsPanel.Utils.Interfaces;
 using VirtualPaper.WpSettingsPanel.Views;
 using Windows.Storage;
-using Windows.System.UserProfile;
 using WinUIEx;
 
 namespace VirtualPaper.WpSettingsPanel.ViewModels {
@@ -106,12 +106,14 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 if (!data.IsAvailable()) return;
 
                 if (_details.TryGetValue(data.WallpaperUid, out var onlyDetail)) {
+                    RefreshOpenInformation(data);
                     onlyDetail.Activate();
                     return;
                 }
 
                 var onlyDetailWindow = data.FType switch {
-                    FileType.FImage or FileType.FGif or FileType.FVideo or FileType.FWebZip => new OnlyDetails(DataConfigTab.GeneralInfo, data),
+                    FileType.FImage or FileType.FGif or FileType.FVideo or FileType.FWebZip => new OnlyDetails(DataConfigTab.GeneralInfo, data,
+                        new GeneralInfoViewModel(data, GetOrganization(data.WallpaperUid).Tags)),
                     _ => throw new NotImplementedException(),
                 };
                 onlyDetailWindow.Closed += (sender, args) => {
@@ -148,6 +150,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 OrganizationChanged?.Invoke(this, EventArgs.Empty);
             }
             finally {
+                RefreshOpenInformation(data);
                 await RefreshLibraryAsync();
             }
         }
@@ -215,6 +218,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                         if (rtype == RuntimeType.RUnknown) return;
 
                         if (_previews.TryGetValue((data.WallpaperUid, rtype), out var preview)) {
+                            RefreshOpenInformation(data);
                             preview.Activate();
                             return;
                         }
@@ -226,12 +230,14 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                         token.ThrowIfCancellationRequested();
                         // Another request may have opened this preview while inference was running.
                         if (_previews.TryGetValue((data.WallpaperUid, rtype), out preview)) {
+                            RefreshOpenInformation(data);
                             preview.Activate();
                             return;
                         }
 
                         var previewWindow = rtype switch {
-                            RuntimeType.RImage or RuntimeType.RImage3D or RuntimeType.RVideo or RuntimeType.RWeb => new PreviewWithWeb(jsonString),
+                            RuntimeType.RImage or RuntimeType.RImage3D or RuntimeType.RVideo or RuntimeType.RWeb => new PreviewWithWeb(jsonString,
+                                information: new GeneralInfoViewModel(data, GetOrganization(data.WallpaperUid).Tags)),
                             _ or RuntimeType.RUnknown => throw new NotImplementedException(),
                         };
                         previewWindow.Closed += (sender, args) => {
@@ -328,7 +334,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             if (loadingCtx == null)
                 return;
 
-            var ctsApplyLockBG = new CancellationTokenSource();
+            using var ctsApplyLockBG = new CancellationTokenSource();
             await loadingCtx.RunAsync(
                 operation: async token => {
                     try {
@@ -339,11 +345,11 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                             return;
                         }
 
-                        StorageFile storageFile = await StorageFile.GetFileFromPathAsync(data.FilePath);
-                        await LockScreen.SetImageFileAsync(storageFile);
+                        await AppServiceLocator.Services.GetRequiredService<ILockScreenService>().SetImageAsync(data.FilePath, token);
 
                         GlobalMessageUtil.ShowSuccess(Constants.I18n.InfobarMsg_Success, isNeedLocalizer: true);
                     }
+                    catch (OperationCanceledException) when (token.IsCancellationRequested) { GlobalMessageUtil.ShowCanceled(); }
                     catch (Exception ex) {
                         ArcLog.GetLogger<LibraryContentsViewModel>().Error(ex);
                         GlobalMessageUtil.ShowException(ex);
@@ -459,7 +465,29 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                 data.FolderPath);
         }
 
-        internal async Task DropFilesAsync(IReadOnlyList<IStorageItem> items) {
+        internal Task DropFilesAsync(IReadOnlyList<IStorageItem> items) =>
+            ImportPathsAsync(items.Select(item => item.Path));
+
+        internal Task ImportWindowsWallpapersAsync() {
+            var settings = _userSettingsClient.Settings;
+            if (_windowsWallpaperImportRequested || settings.WindowsWallpapersImportAttempted
+                || ArcPageContextManager.GetContext<WpSettings>() is not {
+                    IsActive: true, LoadingContext: { IsValid: true, IsLoading: false }
+                }) return Task.CompletedTask;
+
+            string[] folders = new[] {
+                Constants.CommonPaths.WindowsWallpapersDir,
+                Constants.CommonPaths.WindowsTouchKeyboardWallpapersDir
+            }.Where(Directory.Exists).ToArray();
+            if (folders.Length == 0) return Task.CompletedTask;
+
+            _windowsWallpaperImportRequested = true;
+            return ImportPathsAsync(folders, FileType.FImage, [Constants.CommonPaths.WindowsWallpaperSpotlightDir],
+                isWindowsWallpaperImport: true);
+        }
+
+        private async Task ImportPathsAsync(IEnumerable<string> paths, FileType? fileType = null,
+            IReadOnlyList<string>? excludedFolders = null, bool isWindowsWallpaperImport = false) {
             using var messages = GlobalMessageUtil.BeginBatch();
             var loading = ArcPageContextManager.GetContext<WpSettings>()?.LoadingContext;
             if (loading == null) return;
@@ -469,7 +497,19 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             var result = new ImportResult();
             try {
                 await loading.RunAsync(async token => {
-                    values = await ScanImportFilesAsync(items.Select(item => item.Path).ToArray(), result, token);
+                    if (isWindowsWallpaperImport) {
+                        // 保存标记与扫描共用现有加载遮罩和页面生命周期保护
+                        // 扫描前落盘；取消、删除或升级都不会再次自动导入
+                        var settings = _userSettingsClient.Settings;
+                        settings.WindowsWallpapersImportAttempted = true;
+                        try { await _userSettingsClient.SaveAsync<ISettings>(); }
+                        catch {
+                            settings.WindowsWallpapersImportAttempted = false;
+                            _windowsWallpaperImportRequested = false;
+                            throw;
+                        }
+                    }
+                    values = await ScanImportFilesAsync(paths.ToArray(), result, token, fileType, excludedFolders);
                     token.ThrowIfCancellationRequested();
                 }, cancellation);
                 if (values.Count > 0) {
@@ -585,11 +625,21 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         internal static Task<List<ImportValue>> ScanImportFilesAsync(IEnumerable<string> paths,
-            ImportResult result, CancellationToken token) => Task.Run(() => {
+            ImportResult result, CancellationToken token, FileType? fileType = null,
+            IReadOnlyList<string>? excludedFolders = null) => Task.Run(() => {
                 List<ImportValue> values = [];
                 var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 var pending = new Stack<string>();
+                var excluded = excludedFolders?.Select(path => Path.TrimEndingDirectorySeparator(Path.GetFullPath(path))).ToArray()
+                    ?? Array.Empty<string>();
+                bool IsExcluded(string path) {
+                    foreach (string folder in excluded) {
+                        if (string.Equals(folder, Path.TrimEndingDirectorySeparator(path), StringComparison.OrdinalIgnoreCase)
+                            || FileUtil.IsPathWithinDirectory(folder, path)) return true;
+                    }
+                    return false;
+                }
                 // One background traversal keeps file-header reads off the UI thread,
                 // without multiplying tasks or concurrency limits for nested folders.
                 foreach (string root in paths) {
@@ -598,16 +648,20 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
                         token.ThrowIfCancellationRequested();
                         try {
                             path = Path.GetFullPath(path);
+                            if (IsExcluded(path)) continue;
                             if (!seen.Add(path)) continue;
                             var attributes = File.GetAttributes(path);
                             if ((attributes & System.IO.FileAttributes.Directory) == 0) {
-                                values.Add(new(path, FileFilter.GetFileType(path)));
+                                var type = FileFilter.GetFileType(path);
+                                if (fileType == null || type == fileType) values.Add(new(path, type));
                                 continue;
                             }
                             // Resolve linked folders before enumerating, so overlapping
                             // selections and directory links cannot create traversal loops.
                             if ((attributes & System.IO.FileAttributes.ReparsePoint) != 0)
                                 path = Directory.ResolveLinkTarget(path, returnFinalTarget: true)?.FullName ?? path;
+                            // 目录别名解析后也应用排除规则，避免绕回被排除的素材
+                            if (IsExcluded(path)) continue;
                             if (!folders.Add(path)) continue;
                             var entries = CollectImportEntries(Directory.EnumerateFileSystemEntries(path), token);
                             for (int i = entries.Count - 1; i >= 0; i--) {
@@ -755,11 +809,23 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
 
         public async Task OrganizeAsync(IEnumerable<IWpBasicData> items, bool? favorite = null,
             IEnumerable<string>? tags = null, WallpaperTagUpdate mode = WallpaperTagUpdate.Replace) {
-            await _wallpaperIndexService.UpdateOrganizationAsync(items.Select(item => item.WallpaperUid), favorite, tags, mode);
+            var targets = items.ToArray();
+            await _wallpaperIndexService.UpdateOrganizationAsync(targets.Select(item => item.WallpaperUid), favorite, tags, mode);
+            if (tags != null) foreach (var data in targets) RefreshOpenInformation(data);
             OrganizationChanged?.Invoke(this, EventArgs.Empty);
             // A favorite toggle cannot change this result set unless favorites are filtered.
             if (favorite != null && tags == null && !_filter.FavoritesOnly) return;
             await RefreshLibraryAsync();
+        }
+
+        private void RefreshOpenInformation(IWpBasicData data) {
+            var tags = GetOrganization(data.WallpaperUid).Tags;
+            if (_details.TryGetValue(data.WallpaperUid, out var details) && details is OnlyDetails window)
+                window.Information.UpdateData(data, tags);
+            foreach (var (key, preview) in _previews) {
+                if (key.uid == data.WallpaperUid && preview is PreviewWithWeb player)
+                    player.Information.UpdateData(data, tags);
+            }
         }
 
         private async Task RefreshLibraryAsync() {
@@ -896,6 +962,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private readonly Dictionary<(string uid, RuntimeType rtype), ArcWindow> _previews = [];
         private readonly Dictionary<string, IWpBasicData> _libraryWallpapers = new(StringComparer.OrdinalIgnoreCase);
         private bool _isInited;
+        private bool _windowsWallpaperImportRequested;
         private FilterContext _filter = FilterContext.Empty;
         private FilterContext? _loadedFilter;
         private readonly SemaphoreSlim _queryGate = new(1, 1);

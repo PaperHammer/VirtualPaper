@@ -2,6 +2,7 @@ function Get-ProjectTestSpecs {
     @(
         @{ Id = 'test-artifacts'; Project = 'VirtualPaper.ReleaseBuildData.Test'; Directory = 'ReleaseBuild'; Report = 'release-build-tests.trx'; Artifact = 'test-results-release-build'; Coverage = $false },
         @{ Id = 'test-core'; Project = 'VirtualPaper.Core.Test'; Directory = 'Core'; Report = 'core-tests.trx'; Artifact = 'test-results-core'; Coverage = $true },
+        @{ Id = 'test-screensaver'; Project = 'VirtualPaper.ScreenSaver.Test'; Directory = 'ScreenSaver'; Report = 'screensaver-tests.trx'; Artifact = 'test-results-screensaver'; Coverage = $true },
         @{ Id = 'test-ui-logic'; Project = 'VirtualPaper.UI.Test'; Directory = 'UI'; Report = 'ui-tests.trx'; Artifact = 'test-results-ui'; Coverage = $true },
         @{ Id = 'test-images'; Project = 'StaticImg.Test'; Directory = 'StaticImg'; Report = 'static-img-tests.trx'; Artifact = 'test-results-static-img'; Coverage = $true },
         @{ Id = 'test-web-backdrop'; Project = 'WebBackdrop.Test'; Directory = 'WebBackdrop'; Report = 'web-backdrop-tests.trx'; Artifact = 'test-results-web-backdrop'; Coverage = $true },

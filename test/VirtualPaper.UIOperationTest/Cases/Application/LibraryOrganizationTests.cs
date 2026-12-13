@@ -4,6 +4,7 @@ using System.Windows.Automation;
 using Google.Protobuf.WellKnownTypes;
 using VirtualPaper.Common;
 using VirtualPaper.Models.Cores;
+using VirtualPaper.TestSupport;
 using VirtualPaper.UIOperationTest.Infrastructure;
 using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
 
@@ -67,6 +68,7 @@ internal static class LibraryOrganizationTests {
             && json["Authors"]?.GetValue<string>()?.Contains("Organization author", StringComparison.Ordinal) == true);
         await AppProcessSession.WaitForJsonAsync(organization, json => json["Items"]?[uid]?["Tags"] is { } tags
             && tags.AsArray().Select(tag => tag!.GetValue<string>()).Order().SequenceEqual(new[] { "organization-tag", "pending-tag" }));
+        await VerifyOpenInformationAsync(context, ui, root, uid, organization);
         Check(Enumerable.SequenceEqual(beforeOrder, await Task.Run(() => Order(root, ids))), "Editing information changed the card's default position");
 
         await Task.Run(() => {
@@ -120,6 +122,67 @@ internal static class LibraryOrganizationTests {
     }
 
     private static string Text(AutomationElement input) => ((ValuePattern)input.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
+
+    private static async Task VerifyOpenInformationAsync(UiTestContext context, System.Diagnostics.Process ui,
+        AutomationElement root, string uid, string organization) {
+        await Task.Run(() => WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.Details"));
+        AutomationElement? details = null;
+        await AppProcessSession.WaitAsync(() => Task.Run(() => {
+            details = OwnedWindows().SingleOrDefault(window => window.Current.NativeWindowHandle != ui.MainWindowHandle
+                && HasText(window, "Organized wallpaper"));
+            return details != null && HasText(details, "organization-tag") && HasText(details, "pending-tag");
+        }), "Details contains the complete current personal tags");
+        await Task.Run(() => {
+            WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.Preview");
+            ApplicationUi.Find(root, "Wallpaper.CreateType", visible: true);
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "PrimaryButton", visible: true));
+        });
+        AutomationElement? preview = null;
+        await AppProcessSession.WaitAsync(() => Task.Run(() => {
+            preview = OwnedWindows().SingleOrDefault(window => window.Current.Name.Contains("(Preview)", StringComparison.Ordinal));
+            return preview != null;
+        }), "Open the same wallpaper's ordinary preview");
+        string label = LocalizedTestStrings.Read(AppContext.BaseDirectory, "en-US", "Webview_SelBarItem2_GeneralInfo");
+        AutomationElement? infoTab = null;
+        await AppProcessSession.WaitAsync(() => Task.Run(() => {
+            infoTab = preview!.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.NameProperty, label))
+                .Cast<AutomationElement>().FirstOrDefault(element => element.TryGetCurrentPattern(SelectionItemPattern.Pattern, out _)
+                    || element.TryGetCurrentPattern(InvokePattern.Pattern, out _));
+            return infoTab != null;
+        }), "Preview information tab is ready");
+        await Task.Run(() => ApplicationUi.Select(infoTab!));
+        await AppProcessSession.WaitAsync(() => Task.Run(() => HasText(preview!, "organization-tag") && HasText(preview!, "pending-tag")),
+            "Preview information matches Details");
+        const string longTag = "long-personal-tag-for-open-information-refresh";
+        await Task.Run(() => {
+            WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.EditInfo");
+            ApplicationUi.SetText(ApplicationUi.Find(root, "Library.Edit.Tags"), longTag);
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "PrimaryButton", visible: true));
+            ApplicationUi.WaitUntilGone(root, "Library.Edit.Tags");
+        });
+        await AppProcessSession.WaitForJsonAsync(organization, json => json["Items"]?[uid]?["Tags"]?.AsArray()
+            .Any(item => item?.GetValue<string>() == longTag) == true);
+        await AppProcessSession.WaitAsync(() => Task.Run(() => HasText(details!, longTag) && HasText(preview!, longTag)),
+            "Editing tags refreshes both already-open information windows");
+        await Task.Run(() => {
+            var names = details!.FindAll(TreeScope.Descendants, new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.Text))
+                .Cast<AutomationElement>().Select(element => element.Current.Name).ToArray();
+            int tag = Array.IndexOf(names, longTag), author = Array.IndexOf(names, "Organization author");
+            Check(tag >= 0 && author > tag,
+                "The information author must follow the complete tags");
+            string folder = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation");
+            WindowSnapshot.SaveVisible(details.Current.NativeWindowHandle, Path.Combine(folder, "information-details-long-tag.png"));
+            WindowSnapshot.SaveVisible(preview!.Current.NativeWindowHandle, Path.Combine(folder, "information-preview-long-tag.png"));
+            ((WindowPattern)preview.GetCurrentPattern(WindowPattern.Pattern)).Close();
+            ((WindowPattern)details.GetCurrentPattern(WindowPattern.Pattern)).Close();
+        });
+        context.Evidence["OpenDetailsAndPreviewTagsRefreshAndAuthorBelowTagsVerified"] = true;
+
+        IEnumerable<AutomationElement> OwnedWindows() => AutomationElement.RootElement.FindAll(TreeScope.Children,
+            new PropertyCondition(AutomationElement.ProcessIdProperty, ui.Id)).Cast<AutomationElement>().Where(window => !window.Current.IsOffscreen);
+        static bool HasText(AutomationElement window, string text) => window.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.NameProperty, text)) != null;
+    }
     private static Task WaitEmptyInputAsync(AutomationElement root, string id) => AppProcessSession.WaitAsync(() => Task.Run(() => Text(ApplicationUi.Find(root, id)) == ""), "Enter commits " + id);
     private static Task WaitFavoriteAsync(nint window, AutomationElement root, string uid, bool favorite) => Task.Run(async () => {
         var card = WallpaperLibraryTests.FindItem(root, uid);

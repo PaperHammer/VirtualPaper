@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using VirtualPaper.AppSettingsPanel;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -13,15 +12,12 @@ using VirtualPaper.Common.Utils.ThreadContext;
 using VirtualPaper.EditPanel;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.Grpc.Service.TwoWay;
-using VirtualPaper.IntelligentPanel;
 using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.UI.Services;
 using VirtualPaper.UIComponent;
 using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
-using VirtualPaper.UIComponent.Utils.Extensions;
-using VirtualPaper.WpSettingsPanel;
 using WinRT.Interop;
 using WinUIEx;
 
@@ -43,6 +39,7 @@ namespace VirtualPaper.UI {
             this.InitializeComponent();
             this.InitWindowConst();
             base.InitializeWindow();
+            InitializeNavigation();
 
             _commandsClient = commandsClient;
             _twoWayClient = twoWayClient;
@@ -51,7 +48,10 @@ namespace VirtualPaper.UI {
             _twoWayClient.MessageReceived += TwoWayClient_MessageReceived;
             this.AppWindow.Closing += AppWindow_Closing;
             this.Closed += MainWindow_Closed;
-            MainGrid.Loaded += async (_, _) => await _projectOpens.StartAsync();
+            MainGrid.Loaded += async (_, _) => {
+                if (NavigationViewControl.SelectedItem is NavigationViewItem { Tag: Type page }) SubmitNavigation(new(page));
+                await _projectOpens.StartAsync();
+            };
         }
 
         private bool _isSafeToClose = false;
@@ -110,8 +110,8 @@ namespace VirtualPaper.UI {
             CrossThreadInvoker.InvokeOnUIThreadAsync(_projectOpens.ProcessAsync);
 
         private async Task OpenProjectsAsync(IReadOnlyList<string> paths) {
-            NavigationViewControl.SelectedItem = Nav_Edit;
-            // SelectionChanged already navigates; keep the workspace that owns unsaved projects.
+            // 同步进入项目页后读取工作区；同页打开也覆盖尚未执行的返回请求
+            SubmitNavigation(new(typeof(Edit)));
             if (!NaviContent.PageMap.TryGetValue(typeof(Edit), out var page) || page is not Edit editor)
                 throw new InvalidOperationException("The project workspace is not available.");
             await editor.OpenProjectsAsync(paths);
@@ -127,31 +127,45 @@ namespace VirtualPaper.UI {
             bool initiateClose = Interlocked.Exchange(ref _isClosing, 1) == 0;
             if (initiateClose) {
                 _projectOpens.Stop();
-                try {
-                    // Arm Core's timeout only after all pages have agreed to close.
-                    await _commandsClient.NotifyUIClosingAsync();
-                }
-                catch (Exception ex) {
-                    // Core may already be stopping. A failed notification must not prevent closing.
-                    ArcLog.GetLogger<MainWindow>().Warn($"Could not notify Core that UI is closing: {ex.Message}");
-                }
             }
-            if (initiateClose) await CrossThreadInvoker.InvokeOnUIThreadAsync(() => _intelligentTasks.CommitCloseAsync());
-            if (closeResult != null) {
-                try {
-                    // The response stream must not prevent an approved close forever.
-                    await _twoWayClient.SendMessageAsync(closeResult).WaitAsync(TimeSpan.FromSeconds(2));
-                }
-                catch (Exception ex) {
-                    ArcLog.GetLogger<MainWindow>().Warn($"Could not send UI close result: {ex.Message}");
-                }
-            }
-            if (!initiateClose) return;
-            CrossThreadInvoker.InvokeOnUIThread(() => {
-                _isSafeToClose = true;
+            // 所有关闭确认已通过，先隐藏窗口，再并行取消任务和通知 Core
+            Task cleanup = initiateClose ? CrossThreadInvoker.InvokeOnUIThreadAsync(async () => {
                 this.Hide();
-                this.Close();
-            });
+                await _intelligentTasks.CommitCloseAsync();
+            }) : Task.CompletedTask;
+            Task handshake = Task.CompletedTask;
+            if (initiateClose) handshake = NotifyCoreClosingAsync(closeResult);
+            else if (closeResult != null) handshake = SendCloseResultAsync(closeResult);
+            try { await Task.WhenAll(cleanup, handshake); }
+            catch (Exception ex) { ArcLog.GetLogger<MainWindow>().Error(ex); }
+            finally {
+                // 已批准关闭，清理失败也不能留下不可见且无法再次关闭的窗口
+                if (initiateClose) CrossThreadInvoker.InvokeOnUIThread(() => {
+                    _isSafeToClose = true;
+                    this.Close();
+                });
+            }
+        }
+
+        private async Task NotifyCoreClosingAsync(TwoWayMessage? closeResult) {
+            try {
+                await _commandsClient.NotifyUIClosingAsync().WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<MainWindow>().Warn($"Could not notify Core that UI is closing: {ex.Message}");
+            }
+            // 保留先通知 Core、后发送确认回执的顺序；它们与任务清理并行
+            if (closeResult != null) await SendCloseResultAsync(closeResult);
+        }
+
+        private async Task SendCloseResultAsync(TwoWayMessage closeResult) {
+            try {
+                // The response stream must not prevent an approved close forever.
+                await _twoWayClient.SendMessageAsync(closeResult).WaitAsync(TimeSpan.FromSeconds(2));
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<MainWindow>().Warn($"Could not send UI close result: {ex.Message}");
+            }
         }
 
         private void InitWindowConst() {
@@ -160,6 +174,7 @@ namespace VirtualPaper.UI {
         }
 
         private void MainWindow_Closed(object sender, WindowEventArgs args) {
+            DisposeNavigation();
             App.ShutDown();
         }
 
@@ -219,29 +234,6 @@ namespace VirtualPaper.UI {
                 }
             }
             catch (Exception ex) {
-                ArcLog.GetLogger<MainWindow>().Error(ex);
-            }
-        }
-        #endregion
-
-        #region navigation control
-        private void OnNavigationViewSelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) {
-            try {
-                Type pageType = args.SelectedItemContainer.Name switch {
-                    "Nav_WpSettings" => typeof(WpSettings),
-                    "Nav_Edit" => typeof(Edit),
-                    "Nav_AppSettings" => typeof(AppSettings),
-                    "Nav_Intelligent" => typeof(Intelligent),
-                    _ => throw new NotImplementedException(),
-                };
-
-                var options = _userSettings.Settings.NavigationAnimationsEnabled
-                    ? new ArcNavigationOptions(ArcNavigationTransition.Fade)
-                    : null;
-                NaviContent.Navigate(pageType, options: options);
-            }
-            catch (Exception ex) {
-                GlobalMessageUtil.ShowException(ex, arcWindow: ArcWindowManager.GetArcWindow(Key));
                 ArcLog.GetLogger<MainWindow>().Error(ex);
             }
         }

@@ -17,6 +17,9 @@ public class InferenceDevicePolicyTests {
         Assert.IsTrue(policies.SuperResolution.SelectDevice().IsCpuFallback);
         Assert.AreEqual(InferenceSelectionReason.CpuPreferred, policies.DepthEstimate.SelectDevice().Reason);
         Assert.AreEqual(InferenceDevice.DirectML, new InferenceDevicePolicy(true).SelectDevice().Device);
+        Assert.AreEqual(InferenceDevice.DirectML, policies.FrameInterpolation.SelectDevice().Device,
+            "Super-resolution failures must not disable the separate interpolation model.");
+        Assert.AreEqual(InferenceDevice.Cpu, new InferenceDevicePolicies(false).FrameInterpolation.SelectDevice().Device);
     }
 
     [TestMethod]

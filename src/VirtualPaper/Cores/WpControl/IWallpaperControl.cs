@@ -1,6 +1,9 @@
 using System.Collections.ObjectModel;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.Files.Models;
+using VirtualPaper.Cores.PlaybackControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
+using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -9,6 +12,8 @@ namespace VirtualPaper.Cores.WpControl {
     /// 桌面壁纸控制
     /// </summary>
     public interface IWallpaperControl : IDisposable {
+        /// <summary>仍有模式接管播放目标，播放器暂时退出时也继续评估播放规则</summary>
+        bool HasPlayModes { get; }
         /// <summary>
         /// Wallpaper set/update/closed.
         /// </summary>
@@ -25,6 +30,11 @@ namespace VirtualPaper.Cores.WpControl {
         public event EventHandler? WallpaperReset;
 
         /// <summary>
+        /// Playback mode changed for a monitor.
+        /// </summary>
+        public event EventHandler? PlayModeChanged;
+
+        /// <summary>
         /// 桌面窗口句柄
         /// </summary>
         IntPtr DesktopWorkerW { get; }
@@ -33,6 +43,15 @@ namespace VirtualPaper.Cores.WpControl {
         /// 使用中的壁纸
         /// </summary>
         ReadOnlyCollection<IWpPlayer> Wallpapers { get; }
+
+        /// <summary>查询显示器当前所属的播放模式，未绑定时返回 null</summary>
+        PlaybackMode? GetPlayMode(IMonitor? monitor);
+
+        /// <summary>获取显示器当前的播放模式，未绑定或不匹配 TMode 时返回 null</summary>
+        TMode? GetPlayMode<TMode>(IMonitor? monitor) where TMode : class, IWallpaperPlayMode;
+
+        /// <summary>将播放策略的判断结果应用到当前播放器</summary>
+        void ApplyPlaybackStates(IReadOnlyList<WallpaperPlaybackState> states);
 
         #region wallpaper actions
         void CloseAllWallpapers();
@@ -47,7 +66,8 @@ namespace VirtualPaper.Cores.WpControl {
             CancellationToken token = default);
         Task ResetWallpaperAsync();
         Task<Grpc_RestartWallpaperResponse> RestoreWallpaperAsync();
-        Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(IWpPlayerData data, IMonitor monitor, bool isFromPreview = false, CancellationToken token = default);
+        /// <summary>通过统一工厂创建并应用模式，主控接管模式的停止和释放</summary>
+        Task<Grpc_SetWallpaperResponse> SetWallpaperAsync(WallpaperModeRequest request, IMonitor monitor, CancellationToken token = default);
         void SeekWallpaper(IWpPlayerData data, float seek, PlaybackPosType type);
         void SeekWallpaper(IMonitor monitor, float seek, PlaybackPosType type);
         void SendMessageWallpaper(string deviceId, string ipcMsg);

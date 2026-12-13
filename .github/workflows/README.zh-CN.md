@@ -55,7 +55,7 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 
 MSIX 打包在检出源码后、下载构建产物前恢复 `~/.nuget/packages`，避免生成的 `bin/obj` 影响 key。独立的 `nuget-msix` 缓存 key 包含依赖文件、SDK 选择及 MSIX 发布配置，依次回退到旧 MSIX 缓存和共享构建缓存；未命中时仍正常执行 restore。
 
-仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
+仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求冒烟整个 job（含报告上传）的 `smoke_result=success`，UI 同时失败也不能豁免。另要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 
 子流程的两个独立 job 均固定使用 `windows-latest`，各自拒绝非 GitHub-hosted runner，因此每个 Smoke／UI job 使用独立 Windows VM 和桌面；不要求或承诺云端物理宿主不同。同一台自托管 Windows 上的两个 runner 进程不满足隔离要求。冒烟和 UI 各自安装、配置、卸载，互不等待或复用。冒烟及其清理失败仍阻止整体验收，但独立 UI job 可继续完成并上传诊断报告。需要活动且未锁定的 Default 桌面、Explorer、有效显示器、安装/证书信任所需提升权限、运行库和预置模型。桌面不可用必须明确跳过：冒烟仍阻止门禁，扩展 UI 有上传报告时可不阻塞；不能放宽检测或将跳过算作通过。
 

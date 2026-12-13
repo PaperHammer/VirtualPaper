@@ -245,7 +245,7 @@ try {
     foreach ($spec in Get-ProjectTestSpecs) { $projectJobs[$spec.Id] = @{ result = 'success' } }
     $projectResultsJson = $projectJobs | ConvertTo-Json -Depth 4 -Compress
     $jobs['tests-passed'].outputs = @{ project_results = $projectResultsJson }
-    foreach ($id in @('test-exe-acceptance', 'test-msix-acceptance')) { $jobs[$id].outputs = @{ ui_run_result = 'success'; ui_upload_result = 'success' } }
+    foreach ($id in @('test-exe-acceptance', 'test-msix-acceptance')) { $jobs[$id].outputs = @{ smoke_result = 'success'; ui_run_result = 'success'; ui_upload_result = 'success' } }
     $arguments = @{ Root = $raw; ArtifactsRoot = "$fixture/artifacts"; SourceSha = $sha }
     $ciArguments = $arguments.Clone(); $ciArguments.AllowUIFailure = $true
     function Reject-ChangedReport([string] $Path, [string] $CheckName, [scriptblock] $Change) {
@@ -276,7 +276,7 @@ try {
         Reject { & "$PSScriptRoot/Summarize-PipelineTests.ps1" @ciArguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-ci-fail.log" }
         $jobs[$id] = @{ result = 'success' }
         if ($id -eq 'tests-passed') { $jobs[$id].outputs = @{ project_results = $projectResultsJson } }
-        if ($id -like 'test-*-acceptance') { $jobs[$id].outputs = @{ ui_run_result = 'success'; ui_upload_result = 'success' } }
+        if ($id -like 'test-*-acceptance') { $jobs[$id].outputs = @{ smoke_result = 'success'; ui_run_result = 'success'; ui_upload_result = 'success' } }
     }
     foreach ($result in @('failure', 'cancelled', 'skipped')) {
         $projectJobs['test-core'].result = $result
@@ -350,6 +350,13 @@ try {
     }
     foreach ($channel in @('exe', 'msix')) {
         $job = $jobs["test-$channel-acceptance"]
+        # Passing raw reports cannot override a failed smoke job, including a failed upload.
+        foreach ($smokeResult in @('failure', 'cancelled', 'skipped', $null)) {
+            $job.outputs.smoke_result = $smokeResult
+            Reject { & "$PSScriptRoot/Summarize-PipelineTests.ps1" @arguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-smoke-job-fail.log" }
+            Reject { & "$PSScriptRoot/Summarize-PipelineTests.ps1" @ciArguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-ci-smoke-job-fail.log" }
+        }
+        $job.outputs.smoke_result = 'success'
         $uiPath = if ($channel -eq 'exe') { "$raw/test-results-ui-operation/ui-operation-results.json" }
             else { "$raw/test-results-msix-ui/extended-ui/ui-operation-results.json" }
         $lifecyclePath = if ($channel -eq 'exe') { "$raw/test-results-ui-operation/installed-acceptance.json" }
@@ -369,6 +376,11 @@ try {
             & "$PSScriptRoot/Summarize-PipelineTests.ps1" @ciArguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-ci-ui-fail.log"
             $summary = Get-Content "$raw/pipeline-summary.json" -Raw | ConvertFrom-Json
             Require ($summary.Passed -eq $true -and $summary.UIOutcome -ceq 'Failed' -and $summary.Details.$channel.UIRunResult -ceq 'failure') 'Uploaded UI failure must remain visible without blocking CI.'
+            foreach ($smokeResult in @('failure', 'cancelled', 'skipped', $null)) {
+                $job.outputs.smoke_result = $smokeResult
+                Reject { & "$PSScriptRoot/Summarize-PipelineTests.ps1" @ciArguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-ci-smoke-and-ui-fail.log" }
+            }
+            $job.outputs.smoke_result = 'success'
             # A tolerated UI failure must never conceal a smoke failure in the same channel.
             if ($channel -eq 'exe') {
                 Reject-ChangedReport "$raw/test-results-installer/installer-results.json" 'Shared project tests / EXE smoke / installed UI' {

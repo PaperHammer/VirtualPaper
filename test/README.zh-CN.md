@@ -597,7 +597,9 @@ Core 元数据测试覆盖基本/运行 JSON 的相对路径、整个壁纸目�
 
 ## 安装冒烟与独立 UI 验收
 
-在一次性的 GitHub-hosted Windows VM 执行真实 UI 前，`CIUiDisplay.ps1` 按需准备 1920×1080 会话显示区域，在 `environment.json` 中记录原始及调整后尺寸；不支持该模式时生成失败诊断报告。本机和自托管机器不会修改显示设置，桌面不可用仍明确跳过。原生选择器绑定属于测试 UI 的弹窗 HWND，等待 UIA 提供程序替换完成，提交一次后必须确认原生弹窗关闭；`logs/UIOperation/native-picker.txt` 记录选择和关闭过程，用例继续校验实际保存的文件及内容。虚拟列表等待目标文本绑定并完成布局后再检查。
+在一次性的 GitHub-hosted Windows VM 执行真实 UI 前，`CIUiDisplay.ps1` 按需准备 1920×1080 会话显示区域，在 `environment.json` 中记录原始及调整后尺寸；不支持该模式时生成失败诊断报告。本机和自托管机器不会修改显示设置，桌面不可用仍明确跳过。原生选择器绑定属于测试 UI 的弹窗 HWND，通过真实键盘输入文件名并核对保留值，等待 UIA 提供程序替换完成，提交一次后必须确认原生弹窗关闭；`logs/UIOperation/native-picker.txt` 记录选择和关闭过程，用例继续校验实际保存的文件及内容。虚拟列表等待目标文本绑定并完成布局后再检查。
+
+MSIX 新配置冒烟按媒体哈希识别本次导入的素材，并记录 UID 供重装后校验；真实首次启动导入的 Windows 壁纸不会使测试失效。景深像素对比在捕获静止基线前关闭自动漂移和鼠标视差，原有像素阈值保持不变。
 
 仅需安装包而不执行验收时，使用 [Manual Package](../.github/workflows/README.zh-CN.md#手动分支打包)。它构建所选分支并上传 EXE/MSIX；打包成功不代表已通过测试或安装验收。
 
@@ -607,7 +609,7 @@ CI SDK 配置、NuGet 缓存及产物上传/下载 action 内置 Node.js 24，�
 
 共享 Release 构建完成后，CI 同时运行所选渠道打包及九组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总九组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包和 `tests-passed` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
 
-仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
+仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求冒烟整个 job（含报告上传）的 `smoke_result=success`，UI 同时失败也不能豁免。另要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 
 `Run-InstallerTests.ps1` 只对一个真实安装包、一个独有临时安装目录执行必需冒烟：
 

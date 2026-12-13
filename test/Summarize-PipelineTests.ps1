@@ -69,6 +69,10 @@ Check 'Job results' {
             ($jobs[$name].result -cne 'success' -and -not (Test-ToleratedUIJob $name $jobs[$name]))) {
             throw "Required job $name did not pass."
         }
+        # UI tolerance must not conceal a failed smoke job or its report upload.
+        if ($name -in @('test-exe-acceptance', 'test-msix-acceptance') -and $jobs[$name].outputs.smoke_result -cne 'success') {
+            throw "Required smoke job for $name did not pass."
+        }
     }
     if (-not $MsixEnabled) {
         foreach ($name in @('package-msix', 'test-msix-acceptance')) {

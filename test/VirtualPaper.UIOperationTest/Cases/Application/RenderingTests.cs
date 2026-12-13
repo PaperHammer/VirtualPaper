@@ -121,6 +121,8 @@ internal static class RenderingTests {
         context.Evidence["RenderedPixelDifference"] = new { moving, stopped, resumed };
         // 通过真实 RPC 和桌面播放器检查景深，停掉漂移后再比较，避免把位移当成虚化
         await Effect(nameof(Picture3DCostumize.ParallaxAutoDrift), false);
+        // 关闭鼠标视差会把残余位移归零，避免慢帧下漂移仍在收敛，改变后续截图基线
+        await Effect(nameof(Picture3DCostumize.Parallax), false);
         await Task.Delay(1200);
         string sharp = await Capture("06-depth-off");
         await Effect(nameof(Picture3DCostumize.DepthOfFieldStrength), 100d);

@@ -487,10 +487,12 @@ jobs:
           });
           const passed = process.env.REPORT_JOB_STATUS === 'success' &&
             Object.entries(JSON.parse(process.env.JOB_RESULTS)).every(([id, job]) =>
-              job.result === 'success' ||
-              (['test-exe-acceptance', 'test-msix-acceptance'].includes(id) &&
-                job.result === 'failure' && job.outputs?.ui_run_result === 'failure' &&
-                job.outputs?.ui_upload_result === 'success')) &&
+              (!['test-exe-acceptance', 'test-msix-acceptance'].includes(id) ||
+                job.outputs?.smoke_result === 'success') &&
+              (job.result === 'success' ||
+                (['test-exe-acceptance', 'test-msix-acceptance'].includes(id) &&
+                  job.result === 'failure' && job.outputs?.ui_run_result === 'failure' &&
+                  job.outputs?.ui_upload_result === 'success'))) &&
             ['Passed', 'Failed', 'Skipped'].includes(process.env.UI_OUTCOME);
           let state = passed ? 'success' : 'failure';
           let description = passed ? 'All required checks passed [OK]' : 'Required checks failed or results missing [FAILED]';

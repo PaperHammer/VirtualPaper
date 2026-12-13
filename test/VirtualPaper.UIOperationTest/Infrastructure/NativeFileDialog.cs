@@ -153,14 +153,22 @@ internal static class NativeFileDialog {
             && filename.TryGetCurrentPattern(ValuePattern.Pattern, out _),
         $"Ready filename control in picker {pickerWindow}", IsTransientProviderError)!;
 
-    private static void SetFilename(nint pickerWindow, string value) => UiOperationWait.Until(() => {
-        var edit = FindFilename(AutomationElement.FromHandle(pickerWindow));
-        if (edit == null || !edit.Current.IsEnabled || edit.Current.IsOffscreen
-            || !edit.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern)) return false;
-        edit.SetFocus();
-        ((ValuePattern)pattern).SetValue(value);
-        return ((ValuePattern)pattern).Current.Value == value;
-    }, retained => retained, "Retain the picker filename", IsTransientProviderError);
+    private static void SetFilename(nint pickerWindow, string value) {
+        // Use the native edit's input path so Shell receives the same change notifications as user typing.
+        // Read-back alone after ValuePattern.SetValue does not establish that its save handler saw the edit.
+        bool entered = false;
+        UiOperationWait.Until(() => {
+            var edit = FindFilename(AutomationElement.FromHandle(pickerWindow));
+            if (edit == null || !edit.Current.IsEnabled || edit.Current.IsOffscreen
+                || !edit.TryGetCurrentPattern(ValuePattern.Pattern, out var pattern)) return false;
+            if (!entered) {
+                ApplicationUi.ReplaceTextWithKeyboard(pickerWindow, edit, value);
+                entered = true;
+            }
+            // Provider replacement/read-back retries must not resend keys that Shell may still be consuming.
+            return ((ValuePattern)pattern).Current.Value == value;
+        }, retained => retained, "Retain the picker filename", IsTransientProviderError);
+    }
 
     private static nint FindPickerWindow(AutomationElement root, nint ownerWindow) {
         // Resolve the native root during discovery, inside its retry boundary.

@@ -326,6 +326,28 @@ internal static class ApplicationUi {
         keybd_event(0x1B, 0, 2, 0);
     }
 
+    public static void ReplaceTextWithKeyboard(nint ownerWindow, AutomationElement element, string text) {
+        using var foreground = Foreground(ownerWindow);
+        Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the text input owner");
+        element.SetFocus();
+        Check(AutomationElement.FocusedElement.Equals(element) && GetForegroundWindow() == ownerWindow,
+            "The owned text input did not receive keyboard focus");
+        keybd_event(0x11, 0, 0, 0); // Ctrl+A replaces the existing filename, including its suggested extension.
+        try {
+            keybd_event(0x41, 0, 0, 0);
+            keybd_event(0x41, 0, 2, 0);
+        }
+        finally { keybd_event(0x11, 0, 2, 0); }
+        var input = new NativeInput[text.Length * 2];
+        for (int i = 0; i < text.Length; i++) {
+            input[i * 2] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 4 } } };
+            input[i * 2 + 1] = new() { Type = 1, Data = new() { Keyboard = new() { Scan = text[i], Flags = 6 } } };
+        }
+        Check(GetForegroundWindow() == ownerWindow, "The text input owner lost activation before typing");
+        Check(SendInput((uint)input.Length, input, Marshal.SizeOf<NativeInput>()) == input.Length,
+            "Could not send the complete text to the owned control");
+    }
+
     public static void WaitUntilGone(AutomationElement root, string id) {
         var timer = Stopwatch.StartNew();
         while (timer.Elapsed < TimeSpan.FromSeconds(5)) {

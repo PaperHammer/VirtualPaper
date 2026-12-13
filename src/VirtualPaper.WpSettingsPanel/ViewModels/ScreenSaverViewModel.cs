@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -73,7 +74,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         public int SeletedEffectIndx {
             get => _seletedEffectIndx;
             set {
-                if (_isRefreshingLanguage || value < 0) return;
+                if (_isRefreshingLanguage || value < 0 || value >= Effects.Count) return;
                 _seletedEffectIndx = value;
                 OnPropertyChanged();
                 if (_userSettingsClient.Settings.ScreenSaverEffect == (ScrEffect)value) return;
@@ -86,6 +87,23 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         public List<string> Effects { get; set; } = [];
         public ObservableCollection<ProcInfo> ProcsFiltered { get; set; } = [];
         public ICommand? AddToWhiteListCommand { get; private set; }
+
+        public bool CanPreview => !_previewStarting && !_isDisposed;
+
+        public async Task<bool> PreviewAsync() {
+            if (!CanPreview) return false;
+            _previewStarting = true;
+            OnPropertyChanged(nameof(CanPreview));
+            try {
+                // 等待当前素材及显示选项同步到 Core，预览不切换自动启用或锁屏设置
+                await _userSettingsClient.SaveAsync<ISettings>();
+                return !_isDisposed && await _scrCommandsClient.PreviewAsync();
+            }
+            finally {
+                _previewStarting = false;
+                OnPropertyChanged(nameof(CanPreview));
+            }
+        }
 
         public ScreenSaverViewModel(
             IUserSettingsClient userSettingsClient,
@@ -101,6 +119,9 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             InitCollections();
             InitContent();
             InitCommand();
+            int seconds = SourceOptions.IntervalSeconds;
+            _sourceIntervalUnit = seconds % 3600 == 0 ? 2 : seconds % 60 == 0 ? 1 : 0;
+            InitSourceText();
             LanguageUtil.LanguageUpdated += OnLanguageUpdated;
         }
 
@@ -109,10 +130,9 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             _isRefreshingLanguage = true;
             try {
                 InitText();
-                Effects = [_effectNone, _effectBubble];
-                OnPropertyChanged(nameof(Effects));
                 OnPropertyChanged(nameof(SeletedEffectIndx));
                 ChangeScreenSaverStatu(_isScreenSaverOn);
+                InitSourceText();
             }
             finally { _isRefreshingLanguage = false; }
         }
@@ -124,8 +144,9 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private void InitText() {
-            _effectNone = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectNone);
-            _effectBubble = LanguageUtil.GetI18n(Constants.I18n.ScreenSaver__effectBubble);
+            InitOverlayText();
+            Effects = Enum.GetValues<ScrEffect>().Select(effect => LanguageUtil.GetI18n($"ScreenSaver__effect{effect}")).ToList();
+            OnPropertyChanged(nameof(Effects));
         }
 
         private void InitContent() {
@@ -136,7 +157,6 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private void InitCollections() {
-            Effects = [_effectNone, _effectBubble];
             _whiteListScr = [.. _userSettingsClient.Settings.WhiteListScr];
             ProcsFiltered = [.. _userSettingsClient.Settings.WhiteListScr];
         }
@@ -220,7 +240,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private async void UpdateSettingsConfigFile() {
-            await _userSettingsClient.SaveAsync<ISettings>();
+            try { await _userSettingsClient.SaveAsync<ISettings>(); }
+            catch (Exception ex) { ArcLog.GetLogger<ScreenSaverViewModel>().Error(ex); GlobalMessageUtil.ShowException(ex); }
         }
 
         public async Task UpdateScrSettginsAsync() {
@@ -300,8 +321,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private readonly IScrCommandsClient _scrCommandsClient;
         private readonly IPipeServerFactory _pipeServerFactory;
         private readonly IStoragePicker _storagePicker;
-        private string _effectNone = string.Empty;
-        private string _effectBubble = string.Empty;
+        private bool _previewStarting;
         public List<ProcInfo> _whiteListScr = [];
     }
 }

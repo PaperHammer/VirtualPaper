@@ -72,7 +72,7 @@ internal static class WallpaperEffectsTests {
             nint adjustWindow = adjust.Current.NativeWindowHandle;
             OpenAtmosphere(adjust);
             snow = ApplicationUi.SelectComboIndex(ApplicationUi.Find(adjust, "GeneralEffect.Atmosphere", visible: true),
-                (int)AtmosphereEffect.Snow, Enum.GetValues<AtmosphereEffect>().Length);
+                (int)AtmosphereEffect.Snow, new AtmospherePreset().Items.Count);
             SetIntensity(adjust, 73);
             ApplicationUi.DismissFlyout(adjustWindow);
             ApplicationUi.WaitUntilGone(adjust, "GeneralEffect.AtmosphereIntensity");
@@ -82,7 +82,7 @@ internal static class WallpaperEffectsTests {
             Check(ApplicationUi.SelectedLabel(ApplicationUi.Find(adjust, "GeneralEffect.Atmosphere", visible: true)) != snow,
                 "Restore did not recover the saved atmosphere preset");
             ApplicationUi.SelectComboIndex(ApplicationUi.Find(adjust, "GeneralEffect.Atmosphere", visible: true),
-                (int)AtmosphereEffect.Snow, Enum.GetValues<AtmosphereEffect>().Length);
+                (int)AtmosphereEffect.Snow, new AtmospherePreset().Items.Count);
             style = ApplicationUi.SelectComboIndex(ApplicationUi.Find(adjust, "GeneralEffect.AtmosphereStyle", visible: true), 1, 2);
             SetIntensity(adjust, 71);
             ApplicationUi.DismissFlyout(adjustWindow);

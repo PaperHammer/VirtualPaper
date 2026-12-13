@@ -25,6 +25,9 @@ try {
     $namespaces.AddNamespace('m', 'http://schemas.microsoft.com/appx/manifest/foundation/windows10')
     $namespaces.AddNamespace('uap', 'http://schemas.microsoft.com/appx/manifest/uap/windows10')
     $namespaces.AddNamespace('desktop', 'http://schemas.microsoft.com/appx/manifest/desktop/windows10')
+    if (@($manifest.SelectNodes('/m:Package/m:Capabilities/uap:Capability[@Name="picturesLibrary"]', $namespaces)).Count -ne 1) {
+        throw 'Lock screen preview requires the picturesLibrary capability in the MSIX manifest.'
+    }
     $app = $manifest.SelectSingleNode('/m:Package/m:Applications/m:Application', $namespaces)
     if ($app.Executable -cne 'VirtualPaper.exe' -or $app.EntryPoint -cne 'Windows.FullTrustApplication') {
         throw 'The MSIX entry point must be the full-trust Core executable.'
@@ -85,7 +88,14 @@ try {
         if ($relative -eq 'README.md') { continue }
         Assert-PackageFile "Plugins/UI/Legal/$relative"
     }
-    Assert-PackageFile 'Plugins/ScrSaver/Players/Web/default.html'
+    foreach ($page in @('default.html', '3d_depth_map.html')) {
+        Assert-PackageFile "Plugins/ScrSaver/PLAYER_Web/$page"
+    }
+    # Screen saver shares the player's scripts and their module dependencies.
+    $playerWebRoot = 'Plugins/PlayerWeb/PLAYER_Web/'
+    foreach ($path in @($files.Keys | Where-Object { $_.StartsWith($playerWebRoot, [StringComparison]::Ordinal) })) {
+        Assert-PackageFile ('Plugins/ScrSaver/PLAYER_Web/' + $path.Substring($playerWebRoot.Length))
+    }
     foreach ($model in @('DepthEstimate/ai_models/depth_anything_v2_vits_dynamic.onnx',
         'StyleTransfer/ai_models/adain_style_transfer.onnx', 'SuperResolution/ai_models/realesrgan_x4plus_dynamic.onnx')) {
         Assert-PackageFile "Plugins/ML/$model"

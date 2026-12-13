@@ -5,7 +5,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ListView x:Name="Messages" SelectionMode="None" IsItemClickEnabled="False"
         AutomationProperties.AutomationId="Messages.Batch.Details"
-        ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+        ScrollViewer.VerticalScrollBarVisibility="Auto">
         <ListView.ItemContainerStyle>
             <Style TargetType="ListViewItem">
                 <Setter Property="HorizontalContentAlignment" Value="Stretch"/>

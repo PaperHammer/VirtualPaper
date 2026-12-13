@@ -10,6 +10,7 @@ using Microsoft.Web.WebView2.Core;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Events;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.DI;
@@ -89,6 +90,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                     _scriptExecutor = new WebViewScriptExecutor(Webview2);
                     await _loadedTcs.Task.WaitAsync(_lifetimeToken);
                 });
+                // 初始参数下发完成后才允许编辑，避免迟到的加载覆盖刚修改的效果
+                SidePanel.IsEnabled = true;
             }
             catch (Exception) when (_lifetimeToken.IsCancellationRequested) { }
             catch (Exception ex) {
@@ -283,10 +286,10 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                 sunset = sunsetLocal.ToString("HH:mm"),
                 transitionMinutes = 30,
                 phases = new {
-                    night = new { brightness = -0.3, hue = 220, saturate = -0.2 },
-                    dawn = new { brightness = 0.1, hue = 30, saturate = 0.3 },
-                    day = new { brightness = 0.0, hue = 0, saturate = 0.0 },
-                    dusk = new { brightness = -0.1, hue = 20, saturate = 0.2 },
+                    night = new { brightness = -0.30, hue = 0, saturate = -0.15, warmth = -0.55 },
+                    dawn = new { brightness = -0.01, hue = 0, saturate = 0.02, warmth = 0.40 },
+                    day = new { brightness = 0.0, hue = 0, saturate = 0.0, warmth = 0.0 },
+                    dusk = new { brightness = -0.06, hue = 0, saturate = 0.05, warmth = 0.85 },
                 }
             };
 
@@ -443,31 +446,29 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
         }
 
         private void LoadWpEffect(string? wpEffectFilePath) {
-            try {
-                if (wpEffectFilePath == null) return;
-
-                foreach (var item in JsonNodeUtil.GetReadonlyJson(wpEffectFilePath).EnumerateObject()) {
-                    string uiElementType = item.Value.GetProperty("Type").ToString();
-                    if (!uiElementType.Equals("Button", StringComparison.OrdinalIgnoreCase) && !uiElementType.Equals("Label", StringComparison.OrdinalIgnoreCase)) {
-                        if (uiElementType.Equals("Slider", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Dropdown", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Color", StringComparison.OrdinalIgnoreCase) ||
-                            uiElementType.Equals("Textbox", StringComparison.OrdinalIgnoreCase)) {
-                            _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, item.Name, item.Value.GetProperty("Value").ToString());
-                        }
-                        else if (uiElementType.Equals("Checkbox", StringComparison.OrdinalIgnoreCase)) {
-                            ExecuteCheckBoxSet(item.Name, bool.Parse(item.Value.GetProperty("Value").ToString()));
-                        }
-                    }
-                }
-            }
+            var type = Enum.TryParse<RuntimeType>(_startArgs?.RuntimeType, out var runtime) ? runtime : RuntimeType.RUnknown;
+            IReadOnlyList<WallpaperEffectProperty> properties;
+            try { properties = WallpaperEffectProperties.Load(type, wpEffectFilePath); }
             catch (Exception ex) {
                 ArcLog.GetLogger<PageWithPlaying>().Error(ex);
+                properties = WallpaperEffectProperties.Defaults(type);
+            }
+            foreach (var property in properties) {
+                if (property.IsCheckbox) ExecuteCheckBoxSet(property.Name, bool.Parse(property.Value));
+                else _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, property.Name, property.Value);
             }
         }
 
         private void ExecuteCheckBoxSet(string propertyName, bool val) {
             switch (propertyName) {
+                case nameof(UniverseCostumise.AtmosphereMusicReactive):
+                case nameof(UniverseCostumise.SpectrumEnabled):
+                    _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
+                    _audioOptions = _audioOptions.With(propertyName, val);
+                    if (_audioOptions.IsEnabled && _audioBridge == null && !_unloaded)
+                        _audioBridge = new SystemAudioPlaybackBridge(AppServiceLocator.Services.GetRequiredService<ISystemAudioSource>(), UpdateSystemAudioAsync);
+                    _audioBridge?.SetEnabled(_audioOptions.IsEnabled);
+                    break;
                 case nameof(Picture3DCostumize.Parallax):
                     RunParallax(val);
                     break;
@@ -475,6 +476,9 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
                     RunTimePerception(val);
                     break;
                 case nameof(Picture3DCostumize.ParallaxAutoDrift):
+                case nameof(Picture3DCostumize.DepthOfField):
+                case ParallaxProperties.DepthOfFieldGuide:
+                case ParallaxProperties.DepthOfFieldGuideDragging:
                     _scriptExecutor?.EnqueueEvent(Fields.PropertyListener, propertyName, val);
                     break;
                 default:
@@ -492,6 +496,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
             _tpCts?.Cancel();
             _tpCts?.Dispose();
             _tpCts = null;
+            _audioBridge?.Dispose();
             _scriptExecutor?.Dispose();
             _scriptExecutor = null;
             Payload = null;
@@ -514,6 +519,12 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
 
         private void OwnerWindow_Closed(object sender, Microsoft.UI.Xaml.WindowEventArgs args) => OnUnloaded();
 
+        private Task UpdateSystemAudioAsync(CancellationToken token) => CrossThreadInvoker.InvokeOnUIThreadAsync(async () => {
+            token.ThrowIfCancellationRequested();
+            if (!_unloaded && Webview2.CoreWebView2 != null && _audioBridge != null)
+                await Webview2.ExecuteScriptAsync(_audioBridge.CurrentScript);
+        });
+
         private static async Task StopServerAsync(PreviewServer server) {
             try { await server.StopAsync(); }
             catch (Exception ex) { ArcLog.GetLogger<PageWithPlaying>().Error(ex); }
@@ -521,6 +532,8 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Pages {
         #endregion
 
         private WebViewScriptExecutor? _scriptExecutor;
+        private SystemAudioPlaybackBridge? _audioBridge;
+        private WallpaperAudioOptions _audioOptions;
         private StartArgsWeb _startArgs = null!;
         //private ArcWindow? _arcWindow;
         //private Point _mousePos;

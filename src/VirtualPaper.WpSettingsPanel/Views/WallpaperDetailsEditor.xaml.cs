@@ -16,8 +16,10 @@ namespace VirtualPaper.WpSettingsPanel.Views {
             TitleInput.Text = data.Title;
             DescriptionInput.Text = data.Desc;
             SourceTagsSummary.Text = string.Format(LanguageUtil.GetI18n("WpLib_IncludedTags"),
-                string.Join(" · ", WallpaperOrganization.NormalizeTags([data.Tags])));
-            SourceTagsSummary.Visibility = string.IsNullOrWhiteSpace(data.Tags) ? Visibility.Collapsed : Visibility.Visible;
+                string.Empty).Trim();
+            var sourceTags = WallpaperOrganization.NormalizeTags([data.Tags]);
+            SourceTagsList.ItemsSource = sourceTags;
+            SourceTagsSummary.Visibility = SourceTagsList.Visibility = sourceTags.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         }
 
         internal WallpaperDetailsEdit ReadEdit() => new(TitleInput.Text, DescriptionInput.Text,

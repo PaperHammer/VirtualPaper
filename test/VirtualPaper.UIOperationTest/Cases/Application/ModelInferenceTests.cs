@@ -20,7 +20,8 @@ internal static class ModelInferenceTests {
         Check(File.Exists(model), "Explicit integration test requires the installed Real-ESRGAN model: " + model);
         context.Evidence["ModelBytes"] = new FileInfo(model).Length;
         string[] inputs = Enumerable.Range(1, 3).Select(index => Path.Combine(context.Root, $"inference-{index}.png")).ToArray();
-        foreach (string input in inputs) WallpaperLibraryTests.WriteImage(input, 96, 64);
+        // 前两个真实任务足够大，在配置第三项期间仍运行，避免小图瞬间完成后误判队列
+        foreach (string input in inputs) WallpaperLibraryTests.WriteImage(input, 384, 216);
         string output = Path.Combine(context.Root, "enhanced.png");
         byte[] originalHash = SHA256.HashData(await File.ReadAllBytesAsync(inputs[0]));
         await using var session = new AppProcessSession();
@@ -44,8 +45,8 @@ internal static class ModelInferenceTests {
         var timer = Stopwatch.StartNew();
         foreach (string input in inputs) {
             await Task.Run(() => {
-                ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
-                NativeFileDialog.OpenFile(ui, owner, input);
+                // 选择器的 UIA 调用可能阻塞，统一由原生选择器助手并行发起并完成选取
+                NativeFileDialog.OpenFile(ui, owner, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true), input);
                 ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.Task.Confirm", visible: true));
             });
             if (input == inputs[0]) {
@@ -136,7 +137,7 @@ internal static class ModelInferenceTests {
                 if (!File.Exists(output) || new FileInfo(output).Length < 32) return false;
                 using var file = File.OpenRead(output);
                 var image = BitmapFrame.Create(file, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-                Check(image.PixelWidth == 192 && image.PixelHeight == 128, "Actual model result has incorrect dimensions");
+                Check(image.PixelWidth == 768 && image.PixelHeight == 432, "Actual model result has incorrect dimensions");
                 return true;
             }
             catch (IOException) { return false; }
@@ -163,8 +164,7 @@ internal static class ModelInferenceTests {
         // A second real result exercises confirmed suppression and persisted settings.
         await Task.Run(() => {
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
-            ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true));
-            NativeFileDialog.OpenFile(ui, owner, inputs[0]);
+            NativeFileDialog.OpenFile(ui, owner, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source", visible: true), inputs[0]);
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.Task.Confirm", visible: true));
         });
         await AppProcessSession.WaitAsync(() => Task.Run(() => !ApplicationUi.Find(root,

@@ -5,6 +5,7 @@ using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.PlayerWeb.Core.WebView.Pages;
+using VirtualPaper.PlayerWeb.Core.ViewModels;
 using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
 
@@ -19,12 +20,14 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
         public override ArcWindowHost ContentHost => this.MainHost;
         public override ArcWindowManagerKey Key => _windowKey;
 
-        public OnlyDetails(DataConfigTab configTab, IWpBasicData wpBasicData) {
+        public OnlyDetails(DataConfigTab configTab, IWpBasicData wpBasicData, GeneralInfoViewModel? information = null) {
+            Information = information ?? new GeneralInfoViewModel(wpBasicData);
             _configTab = configTab;
             _payload = new FrameworkPayload() {
                 [NaviPayloadKey.StartArgs.ToString()] = _startArgs,
                 [NaviPayloadKey.AvailableConfigTab.ToString()] = _configTab,
                 [NaviPayloadKey.IWpBasicData.ToString()] = wpBasicData,
+                [GeneralInfoViewModel.PayloadKey] = Information,
             };
             var arcKey = configTab == DataConfigTab.GeneralInfo ? ArcWindowKey.PlayerWebCoreOnlyDetails : ArcWindowKey.PlayerWebCoreDetailsEdit;
             _windowKey = new ArcWindowManagerKey(arcKey, wpBasicData.FilePath);
@@ -53,6 +56,7 @@ namespace VirtualPaper.PlayerWeb.Core.WebView.Windows {
         }
 
         private readonly ArcWindowManagerKey _windowKey;
+        public GeneralInfoViewModel Information { get; }
         private readonly StartArgsWeb _startArgs = null!;
         private readonly DataConfigTab _configTab;
         private readonly FrameworkPayload _payload;

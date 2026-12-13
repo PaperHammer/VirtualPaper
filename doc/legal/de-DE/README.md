@@ -1,11 +1,15 @@
 # VirtualPaper: Datenschutz, KI-Verarbeitung und Urheberrecht
 
-Dokumentversion: 1.0. Aktualisiert: 2026-11-15. Herausgeber und Projektbetreuer: PaperHammer.
+Dokumentversion: 1.1. Aktualisiert: 2026-12-09. Herausgeber und Projektbetreuer: PaperHammer.
 
 Diese Hinweise erläutern, wie die EXE- und Microsoft-Store-Ausgaben von VirtualPaper Daten verarbeiten und welche Rechte bei der Nutzung von KI-Funktionen und mitgelieferten Inhalten zu beachten sind. Für externe Websites und Dienste gelten deren eigene Richtlinien.
 
 <a id="privacy-policy"></a>
 ## Datenschutzerklärung
+
+### Systemaudio
+
+Die Erfassung ist standardmäßig aus und benötigt Ihre ausdrückliche Zustimmung unter Datenschutz & Berechtigungen. Der Ton des Standard-Wiedergabegeräts, einschließlich möglicher privater Anrufe, wird für Echtzeit-Lautstärkedaten analysiert. Das Mikrofon wird nicht verwendet. Rohdaten bleiben im aktuellen Systempuffer und werden weder gespeichert noch hochgeladen. Gespeichert wird nur die Zustimmung. Solange sie aktiv ist, wird die Erfassung bei späteren App-Starts fortgesetzt. Ausschalten beendet sie und setzt aktuelle Lautstärkedaten auf null. Windows-Beschränkungen oder fehlende Geräte können die Erfassung dennoch verhindern.
 
 ### Lokale Dateien und Einstellungen
 

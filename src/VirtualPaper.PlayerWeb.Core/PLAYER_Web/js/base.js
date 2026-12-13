@@ -11,6 +11,9 @@ let curVideoElementId = null; // 存储当前视频元素的ID
 let tpBrightnessOffset = 0.0;
 let tpHueOffset = 0;
 let tpSaturateOffset = 0.0;
+let tpWarmth = 0.0;
+let tpToneMatrix = null;
+let tpAppliedWarmth = null;
 
 let tpIntervalId = null;
 let tpConfig = null; // 存储 C# 下发的参数
@@ -24,6 +27,18 @@ function propertyListener(propertyType, val) {
         case "ParallaxAutoDrift":
             window.setParallaxAutoDrift?.(val === true || val === 'true');
             return;
+        case "DepthOfField":
+        case "DepthOfFieldStrength":
+        case "DepthOfFieldFocus":
+        case "DepthOfFieldRange":
+            window.setDepthOfField?.(propertyType, val);
+            return;
+        case "DepthOfFieldGuide":
+            window.setDepthOfFieldGuide?.(val === true || val === 'true');
+            return;
+        case "DepthOfFieldGuideDragging":
+            window.setDepthOfFieldGuideDragging?.(val === true || val === 'true');
+            return;
         case "Atmosphere":
             window.vpAtmosphere?.setPreset(Number(val));
             return;
@@ -32,6 +47,20 @@ function propertyListener(propertyType, val) {
             return;
         case "AtmosphereStyle":
             window.vpAtmosphere?.setStyle(Number(val));
+            return;
+        case "AtmosphereMusicReactive":
+            window.vpAtmosphere?.setAudioReactive(val === true || val === 'true');
+            return;
+        case "SpectrumPosition":
+        case "SpectrumSize":
+        case "SpectrumColor":
+        case "SpectrumSensitivity":
+        case "SpectrumStyle":
+        case "SpectrumIntensity":
+            window.vpAtmosphere?.setSpectrumOption(propertyType, Number(val));
+            return;
+        case "SpectrumEnabled":
+            window.vpAtmosphere?.setSpectrumEnabled(val === true || val === 'true');
             return;
         case "Volume":
             volume = parseFloat(val);
@@ -59,9 +88,14 @@ function propertyListener(propertyType, val) {
     return applyFilter();
 }
 
+// Only normalized volume/features reach this page; authorization remains owned by Core.
+function systemAudioChanged(peak, rms, features) {
+    window.vpAtmosphere?.setAudioLevels(Number(peak), Number(rms), features);
+}
+
 function applyFilter() {
-    const element = document.querySelector('.source');
-    const contentDiv = document.getElementById('content');
+    const contentDiv = document.querySelector('.content-pending') || document.getElementById('content');
+    const element = contentDiv?.querySelector('.source');
 
     if (contentDiv && element) {
         const finalSaturate = clamp(saturate + tpSaturateOffset, 0.0, 3.0);
@@ -75,14 +109,14 @@ function applyFilter() {
         filter = filter.replace(/b#/g, finalBrightness.toFixed(3));
         filter = filter.replace(/c#/g, finalContrast);
 
-        contentDiv.style.filter = filter.trim();
+        contentDiv.style.filter = filter.trim() + timeToneFilter();
         element.style.objectFit = newFit;
         console.log('applied filter successed');
     } else {
         console.warn('applyFilter: .source or #content not found');
     }
 
-    if (element && curVideoElementId) {
+    if (element?.tagName === 'VIDEO') {
         element.volume = volume;
         element.playbackRate = speed;
         element.muted = muted;
@@ -96,6 +130,41 @@ function applyFilter() {
 
 function clamp(val, min, max) {
     return Math.min(Math.max(val, min), max);
+}
+
+// 冷暖白平衡只调整 RGB 通道比例，不旋转用户原有的色相
+function timeToneFilter() {
+    const warmth = Number.isFinite(tpWarmth) ? clamp(tpWarmth, -1, 1) : 0;
+    if (warmth === 0) return '';
+    if (!tpToneMatrix) {
+        const ns = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(ns, 'svg');
+        svg.setAttribute('width', '0');
+        svg.setAttribute('height', '0');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('focusable', 'false');
+        svg.style.position = 'absolute';
+        svg.style.pointerEvents = 'none';
+        const filter = document.createElementNS(ns, 'filter');
+        filter.setAttribute('id', 'vp-time-tone');
+        filter.setAttribute('color-interpolation-filters', 'sRGB');
+        tpToneMatrix = document.createElementNS(ns, 'feColorMatrix');
+        tpToneMatrix.setAttribute('type', 'matrix');
+        filter.appendChild(tpToneMatrix);
+        svg.appendChild(filter);
+        document.body.appendChild(svg);
+    }
+    if (tpAppliedWarmth !== warmth) {
+        const gains = warmth > 0
+            ? [1 + 0.28 * warmth, 1, 1 - 0.22 * warmth]
+            : [1 + 0.18 * warmth, 1 + 0.03 * warmth, 1 - 0.10 * warmth];
+        // 归一化后各通道均不超过 1，避免冷暖调整额外截断高光
+        const max = Math.max(...gains);
+        const [r, g, b] = gains.map(value => (value / max).toFixed(6));
+        tpToneMatrix.setAttribute('values', `${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`);
+        tpAppliedWarmth = warmth;
+    }
+    return ' url(#vp-time-tone)';
 }
 
 function objectFitChanged(value) {
@@ -130,13 +199,13 @@ function objectFitChanged(value) {
  * 示例：
  * {
  *   "enabled": true,
- *   "sunrise": 1745123400000,   // ms timestamp
- *   "sunset":  1745168400000,
+ *   "sunrise": "06:00",   // local HH:mm
+ *   "sunset":  "18:00",
  *   "phases": {
- *     "night":  { "brightness": -0.3, "hue": 220, "saturate": -0.2 },
- *     "dawn":   { "brightness":  0.1, "hue":  30, "saturate":  0.3 },
- *     "day":    { "brightness":  0.0, "hue":   0, "saturate":  0.0 },
- *     "dusk":   { "brightness": -0.1, "hue":  20, "saturate":  0.2 }
+ *     "night":  { "brightness": -0.30, "hue": 0, "saturate": -0.15, "warmth": -0.55 },
+ *     "dawn":   { "brightness": -0.01, "hue": 0, "saturate":  0.02, "warmth":  0.40 },
+ *     "day":    { "brightness":  0.0,  "hue": 0, "saturate":  0.0,  "warmth":  0.0 },
+ *     "dusk":   { "brightness": -0.06, "hue": 0, "saturate":  0.05, "warmth":  0.85 }
  *   },
  *   "transitionMinutes": 30
  * }
@@ -161,6 +230,7 @@ function runTimePerception(val) {
         tpBrightnessOffset = 0;
         tpHueOffset = 0;
         tpSaturateOffset = 0;
+        tpWarmth = 0;
         applyFilter();
         return;
     }
@@ -198,6 +268,7 @@ function tickTimePerception() {
     tpBrightnessOffset = target.brightness;
     tpHueOffset = target.hue;
     tpSaturateOffset = target.saturate;
+    tpWarmth = target.warmth ?? 0;
 
     applyFilter();
 }
@@ -220,19 +291,27 @@ function calcPhaseTarget(now, sunrise, sunset, phases, transitionMs) {
     if (now < dawnStart || now >= duskEnd) {
         return phases.night;
     }
-    // dawn 过渡：night → day
+    // 日出前后分别过渡：night → dawn → day，日出时达到清晨参数
     if (now >= dawnStart && now < safeDawnEnd) {
-        const t = (now - dawnStart) / (safeDawnEnd - dawnStart);
-        return lerpPhase(phases.night, phases.day, easeInOut(t));
+        if (now < sunrise) {
+            const t = (now - dawnStart) / (sunrise - dawnStart);
+            return lerpPhase(phases.night, phases.dawn, easeInOut(t));
+        }
+        const t = (now - sunrise) / (safeDawnEnd - sunrise);
+        return lerpPhase(phases.dawn, phases.day, easeInOut(t));
     }
     // 纯白天
     if (now >= safeDawnEnd && now < safeDuskStart) {
         return phases.day;
     }
-    // dusk 过渡：day → night
+    // 日落前后分别过渡：day → dusk → night，日落时达到黄昏参数
     if (now >= safeDuskStart && now < duskEnd) {
-        const t = (now - safeDuskStart) / (duskEnd - safeDuskStart);
-        return lerpPhase(phases.day, phases.night, easeInOut(t));
+        if (now < sunset) {
+            const t = (now - safeDuskStart) / (sunset - safeDuskStart);
+            return lerpPhase(phases.day, phases.dusk, easeInOut(t));
+        }
+        const t = (now - sunset) / (duskEnd - sunset);
+        return lerpPhase(phases.dusk, phases.night, easeInOut(t));
     }
 
     return phases.night; // 兜底改为 night 更安全（走到这里说明时间异常）
@@ -241,8 +320,10 @@ function calcPhaseTarget(now, sunrise, sunset, phases, transitionMs) {
 function lerpPhase(a, b, t) {
     return {
         brightness: lerp(a.brightness, b.brightness, t),
-        hue: lerp(a.hue, b.hue, t),
-        saturate: lerp(a.saturate, b.saturate, t)
+        // 先限制各阶段偏移再插值，避免大角度在过渡期间一直卡在限值
+        hue: lerp(clamp(a.hue, -30, 30), clamp(b.hue, -30, 30), t),
+        saturate: lerp(a.saturate, b.saturate, t),
+        warmth: lerp(clamp(a.warmth ?? 0, -1, 1), clamp(b.warmth ?? 0, -1, 1), t)
     };
 }
 

@@ -204,7 +204,12 @@ public class EffectPresetTests {
     [DataRow(nameof(UniverseCostumise.Brightness), "{}")]
     [DataRow(nameof(UniverseCostumise.Brightness), "1e400")]
     [DataRow(nameof(UniverseCostumise.Atmosphere), "-1")]
-    [DataRow(nameof(UniverseCostumise.Atmosphere), "8")]
+    [DataRow(nameof(UniverseCostumise.Atmosphere), "11")]
+    [DataRow(nameof(UniverseCostumise.SpectrumPosition), "3")]
+    [DataRow(nameof(UniverseCostumise.SpectrumStyle), "8")]
+    [DataRow(nameof(UniverseCostumise.SpectrumSize), "19")]
+    [DataRow(nameof(UniverseCostumise.SpectrumColor), "8")]
+    [DataRow(nameof(UniverseCostumise.SpectrumSensitivity), "201")]
     [DataRow(nameof(UniverseCostumise.Atmosphere), "0.5")]
     [DataRow(nameof(PictureAndGifCostumise.Scaling), "-1")]
     [DataRow(nameof(PictureAndGifCostumise.Scaling), "5")]
@@ -257,6 +262,8 @@ public class EffectPresetTests {
     [DataRow(AtmosphereEffect.Rain, 1)]
     [DataRow(AtmosphereEffect.Petals, 1)]
     [DataRow(AtmosphereEffect.Bokeh, 1)]
+    [DataRow(AtmosphereEffect.Fog, 1)]
+    [DataRow(AtmosphereEffect.LightShafts, 1)]
     public void AtmosphereStyles_UseTheSelectedEffectsChoicesRegardlessOfParameterOrder(AtmosphereEffect effect, int style) {
         var preset = new EffectPreset {
             Name = "Atmosphere", RuntimeType = RuntimeType.RUnknown,
@@ -304,6 +311,7 @@ public class EffectPresetTests {
         Assert.AreEqual(1.4, (double)result[nameof(UniverseCostumise.Brightness)]!["Value"]!);
         Assert.AreEqual(1, (int)result[nameof(Picture3DCostumize.ParallaxStrength)]!["Value"]!);
         Assert.IsFalse((bool)result[nameof(Picture3DCostumize.ParallaxAutoDrift)]!["Value"]!);
+        Assert.IsFalse((bool)result[nameof(Picture3DCostumize.DepthOfField)]!["Value"]!);
         Assert.AreEqual("keep.png", result["PrivateAsset"]!.ToString());
         Assert.AreEqual(before, properties.ToJsonString());
     }

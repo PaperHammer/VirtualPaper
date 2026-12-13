@@ -2,6 +2,8 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Models.Cores.Interfaces;
 
 namespace VirtualPaper.Models.Cores {
@@ -10,6 +12,12 @@ namespace VirtualPaper.Models.Cores {
     public partial class SettingsContext : JsonSerializerContext { }
 
     public class Settings : ISettings {
+        public WallpaperTransitionOptions WallpaperTransition {
+            get => _wallpaperTransition;
+            set => _wallpaperTransition = (value ?? new()).Normalize();
+        }
+        private WallpaperTransitionOptions _wallpaperTransition = new();
+
         #region for app
         public AppWpRunRulesEnum AppFocus { get; set; }
         public AppWpRunRulesEnum AppFullscreen { get; set; }
@@ -25,10 +33,12 @@ namespace VirtualPaper.Models.Cores {
         public bool IsUpdated { get; set; }
         public bool IsAutoStart { get; set; }
         public bool IsFirstRun { get; set; }
+        public bool WindowsWallpapersImportAttempted { get; set; }
         public bool NavigationAnimationsEnabled { get; set; } = true;
         public bool UiHardwareAccelerationEnabled { get; set; } = true;
         public bool RemindUnpreservedIntelligentResults { get; set; } = true;
         public int AiUseNoticeVersion { get; set; }
+        public bool SystemAudioCaptureEnabled { get; set; }
         #endregion
 
         #region dirs
@@ -58,6 +68,21 @@ namespace VirtualPaper.Models.Cores {
         #endregion
 
         #region screen saver
+        public ScreenSaverSourceOptions ScreenSaverSource {
+            get => _screenSaverSource;
+            set => _screenSaverSource = (value ?? new()).Normalize();
+        }
+        private ScreenSaverSourceOptions _screenSaverSource = new();
+        public ScreenSaverDisplayOptions ScreenSaverDisplay {
+            get => _screenSaverDisplay;
+            set => _screenSaverDisplay = (value ?? new()).Normalize();
+        }
+        private ScreenSaverDisplayOptions _screenSaverDisplay = new();
+        public ScreenSaverOverlayOptions ScreenSaverOverlay {
+            get => _screenSaverOverlay;
+            set => _screenSaverOverlay = (value ?? new()).Normalize();
+        }
+        private ScreenSaverOverlayOptions _screenSaverOverlay = new();
         public bool IsScreenSaverOn { get; set; }
         public bool IsRunningLock { get; set; }
         public int WaitingTime { get; set; }

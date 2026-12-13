@@ -202,13 +202,16 @@
                                 </Grid>--><!--
                             </Grid>-->
                             <Button x:Name="NavigationViewBackButton" 
+                                AutomationProperties.AutomationId="App.Navigation.Back" l:Uids.Uid="Ui_MainNavigationBack"
                                 Content="&#xE830;"
                                 Style="{StaticResource ArcNavigationButtonNormalStyle}"
                                 Width="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.SmallerPaneToggleButtonWidth}" 
                                 VerticalAlignment="Top"                                 
                                 Visibility="{Binding RelativeSource={RelativeSource TemplatedParent}, Path=TemplateSettings.BackButtonVisibility}" 
                                 IsEnabled="{TemplateBinding IsBackEnabled}" 
-                                HorizontalAlignment="Center"/>
+                                HorizontalAlignment="Center">
+                                <ToolTipService.ToolTip><ToolTip l:Uids.Uid="Ui_MainNavigationBack_ToolTip"/></ToolTipService.ToolTip>
+                            </Button>
                         </Grid>
                         <!-- Content layouts -->
                         <Grid>

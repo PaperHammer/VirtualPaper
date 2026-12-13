@@ -26,7 +26,7 @@ pwsh -NoProfile -File localization/Generate-Resources.ps1 -OutputRoot TestResult
 
 Windows PowerShell 5.1 is also supported. `-Target UI|Core|Common|Installer|Manifest`
 generates one consumer directly into the requested output folder; the default `All`
-uses separate subfolders. The old UI generation command remains a wrapper.
+uses separate subfolders. UI builds call this same entry point with `-Target UI`.
 `-Target Metadata` supplies the native WinUI head's default language without adding
 another copy of the UI translations.
 

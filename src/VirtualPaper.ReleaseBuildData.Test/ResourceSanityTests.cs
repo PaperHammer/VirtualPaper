@@ -1,6 +1,7 @@
 using System.Resources;
 using System.Runtime.Loader;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace VirtualPaper.ReleaseBuildData.Test {
@@ -43,11 +44,50 @@ namespace VirtualPaper.ReleaseBuildData.Test {
 
         [TestMethod]
         [TestCategory("ReleaseBuild")]
+        public void Plugin_UI_Monaco_ContainsPatchedSanitizerMatchingItsMetadata() {
+            string root = Path.Combine(PluginsDir, "UI", "WebBackdrop", "Assets", "monaco-editor");
+            using var package = JsonDocument.Parse(File.ReadAllText(Path.Combine(root, "package.json")));
+            string expected = package.RootElement.GetProperty("dependencies").GetProperty("dompurify").GetString()!;
+            Assert.IsTrue(Version.Parse(expected) >= new Version(3, 5, 0), "DOMPurify must cover the template-sanitization advisories.");
+
+            // 检查实际净化器初始化代码，不能只改版本声明，也不能残留旧的哈希文件
+            var bundled = new List<string>();
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(root, "min"), "*.js", SearchOption.AllDirectories)) {
+                foreach (Match match in Regex.Matches(File.ReadAllText(file), @"\.version=""([^""]+)"",\w+\.removed=\[\]"))
+                    bundled.Add(match.Groups[1].Value);
+            }
+            Assert.HasCount(1, bundled, "Expected one sanitizer runtime without stale bundled copies.");
+            Assert.AreEqual(expected, bundled[0], "The packaged JavaScript must match its DOMPurify declaration.");
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
         public void Plugin_UI_ResourcesPri_Exists() {
             // resources.pri 是 WinUI3/WinAppSDK 运行必需的资源索引
             ReleaseBuildSanityTests.AssertFileExists(
                 Path.Combine(PluginsDir, "UI", "resources.pri"),
                 "WinUI3 resources.pri");
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        public void Plugin_UI_WallpaperThumbnailPlaceholder_IsPackagedAndValidSvg() {
+            XDocument? geometry = null;
+            string? previousPalette = null;
+            foreach (string theme in new[] { "Light", "Dark" }) {
+                string path = Path.Combine(PluginsDir, "UI", "VirtualPaper.WpSettingsPanel", "Assets", $"WallpaperThumbnailPlaceholder{theme}.svg");
+                ReleaseBuildSanityTests.AssertFileExists(path, $"Shared wallpaper thumbnail placeholder ({theme})");
+                var svg = XDocument.Load(path);
+                Assert.AreEqual("{http://www.w3.org/2000/svg}svg", svg.Root!.Name.ToString());
+                Assert.AreEqual("0 0 144 96", (string?)svg.Root.Attribute("viewBox"));
+                var colors = svg.Descendants().Attributes().Where(attribute => attribute.Name.LocalName is "fill" or "stop-color").ToArray();
+                string palette = string.Join(";", colors.Select(attribute => attribute.Value));
+                if (previousPalette != null) Assert.AreNotEqual(previousPalette, palette, "Themes need distinct palettes.");
+                previousPalette = palette;
+                foreach (var color in colors) color.Remove();
+                if (geometry != null) Assert.IsTrue(XNode.DeepEquals(geometry, svg), "Both themes must keep the same artwork geometry.");
+                geometry = svg;
+            }
         }
 
         [TestMethod]
@@ -176,6 +216,40 @@ namespace VirtualPaper.ReleaseBuildData.Test {
             ReleaseBuildSanityTests.AssertDirExists(
                 Path.Combine(PluginsDir, "UI", "PLAYER_Web"),
                 "PLAYER_Web directory");
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        [DataRow("UI")]
+        [DataRow("PlayerWeb")]
+        [DataRow("ScrSaver")]
+        public void AtmosphereLayers_AreShippedForPreviewAndPlayback(string plugin) {
+            string folder = Path.Combine(PluginsDir, plugin, "PLAYER_Web");
+            foreach (string html in new[] { "default.html", "3d_depth_map.html" }) {
+                string contents = File.ReadAllText(Path.Combine(folder, html));
+                int owner = contents.IndexOf("src=\"js/atmosphere.js\"", StringComparison.Ordinal);
+                Assert.IsGreaterThanOrEqualTo(0, owner, $"{plugin}/{html}: atmosphere owner is missing");
+                foreach (string script in new[] { "fog.js", "light-shafts.js", "spectrum-premium.js", "spectrum.js" }) {
+                    string deployed = Path.Combine(folder, "js", "effects", script);
+                    Assert.IsTrue(File.Exists(deployed), $"Missing deployed effect: {deployed}");
+                    Assert.IsGreaterThan(0L, new FileInfo(deployed).Length);
+                    int definition = contents.IndexOf($"src=\"js/effects/{script}\"", StringComparison.Ordinal);
+                    Assert.IsTrue(definition >= 0 && definition < owner, $"{plugin}/{html}: {script} must load before its owner");
+                }
+            }
+        }
+
+        [TestMethod]
+        [TestCategory("ReleaseBuild")]
+        public void ScreenSaver_UsesTheSamePlaybackResources() {
+            string player = Path.Combine(PluginsDir, "PlayerWeb", "PLAYER_Web");
+            string saver = Path.Combine(PluginsDir, "ScrSaver", "PLAYER_Web");
+            foreach (string source in Directory.EnumerateFiles(player, "*", SearchOption.AllDirectories)) {
+                string relative = Path.GetRelativePath(player, source);
+                string deployed = Path.Combine(saver, relative);
+                Assert.IsTrue(File.Exists(deployed), $"Missing screen saver player resource: {relative}");
+                CollectionAssert.AreEqual(File.ReadAllBytes(source), File.ReadAllBytes(deployed), $"Stale screen saver player resource: {relative}");
+            }
         }
 
         // ── Shader 资源 ───────────────────────────────────────────────────────

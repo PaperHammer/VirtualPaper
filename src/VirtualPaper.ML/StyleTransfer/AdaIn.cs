@@ -60,6 +60,7 @@ namespace VirtualPaper.ML.StyleTransfer {
             CancellationToken ct = default) {
 
             ct.ThrowIfCancellationRequested();
+            if (!float.IsFinite(alpha) || alpha is < 0 or > 1) throw new ArgumentOutOfRangeException(nameof(alpha));
             var session = _session ?? throw new InvalidOperationException("ONNX Session is not initialized.");
             return session.Execute(() => RunAndSaveCore(contentImagePath, styleImagePath,
                 outputFilePath, alpha, contentSize, styleSize, ct), ct);

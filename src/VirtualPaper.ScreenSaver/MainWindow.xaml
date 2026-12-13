@@ -4,6 +4,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:VirtualPaper.ScreenSaver"
+        xmlns:views="clr-namespace:VirtualPaper.ScreenSaver.Views"
         xmlns:rxnav="https://github.com/reactivemarbles/CrissCross"
         Width="800"
         Height="450"
@@ -11,17 +12,20 @@
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
+        AutomationProperties.AutomationId="ScreenSaver.Window"
         Topmost="True"
-        WindowState="Maximized"
+        Background="Black"
+        WindowStartupLocation="Manual"
         Closing="Window_Closing">
 
     <Grid>
         <rxnav:WebView2Wpf 
             x:Name="Webview2"
             AutoDispose="True">
-            <Canvas
-                x:Name="canvas"
-                Background="Transparent"/>
+            <Grid IsHitTestVisible="False">
+                <Canvas x:Name="canvas" Background="Transparent" ClipToBounds="True"/>
+                <views:ScreenSaverOverlayView x:Name="OverlayView"/>
+            </Grid>
         </rxnav:WebView2Wpf>
     </Grid>
 </Window>

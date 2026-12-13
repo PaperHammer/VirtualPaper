@@ -2,7 +2,7 @@ namespace VirtualPaper.ML.Inference;
 
 public enum InferenceDevicePreference { CpuPreferred, GpuPreferred }
 
-/// <summary>每种模型独立保存本次 UI 会话的 GPU 可用性；不会修改用户保存的偏好。</summary>
+/// <summary>保存当前模型策略的 GPU 可用性；增强任务使用独立策略，不会修改用户保存的偏好。</summary>
 public sealed class InferenceDevicePolicy {
     public InferenceDevicePolicy(bool hardwareAccelerationEnabled = false,
         InferenceDevicePreference preference = InferenceDevicePreference.GpuPreferred)
@@ -20,7 +20,7 @@ public sealed class InferenceDevicePolicy {
         && Volatile.Read(ref _availability.Disabled) == 0;
     internal void DisableGpu() => Interlocked.Exchange(ref _availability.Disabled, 1);
 
-    // 每个任务固定自己的偏好，但同一模型的 GPU 故障记录仍在本次 UI 会话内共享。
+    // 同一策略的偏好变体共享故障记录；需要任务隔离时由模型提供者创建新策略
     public InferenceDevicePolicy WithPreference(InferenceDevicePreference preference) =>
         preference == Preference ? this : new(HardwareAccelerationEnabled, preference, _availability);
 
@@ -40,8 +40,9 @@ public sealed class InferenceDevicePolicy {
 
 /// <summary>深度模型实例虽短暂，失败记录仍按模型类型保留到本次 UI 退出。</summary>
 public sealed class InferenceDevicePolicies(bool hardwareAccelerationEnabled) {
-    // 超分的最小输入块也有 512×512，计算较重；其余两条当前流程优先避免 GPU 冷启动成本。
+    // 超分和插帧计算较重；深度与风格当前优先避免 GPU 冷启动成本。
     public InferenceDevicePolicy SuperResolution { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.GpuPreferred);
+    public InferenceDevicePolicy FrameInterpolation { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.GpuPreferred);
     public InferenceDevicePolicy StyleTransfer { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.CpuPreferred);
     public InferenceDevicePolicy DepthEstimate { get; } = new(hardwareAccelerationEnabled, InferenceDevicePreference.CpuPreferred);
 }

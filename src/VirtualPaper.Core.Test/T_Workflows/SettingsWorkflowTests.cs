@@ -195,6 +195,37 @@ public class SettingsWorkflowTests {
         Assert.AreEqual(74, restarted.Settings.WallpaperWaitTime);
     }
 
+    [TestMethod]
+    public async Task WindowsWallpaperImportMarker_SurvivesStaleClientsAndVersionChanges() {
+        using var environment = new WorkflowEnvironment();
+        var token = TestContext.CancellationTokenSource.Token;
+        environment.StartSettingsServer();
+        using var client = new UserSettingsClient(environment.CreateChannel());
+        Assert.IsFalse(client.Settings.WindowsWallpapersImportAttempted);
+
+        var legacy = new Grpc_UserSettingsService.Grpc_UserSettingsServiceClient(environment.CreateChannel());
+        var stale = await legacy.GetSettingsAsync(new Empty(), cancellationToken: token);
+        client.Settings.WindowsWallpapersImportAttempted = true;
+        await client.SaveAsync<ISettings>().WaitAsync(token);
+        Assert.IsTrue(JsonNode.Parse(File.ReadAllText(Constants.CommonPaths.UserSettingsPath))!["WindowsWallpapersImportAttempted"]!.GetValue<bool>());
+
+        // 旧页面传回 false，以及旧客户端未传该字段，都不能让导入再次触发
+        foreach (bool omit in new[] { false, true }) {
+            if (omit) stale.ClearWindowsWallpapersImportAttempted();
+            await legacy.SetSettingsAsync(stale, cancellationToken: token);
+            await client.LoadAsync<ISettings>().WaitAsync(token);
+            Assert.IsTrue(client.Settings.WindowsWallpapersImportAttempted);
+        }
+
+        // 模拟升级前保存的版本；服务更新版本后仍须保留一次性标记
+        environment.Settings.Settings.AppVersion = "0.0.0.0";
+        environment.Settings.Save<ISettings>();
+        environment.StartSettingsServer();
+        using var restarted = new UserSettingsClient(environment.CreateChannel());
+        Assert.IsTrue(restarted.Settings.WindowsWallpapersImportAttempted);
+        Assert.AreNotEqual("0.0.0.0", restarted.Settings.AppVersion);
+    }
+
     private static void AssertPreferences(ISettings settings, bool animations) {
         Assert.AreEqual(animations, settings.NavigationAnimationsEnabled);
         Assert.AreEqual(animations, settings.RemindUnpreservedIntelligentResults);

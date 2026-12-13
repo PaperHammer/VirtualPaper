@@ -1,4 +1,5 @@
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.Players.Web;
 using VirtualPaper.Factories.Interfaces;
@@ -8,9 +9,11 @@ using VirtualPaper.Services.Interfaces;
 namespace VirtualPaper.Factories {
     public class WallpaperFactory : IWallpaperFactory {
         private readonly IUserSettingsService? _userSettings;
+        private readonly ISystemAudioSource? _systemAudio;
 
-        public WallpaperFactory(IUserSettingsService? userSettings = null) {
+        public WallpaperFactory(IUserSettingsService? userSettings = null, ISystemAudioSource? systemAudio = null) {
             _userSettings = userSettings;
+            _systemAudio = systemAudio;
         }
         public IWpPlayer CreatePlayer(IWpPlayerData data, IMonitor? monitor, bool isPreview = false) {
             switch (data.RType) {
@@ -18,7 +21,7 @@ namespace VirtualPaper.Factories {
                 case RuntimeType.RImage3D:
                 case RuntimeType.RVideo:
                 case RuntimeType.RWeb: {
-                        return new WpPlayerWeb(data, monitor, isPreview);
+                        return new WpPlayerWeb(data, monitor, isPreview, _systemAudio);
                     }
 
                     //case WallpaperType.web:

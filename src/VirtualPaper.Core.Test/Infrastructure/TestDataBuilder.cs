@@ -6,6 +6,7 @@ using System.Text;
 using System.Threading.Tasks;
 using Moq;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
 using VirtualPaper.Cores;
 using VirtualPaper.Models.Cores.Interfaces;
 
@@ -15,23 +16,23 @@ namespace VirtualPaper.Core.Test.Infrastructure {
     internal static class TestDataBuilder {
         /// <summary>
         /// 创建一个合法的 IWpPlayerData Mock。
-        /// 内部会生成一个临时文件作为 FilePath；该文件路径会被追加到 <paramref name="tempFilesToCleanup"/>，
-        /// 调用方应在 [TestCleanup] 中遍历并删除列表中的文件。
+        /// 每份数据使用独立目录，避免运行配置与其他测试或历史残留互相影响
+        /// 临时文件和目录会追加到 <paramref name="tempFilesToCleanup"/>，由 [TestCleanup] 统一清理
         /// </summary>
         public static Mock<IWpPlayerData> CreateValidPlayerData(
             List<string> tempFilesToCleanup,
             RuntimeType rtype = RuntimeType.RImage,
             string wpId = "wp_test_001") {
             var mock = new Mock<IWpPlayerData>();
-            var tempFile = CreateTempFile(tempFilesToCleanup);
+            string folder = CreateTempFolder(tempFilesToCleanup, Path.GetTempPath());
+            var tempFile = CreateTempFile(tempFilesToCleanup, folder);
             mock.Setup(d => d.WallpaperUid).Returns(wpId);
             mock.Setup(d => d.FilePath).Returns(tempFile);
-            mock.Setup(d => d.FolderPath).Returns(Path.GetTempPath());
+            mock.Setup(d => d.FolderPath).Returns(folder);
             mock.Setup(d => d.RType).Returns(rtype);
             mock.Setup(d => d.ThumbnailPath).Returns(string.Empty);
             mock.Setup(d => d.WpEffectFilePathUsing).Returns(string.Empty);
-            mock.Setup(d => d.Arrangement)
-                .Returns(WallpaperArrangement.Per);
+            mock.SetupProperty(d => d.Arrangement, WallpaperArrangement.Per);
             return mock;
         }
 
@@ -44,8 +45,7 @@ namespace VirtualPaper.Core.Test.Infrastructure {
             RuntimeType rtype = RuntimeType.RImage,
             string wpId = "wp_preview_001") {
             var mock = CreateValidPlayerData(tempFilesToCleanup, rtype, wpId);
-            string previewFolder = Path.Combine(Constants.CommonPaths.TempDir, wpId);
-            Directory.CreateDirectory(previewFolder);
+            string previewFolder = CreateTempFolder(tempFilesToCleanup, Constants.CommonPaths.TempDir);
             mock.Setup(d => d.FolderPath).Returns(previewFolder);
             var effectUsing    = CreateTempFile(tempFilesToCleanup, previewFolder);
             var effectTemplate = CreateTempFile(tempFilesToCleanup, previewFolder);
@@ -64,6 +64,9 @@ namespace VirtualPaper.Core.Test.Infrastructure {
             mock.Setup(p => p.Data).Returns(data);
             mock.Setup(p => p.Monitor).Returns(monitor);
             mock.Setup(p => p.IsExited).Returns(false);
+            mock.Setup(p => p.CanUpdate(It.IsAny<IWpPlayerData>()))
+                .Returns((IWpPlayerData next) => !mock.Object.IsExited && PlayerWebRuntime.CanReuse(mock.Object.Data.RType, next.RType));
+            mock.Setup(p => p.UpdateAsync(It.IsAny<IWpPlayerData>(), It.IsAny<CancellationToken>())).ReturnsAsync(true);
             mock.Setup(p => p.ProcWindowHandle).Returns(new nint(0xABCD));
             mock.Setup(p => p.ShowAsync(It.IsAny<CancellationToken>()))
                 .ReturnsAsync(startSuccess);
@@ -82,14 +85,25 @@ namespace VirtualPaper.Core.Test.Infrastructure {
         }
 
         /// <summary>
-        /// 清理由 <see cref="CreateValidPlayerData"/> 创建的临时文件。
-        /// 请在 [TestCleanup] 中调用，传入同一个 list 实例。
+        /// 清理由 <see cref="CreateValidPlayerData"/> 创建的临时文件和目录
+        /// 请在 [TestCleanup] 中调用，传入同一个 list 实例
         /// </summary>
         public static void CleanupTempFiles(List<string> tempFilesToCleanup) {
             foreach (var path in tempFilesToCleanup) {
-                try { File.Delete(path); } catch { /* 清理失败不影响测试结果 */ }
+                try {
+                    if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+                    else File.Delete(path);
+                }
+                catch { /* 清理失败不影响测试结果 */ }
             }
             tempFilesToCleanup.Clear();
+        }
+
+        private static string CreateTempFolder(List<string> tempFilesToCleanup, string root) {
+            string folder = Path.Combine(root, "vp-core-tests-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            tempFilesToCleanup.Add(folder);
+            return folder;
         }
 
         private static string CreateTempFile(List<string> tempFilesToCleanup, string? folder = null) {

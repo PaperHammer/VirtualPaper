@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 
 namespace VirtualPaper.Models.Cores.Interfaces {
     public interface ISettings {
@@ -18,10 +20,13 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         bool IsUpdated { get; set; }
         bool IsAutoStart { get; set; }
         bool IsFirstRun { get; set; }
+        /// <summary>已自动触发过 Windows 自带壁纸导入，取消或升级后也不再触发</summary>
+        bool WindowsWallpapersImportAttempted { get; set; }
         bool NavigationAnimationsEnabled { get; set; }
         bool UiHardwareAccelerationEnabled { get; set; }
         bool RemindUnpreservedIntelligentResults { get; set; }
         int AiUseNoticeVersion { get; set; }
+        bool SystemAudioCaptureEnabled { get; set; }
         #endregion
 
         #region dirs
@@ -45,6 +50,11 @@ namespace VirtualPaper.Models.Cores.Interfaces {
         WallpaperScaler WallpaperScaling { get; set; }
 
         /// <summary>
+        /// 壁纸切换效果
+        /// </summary>
+        WallpaperTransitionOptions WallpaperTransition { get; set; }
+
+        /// <summary>
         /// 加载延时
         /// </summary>
         int WallpaperWaitTime { get; set; }
@@ -65,6 +75,9 @@ namespace VirtualPaper.Models.Cores.Interfaces {
 
         #region screen saver
         bool IsScreenSaverOn { get; set; }
+        ScreenSaverSourceOptions ScreenSaverSource { get; set; }
+        ScreenSaverDisplayOptions ScreenSaverDisplay { get; set; }
+        ScreenSaverOverlayOptions ScreenSaverOverlay { get; set; }
         bool IsRunningLock { get; set; }
         int WaitingTime { get; set; }
         ScrEffect ScreenSaverEffect { get; set; }

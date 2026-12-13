@@ -19,6 +19,12 @@ or change the independent licenses of separately distributed media or components
 
 SELECTED COMPONENTS
 
+NAudio — Mark Heath and contributors
+Packages: NAudio.Wasapi 2.2.1, NAudio.Core 2.2.1
+Source: https://github.com/naudio/NAudio/tree/v2.2.1
+License: MIT. Original: licenses/NAudio.LICENSE.txt
+Used for consent-controlled local playback audio capture and analysis.
+
 Microsoft ONNX Runtime / DirectML — Microsoft and contributors
 Package: Microsoft.ML.OnnxRuntime.DirectML 1.20.0
 Source: https://github.com/microsoft/onnxruntime
@@ -31,6 +37,24 @@ Source: https://github.com/shimat/opencvsharp
 OpenCvSharp original: licenses/OpenCvSharp.LICENSE.txt
 Native OpenCV binaries and their embedded dependencies must also retain their
 own required notices; the wrapper's license is not a substitute for those terms.
+
+FFmpeg — the FFmpeg developers and contributors
+Version: 9.1, custom x64 FFmpeg/FFprobe decoding, container-copy and hardware/software encoding build; GPL 3 or later.
+Source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+Originals: licenses/FFmpeg.GPL-3.0.txt and licenses/FFmpeg.LGPL-2.1.txt
+Build recipe: resources/ffmpeg/build.json and .github/scripts/Build-Ffmpeg.ps1
+in the VirtualPaper source repository. The bundled Tools/FFmpeg/build.json
+records each source URL/checksum, compiler, configure flags and both executable checksums.
+The build includes x264 and x265 under GPL and enables no nonfree components.
+AI inference remains in the application. NVIDIA header notices are retained below.
+
+x264 — VideoLAN and contributors
+Pinned source: https://github.com/mirror/x264/tree/c24e06c2e184345ceb33eb20a15d1024d9fd3497
+License: GPL 2 or later. Original: licenses/x264.GPL-2.0.txt.
+
+x265 4.2 — MulticoreWare, Inc. and contributors
+Source: https://download.videolan.org/videolan/x265/x265_4.2.tar.gz
+License: GPL 2 or later. Original: licenses/x265.GPL-2.0.txt.
 
 Monaco Editor — Microsoft and contributors
 Version: 0.55.1
@@ -94,6 +118,18 @@ The supplied export script loads RealESRGAN_x4plus.pth into BasicSR's RRDBNet
 BasicSR source: https://github.com/XPixelGroup/BasicSR
 Bundled artifact: realesrgan_x4plus_dynamic.onnx
 
+Real-ESRGAN general x4v3 (video Fast processing)
+Source weights: https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+Upstream license: licenses/Real-ESRGAN.LICENSE.txt (BSD-3-Clause).
+SRVGGNetCompact, 64 features, 32 body convolutions, PReLU, native 4x output.
+Conversion: resources/tools/Export-RealEsrganFast.py, FP32, ONNX opset 14,
+dynamic batch and spatial dimensions; no additional Python runtime is shipped.
+Checkpoint SHA-256: 8DC7EDB9AC80CCDC30C3A5DCA6616509367F05FBC184AD95B731F05BECE96292
+Bundled artifact: realesr-general-x4v3.onnx (4,866,446 bytes).
+ONNX SHA-256: 2186519CEDA666E35FD96DFC574C369BE482618C35090A9023E528A658571352
+The Fast option prioritizes processing time; it has gentler deblur/denoise
+capacity than the existing Quality model. Quality remains the default.
+
 BUILT-IN WALLPAPERS
 
 vp-santa-rosa-waves — original creator: Blervis.
@@ -120,3 +156,18 @@ vp-luminous-flow — original Canvas animation code by VirtualPaper, GPLv3.
 Its individual notice distinguishes animation code from separately licensed media.
 
 See licenses/wallpapers/<folder>/NOTICE.txt for each item's original statements.
+
+RIFE v4.25 (local frame-interpolation model) — hzwer (Zhewei Huang)
+Copyright (c) 2021 hzwer. License: MIT.
+Upstream: https://github.com/hzwer/Practical-RIFE
+ONNX conversion: AmusementClub/vs-mlrt.
+Bundled model: Plugins/ML/FrameInterpolation/ai_models/rife_v4.25.onnx.
+ONNX source: https://huggingface.co/kortique/photoview-ai-models/resolve/db2b050bcecf5c9b9398b92dd4fba38f573c9ae6/permissive/rife_v4.25.onnx
+SHA-256: 084f56a0c1e49f404d7a0a171b62a5d49078efdb02fea14d969069e604c60fe9.
+Original license: licenses/RIFE.MIT.txt.
+
+NVIDIA codec headers — NVIDIA Corporation and individual header contributors
+Source: https://github.com/FFmpeg/nv-codec-headers/tree/n13.0.19.0
+Original header copyright/license notices: licenses/NV-CODEC-LICENSE.txt,
+also beside the prebuilt FFmpeg executable. The application uses the user's
+installed GPU driver; it does not redistribute a CUDA toolkit or NVIDIA driver.

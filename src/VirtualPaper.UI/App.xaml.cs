@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml;
 using VirtualPaper.AppSettingsPanel.ViewModels;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -24,9 +25,12 @@ using VirtualPaper.IntelligentPanel.Services;
 using VirtualPaper.ML.DepthEstimate;
 using VirtualPaper.ML.DepthEstimate.Interfaces;
 using VirtualPaper.ML.Inference;
+using VirtualPaper.ML.FrameInterpolation;
+using VirtualPaper.ML.FrameInterpolation.Interfaces;
 using VirtualPaper.ML.StyleTransfer;
 using VirtualPaper.ML.StyleTransfer.Interfaces;
 using VirtualPaper.ML.SuperResolution;
+using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.Models.AppUpdate;
 using VirtualPaper.UIComponent.Converters;
@@ -114,10 +118,18 @@ namespace VirtualPaper.UI {
                 .AddTransient<OtherSettingViewModel>()
                 .AddTransient<PerformanceSettingViewModel>()
                 .AddTransient<SystemSettingViewModel>()
+                .AddTransient<PrivacySettingViewModel>()
+                .AddSingleton<AppSettingsPanel.Utils.IPrivacyStatusReader, AppSettingsPanel.Utils.PrivacyStatusReader>()
                 .AddSingleton<WpSettingsViewModel>()
                 .AddSingleton<ScreenSaverViewModel>()
+                .AddTransient<LockScreenViewModel>()
+                .AddSingleton<LockScreenRecentStore>()
+                .AddSingleton<ILockScreenService, WindowsLockScreenService>()
                 .AddSingleton<LibraryContentsViewModel>()
                 .AddSingleton<StyleTranferViewModel>()
+                .AddSingleton(services => new VideoEnhancementPipeline(
+                    services.GetRequiredService<UiHardwareAccelerationPolicy>().IsEnabled))
+                .AddSingleton<IMediaEnhancementService, MediaEnhancementService>()
                 .AddSingleton<SuperResolutionViewModel>()
                 .AddSingleton<IIntelligentTaskDialogs, IntelligentTaskDialogs>()
                 .AddSingleton<IAiUseNoticeService, AppSettingsPanel.Utils.AiUseNoticeService>()
@@ -135,6 +147,8 @@ namespace VirtualPaper.UI {
 
                 .AddSingleton<IWallpaperIndexService, WallpaperIndexService>()
                 .AddSingleton<IUserSettingsClient, UserSettingsClient>()
+                .AddSingleton<ISystemAudioClient, SystemAudioClient>()
+                .AddSingleton<ISystemAudioSource>(services => services.GetRequiredService<ISystemAudioClient>())
                 .AddSingleton(services => new UiHardwareAccelerationPolicy(
                     services.GetRequiredService<IUserSettingsClient>().Settings.UiHardwareAccelerationEnabled))
                 .AddSingleton(services => new InferenceDevicePolicies(
@@ -160,8 +174,12 @@ namespace VirtualPaper.UI {
                     services.GetRequiredService<InferenceDevicePolicies>().DepthEstimate))
                 .AddSingleton<IStyleTransfer>(services => new AdaIn(
                     services.GetRequiredService<InferenceDevicePolicies>().StyleTransfer))
-                .AddSingleton<IInferenceModelProvider<ISuperResolution>>(services => new InferenceModelPool<ISuperResolution>(
+                .AddSingleton<IInferenceModelProvider<ISuperResolutionModel>>(services => new InferenceModelProvider<ISuperResolutionModel>(
                     services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy)))
+                .AddKeyedSingleton<IInferenceModelProvider<ISuperResolutionModel>>(EnhancementQuality.Fast, (services, _) => new InferenceModelProvider<ISuperResolutionModel>(
+                    services.GetRequiredService<InferenceDevicePolicies>().SuperResolution, policy => new Realesrgan(policy, VirtualPaper.ML.SuperResolution.Utils.Fields.FastModelName)))
+                .AddSingleton<IInferenceModelProvider<IFrameInterpolator>>(services => new InferenceModelProvider<IFrameInterpolator>(
+                    services.GetRequiredService<InferenceDevicePolicies>().FrameInterpolation, policy => new Rife(policy)))
 
                 .AddTransient<Workloads.Creation.StaticImg.MainPage>()
                 .AddTransient<Workloads.Creation.WebBackdrop.MainPage>()
@@ -221,11 +239,11 @@ namespace VirtualPaper.UI {
                 File.Delete(noticePath);
 
                 if (notice != null && !string.IsNullOrEmpty(notice.MessageKey)) {
-                    VirtualPaper.UIComponent.Utils.GlobalMessageUtil.ShowError(
+                    VirtualPaper.UIComponent.Utils.GlobalMessageUtil.ShowErrorWithDetails(
                         notice.MessageKey,
+                        notice.ExceptionMessage,
                         isNeedLocalizer: true,
-                        key: "UpdateFailedNotice",
-                        extraMsg: string.IsNullOrEmpty(notice.ExceptionMessage) ? null : notice.ExceptionMessage);
+                        key: "UpdateFailedNotice");
                 }
             }
             catch (Exception ex) {

@@ -120,7 +120,7 @@ internal static class ScreenFitTests {
             var item = ApplicationUi.Find(list, data.WallpaperUid, visible: true);
             Check(item.Current.Name == (string.IsNullOrWhiteSpace(data.Title) ? Path.GetFileName(data.FilePath) : data.Title),
                 "Screen fit library picker did not show the wallpaper name");
-            ApplicationUi.ClickPointerElement(ownerWindow, item);
+            ApplicationUi.InvokeItem(ownerWindow, item);
             ApplicationUi.WaitUntilGone(root, "ScreenFit.Source.List");
             ApplicationUi.Find(root, "ScreenFit.Plan", visible: true);
             ApplicationUi.SelectComboIndex(ApplicationUi.Find(root, "ScreenFit.Mode"), 0, 2);

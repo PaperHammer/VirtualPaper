@@ -3,6 +3,7 @@ using VirtualPaper.Core.Test.Infrastructure;
 using VirtualPaper.Cores;
 using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Services.Interfaces;
@@ -27,7 +28,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var desktop = MockFactory.CreateDesktopService();
             var jobService = new Mock<IJobService>();
 
-            _sut = new WallpaperControl(
+            _sut = new WallpaperControl(MockFactory.CreatePlayModeFactory(),
                 _settings.Object, _monitorMgr.Object,
                 _factory.Object, desktop.Object, jobService.Object);
         }
@@ -104,7 +105,7 @@ namespace VirtualPaper.Core.Test.T_WallpaperControl {
             var player = TestDataBuilder.CreateWpPlayer(data, monitor);
             _factory.Setup(f => f.CreatePlayer(It.IsAny<IWpPlayerData>(), monitor, false))
                     .Returns(player.Object);
-            await _sut.SetWallpaperAsync(data, monitor);
+            await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(data), monitor);
             return player;
         }
     }

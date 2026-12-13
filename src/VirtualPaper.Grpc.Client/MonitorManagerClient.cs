@@ -17,11 +17,13 @@ namespace VirtualPaper.Grpc.Client {
         public event EventHandler? MonitorPropertyUpdated;
 
         public ReadOnlyCollection<IMonitor> Monitors => _monitors.AsReadOnly();
-        public IMonitor PrimaryMonitor { get; private set; }
+        public IMonitor? PrimaryMonitor { get; private set; }
         public Rectangle VirtulScreenBounds { get; private set; }
 
-        public MonitorManagerClient() {
-            _client = new Grpc_MonitorManagerService.Grpc_MonitorManagerServiceClient(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName));
+        public MonitorManagerClient() : this(new NamedPipeChannel(".", Constants.CoreField.GrpcPipeServerName)) { }
+
+        internal MonitorManagerClient(NamedPipeChannel channel) {
+            _client = new Grpc_MonitorManagerService.Grpc_MonitorManagerServiceClient(channel);
 
             Task.Run(async () => {
                 _monitors.AddRange(await GetMonitorsAsync().ConfigureAwait(false));
@@ -31,8 +33,10 @@ namespace VirtualPaper.Grpc.Client {
 
             _ctsMonitorChanged = new CancellationTokenSource();
             _ctsMonitorPropertyChanged = new CancellationTokenSource();
-            _monitorChangedTask = Task.Run(() => SubscribeMonitorChangedStream(_ctsMonitorChanged.Token));
-            _monitorPropertyChangedTask = Task.Run(() => SubscribeMonitorPropertyChangedStream(_ctsMonitorPropertyChanged.Token));
+            var monitorChangedToken = _ctsMonitorChanged.Token;
+            var monitorPropertyChangedToken = _ctsMonitorPropertyChanged.Token;
+            _monitorChangedTask = Task.Run(() => SubscribeMonitorChangedStream(monitorChangedToken));
+            _monitorPropertyChangedTask = Task.Run(() => SubscribeMonitorPropertyChangedStream(monitorPropertyChangedToken));
         }
 
         private async Task<IEnumerable<IMonitor>> GetMonitorsAsync() {
@@ -78,8 +82,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeMonitorChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeMonitorChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeMonitorChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _monitorChangedLock.WaitAsync(token);
                     try {
                         var response = call.ResponseStream.Current;
@@ -107,8 +112,9 @@ namespace VirtualPaper.Grpc.Client {
 
         private async Task SubscribeMonitorPropertyChangedStream(CancellationToken token) {
             try {
-                using var call = _client.SubscribeMonitorPropertyChanged(new Empty(), cancellationToken: token);
-                while (await call.ResponseStream.MoveNext(token)) {
+                token.ThrowIfCancellationRequested();
+                using var call = _client.SubscribeMonitorPropertyChanged(new Empty());
+                while (await call.ResponseStream.ReadNextAsync(token)) {
                     await _monitorChangedLock.WaitAsync(token);
                     try {
                         var response = call.ResponseStream.Current;
@@ -144,23 +150,19 @@ namespace VirtualPaper.Grpc.Client {
                     try {
                         _ctsMonitorChanged?.Cancel();
                         _ctsMonitorPropertyChanged?.Cancel();
-
-                        _ = _monitorChangedTask?.ContinueWith(t => {
-                            if (t.Exception != null)
-                                ArcLog.GetLogger<MonitorManagerClient>().Error(t.Exception);
-                        }, TaskContinuationOptions.OnlyOnFaulted);
-
-                        _ = _monitorPropertyChangedTask?.ContinueWith(t => {
-                            if (t.Exception != null)
-                                ArcLog.GetLogger<MonitorManagerClient>().Error(t.Exception);
-                        }, TaskContinuationOptions.OnlyOnFaulted);
                     }
                     catch (AggregateException ex) { ArcLog.GetLogger<MonitorManagerClient>().Error("Task cancelled during Dispose", ex); }
                     catch (OperationCanceledException) { }
 
+                    // 两个订阅共用信号量，全部退出后再释放
+                    _ = Task.WhenAll(_monitorChangedTask, _monitorPropertyChangedTask).ContinueWith(t => {
+                        if (t.Exception != null)
+                            ArcLog.GetLogger<MonitorManagerClient>().Error(t.Exception);
+                        _monitorChangedLock.Dispose();
+                    }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
                     _ctsMonitorChanged?.Dispose();
                     _ctsMonitorPropertyChanged?.Dispose();
-                    _monitorChangedLock?.Dispose();
                 }
 
                 _isDisposed = true;

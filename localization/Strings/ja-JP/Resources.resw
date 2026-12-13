@@ -1402,7 +1402,7 @@
     <value>スタイル</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>ライブラリに追加</value>
+    <value>インポート</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>結果</value>
@@ -1452,8 +1452,11 @@
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>出力解像度： </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>解像度は十分でも画質が低い画像には「画質を復元」、解像度が低い画像には「超解像」を使用します。</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>画質を復元：解像度が十分な素材向け。</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>超解像：解像度が低い素材向け。</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>ファイルが破損している可能性があり、使用できません。</value>
@@ -1757,13 +1760,10 @@
   <data name="WebBackdrop_Spaces8" xml:space="preserve"><value>スペース：8</value></data>
   <data name="WebBackdrop_CursorPosition" xml:space="preserve"><value>行 {0}、列 {1}</value></data>
   <data name="WebBackdrop_CursorPositionSelected" xml:space="preserve"><value>行 {0}、列 {1}（{2}{3} 選択中）</value></data>
-  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>ファイルを開けませんでした：{0}
-破損しているか、読み取りできない可能性があります。
-{1}</value></data>
+  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>ファイルを開けません：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_CannotSaveLoadFailed" xml:space="preserve"><value>ファイルを保存できません：{0}
 読み込みに失敗し、破損している可能性があります。閉じてから開き直してください。</value></data>
-  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>ファイルを保存できませんでした：{0}
-{1}</value></data>
+  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>ファイルを保存できません：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_FailedSaveAll" xml:space="preserve"><value>一部のファイルを保存できませんでした。エラーを確認して再試行してください。</value></data>
   <data name="WebBackdrop_ProjectFolderNotFound" xml:space="preserve"><value>プロジェクトフォルダーが見つかりません。プロジェクト設定を確認してください。</value></data>
   <data name="WebBackdrop_FileConflictMessage" xml:space="preserve"><value>未保存の変更があるファイル「{0}」がディスク上で変更されました。
@@ -1772,9 +1772,7 @@
   <data name="WebBackdrop_FileConflictTitle" xml:space="preserve"><value>ファイルの競合</value></data>
   <data name="WebBackdrop_ReloadFromDisk" xml:space="preserve"><value>ディスクから再読み込み</value></data>
   <data name="WebBackdrop_KeepMyChanges" xml:space="preserve"><value>編集中の変更を保持</value></data>
-  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>ファイルを再読み込みできませんでした：{0}
-破損しているか、読み取りできない可能性があります。
-{1}</value></data>
+  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>ファイルを再読み込みできません：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_ImportSaveFailed" xml:space="preserve"><value>プロジェクトを保存できないため、インポートを中止しました。</value></data>
   <data name="WebBackdrop_ExportSaveFailed" xml:space="preserve"><value>プロジェクトを保存できないため、エクスポートを中止しました。</value></data>
   <data name="WebBackdrop_LibraryUnavailable" xml:space="preserve"><value>壁紙ライブラリパネルを利用できません。</value></data>
@@ -1939,8 +1937,7 @@
   <data name="Settings_General_IntelligentResultReminder" xml:space="preserve"><value>未保存の AI 処理結果</value></data>
   <data name="Settings_General_IntelligentResultReminder_Description" xml:space="preserve"><value>未エクスポートかつライブラリ未追加の結果がある場合、閉じる前に通知します。未完了のタスクは常に確認します。</value></data>
   <data name="Settings_General_IntelligentResultReminder_AutomationName" xml:space="preserve"><value>未保存の AI 結果を通知</value></data>
-  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>プロジェクトのコピーを保存できませんでした。現在のプロジェクトの外にある空のフォルダーを選択してください。元のファイルは変更されていません。
-{0}</value></data>
+  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>プロジェクトのコピーを保存できません。現在のプロジェクトの外にある空のフォルダーを選択してください。&#x0A;{0}</value></data>
   <data name="WpLib_Favorites" xml:space="preserve"><value>お気に入りのみ</value></data>
   <data name="WpLib_OrganizeLabel" xml:space="preserve"><value>お気に入りとタグ</value></data>
   <data name="WpLib_FinishSelection" xml:space="preserve"><value>完了</value></data>
@@ -1979,7 +1976,7 @@
   <data name="WpLib_Empty" xml:space="preserve"><value>ライブラリは空です。壁紙を追加して始めましょう。</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>効果プリセット</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>ライブラリのその他の操作</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>効果プリセット…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>効果プリセット</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>保存するとプリセットを記録します。壁紙への適用は、壁紙の効果パネルから行います。</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>プリセット</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>変更を残すには保存してください。別のプリセットへの切り替えや終了で変更は失われます。</value></data>
@@ -2201,4 +2198,330 @@ https://github.com/PaperHammer/VirtualPaper/releases</value></data>
   <data name="Messages_BatchSummary" xml:space="preserve"><value>この操作には {0} 件の通知があります。詳細をご確認ください。</value></data>
   <data name="WpLib_ImportCompletedSummary" xml:space="preserve"><value>壁紙を {0} 件インポートしました。</value></data>
   <data name="WpLib_ImportCanceledSummary" xml:space="preserve"><value>インポートをキャンセルしました。インポートした壁紙: {0} 件。</value></data>
+  <data name="UserError_Unexpected" xml:space="preserve"><value>操作を完了できませんでした。もう一度お試しください。問題が続く場合は Virtual Paper を再起動してください。</value></data>
+  <data name="UserError_NotFound" xml:space="preserve"><value>ファイルまたはフォルダーが見つかりません。移動または削除された可能性があります。選択し直してください。</value></data>
+  <data name="UserError_AccessDenied" xml:space="preserve"><value>この場所にアクセスできません。アクセス権限を確認するか、別のフォルダーを選択してください。</value></data>
+  <data name="UserError_FileBusy" xml:space="preserve"><value>ファイルは使用中です。他のアプリで閉じてから、もう一度お試しください。</value></data>
+  <data name="UserError_StorageFull" xml:space="preserve"><value>空き容量が不足しています。空き容量を増やすか、別のドライブを選択してから、もう一度お試しください。</value></data>
+  <data name="UserError_InvalidData" xml:space="preserve"><value>ファイルが破損しているか、対応していない形式です。別のファイルを選択するか、保存済みのコピーを復元してください。</value></data>
+  <data name="UserError_PathTooLong" xml:space="preserve"><value>ファイルのパスが長すぎます。短いパスの場所に移動してから、もう一度お試しください。</value></data>
+  <data name="UserError_FileAccess" xml:space="preserve"><value>ファイルにアクセスできません。保存場所が利用可能か確認してから、もう一度お試しください。</value></data>
+  <data name="UserError_Network" xml:space="preserve"><value>接続できません。ネットワーク接続を確認してから、もう一度お試しください。</value></data>
+  <data name="UserError_Timeout" xml:space="preserve"><value>操作がタイムアウトしました。もう一度お試しください。</value></data>
+  <data name="UserError_Canceled" xml:space="preserve"><value>操作はキャンセルされました。</value></data>
+  <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>デスクトップに壁紙を表示できません。エクスプローラーまたはパソコンを再起動してから、もう一度お試しください。</value></data>
+  <data name="UserError_DisplayMissing" xml:space="preserve"><value>選択したディスプレイが接続されていません。再接続するか、別のディスプレイを選択してください。</value></data>
+  <data name="UserError_ComponentMissing" xml:space="preserve"><value>壁紙の再生に必要なコンポーネントがありません。Virtual Paper を再インストールしてから、もう一度お試しください。</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>壁紙ローテーション</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>グループ</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新しいグループ</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>グループを削除</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>グループを削除しますか？壁紙は残ります。</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>壁紙 {0} 件</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>一致する壁紙はありません</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>グループを作成して壁紙を追加。</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>ライブラリで利用できません</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>グループから削除</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上へ移動</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下へ移動</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>無効な壁紙はスキップします。グループから外してもファイルは残ります。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>おすすめ：同じ種類でまとめると切り替えがスムーズに。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>グループ名は重複せず、1～80文字で入力。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>グループを読み込めません。保存済みデータは変更されていません。開き直して再試行してください。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>グループを保存できません。編集内容はこの画面に残っています。保存先のアクセス権を確認して再試行してください。</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>有効</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>無効</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>追加</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>有効 {0} 件 · グループ内 {1} 件</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>この壁紙をローテーションに含める</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>一覧を更新できません。編集内容はこの画面に残っています。検索条件を変えて再試行してください。</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>壁紙を追加</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>ライブラリから壁紙を追加。</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>グループを管理</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>壁紙グループを選択</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>グループを読み込み中…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>切り替えを開始</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>前の壁紙</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>次の壁紙</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>切り替えを停止</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>壁紙の切り替え操作は現在利用できません。</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>保存していない変更を破棄して閉じますか？</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>破棄して閉じる</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>スライドショーを一時停止</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>スライドショーを再開</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>切り替え間隔</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>間隔の単位</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>分</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>時間</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>スライドショーの操作を完了できませんでした。もう一度お試しください。</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>次の壁紙を適用できなかったため、一時停止しました。</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>スライドショーは一時停止中</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>スライドショーを再生中</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>グループを選択してスライドショーを開始してください。</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>ランダム再生</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>再生ルールによりスライドショーを一時停止中</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>壁紙の切り替え効果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>対応する壁紙間の切り替え効果を設定します。次の切り替えから適用されます。</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>効果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>時間（秒）</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>動き方</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>なし</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>フェード</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>スライド</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>ズーム</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>開始と終了をなめらかに</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>一定速度</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>開始をなめらかに</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>終了をなめらかに</value>
+  </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>薄霧</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>光の筋</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>淡い霧</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>冷たい霧</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>朝の光</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>月明かり</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>スクリーンセーバーの内容</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>デスクトップの壁紙、ライブラリの壁紙、または壁紙グループを使用します。</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>デスクトップに合わせる</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>ライブラリの壁紙</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>壁紙グループ</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>壁紙を選択</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>表示画面</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>すべての画面</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>指定した画面</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>メイン画面</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>未接続の画面</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>画面 {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>他の画面は黒く表示します。選択した画面が切断された場合は、一時的にメイン画面を使用します。</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>プレビュー</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>現在のスクリーンセーバーを表示します。マウスを動かすかキーを押すと、ロックせずに終了します。</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>プレビューできません。選択した素材を確認するか、後でもう一度お試しください。</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>追加情報</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>プレビューと自動スクリーンセーバーの表示内容とスタイルを設定します。</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>時刻を表示</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>日付を表示</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>壁紙のタイトルを表示</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>時計・日付の位置</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>タイトルの位置</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>時刻の形式</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>日付の形式</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>システムの既定</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 時間制（15:09）</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 時間制（午後 3:09）</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>長い日付</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>短い日付</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>年－月－日</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>左下</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>右下</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>左上</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>右上</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>中央</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>文字サイズ</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>小</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>標準</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>ゆっくり移動</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>画面上でテキストを漂わせます。</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>星のきらめき</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>降雪</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>小雨</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>蛍</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔らかな光</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流れ星</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>ロック画面</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>ロック画面のプレビュー</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>更新</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>画像を選択</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF は静止画として表示されます。</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>壁紙ライブラリから選択</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>ファイルを参照</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>現在のロック画面をプレビューできません。Windows のロック画面設定で背景を確認または変更してください。</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows の背景ソース</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Virtual Paper で設定したロック画面の背景の使用をやめる場合や、Windows スポットライトまたはスライドショーを使う場合は、Windows のロック画面設定で背景を選択してください。</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>設定を開く</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>ロック画面の背景を変更できませんでした。JPG、PNG、BMP 画像を試すか、Windows のロック画面設定を確認してください。</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Windows のロック画面設定を開けませんでした。</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>システム設定でロック画面を変更した後は、プレビューを更新してください。</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>対応形式：</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用した画像</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>VirtualPaper で設定した画像がここに表示されます。</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>スタイル設定</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>スタイルの強さ</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>元の色を維持</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>強度: {0} · 元の色: {1} · GPU 補正: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>出力: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>画像または動画を選択</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>動画処理は現在、実験的な機能です。</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>この出力サイズは利用できません。倍率を下げるか、小さい素材を選択してください。</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>境界線をドラッグして元の素材と処理結果を比較します。</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>2つの動画を同期再生します。既定では処理後の音声を再生します。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>結果をプレビュー</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>動画出力は各辺 {0} ピクセル、合計約 {1:F1} メガピクセルまでです。倍率を下げるか、小さい素材を選択してください。</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>この形式、サイズ、フレームレートではエンコードできません。出力サイズまたはフレームレートを下げてください。6K/8K には MP4、MOV、MKV を使用してください。</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>出力フレームレート</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>元のまま</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>対応するすべてのファイル</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>画像</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>動画</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>倍率で指定</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>解像度で指定</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI フレーム補間</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>出力サイズ</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>CPU での高解像度動画の処理には時間がかかる場合があります。</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>再生</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>一時停止</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>処理後の音声</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>再生位置</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>比較を再生できません。結果を個別にプレビューしてください。</value>
+  </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>推定中 · 経過 {0}</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>残り約 {0} · 経過 {1}</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>所要時間: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}分{1}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}時間{1}分{2}秒</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>比較</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>処理設定</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>高品質</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>高速</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>高速モードは処理が速く、細部の補正は控えめです。</value>
+  </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>被写界深度</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>ぼかしの強さ</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>ピント位置</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>ピントの幅</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>ピントの合う範囲を鮮明に保ち、ほかの奥行きをぼかします。視差は不要です。</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 は背景、100 は手前にピントを合わせます。</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>値を小さくすると、鮮明な奥行きの範囲が狭くなります。調整中はピントの合わない領域だけが一時的に暗くなります。</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>プライバシーと権限</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>管理</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows の設定</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>説明を読む</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>位置情報</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>時刻連動の壁紙で日の出・日の入りを計算します。取得できない場合は既定の場所を使います。EXE 版のプレーヤー権限は Windows の設定で確認してください。</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>壁紙への入力</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>対話型の壁紙に渡す入力だけを設定します。アプリの実行中はスクリーンセーバー用のマウス・キーボード操作検出が常に有効です。「オフ」や「マウスのみ」でも影響しません。</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>マウス</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>マウスとキーボード</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>デスクトップ以外でもポインター移動を渡す</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>前面アプリの検出</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>再生ルールは前面のウィンドウやアプリを確認し、壁紙を一時停止・ミュートします。「パフォーマンス」で設定できます。</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>スタートアップ</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>サインイン時に Virtual Paper を起動します。EXE 版では起動項目の追加有無を表示します。有効かどうかは Windows の「スタートアップ アプリ」で確認してください。</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>ローカル AI 処理</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>画像はデバイス内で処理します。初回の AI タスクでは利用と権利の説明を確認します。Windows の権限とは異なります。</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>システム音声の取得</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>同意後、再生音声を端末内で解析し、音楽連動機能に利用します。マイクは使わず、元の音声も保存・送信しません。</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web 壁紙の権限</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web 壁紙はブラウザーを通じて追加の権限を求める場合があります。信頼できるコンテンツだけに許可してください。</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>許可済み</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>ユーザーが無効化</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Windows またはポリシーでブロック</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>未許可</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>このパッケージで未宣言</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>ポリシーで有効化</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>起動項目を追加済み・有効かは Windows で確認</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>起動項目は未追加</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Windows の設定で確認</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>状態を取得できません</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>再生ルールで管理</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>説明を確認済み</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>説明は未確認</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>内蔵機能では未使用</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>ブラウザーで管理</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows の設定を開けませんでした。手動で設定を開いて再試行してください。</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>取得を許可</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>取得をオフ</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>システム音声の取得を許可しますか？</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper はシステムが再生する音声のみを、端末内でリアルタイムに解析します。元の音声は保存・送信せず、マイクも使用しません。解析対象は現在の再生デバイスに出力される音声で、通話など私的な音声が含まれる場合があります。「プライバシーと権限」でオフにするまで、アプリの実行中と次回以降の起動時も取得が有効になります。</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>取得を開始中</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>システム音声を取得中</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>有効・音声なし</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>再生デバイスがありません</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>音楽に連動</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>「設定 - プライバシーと権限」でシステム音声の取得を許可してください。この壁紙の雰囲気エフェクトにのみ適用されます。</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>音声スペクトラム</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>バー · 細い</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>リング · 滑らか</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>表示位置</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>表示サイズ</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>表示色</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>感度</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>下</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>中央</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>上</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>アイスブルー</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>紫</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>暖色</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>白</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>寒色</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>ピンク</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>赤</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>レインボー</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>スペクトラムを有効化</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>表示スタイル</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>表示の強さ</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>システム音声の再生中に表示します。「プライバシーと権限」でシステム音声の取得を許可してください。</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>曲線</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>リング · シャープ</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>バー · 標準</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>オーロラリボン</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>軌道コア</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>スペクトル地形</value></data>
 </root>

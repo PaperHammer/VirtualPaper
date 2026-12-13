@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="VirtualPaper.IntelligentPanel.Views.Comp.TaskTimingText"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Loaded="OnLoaded" Unloaded="OnUnloaded" DataContextChanged="OnDataContextChanged"
+    Visibility="{Binding HasTiming, Converter={StaticResource VisibilityByValueConverter}}">
+    <TextBlock Text="{Binding TimingText}" FontSize="12" MaxWidth="240"
+        AutomationProperties.AutomationId="Intelligent.Task.Timing"
+        TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxLines="1" TextAlignment="Center"
+        ToolTipService.ToolTip="{Binding TimingText}"
+        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+</UserControl>

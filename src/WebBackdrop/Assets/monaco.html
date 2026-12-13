@@ -122,6 +122,8 @@
                 multiCursorModifier: 'alt',
             });
 
+            var defaultAriaLabel = editor.getOption(monaco.editor.EditorOption.ariaLabel);
+
             // Initialize saved version id right after editor creation.
             // Without this, postEditorState() would report isSaved=false until the
             // first setValue() call, which can incorrectly mark non-text files
@@ -494,6 +496,8 @@
                     window.contentUpdateVersion = updateVersion;
                 }
                 updateLargeFileOptions(value.length);
+                // Identify the active file to assistive tools, including after Save As.
+                editor.updateOptions({ ariaLabel: filePath || defaultAriaLabel });
 
                 // 以“模型归属（URI）”而不是“文本内容”决定是否切换模型：
                 // 内容相同的两个文件也必须切换到各自的模型，否则切文件后仍显示旧文件。

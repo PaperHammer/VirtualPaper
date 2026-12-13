@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Management;
 using System.Security.Cryptography;
 using System.Windows.Automation;
@@ -172,8 +173,7 @@ internal static class HardwareAccelerationTests {
                 var toggle = (TogglePattern)choice.GetCurrentPattern(TogglePattern.Pattern);
                 Check(toggle.Current.ToggleState == ToggleState.On, "GPU default was not restored before submitting the next task");
                 if (!task.UseGpu) toggle.Toggle();
-                ApplicationUi.Invoke(ApplicationUi.Find(root, prefix + "Source"));
-                NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, task.Input);
+                NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, ApplicationUi.Find(root, prefix + "Source"), task.Input);
                 if (task.Style) {
                     ApplicationUi.Invoke(ApplicationUi.Find(root, prefix + "Style"));
                     NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, inputs[3]);
@@ -188,7 +188,14 @@ internal static class HardwareAccelerationTests {
                 Check(status != LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Failed), "Real device-choice inference failed");
                 return status == LanguageUtil.GetI18n(Constants.I18n.Text_Task_Status_Completed);
             }), "Real task completes using its selected device", TimeSpan.FromMinutes(6));
-            string backend = await Task.Run(() => ApplicationUi.Find(Row(root, task.Input, task.Style), "Intelligent.Task.Backend").Current.Name);
+            string backend = await Task.Run(() => Row(root, task.Input, task.Style).Current.ItemStatus);
+            string parameters = await Task.Run(() => ApplicationUi.Find(Row(root, task.Input, task.Style), "Intelligent.Task.Parameters").Current.Name);
+            string enabled = LanguageUtil.GetI18n(task.UseGpu ? Constants.I18n.Text_On : Constants.I18n.Text_Off);
+            string expectedParameters = task.Style
+                ? string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Style_TaskParameters),
+                    1f.ToString("P0", CultureInfo.CurrentCulture), LanguageUtil.GetI18n(Constants.I18n.Text_Off), enabled)
+                : string.Format(CultureInfo.CurrentCulture, LanguageUtil.GetI18n(Constants.I18n.Intelligent_Enhance_TaskParameters), 192, 128, enabled);
+            Check(parameters == expectedParameters, "Task parameters do not match the submitted choices: " + parameters);
             var allowed = !task.UseGpu ? new[] { Constants.I18n.Intelligent_Backend_Cpu } : task.Style
                 ? new[] { Constants.I18n.Intelligent_Backend_Mixed, Constants.I18n.Intelligent_Backend_CpuFallback, Constants.I18n.Intelligent_Backend_MixedCpuFallback }
                 : new[] { Constants.I18n.Intelligent_Backend_Gpu, Constants.I18n.Intelligent_Backend_CpuFallback, Constants.I18n.Intelligent_Backend_MixedCpuFallback };
@@ -211,7 +218,7 @@ internal static class HardwareAccelerationTests {
                 catch (IOException) { return false; }
                 catch (FileFormatException) { return false; }
             }), "Actual result exported and preservation badge updated");
-            observations.Add(new { task.Style, task.UseGpu, Backend = backend,
+            observations.Add(new { task.Style, task.UseGpu, Backend = backend, Parameters = parameters,
                 GpuCompletedWithoutFallback = backend == LanguageUtil.GetI18n(Constants.I18n.Intelligent_Backend_Gpu)
                     || backend == LanguageUtil.GetI18n(Constants.I18n.Intelligent_Backend_Mixed),
                 CpuFallbackObserved = backend == LanguageUtil.GetI18n(Constants.I18n.Intelligent_Backend_CpuFallback)

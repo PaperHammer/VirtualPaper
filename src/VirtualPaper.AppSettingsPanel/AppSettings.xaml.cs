@@ -30,14 +30,26 @@ namespace VirtualPaper.AppSettingsPanel {
                 0 => typeof(GeneralSetting),
                 1 => typeof(PerformanceSetting),
                 2 => typeof(SystemSetting),
-                3 => typeof(OthersSetting),
+                3 => typeof(PrivacySetting),
+                4 => typeof(OthersSetting),
                 _ => throw new NotImplementedException(),
             };
+            if (ContentFrame.CurrentSourcePageType == pageType) return;
             var slideNavigationTransitionEffect = currentSelectedIndex - _previousSelectedIndex > 0 ? SlideNavigationTransitionEffect.FromRight : SlideNavigationTransitionEffect.FromLeft;
 
             ContentFrame.Navigate(pageType, Payload, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings, slideNavigationTransitionEffect));
 
             _previousSelectedIndex = currentSelectedIndex;
+        }
+
+        private void ContentFrame_Navigated(object sender, Microsoft.UI.Xaml.Navigation.NavigationEventArgs e) {
+            // 页面内的管理入口沿用此 Frame，标签选择同步到实际显示的设置页
+            int index = e.SourcePageType == typeof(GeneralSetting) ? 0
+                : e.SourcePageType == typeof(PerformanceSetting) ? 1
+                : e.SourcePageType == typeof(SystemSetting) ? 2
+                : e.SourcePageType == typeof(PrivacySetting) ? 3 : 4;
+            SelBar.SelectedItem = SelBar.Items[index];
+            _previousSelectedIndex = index;
         }
 
         private int _previousSelectedIndex = 0;

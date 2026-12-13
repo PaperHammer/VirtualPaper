@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using VirtualPaper.Common.Events;
+using VirtualPaper.Common.Runtime.Audio;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 
 namespace VirtualPaper.Common.Utils.IPC {
     [JsonSerializable(typeof(IpcMessage))]
@@ -31,6 +33,10 @@ namespace VirtualPaper.Common.Utils.IPC {
     [JsonDerivedType(typeof(VirtualPaperColorPicker), "vp_cpicker")]
     [JsonDerivedType(typeof(VirtualPaperButton), "vp_button")]
     [JsonDerivedType(typeof(VirtualPaperGeneralEffect), "vp_general_effect")]
+    [JsonDerivedType(typeof(VirtualPaperScreenSaverDisplaysCmd), "cmd_screensaver_displays")]
+    [JsonDerivedType(typeof(VirtualPaperAudioSubscription), "audio_subscription")]
+    [JsonDerivedType(typeof(VirtualPaperAudioState), "audio_state")]
+    [JsonDerivedType(typeof(VirtualPaperAudioAcknowledgement), "audio_ack")]
     public abstract class IpcMessage(MessageType type) {
         public MessageType Type { get; } = type;
     }
@@ -64,6 +70,26 @@ namespace VirtualPaper.Common.Utils.IPC {
         vp_chekbox,
         vp_general_effect,
         cmd_open_projects,
+        cmd_screensaver_displays,
+        audio_subscription,
+        audio_state,
+        audio_ack,
+    }
+
+    public sealed class VirtualPaperAudioSubscription() : IpcMessage(MessageType.audio_subscription) {
+        public string SubscriptionId { get; set; } = string.Empty;
+        public bool Enabled { get; set; }
+    }
+
+    public sealed class VirtualPaperAudioState() : IpcMessage(MessageType.audio_state) {
+        public string SubscriptionId { get; set; } = string.Empty;
+        public string RequestId { get; set; } = string.Empty;
+        public SystemAudioSnapshot State { get; set; } = new(false, SystemAudioCaptureStatus.Disabled);
+    }
+
+    public sealed class VirtualPaperAudioAcknowledgement() : IpcMessage(MessageType.audio_ack) {
+        public string SubscriptionId { get; set; } = string.Empty;
+        public string RequestId { get; set; } = string.Empty;
     }
 
     public enum ConsoleMessageType {
@@ -80,7 +106,14 @@ namespace VirtualPaper.Common.Utils.IPC {
     }
 
     [Serializable]
+    public sealed class VirtualPaperScreenSaverDisplaysCmd() : IpcMessage(MessageType.cmd_screensaver_displays) {
+        public ScreenSaverDisplayLayout Layout { get; set; } = new();
+    }
+
+    [Serializable]
     public class VirtualPaperUpdateCmd : IpcMessage {
+        public string? RequestId { get; set; }
+        public bool Cancel { get; set; }
         //public string FilePath { get; set; } = string.Empty;
         //public string RType { get; set; } = string.Empty;
         //public string WpEffectFilePathTemplate { get; set; } = string.Empty;
@@ -124,6 +157,7 @@ namespace VirtualPaper.Common.Utils.IPC {
 
     [Serializable]
     public class VirtualPaperMessageWallpaperLoaded : IpcMessage {
+        public string? RequestId { get; set; }
         public bool Success { get; set; }
         public VirtualPaperMessageWallpaperLoaded() : base(MessageType.msg_wploaded) { }
     }

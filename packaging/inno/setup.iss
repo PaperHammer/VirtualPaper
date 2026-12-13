@@ -62,6 +62,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; Name: "windowsstartup"; Description: "{cm:AutoStartProgram,{#MyAppName}}"
 
 #include "BuiltInWallpapers.iss"
+#include "UserDefaults.iss"
 
 [Files]
 Source: "..\..\src\VirtualPaper\bin\Release\net10.0-windows10.0.19041.0\*"; DestDir: "{app}"; Excludes: "*.pdb,*.xml,*.WebView2,*.WebView2\*,BuiltInWallpapers\*"; Flags: ignoreversion recursesubdirs createallsubdirs

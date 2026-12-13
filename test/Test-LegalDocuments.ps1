@@ -10,11 +10,13 @@ function Require([bool] $Condition, [string] $Message) { if (-not $Condition) { 
 $english = [IO.File]::ReadAllText((Join-Path $root "$($catalog.DefaultLanguage)/README.md"), $utf8)
 $date = [regex]::Match($english, '\d{4}-\d{2}-\d{2}').Value
 Require ($date.Length -eq 10) 'The policy update date is missing.'
+$version = [regex]::Match($english, '(?m)^Document version: (\d+\.\d+)\.').Groups[1].Value
+Require (-not [string]::IsNullOrWhiteSpace($version)) 'The policy document version is missing.'
 foreach ($language in $catalog.Languages) {
     $code = $language.Code
     $path = Join-Path $root "$code/README.md"
     $text = [IO.File]::ReadAllText($path, $utf8)
-    Require ($text.Contains($date) -and $text.Contains('1.0')) "Policy metadata is inconsistent: $code"
+    Require ($text.Contains($date) -and $text.Contains($version)) "Policy metadata is inconsistent: $code"
     Require ($code -eq $catalog.DefaultLanguage -or $text -cne $english) "Policy translation is an English copy: $code"
     $previous = -1
     foreach ($section in $sections) {

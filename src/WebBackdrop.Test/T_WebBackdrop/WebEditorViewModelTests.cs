@@ -51,6 +51,65 @@ public partial class WebEditorViewModelTests {
     }
 
     [TestMethod]
+    public async Task SaveAsCopy_ReopenAlongsideOriginal_KeepsSameNamedFilesAndEditsIsolated() {
+        string originalFolder = Directory.CreateDirectory(Path.Combine(_testRoot, "Original")).FullName;
+        string originalEntry = Path.Combine(originalFolder, "index.html");
+        File.WriteAllText(originalEntry, "original");
+        string originalManifest, copyManifest;
+        // 另存为将内存中的修改写入副本；关闭原会话后再同时重开两个工程
+        using (var original = new WebProjectSession(originalFolder)) {
+            originalManifest = original.DesignFileUtil.ProjectFilePath;
+            var editor = new WebEditorViewModel(original, new ArcPageContextKey(typeof(WebEditorViewModel)),
+                _userSettings.Object, _wallpaperControl.Object);
+            await editor.OpenFileAsync(originalEntry);
+            editor.ActiveFile!.Content = "unsaved copy";
+            editor.ActiveFile.SetSavedState(false);
+            copyManifest = WebProjectCopy.Copy(original.DesignFileUtil, Path.Combine(_testRoot, "Copy"),
+                [new(originalEntry, editor.ActiveFile.Content, editor.ActiveFile.EncodingText)]);
+            Assert.IsFalse(editor.ActiveFile.IsSaved);
+        }
+
+        using var reopenedCopy = new WebProjectSession(copyManifest);
+        using var reopenedOriginal = new WebProjectSession(originalManifest);
+        var copyEditor = new WebEditorViewModel(reopenedCopy, new ArcPageContextKey(typeof(WebEditorViewModel)),
+            _userSettings.Object, _wallpaperControl.Object);
+        var originalEditor = new WebEditorViewModel(reopenedOriginal, new ArcPageContextKey(typeof(WebEditorViewModel)),
+            _userSettings.Object, _wallpaperControl.Object);
+        string copyEntry = reopenedCopy.DesignFileUtil.EntryFilePath;
+        await copyEditor.OpenFileAsync(copyEntry);
+        await originalEditor.OpenFileAsync(originalEntry);
+        WebEditorFile copyFile = copyEditor.ActiveFile!;
+        WebEditorFile originalFile = originalEditor.ActiveFile!;
+
+        Assert.AreEqual(originalFile.FileName, copyFile.FileName);
+        Assert.AreNotSame(originalFile, copyFile);
+        Assert.AreEqual("original", originalFile.Content);
+        Assert.AreEqual("unsaved copy", copyFile.Content);
+        Assert.IsNull(copyEditor.GetOpenFile(originalEntry));
+        Assert.IsNull(originalEditor.GetOpenFile(copyEntry));
+        Assert.IsFalse(reopenedCopy.FileManager.ProjectSystem.OpenDocuments.IsOpen(originalEntry));
+        Assert.IsFalse(reopenedOriginal.FileManager.ProjectSystem.OpenDocuments.IsOpen(copyEntry));
+
+        copyFile.Content = "saved copy";
+        copyFile.SetSavedState(false);
+        originalFile.Content = "unsaved original";
+        originalFile.SetSavedState(false);
+        Assert.IsTrue(await copyEditor.SaveActiveFileAsync());
+        await originalEditor.OpenFileAsync(originalEntry);
+        await copyEditor.OpenFileAsync(copyEntry);
+
+        Assert.AreSame(originalFile, originalEditor.ActiveFile);
+        Assert.AreEqual("unsaved original", originalFile.Content);
+        Assert.IsFalse(originalFile.IsSaved);
+        Assert.AreSame(copyFile, copyEditor.ActiveFile);
+        Assert.IsTrue(copyFile.IsSaved);
+        Assert.AreEqual("original", File.ReadAllText(originalEntry));
+        Assert.AreEqual("saved copy", File.ReadAllText(copyEntry));
+        Assert.HasCount(1, originalEditor.CachedFiles);
+        Assert.HasCount(1, copyEditor.CachedFiles);
+    }
+
+    [TestMethod]
     public async Task SaveActiveFile_WritesSelectedEncodingAndMarksSaved() {
         string path = Path.Combine(_testRoot, "utf16.txt");
         File.WriteAllText(path, "old");
@@ -194,6 +253,79 @@ public partial class WebEditorViewModelTests {
 
         _userSettings.Verify(client => client.UpdateRecentUsedAsync("project.vpw"), Times.Once);
         _userSettings.Verify(client => client.UpdateRecentUsedAsync(string.Empty), Times.Never);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloseDeletedFiles_DirectoryClosesSavedDescendantsAndPreservesDirtyBuffers(bool activeSaved) {
+        _session.FileManager.Stop();
+        string folder = Directory.CreateDirectory(Path.Combine(_testRoot, "assets")).FullName;
+        Directory.CreateDirectory(Path.Combine(folder, "nested"));
+        string saved = Path.Combine(folder, "saved.css");
+        string nested = Path.Combine(folder, "nested/saved.js");
+        string dirty = Path.Combine(folder, "draft.js");
+        string unrelated = Path.Combine(Directory.CreateDirectory(folder + "-backup").FullName, "saved.css");
+        foreach (string path in new[] { saved, nested, dirty, unrelated }) {
+            File.WriteAllText(path, "original");
+            await _viewModel.OpenFileAsync(path);
+        }
+        var draft = _viewModel.GetOpenFile(dirty)!;
+        draft.Content = "unsaved user content";
+        draft.SetSavedState(false);
+        _viewModel.ActiveFile = activeSaved ? _viewModel.GetOpenFile(saved) : draft;
+        var evicted = new List<string>();
+        _viewModel.FileCacheEvicted += evicted.Add;
+        Directory.Delete(folder, recursive: true);
+
+        _viewModel.CloseDeletedFiles(folder.ToUpperInvariant());
+
+        CollectionAssert.AreEquivalent(new[] { dirty, unrelated }, _viewModel.CachedFiles.Select(file => file.FilePath).ToArray());
+        CollectionAssert.AreEquivalent(activeSaved ? new[] { nested } : new[] { saved, nested }, evicted);
+        Assert.AreSame(draft, _viewModel.GetOpenFile(dirty));
+        Assert.AreEqual("unsaved user content", draft.Content);
+        Assert.IsFalse(draft.IsSaved);
+        if (activeSaved) Assert.IsNull(_viewModel.ActiveFile);
+        else Assert.AreSame(draft, _viewModel.ActiveFile);
+        Assert.IsFalse(_session.FileManager.ProjectSystem.OpenDocuments.IsOpen(saved));
+        Assert.IsFalse(_session.FileManager.ProjectSystem.OpenDocuments.IsOpen(nested));
+        Assert.IsTrue(_session.FileManager.ProjectSystem.OpenDocuments.IsOpen(dirty));
+        Assert.IsTrue(_session.FileManager.ProjectSystem.OpenDocuments.IsOpen(unrelated));
+        Assert.AreEqual("original", File.ReadAllText(unrelated));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloseDeletedFiles_FileKeepsDirtyBufferAndDoesNotMatchSimilarNames(bool saved) {
+        _session.FileManager.Stop();
+        string path = Path.Combine(_testRoot, "source.js");
+        string other = path + ".backup";
+        foreach (string filePath in new[] { other, path }) {
+            File.WriteAllText(filePath, "original");
+            await _viewModel.OpenFileAsync(filePath);
+        }
+        var file = _viewModel.ActiveFile!;
+        if (!saved) { file.Content = "unsaved user content"; file.SetSavedState(false); }
+        var evicted = new List<string>();
+        _viewModel.FileCacheEvicted += evicted.Add;
+        File.Delete(path);
+
+        _viewModel.CloseDeletedFiles(path);
+
+        Assert.IsNotNull(_viewModel.GetOpenFile(other));
+        Assert.AreEqual("original", File.ReadAllText(other));
+        Assert.IsEmpty(evicted, "The active Monaco model is replaced by the existing selection flow.");
+        Assert.AreEqual(!saved, _session.FileManager.ProjectSystem.OpenDocuments.IsOpen(path));
+        if (saved) {
+            Assert.IsNull(_viewModel.GetOpenFile(path));
+            Assert.IsNull(_viewModel.ActiveFile);
+        }
+        else {
+            Assert.AreSame(file, _viewModel.GetOpenFile(path));
+            Assert.AreSame(file, _viewModel.ActiveFile);
+            Assert.AreEqual("unsaved user content", file.Content);
+        }
     }
 
     private string _testRoot = null!;

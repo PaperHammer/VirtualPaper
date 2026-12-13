@@ -2,21 +2,22 @@
 
 namespace VirtualPaper.ScreenSaver.Utils {
     internal class TaskManagerListener() {
-        public async void StartListening() {
-            await Task.Run(async () => {
-                while (true) {
+        public async Task RunAsync(CancellationToken token) {
+            try {
+                while (!token.IsCancellationRequested) {
                     if (IsTaskManagerActive()) {
                         App.ShutDown();
                         return;
                     }
 
-                    await Task.Delay(1000);
+                    await Task.Delay(1000, token);
                 }
-            });
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         }
 
         private bool IsTaskManagerActive() {
-            IntPtr hWnd = Native.FindWindow("TaskManagerWindow", null);
+            IntPtr hWnd = Native.FindWindow("TaskManagerWindow", null!);
             if (hWnd == IntPtr.Zero) {
                 return false;
             }

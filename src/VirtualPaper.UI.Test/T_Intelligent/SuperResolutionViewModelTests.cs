@@ -1,3 +1,5 @@
+using Moq;
+using VirtualPaper.ML.SuperResolution.Interfaces;
 using VirtualPaper.IntelligentPanel.Models;
 using VirtualPaper.IntelligentPanel.ViewModels;
 
@@ -11,7 +13,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
 
         [TestInitialize]
         public void Setup() {
-            _vm = new SuperResolutionViewModel();
+            _vm = new SuperResolutionViewModel(Mock.Of<IMediaEnhancementService>());
         }
 
         [TestCleanup]
@@ -71,6 +73,7 @@ namespace VirtualPaper.UI.Test.T_Intelligent {
             var item = _vm.Tasks[0];
             Assert.IsNotNull(item.RemoveCommand, "RemoveCommand should not be null");
             Assert.IsNotNull(item.PreviewCommand, "PreviewCommand should not be null");
+            Assert.IsNotNull(item.CompareCommand, "CompareCommand should not be null");
             Assert.IsNotNull(item.SaveCommand, "SaveCommand should not be null");
             Assert.IsNotNull(item.ImportCommand, "ImportCommand should not be null");
         }

@@ -1421,7 +1421,7 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
     <value>风格</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>入库</value>
+    <value>导入</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>结果</value>
@@ -1471,8 +1471,11 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>输出分辨率：</value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>画质修复适用于分辨率够但画质差的图片；超分放大适用于分辨率不足的图片</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>画质修复：适合分辨率足够的素材。</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>超分放大：适合分辨率不足的素材。</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>文件可能已经损坏，无法读取</value>
@@ -1776,7 +1779,7 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
   <data name="WebBackdrop_Spaces8" xml:space="preserve"><value>空格: 8</value></data>
   <data name="WebBackdrop_CursorPosition" xml:space="preserve"><value>行 {0}，列 {1}</value></data>
   <data name="WebBackdrop_CursorPositionSelected" xml:space="preserve"><value>行 {0}，列 {1}（已选择 {2}{3} 个字符）</value></data>
-  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>无法打开文件：{0}&#x0A;文件可能已损坏或无法读取。&#x0A;{1}</value></data>
+  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>无法打开文件：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_CannotSaveLoadFailed" xml:space="preserve"><value>无法保存文件：{0}&#x0A;文件加载失败且可能已损坏，请关闭后重新打开。</value></data>
   <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>无法保存文件：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_FailedSaveAll" xml:space="preserve"><value>无法保存所有文件，请检查错误后重试。</value></data>
@@ -1785,7 +1788,7 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
   <data name="WebBackdrop_FileConflictTitle" xml:space="preserve"><value>文件冲突</value></data>
   <data name="WebBackdrop_ReloadFromDisk" xml:space="preserve"><value>从磁盘重新加载</value></data>
   <data name="WebBackdrop_KeepMyChanges" xml:space="preserve"><value>保留我的更改</value></data>
-  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>无法重新加载文件：{0}&#x0A;文件可能已损坏或无法读取。&#x0A;{1}</value></data>
+  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>无法重新加载文件：{0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_ImportSaveFailed" xml:space="preserve"><value>无法保存项目文件，导入已中止。</value></data>
   <data name="WebBackdrop_ExportSaveFailed" xml:space="preserve"><value>无法保存项目文件，导出已中止。</value></data>
   <data name="WebBackdrop_LibraryUnavailable" xml:space="preserve"><value>壁纸库面板不可用。</value></data>
@@ -1947,7 +1950,7 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
   <data name="Settings_General_IntelligentResultReminder" xml:space="preserve"><value>智能任务未保存结果提醒</value></data>
   <data name="Settings_General_IntelligentResultReminder_Description" xml:space="preserve"><value>关闭时提醒尚未导出或入库的结果。未完成的任务始终需要确认。</value></data>
   <data name="Settings_General_IntelligentResultReminder_AutomationName" xml:space="preserve"><value>提醒未保存的智能任务结果</value></data>
-  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>无法另存项目。请选择当前项目之外的空文件夹，原项目文件未被修改。&#x0A;{0}</value></data>
+  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>无法另存项目副本。请选择当前项目之外的空文件夹。&#x0A;{0}</value></data>
   <data name="WpLib_Favorites" xml:space="preserve"><value>仅看收藏</value></data>
   <data name="WpLib_OrganizeLabel" xml:space="preserve"><value>收藏与标签</value></data>
   <data name="WpLib_FinishSelection" xml:space="preserve"><value>完成</value></data>
@@ -1986,7 +1989,7 @@ Scale-down：尺寸与 None 或 Contain 中的一中方式相同，取决于哪�
   <data name="WpLib_Empty" xml:space="preserve"><value>壁纸库还是空的，添加一些喜欢的壁纸吧。</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>效果预设</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>更多壁纸库操作</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>效果预设…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>效果预设</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>这里保存预设。在壁纸的效果设置中选择预设，即可应用到壁纸。</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>预设</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>点击“保存预设”保留修改；切换预设或关闭将丢弃尚未保存的内容。</value></data>
@@ -2208,4 +2211,330 @@ Windows 资源管理器在过去 30 秒内重新启动两次！这可能是 Virt
   <data name="Messages_BatchSummary" xml:space="preserve"><value>本次操作有 {0} 条提示，请查看详情。</value></data>
   <data name="WpLib_ImportCompletedSummary" xml:space="preserve"><value>本次已导入 {0} 项壁纸。</value></data>
   <data name="WpLib_ImportCanceledSummary" xml:space="preserve"><value>导入已取消，本次已导入 {0} 项壁纸。</value></data>
+  <data name="UserError_Unexpected" xml:space="preserve"><value>无法完成此操作。请重试；若问题持续出现，请重新启动 Virtual Paper。</value></data>
+  <data name="UserError_NotFound" xml:space="preserve"><value>找不到文件或文件夹，可能已被移动或删除。请重新选择。</value></data>
+  <data name="UserError_AccessDenied" xml:space="preserve"><value>无法访问此位置。请检查访问权限，或选择其他文件夹。</value></data>
+  <data name="UserError_FileBusy" xml:space="preserve"><value>文件正在使用中。请在其他应用中关闭该文件后重试。</value></data>
+  <data name="UserError_StorageFull" xml:space="preserve"><value>可用空间不足。请释放空间或选择其他磁盘后重试。</value></data>
+  <data name="UserError_InvalidData" xml:space="preserve"><value>文件已损坏或格式不受支持。请选择其他文件，或恢复已保存的副本。</value></data>
+  <data name="UserError_PathTooLong" xml:space="preserve"><value>文件路径过长。请将文件移至路径较短的位置后重试。</value></data>
+  <data name="UserError_FileAccess" xml:space="preserve"><value>无法访问文件。请确认文件所在位置可用后重试。</value></data>
+  <data name="UserError_Network" xml:space="preserve"><value>无法连接。请检查网络连接后重试。</value></data>
+  <data name="UserError_Timeout" xml:space="preserve"><value>操作超时，请重试。</value></data>
+  <data name="UserError_Canceled" xml:space="preserve"><value>操作已取消。</value></data>
+  <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>无法在桌面上显示壁纸。请重新启动 Windows 资源管理器或计算机后重试。</value></data>
+  <data name="UserError_DisplayMissing" xml:space="preserve"><value>所选显示器已断开连接。请重新连接，或选择其他显示器。</value></data>
+  <data name="UserError_ComponentMissing" xml:space="preserve"><value>缺少壁纸播放组件。请重新安装 Virtual Paper 后重试。</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>壁纸轮播</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>轮播组</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>新建轮播组</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>删除组</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>删除此组？壁纸仍会保留。</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} 项壁纸</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>没有匹配的壁纸</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>新建分组，添加壁纸。</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>壁纸在库中不可用</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>从组中移除</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>禁用的壁纸会跳过；移出分组不会删除文件。</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>建议同类壁纸成组，切换更流畅。</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>组名需唯一，长度为 1–80 个字符。</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>分组加载失败，已保存数据不受影响。请重新打开后重试。</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>分组保存失败，修改仍保留在此。请检查配置目录权限后重试。</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>添加</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>已启用 {0} 项 · 组内 {1} 项</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>让这张壁纸参与轮播</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>列表刷新失败，修改仍保留在此。请调整搜索条件后重试。</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>添加壁纸</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>从壁纸库添加壁纸。</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>管理分组</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>选择轮播组</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>正在加载轮播组…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>开始轮播</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>上一项壁纸</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>下一项壁纸</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>停止轮播</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>轮播控制暂不可用。</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>放弃尚未保存的更改并关闭？</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>放弃并关闭</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>暂停轮播</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>继续轮播</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>切换间隔</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>间隔单位</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>秒</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>分钟</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>小时</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>轮播操作未完成，请重试。</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>轮播已暂停：无法应用下一项壁纸。</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>轮播已暂停</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>正在轮播</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>选择分组并开始轮播。</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>随机播放</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>轮播已按播放规则暂停</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>壁纸切换效果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>自定义兼容壁纸之间的过渡，下次切换时生效。</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>效果</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>时长（秒）</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>变化节奏</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>无</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>淡入淡出</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>滑动</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>缩放</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>平缓开始与结束</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>匀速</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>平缓开始</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>平缓结束</value>
+  </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>薄雾</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>光束</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>轻雾</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>冷雾</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>晨光</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>月光</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>屏保内容</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>选择当前桌面壁纸、库内壁纸或轮播组作为屏保内容。</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>跟随桌面</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>指定壁纸</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>轮播组</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>选择壁纸</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>屏保显示</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>所有显示器</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>指定显示器</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>主显示器</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>已断开的显示器</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>显示器 {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>其他显示器显示黑屏；所选显示器断开时临时使用主屏。</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>预览</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>查看当前屏保。移动鼠标或按任意键退出，不会锁屏。</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>暂时无法预览，请检查所选素材或稍后重试。</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>额外信息</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>为预览和自动屏保选择显示内容及样式。</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>显示时间</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>显示日期</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>显示壁纸标题</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>时间日期位置</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>标题位置</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>时间格式</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>日期格式</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>系统默认</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 小时制（15:09）</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 小时制（下午 3:09）</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>完整日期</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>短日期</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>年－月－日</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>左下角</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>右下角</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>左上角</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>右上角</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>居中</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>文字大小</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>小</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>标准</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>大</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>缓慢移动</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>让文字在屏幕上浮动。</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>星点</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>飘雪</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>细雨</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>萤火</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>柔光光斑</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>流星</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>锁屏</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>锁屏预览</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>选择图片</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF 仅显示静态画面。</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>从壁纸库选择</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>浏览文件</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>无法获取当前锁屏预览。请前往 Windows 锁屏设置查看或更改背景。</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows 背景来源</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>如需关闭 Virtual Paper 的锁屏设置，或使用 Windows 聚焦或幻灯片，请在 Windows 锁屏设置中选择背景来源。</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>打开设置</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>无法更改锁屏背景。请尝试 JPG、PNG 或 BMP 图片，或检查 Windows 锁屏设置。</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>无法打开 Windows 锁屏设置。</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>在系统设置中更改锁屏后，请刷新预览。</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>支持类型：</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>最近使用</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>通过 VirtualPaper 应用的图片会显示在这里。</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>风格选项</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>风格强度</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>保留原色</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>强度：{0} · 保留原色：{1} · GPU 增强：{2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>输出：{0} × {1} · GPU：{2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>选择图片或视频</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>视频处理目前为实验性功能。</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>当前输出尺寸不可用，请降低倍率或选择较小的素材。</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>拖动分割线，对比原始素材与处理结果。</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>两个视频同步播放，默认播放处理后视频的音频。</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>预览结果</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>视频输出单边最多 {0} 像素，总计约 {1:F1} 百万像素。请降低倍率或选择较小素材。</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>当前格式、尺寸或帧率无法编码。请降低输出尺寸或帧率；6K/8K 请使用 MP4、MOV 或 MKV 素材。</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>输出帧率</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>保持原始</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>全部支持的文件</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>图片</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>视频</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>按倍率</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>按分辨率</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI 插帧</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>输出尺寸</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>使用 CPU 处理高分辨率视频可能需要较长时间。</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>播放</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>暂停</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>结果音频</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>播放进度</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>无法播放此对比，请单独预览处理结果。</value>
+  </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>正在估算 · 已用 {0}</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>预计剩余约 {0} · 已用 {1}</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>耗时 {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}分{1}秒</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}时{1}分{2}秒</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>对比</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>处理档位</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>质量</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>快速</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>快速档处理更快，细节修复较轻。</value>
+  </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>景深虚化</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>虚化强度</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>对焦位置</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>清晰宽度</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>保留对焦范围清晰，柔化其他深度区域。无需开启视差。</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 对焦远景，100 对焦近景。</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>数值越小，保持清晰的深度范围越窄。调节时失焦区域会临时变暗，清晰区域保持原样。</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>隐私与权限</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>管理</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows 设置</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>查看告知</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>位置</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>时间感知壁纸使用位置计算日出日落；不可用时使用默认位置。EXE 安装版请在 Windows 设置中确认播放器的访问权限。</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>壁纸输入</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>仅控制向交互壁纸转发的输入。应用运行时，屏保始终独立检测鼠标和键盘活动，选择关闭或仅鼠标均不影响屏保。</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>鼠标</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>鼠标与键盘</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>不在桌面时也转发指针移动</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>前台应用检测</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>播放规则会检测当前窗口及应用，以暂停或静音壁纸。可在性能设置中管理这些规则。</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>开机启动</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>登录时启动 Virtual Paper。EXE 安装版仅显示是否已添加开机启动项，实际启用状态请在 Windows 的“启动应用”中确认。</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>本地 AI 处理</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>图像在你的设备上处理。首次 AI 任务需确认使用与权利告知；此项并非 Windows 权限。</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>系统音频采集</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>同意后，在本机分析系统音频，为音乐律动提供数据。不使用麦克风，不保存或上传原始音频。</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web 壁纸权限</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web 壁纸可能通过浏览器请求额外权限，请仅向信任的内容授权。</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>已允许</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>用户已禁用</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>被 Windows 或策略阻止</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>尚未授权</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>此程序包未声明</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>由策略启用</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>已添加启动项（启用状态见 Windows 设置）</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>未添加启动项</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>请在 Windows 设置中查看</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>状态不可用</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>由播放规则控制</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>已确认告知</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>尚未确认告知</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>内置功能未使用</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>由浏览器管理</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>无法打开 Windows 设置，请手动打开系统设置后重试。</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>允许采集</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>关闭采集</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>允许采集系统音频？</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper 仅在本机实时分析系统音频，不使用麦克风，也不保存或上传原始音频。系统音频可能包含通话等私人音频。允许后，应用运行及后续启动时都会启用采集，直到你在“隐私与权限”中关闭。</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>正在启动采集</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>正在采集系统音频</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>已启用，当前无声</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>没有可用的播放设备</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>随音乐律动</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>需在“设置 - 隐私与权限”中允许采集系统音频，仅影响当前壁纸的氛围特效。</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>音频频谱</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>柱条 · 细</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>环形 · 平滑</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>频谱位置</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>频谱大小</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>频谱颜色</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>响应强度</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>底部</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>居中</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>顶部</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>冰蓝</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>紫色</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>暖色</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>白色</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>冷色</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>粉色</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>红色</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>彩色</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>启用频谱</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>频谱样式</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>频谱强度</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>播放系统音频时显示频谱。需先在“隐私与权限”中允许采集系统音频。</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>曲线</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>环形 · 棱角</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>柱条 · 中等</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>极光丝带</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>轨道光核</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>全息山脊</value></data>
 </root>

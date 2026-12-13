@@ -209,6 +209,45 @@
                         IsChecked="{x:Bind _viewModel.IsAutoStart, Mode=TwoWay}"/>
                 </Grid>
 
+                <Grid x:Name="Language"
+                    Height="90"
+                    Margin="0"
+                    Padding="20 0"
+                    Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                    CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <FontIcon Margin="0 0 20 0" Glyph="&#xF2B7;"/>
+
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="auto"/>
+                            <RowDefinition Height="auto"/>
+                        </Grid.RowDefinitions>
+
+                        <TextBlock l:Uids.Uid="Ui_Settings_General_AppearanceAndAction_AppLanguage_Text"/>
+                        <TextBlock
+                            Grid.Row="1"
+                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                            l:Uids.Uid="Ui_Settings_General_AppearanceAndAction_AppLanguageExplain_Text"/>
+                    </Grid>
+
+                    <ComboBox x:Name="AppLanguageCombo"
+                        IsEnabled="{x:Bind _viewModel.IsLanguageChangeEnabled, Mode=OneWay}"
+                        AutomationProperties.AutomationId="Settings.General.Language"
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        ItemsSource="{x:Bind _viewModel.Languages}"
+                        SelectedItem="{x:Bind _viewModel.SelectedLanguage, Mode=TwoWay}"
+                        DisplayMemberPath="Language"
+                        SelectedValuePath="Language"
+                        Width="200" />
+                </Grid>
+
                 <Grid MinHeight="90" Padding="20 16" ColumnSpacing="20"
                     Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
                     CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
@@ -260,9 +299,49 @@
                         </ToggleButton>
                     </Grid>
                     <InfoBar IsOpen="{x:Bind _viewModel.IsUiRestartRequired, Mode=OneWay}" IsClosable="False"
+                        Visibility="{x:Bind _viewModel.IsUiRestartRequired, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"
                         Severity="Informational" l:Uids.Uid="Ui_Settings_General_HardwareAccelerationRestart"
                         AutomationProperties.AutomationId="Settings.General.HardwareAccelerationRestart"/>
                 </StackPanel>
+
+                <layout:ArcExpander HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinHeight="90"
+                    Padding="20 0" Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
+                    CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"
+                    AutomationProperties.AutomationId="Settings.General.WallpaperTransition">
+                    <layout:ArcExpander.Resources>
+                        <Thickness x:Key="ExpanderHeaderPadding">20,0,0,0</Thickness>
+                    </layout:ArcExpander.Resources>
+                    <layout:ArcExpander.Header>
+                        <Grid ColumnSpacing="20" Padding="0 16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <FontIcon Glyph="&#xE8B1;"/>
+                            <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                <TextBlock l:Uids.Uid="Ui_Settings_WallpaperTransition_Title" TextWrapping="Wrap"/>
+                                <TextBlock l:Uids.Uid="Ui_Settings_WallpaperTransition_Explain" TextWrapping="Wrap"
+                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            </StackPanel>
+                        </Grid>
+                    </layout:ArcExpander.Header>
+                    <StackPanel Spacing="12" Margin="40 0 0 20">
+                        <ComboBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Effect" HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind _viewModel.WallpaperTransitionEffects, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.WallpaperTransitionEffectIndex, Mode=TwoWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Effect"/>
+                        <NumberBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Duration" HorizontalAlignment="Stretch"
+                            Minimum="0" Maximum="5" SmallChange="0.1" LargeChange="0.5" SpinButtonPlacementMode="Inline"
+                            Value="{x:Bind _viewModel.WallpaperTransitionSeconds, Mode=TwoWay}"
+                            IsEnabled="{x:Bind _viewModel.HasWallpaperTransition, Mode=OneWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Duration"/>
+                        <ComboBox l:Uids.Uid="Ui_Settings_WallpaperTransition_Easing" HorizontalAlignment="Stretch"
+                            ItemsSource="{x:Bind _viewModel.WallpaperTransitionEasings, Mode=OneWay}"
+                            SelectedIndex="{x:Bind _viewModel.WallpaperTransitionEasingIndex, Mode=TwoWay}"
+                            IsEnabled="{x:Bind _viewModel.HasWallpaperTransition, Mode=OneWay}"
+                            AutomationProperties.AutomationId="Settings.Transition.Easing"/>
+                    </StackPanel>
+                </layout:ArcExpander>
 
                 <Grid x:Name="SystemBackdrop"
                     Height="90"
@@ -338,45 +417,6 @@
                         Content="{x:Bind _viewModel.IntelligentResultReminderStatus, Mode=OneWay}"
                         IsChecked="{x:Bind _viewModel.RemindUnpreservedIntelligentResults, Mode=TwoWay}"
                         l:Uids.Uid="Ui_Settings_General_IntelligentResultReminder_AutomationName"/>
-                </Grid>
-
-                <Grid x:Name="Language"
-                    Height="90"
-                    Margin="0"
-                    Padding="20 0"
-                    Background="{ThemeResource LayerOnMicaBaseAltFillColorDefaultBrush}"
-                    CornerRadius="12" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <FontIcon Margin="0 0 20 0" Glyph="&#xF2B7;"/>
-
-                    <Grid Grid.Column="1" VerticalAlignment="Center">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                        </Grid.RowDefinitions>
-
-                        <TextBlock l:Uids.Uid="Ui_Settings_General_AppearanceAndAction_AppLanguage_Text"/>
-                        <TextBlock 
-                            Grid.Row="1" 
-                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                            l:Uids.Uid="Ui_Settings_General_AppearanceAndAction_AppLanguageExplain_Text"/>
-                    </Grid>
-
-                    <ComboBox x:Name="AppLanguageCombo"
-                        IsEnabled="{x:Bind _viewModel.IsLanguageChangeEnabled, Mode=OneWay}"
-                        AutomationProperties.AutomationId="Settings.General.Language"
-                        Grid.Column="2"
-                        VerticalAlignment="Center"
-                        ItemsSource="{x:Bind _viewModel.Languages}"
-                        SelectedItem="{x:Bind _viewModel.SelectedLanguage, Mode=TwoWay}"
-                        DisplayMemberPath="Language"
-                        SelectedValuePath="Language"
-                        Width="200" />
                 </Grid>
 
                 <layout:ArcExpander x:Name="FileStorage"

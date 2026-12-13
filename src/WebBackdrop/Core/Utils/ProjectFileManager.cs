@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using VirtualPaper.Common.Utils.ProjectSystem;
@@ -24,11 +25,13 @@ namespace Workloads.Creation.WebBackdrop.Core.Utils {
             string projectFolder,
             Action<string> addToManifest,
             Action<string> removeFromManifest,
-            Action<string, string> renameInManifest) {
+            Action<string, string> renameInManifest,
+            object? manifestSyncRoot = null) {
 
             _addToManifest = addToManifest;
             _removeFromManifest = removeFromManifest;
             _renameInManifest = renameInManifest;
+            _manifestSyncRoot = manifestSyncRoot ?? new object();
 
             ProjectSystem = new ProjectSystemManager(projectFolder);
             ProjectSystem.Changed += OnProjectChanged;
@@ -95,6 +98,8 @@ namespace Workloads.Creation.WebBackdrop.Core.Utils {
 
         // 按文件路径暂存最新修改事件；取消上一轮 150ms 延时并重新计时，连续事件只保留一次
         private void QueueChangedEvent(ProjectChangedEvent e) {
+            if (ShouldIgnoreChange(e)) return;
+
             CancellationToken token;
             lock (_changeLock) {
                 _pendingChangedEvents[e.Path] = e;
@@ -125,55 +130,72 @@ namespace Workloads.Creation.WebBackdrop.Core.Utils {
         }
 
         private void ApplyProjectChange(ProjectChangedEvent e) {
-            // 原子写入产生的瞬时临时文件（".xxx.tmp"）不进入清单/UI，也不触发外部变更逻辑
-            if (IsTransientFile(e.Path) || (e.OldPath != null && IsTransientFile(e.OldPath))) return;
+            // 删除暂存是实现细节；提交后仍需按原路径通知编辑器关闭已保存的文档。
+            string? deletionStaging = null;
+            if (e.Type == ProjectChangeType.Renamed && e.OldPath != null
+                && IsStagingDirectory(Path.GetFileName(e.Path), ".vp-delete-")) {
+                deletionStaging = e.Path;
+                e = new ProjectChangedEvent { Type = ProjectChangeType.Deleted, Path = e.OldPath };
+            }
+            if (ShouldIgnoreChange(e)) return;
 
-            // 调试运行时写入的临时元数据不进入清单/UI
-            if (IsDebugArtifact(e.Path)) return;
+            lock (_manifestSyncRoot) {
+                if (deletionStaging != null) ProjectSystem.OpenDocuments.Rename(deletionStaging, e.Path);
+                // “另存为”等写入的新文件不自动登记进 manifest
+                if (e.Type == ProjectChangeType.Created && TryConsumeIgnoredCreated(e.Path)) return;
 
-            // “另存为”等写入的新文件不自动登记进 manifest
-            if (e.Type == ProjectChangeType.Created && TryConsumeIgnoredCreated(e.Path)) return;
+                switch (e.Type) {
+                    case ProjectChangeType.Created:
+                        if (!Path.Exists(e.Path)) return;
+                        _addToManifest(e.Path);
+                        _pendingExternalChanges[e.Path] = FileChangeType.Created;
+                        break;
 
-            switch (e.Type) {
-                case ProjectChangeType.Created:
-                    _addToManifest(e.Path);
-                    _pendingExternalChanges[e.Path] = FileChangeType.Created;
-                    break;
+                    case ProjectChangeType.Deleted:
+                        // 回退或原子替换完成后，忽略已过期的删除事件。
+                        if (Path.Exists(e.Path)) return;
+                        _removeFromManifest(e.Path);
+                        _pendingExternalChanges[e.Path] = FileChangeType.Deleted;
+                        break;
 
-                case ProjectChangeType.Deleted:
-                    // “写临时文件 + File.Move 覆盖”的原子保存可能被 watcher 报成目标文件的 Deleted；
-                    // 文件实际仍在磁盘时按覆盖处理：不移除 manifest 条目、不触发 Changed 事件
-                    //（否则文件树会把它从列表移除，但 manifest 里还保留着条目）。
-                    if (File.Exists(e.Path)) return;
+                    case ProjectChangeType.Renamed:
+                        if (!Path.Exists(e.Path)) return;
+                        if (e.OldPath != null) _renameInManifest(e.OldPath, e.Path);
+                        _pendingExternalChanges[e.Path] = FileChangeType.Renamed;
+                        break;
 
-                    _removeFromManifest(e.Path);
-                    _pendingExternalChanges[e.Path] = FileChangeType.Deleted;
-                    break;
-
-                case ProjectChangeType.Renamed:
-                    if (e.OldPath != null) {
-                        _renameInManifest(e.OldPath, e.Path);
-                    }
-                    _pendingExternalChanges[e.Path] = FileChangeType.Renamed;
-                    break;
-
-                case ProjectChangeType.Modified:
-                case ProjectChangeType.Reloaded:
-                case ProjectChangeType.Conflict:
-                    _pendingExternalChanges[e.Path] = FileChangeType.Changed;
-                    break;
+                    case ProjectChangeType.Modified:
+                    case ProjectChangeType.Reloaded:
+                    case ProjectChangeType.Conflict:
+                        _pendingExternalChanges[e.Path] = FileChangeType.Changed;
+                        break;
+                }
             }
 
             Changed?.Invoke(e);
         }
 
+        private bool ShouldIgnoreChange(ProjectChangedEvent e) =>
+            IsTransientFile(e.Path)
+            || (e.OldPath != null && IsTransientFile(e.OldPath))
+            || IsDebugArtifact(e.Path);
+
         /// <summary>
-        /// 判断是否为 WebDesignFileUtil 原子写入产生的瞬时临时文件（"." 开头、".tmp" 结尾）
+        /// 原子写入文件及复制、删除的暂存内容不纳入工程；清单由发起方提交或回退。
         /// </summary>
-        private static bool IsTransientFile(string path) {
+        private bool IsTransientFile(string path) {
             var fileName = Path.GetFileName(path);
-            return fileName.StartsWith('.') && fileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase);
+            if (fileName.StartsWith('.') && fileName.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!path.Contains(".vp-import-", StringComparison.OrdinalIgnoreCase)
+                && !path.Contains(".vp-delete-", StringComparison.OrdinalIgnoreCase)) return false;
+            return Path.GetRelativePath(ProjectSystem.ProjectRoot, path)
+                .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries)
+                .Any(part => IsStagingDirectory(part, ".vp-import-") || IsStagingDirectory(part, ".vp-delete-"));
         }
+
+        private static bool IsStagingDirectory(string part, string prefix) =>
+            part.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            && Guid.TryParseExact(part.AsSpan(prefix.Length), "N", out _);
 
         /// <summary>
         /// 判断是否为调试运行时写入项目目录的临时元数据（不纳入项目管理）
@@ -212,6 +234,7 @@ namespace Workloads.Creation.WebBackdrop.Core.Utils {
         private readonly Action<string> _addToManifest;
         private readonly Action<string> _removeFromManifest;
         private readonly Action<string, string> _renameInManifest;
+        private readonly object _manifestSyncRoot;
         private readonly ConcurrentDictionary<string, FileChangeType> _pendingExternalChanges = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _ignoreNextCreated = new(StringComparer.OrdinalIgnoreCase);
         private readonly object _changeLock = new();

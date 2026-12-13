@@ -153,6 +153,7 @@ namespace VirtualPaper.Shader.Test {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
+                CreateNoWindow = true,
                 WorkingDirectory = tempDir,
             };
 

@@ -2,6 +2,11 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
+- [壁纸轮播素材](wallpaper-loop/README.md)包括真实分组管理、多选添加和运行中的播放浮窗。PNG 不包含光标，仅使用内置壁纸。
+- [屏保素材](screen-saver/README.md)包含全屏静态图及额外信息设置。仅使用内置 Emerald Morning 壁纸，不包含光标或无关窗口。
+- [音乐频谱示例](music/README.md)使用固定的模拟频段输入，运行正式的棱角环、极光丝带和轨道光核绘制逻辑。这些 GIF 是渲染示意，不是音乐录音或音频分析性能测试。
+- [视频增强素材](video-enhancement/README.md)展示真实的实验性视频配置和前后对比播放。PNG 从无光标的原生应用截图中裁切，短视频输入由内置 Emerald Morning 静态图平移生成。
+- [时间感知示意](time-perception/README.md)使用一张 AI 生成风景和完整正式播放器，制作白天、黄昏、夜晚、清晨的 6.24 秒循环 GIF。展示色彩调整，不采集应用界面，也不重新生成画面内容。
 - `hero.svg` 将产品名称、来自 `src/VirtualPaper.UI/Assets/icon-vp-512.png` 的官方透明应用图标，以及两张真实壁纸库截图组合在同一连续背景上。品牌区域的淡紫色逐渐过渡到深色窗口后的暮蓝色，下方配有柔和的浅青色高光。较大的亮色窗口位于深色窗口前方。透明度仅作用于背景，两张截图保持不透明，确保可读。所有图片均已嵌入，不依赖外部字体、图片或脚本。背景和排版为原创矢量设计，`download.svg` 和 `scene.svg` 也是如此。
 - `snow.gif`、`fireflies.gif`、`meteors.gif` 和 `petals.gif` 在 `scene.svg` 上运行 `src/VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/` 中的正式绘制逻辑。它们是效果演示，不是应用界面录屏，也不是 AI 图片动态化结果。
 - 每个氛围 GIF 为 480×270，包含 64 帧，每帧 80 毫秒（5.12 秒，12.5 fps），循环播放以便查看。预览循环不代表生成的视频具备无缝循环能力。
@@ -14,6 +19,8 @@
 - 风格迁移对比使用内置的 `demo/style_transfer/origin.jpg`、实际参考图 `preset_styles/watercolor.jpg` 和 `style-watercolor-result.jpg`。结果通过正式的 `AdaIn.LoadModel` / `RunAndSave` 方法生成，使用 `adain_style_transfer.onnx`，alpha 为 1.0，两张输入的短边均为 512 像素。它替换了未记录参考图的旧结果，未添加后期处理。
 - `upscale-input-960.jpg` 来自 Ocean breeze 照片，通过 OpenCV `INTER_AREA` 从 1920×1080 下采样到 960×540，再以 JPEG 质量 95 保存。`upscale-result-4k.jpg` 使用该输入，通过正式的 `Realesrgan.LoadModel` / `RunAndSave` 方法和内置 `realesrgan_x4plus_dynamic.onnx` 模型生成，使用常规 CPU 实现、512 像素分块、16 像素重叠，输出为 JPEG 质量 95 的 3840×2160 图片。这是下采样示例，不表示能够精确还原原始照片细节。
 - `upscale-detail-bicubic.png` 和 `upscale-detail-model.png` 是输出坐标 (2100, 1180) 处相同的 720×480 裁剪区域。基线使用 OpenCV `INTER_CUBIC`，将同一张解码后的 960×540 输入放大到 3840×2160，并在裁剪前以相同的 JPEG 质量 95 保存。两个裁剪图使用相同显示宽度，未额外添加模糊或锐化。主 README 提供完整 4K 模型结果的链接。
+
+以上增强 API 名称记录这些图片生成时的实现。当前文件增强入口为 `IMediaEnhancementService.RunAsync`，图片读写由 `ImageSuperResolution` 负责，`Realesrgan` 提供内存模型推理。现有示例未因 API 调整重新生成。
 
 ## 截图内的图片来源
 
@@ -40,6 +47,8 @@ Windows 上需要 Python 3.10 或更高版本、`Pillow`、`websocket-client`，
 
 ```powershell
 python resources/readme/generate-previews.py
+# 仅生成使用模拟输入的音乐频谱示例，不重生成氛围 GIF：
+python resources/readme/generate-previews.py --spectrum
 # 可选：指定浏览器路径。
 python resources/readme/generate-previews.py --browser "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
 # 使用已保存的源图和深度图生成视差对照：
@@ -48,4 +57,4 @@ python resources/readme/generate-parallax-preview.py
 
 脚本使用独立的无头浏览器配置目录，以及仅监听回环地址的 HTTP 服务，不访问用户的浏览器配置，也不启动 VirtualPaper。随机种子、强度、尺寸和时间步长固定，以便重复生成预览。共用的 GIF 调色板用于避免静态背景逐帧变色。
 
-这些脚本仅向本目录写入 GIF。临时浏览器配置、预览拼图和视差渲染检查保存到已忽略的 `TestResults/readme-refresh-20261104/` 目录。正式效果或深度播放器变化后，请重新运行对应脚本，并检查动画和文件大小。
+这些脚本向本目录写入 GIF，并为音乐示例保存来源索引。临时浏览器配置、预览拼图和视差渲染检查保存到已忽略的 `TestResults/readme-refresh-20261104/` 目录。正式效果或深度播放器变化后，请重新运行对应脚本，并检查动画和文件大小。

@@ -29,6 +29,7 @@ public class ProjectFileManagerTests {
     [TestMethod]
     public void Created_AddsManifestTracksExternalChangeAndRaisesEvent() {
         string path = Path.Combine(_testRoot, "created.txt");
+        File.WriteAllText(path, "created");
 
         Raise(ProjectChangeType.Created, path);
 
@@ -51,8 +52,93 @@ public class ProjectFileManagerTests {
     }
 
     [TestMethod]
+    [DataRow(false, ".vp-import-")]
+    [DataRow(true, ".vp-import-")]
+    [DataRow(false, ".vp-delete-")]
+    [DataRow(true, ".vp-delete-")]
+    public void DirectoryStaging_IgnoresRootChildrenAndPublishRename(bool nested, string prefix) {
+        string staging = Path.Combine(_testRoot, prefix + Guid.NewGuid().ToString("N"));
+        string path = nested ? Path.Combine(staging, "nested/app.js") : staging;
+        string published = Path.Combine(_testRoot, "assets");
+        Raise(ProjectChangeType.Created, path);
+        Raise(ProjectChangeType.Modified, path);
+        Raise(ProjectChangeType.Deleted, path);
+        _manager.OnProjectChanged(new ProjectChangedEvent { Type = ProjectChangeType.Renamed, Path = published, OldPath = path });
+
+        Assert.IsEmpty(_added);
+        Assert.IsEmpty(_removed);
+        Assert.IsEmpty(_renamed);
+        Assert.IsEmpty(_changes);
+        Assert.IsFalse(_manager.TryConsumeExternalChange(path, out _));
+        Assert.IsFalse(_manager.TryConsumeExternalChange(published, out _));
+
+        // Completed copies are explicitly registered by their owner; ordinary later edits remain visible.
+        string existingFile = Path.Combine(published, "app.js");
+        Directory.CreateDirectory(published);
+        File.WriteAllText(existingFile, "published");
+        Raise(ProjectChangeType.Created, existingFile);
+        CollectionAssert.AreEqual(new[] { existingFile }, _added);
+        Assert.HasCount(1, _changes);
+    }
+
+    [TestMethod]
+    [DataRow(".vp-import-assets")]
+    [DataRow(".vp-import-0123456789abcdef0123456789abcde")]
+    [DataRow("vp-import-0123456789abcdef0123456789abcdef")]
+    [DataRow(".vp-delete-assets")]
+    [DataRow(".vp-delete-0123456789abcdef0123456789abcde")]
+    [DataRow("vp-delete-0123456789abcdef0123456789abcdef")]
+    public void DirectoryStaging_DoesNotIgnoreSimilarUserDirectoryNames(string folder) {
+        string path = Path.Combine(_testRoot, folder, "app.js");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, "user content");
+        Raise(ProjectChangeType.Created, path);
+
+        CollectionAssert.AreEqual(new[] { path }, _added);
+        Assert.HasCount(1, _changes);
+        Assert.IsTrue(_manager.TryConsumeExternalChange(path, out FileChangeType type));
+        Assert.AreEqual(FileChangeType.Created, type);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public void StagedDelete_NotifiesOriginalPathOnlyAfterCommit(bool folder, bool restored) {
+        string original = Path.Combine(_testRoot, folder ? "assets" : "app.js");
+        if (folder) Directory.CreateDirectory(original);
+        else File.WriteAllText(original, "user bytes");
+        string staging = Path.Combine(_testRoot, ".vp-delete-" + Guid.NewGuid().ToString("N"));
+        if (!restored) {
+            if (folder) Directory.Move(original, staging);
+            else File.Move(original, staging);
+        }
+
+        _manager.OnProjectChanged(new ProjectChangedEvent { Type = ProjectChangeType.Renamed, Path = staging, OldPath = original });
+
+        Assert.IsEmpty(_added);
+        Assert.IsEmpty(_renamed);
+        if (restored) {
+            Assert.IsEmpty(_removed);
+            Assert.IsEmpty(_changes);
+            Assert.IsFalse(_manager.TryConsumeExternalChange(original, out _));
+        }
+        else {
+            CollectionAssert.AreEqual(new[] { original }, _removed);
+            Assert.HasCount(1, _changes);
+            Assert.AreEqual(ProjectChangeType.Deleted, _changes[0].Type);
+            Assert.AreEqual(original, _changes[0].Path);
+            Assert.IsTrue(_manager.TryConsumeExternalChange(original, out var type));
+            Assert.AreEqual(FileChangeType.Deleted, type);
+        }
+        Assert.IsFalse(_manager.TryConsumeExternalChange(staging, out _));
+    }
+
+    [TestMethod]
     public void IgnoreNextCreated_IsConsumedExactlyOnce() {
         string path = Path.Combine(_testRoot, "save-as.txt");
+        File.WriteAllText(path, "saved");
         _manager.IgnoreNextCreated(path);
 
         Raise(ProjectChangeType.Created, path);
@@ -84,6 +170,7 @@ public class ProjectFileManagerTests {
     public void Renamed_UpdatesManifestAndTracksDestination() {
         string oldPath = Path.Combine(_testRoot, "old.txt");
         string newPath = Path.Combine(_testRoot, "new.txt");
+        File.WriteAllText(newPath, "renamed");
 
         _manager.OnProjectChanged(new ProjectChangedEvent {
             Type = ProjectChangeType.Renamed,
@@ -94,6 +181,31 @@ public class ProjectFileManagerTests {
         CollectionAssert.AreEqual(new[] { (oldPath, newPath) }, _renamed);
         Assert.IsTrue(_manager.TryConsumeExternalChange(newPath, out FileChangeType type));
         Assert.AreEqual(FileChangeType.Renamed, type);
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void RolledBackChange_IgnoresLateCreateDeleteAndRenameEvents(bool folder) {
+        string original = Path.Combine(_testRoot, "original"), destination = Path.Combine(_testRoot, "destination");
+        if (folder) Directory.CreateDirectory(original);
+        else File.WriteAllText(original, "restored bytes");
+
+        Raise(ProjectChangeType.Created, destination);
+        Raise(ProjectChangeType.Deleted, original);
+        _manager.OnProjectChanged(new ProjectChangedEvent { Type = ProjectChangeType.Renamed, OldPath = original, Path = destination });
+
+        Assert.IsEmpty(_added);
+        Assert.IsEmpty(_removed);
+        Assert.IsEmpty(_renamed);
+        Assert.IsEmpty(_changes);
+        Assert.IsFalse(_manager.TryConsumeExternalChange(original, out _));
+        Assert.IsFalse(_manager.TryConsumeExternalChange(destination, out _));
+        if (folder) Directory.Move(original, destination);
+        else File.Move(original, destination);
+        _manager.OnProjectChanged(new ProjectChangedEvent { Type = ProjectChangeType.Renamed, OldPath = original, Path = destination });
+        CollectionAssert.AreEqual(new[] { (original, destination) }, _renamed);
+        Assert.HasCount(1, _changes);
     }
 
     [TestMethod]

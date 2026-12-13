@@ -103,6 +103,12 @@ message Grpc_WallpaperLayout {
 	string r_type = 4;
 }
 
+message Grpc_WallpaperTransition {
+    int32 effect = 1;
+    int32 duration_ms = 2;
+    int32 easing = 3;
+}
+
 message Grpc_SettingsData {
 	Grpc_AppRulesEnum app_focus_pause = 1;
 	Grpc_AppRulesEnum app_fullscreen_pause = 2;
@@ -146,6 +152,39 @@ message Grpc_SettingsData {
     optional string built_in_wallpapers_dir = 33;
     optional bool ui_hardware_acceleration_enabled = 34;
     optional int32 ai_use_notice_version = 35;
+    Grpc_WallpaperTransition wallpaper_transition = 36;
+    Grpc_ScreenSaverSource screen_saver_source = 37;
+    Grpc_ScreenSaverDisplay screen_saver_display = 38;
+    Grpc_ScreenSaverOverlay screen_saver_overlay = 39;
+    // Readable in general settings; only SystemAudio.SetEnabled changes consent.
+    optional bool system_audio_capture_enabled = 40;
+    optional bool windows_wallpapers_import_attempted = 41;
+}
+
+message Grpc_ScreenSaverOverlay {
+    bool show_clock = 1;
+    bool show_date = 2;
+    optional bool show_title = 3;
+    optional int32 position = 4;
+    optional int32 size = 5;
+    optional double opacity = 6;
+    optional bool drift = 7;
+    optional int32 title_position = 8;
+    optional int32 time_style = 9;
+    optional int32 date_style = 10;
+}
+
+message Grpc_ScreenSaverDisplay {
+    int32 mode = 1;
+    string monitor_device_id = 2;
+}
+
+message Grpc_ScreenSaverSource {
+    int32 source = 1;
+    string wallpaper_uid = 2;
+    string group_id = 3;
+    int32 interval_seconds = 4;
+    bool random = 5;
 }
 
 message Grpc_AppRulesSettings {
@@ -365,6 +404,12 @@ enum Grpc_AppSystemBackdrop {
 enum Grpc_ScrEffectEnum {
     none_ = 0;
     bubble = 1;
+    stardust = 2;
+    snow = 3;
+    rain = 4;
+    fireflies = 5;
+    bokeh = 6;
+    meteors = 7;
 }
 
 enum Grpc_StatuMechanismEnum {
@@ -422,4 +467,31 @@ enum Grpc_ScreensaverState {
 	stop = 1;
 	preview = 2;
 	configure = 3;
+}
+
+message Grpc_StartWallpaperLoopRequest {
+    string monitor_id = 1;
+    string group_id = 2;
+    int32 interval_seconds = 3;
+    bool random = 4;
+}
+message Grpc_WallpaperLoopTarget { string monitor_id = 1; }
+message Grpc_WallpaperLoopPauseRequest {
+    string monitor_id = 1;
+    bool paused = 2;
+}
+message Grpc_WallpaperLoopRandomRequest {
+    string monitor_id = 1;
+    bool enabled = 2;
+}
+message Grpc_WallpaperLoopState {
+    bool is_active = 1;
+    string group_id = 2;
+    bool is_paused = 3;
+    bool has_error = 4;
+    int32 interval_seconds = 5;
+    string wallpaper_uid = 6;
+    bool is_random = 7;
+    bool can_go_previous = 8;
+    bool is_policy_paused = 9;
 }

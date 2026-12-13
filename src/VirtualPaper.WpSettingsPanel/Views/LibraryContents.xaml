@@ -252,6 +252,7 @@
             <MenuFlyoutSeparator/>
             <MenuFlyoutItem
                 Tag="Details"
+                AutomationProperties.AutomationId="Library.Item.Details"
                 l:Uids.Uid="Ui_Text_Details_Text"
                 Click="ContextMenu_Click">
                 <MenuFlyoutItem.Icon>
@@ -278,6 +279,7 @@
             </MenuFlyoutItem>
             <MenuFlyoutItem 
                 Tag="Preview"                         
+                AutomationProperties.AutomationId="Library.Item.Preview"
                 l:Uids.Uid="Ui_Text_Preview_Text"
                 Click="ContextMenu_Click" >
                 <MenuFlyoutItem.Icon>

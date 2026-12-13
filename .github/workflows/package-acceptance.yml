@@ -16,6 +16,9 @@ on:
         required: true
         type: string
     outputs:
+      smoke_result:
+        description: 'Required smoke job result, including report upload'
+        value: ${{ jobs.smoke.result }}
       ui_run_result:
         description: 'Actual extended UI step outcome, including tolerated failures'
         value: ${{ jobs.ui.outputs.ui_run_result }}

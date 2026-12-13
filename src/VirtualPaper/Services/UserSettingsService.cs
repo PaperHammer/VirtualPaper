@@ -137,7 +137,8 @@ namespace VirtualPaper.Services {
 
         public void Save<T>() {
             if (typeof(T) == typeof(ISettings)) {
-                _jsonSaver.Save(_settingsPath, Settings, SettingsContext.Default);
+                // 序列化和落盘保持同一顺序，避免并发旧快照覆盖刚撤销的音频同意
+                lock (_settingsWriteLock) _jsonSaver.Save(_settingsPath, Settings, SettingsContext.Default);
             }
             else if (typeof(T) == typeof(List<IApplicationRules>)) {
                 _jsonSaver.Save(_appRulesPath, AppRules, ApplicationRulesContext.Default);
@@ -154,6 +155,7 @@ namespace VirtualPaper.Services {
         }
 
         private readonly string _settingsPath = Constants.CommonPaths.UserSettingsPath;
+        private readonly Lock _settingsWriteLock = new();
         private readonly string _appRulesPath = Constants.CommonPaths.AppRulesPath;
         private readonly string _wallpaperLayoutPath = Constants.CommonPaths.WallpaperLayoutPath;
         private readonly string _recentUsedPath = Constants.CommonPaths.RecentUsedPath;

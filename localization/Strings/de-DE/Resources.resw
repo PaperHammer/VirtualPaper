@@ -1402,7 +1402,7 @@ Länge: 0–100 Zeichen.</value>
     <value>Stil</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>Zur Bibliothek hinzufügen</value>
+    <value>Importieren</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>Ergebnis</value>
@@ -1452,8 +1452,11 @@ Länge: 0–100 Zeichen.</value>
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>Ausgabeauflösung: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>„Qualität wiederherstellen“ für ausreichend aufgelöste Bilder mit Qualitätsmängeln; „Superauflösung“ für Bilder mit zu geringer Auflösung.</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>Qualität wiederherstellen: bei ausreichender Auflösung.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>Superauflösung: bei niedriger Auflösung.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>Die Datei ist möglicherweise beschädigt und kann nicht verwendet werden.</value>
@@ -1757,13 +1760,10 @@ Länge: 0–100 Zeichen.</value>
   <data name="WebBackdrop_Spaces8" xml:space="preserve"><value>Leerzeichen: 8</value></data>
   <data name="WebBackdrop_CursorPosition" xml:space="preserve"><value>Zeile {0}, Spalte {1}</value></data>
   <data name="WebBackdrop_CursorPositionSelected" xml:space="preserve"><value>Zeile {0}, Spalte {1} ({2}{3} ausgewählt)</value></data>
-  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>Datei konnte nicht geöffnet werden: {0}
-Sie ist möglicherweise beschädigt oder nicht lesbar.
-{1}</value></data>
+  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>Die Datei kann nicht geöffnet werden: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_CannotSaveLoadFailed" xml:space="preserve"><value>Datei kann nicht gespeichert werden: {0}
 Sie konnte nicht geladen werden und ist möglicherweise beschädigt. Bitte schließen und erneut öffnen.</value></data>
-  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>Datei konnte nicht gespeichert werden: {0}
-{1}</value></data>
+  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>Die Datei kann nicht gespeichert werden: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_FailedSaveAll" xml:space="preserve"><value>Nicht alle Dateien konnten gespeichert werden. Fehler prüfen und erneut versuchen.</value></data>
   <data name="WebBackdrop_ProjectFolderNotFound" xml:space="preserve"><value>Projektordner nicht gefunden. Bitte die Projekteinstellungen prüfen.</value></data>
   <data name="WebBackdrop_FileConflictMessage" xml:space="preserve"><value>Die Datei „{0}“ wurde auf dem Datenträger geändert und enthält ungespeicherte Änderungen.
@@ -1772,9 +1772,7 @@ Datenträgerversion neu laden und Änderungen im Editor verwerfen?</value></data
   <data name="WebBackdrop_FileConflictTitle" xml:space="preserve"><value>Dateikonflikt</value></data>
   <data name="WebBackdrop_ReloadFromDisk" xml:space="preserve"><value>Vom Datenträger neu laden</value></data>
   <data name="WebBackdrop_KeepMyChanges" xml:space="preserve"><value>Meine Änderungen behalten</value></data>
-  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>Datei konnte nicht neu geladen werden: {0}
-Sie ist möglicherweise beschädigt oder nicht lesbar.
-{1}</value></data>
+  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>Die Datei kann nicht neu geladen werden: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_ImportSaveFailed" xml:space="preserve"><value>Projektdateien konnten nicht gespeichert werden. Import abgebrochen.</value></data>
   <data name="WebBackdrop_ExportSaveFailed" xml:space="preserve"><value>Projektdateien konnten nicht gespeichert werden. Export abgebrochen.</value></data>
   <data name="WebBackdrop_LibraryUnavailable" xml:space="preserve"><value>Die Hintergrundbildbibliothek ist nicht verfügbar.</value></data>
@@ -1939,8 +1937,7 @@ Wiederherstellen?</value></data>
   <data name="Settings_General_IntelligentResultReminder" xml:space="preserve"><value>Ungesicherte KI-Ergebnisse</value></data>
   <data name="Settings_General_IntelligentResultReminder_Description" xml:space="preserve"><value>Erinnert beim Schließen an Ergebnisse, die weder exportiert noch in der Bibliothek sind. Unfertige Aufgaben erfordern immer eine Bestätigung.</value></data>
   <data name="Settings_General_IntelligentResultReminder_AutomationName" xml:space="preserve"><value>An ungesicherte KI-Ergebnisse erinnern</value></data>
-  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>Projektkopie konnte nicht gespeichert werden. Wählen Sie einen leeren Ordner außerhalb des aktuellen Projekts. Die Originaldateien wurden nicht geändert.
-{0}</value></data>
+  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>Eine Projektkopie konnte nicht gespeichert werden. Wählen Sie einen leeren Ordner außerhalb des aktuellen Projekts.&#x0A;{0}</value></data>
   <data name="WpLib_Favorites" xml:space="preserve"><value>Nur Favoriten</value></data>
   <data name="WpLib_OrganizeLabel" xml:space="preserve"><value>Favoriten und Tags</value></data>
   <data name="WpLib_FinishSelection" xml:space="preserve"><value>Fertig</value></data>
@@ -1979,7 +1976,7 @@ Wiederherstellen?</value></data>
   <data name="WpLib_Empty" xml:space="preserve"><value>Ihre Sammlung ist leer. Fügen Sie zunächst Hintergrundbilder hinzu.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Effektvoreinstellungen</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>Weitere Bibliotheksaktionen</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effektvoreinstellungen…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effektvoreinstellungen</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Speichern sichert die Voreinstellung. Über das Effektpanel eines Hintergrundbilds anwenden.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Voreinstellungen</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Zum Behalten der Änderungen speichern. Beim Wechseln oder Schließen werden sie verworfen.</value></data>
@@ -2201,4 +2198,330 @@ Falls nötig Windows neu starten. In einigen Windows-10-Vorabversionen funktioni
   <data name="Messages_BatchSummary" xml:space="preserve"><value>{0} Meldungen zu diesem Vorgang. Weitere Informationen finden Sie in den Details.</value></data>
   <data name="WpLib_ImportCompletedSummary" xml:space="preserve"><value>Importierte Hintergrundbilder: {0}.</value></data>
   <data name="WpLib_ImportCanceledSummary" xml:space="preserve"><value>Import abgebrochen. Importierte Hintergrundbilder: {0}.</value></data>
+  <data name="UserError_Unexpected" xml:space="preserve"><value>Die Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut. Starten Sie Virtual Paper neu, falls das Problem weiterhin besteht.</value></data>
+  <data name="UserError_NotFound" xml:space="preserve"><value>Die Datei oder der Ordner wurde nicht gefunden. Möglicherweise wurde das Element verschoben oder gelöscht. Wählen Sie es erneut aus.</value></data>
+  <data name="UserError_AccessDenied" xml:space="preserve"><value>Der Zugriff auf diesen Speicherort wurde verweigert. Prüfen Sie die Berechtigungen oder wählen Sie einen anderen Ordner.</value></data>
+  <data name="UserError_FileBusy" xml:space="preserve"><value>Die Datei wird verwendet. Schließen Sie sie in anderen Apps und versuchen Sie es erneut.</value></data>
+  <data name="UserError_StorageFull" xml:space="preserve"><value>Es ist nicht genügend Speicherplatz verfügbar. Geben Sie Speicherplatz frei oder wählen Sie ein anderes Laufwerk und versuchen Sie es erneut.</value></data>
+  <data name="UserError_InvalidData" xml:space="preserve"><value>Die Datei ist beschädigt oder das Format wird nicht unterstützt. Wählen Sie eine andere Datei oder stellen Sie eine gespeicherte Kopie wieder her.</value></data>
+  <data name="UserError_PathTooLong" xml:space="preserve"><value>Der Dateipfad ist zu lang. Verschieben Sie die Datei an einen Ort mit kürzerem Pfad und versuchen Sie es erneut.</value></data>
+  <data name="UserError_FileAccess" xml:space="preserve"><value>Auf die Datei kann nicht zugegriffen werden. Prüfen Sie, ob der Speicherort verfügbar ist, und versuchen Sie es erneut.</value></data>
+  <data name="UserError_Network" xml:space="preserve"><value>Es konnte keine Verbindung hergestellt werden. Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut.</value></data>
+  <data name="UserError_Timeout" xml:space="preserve"><value>Die Zeit für den Vorgang wurde überschritten. Versuchen Sie es erneut.</value></data>
+  <data name="UserError_Canceled" xml:space="preserve"><value>Der Vorgang wurde abgebrochen.</value></data>
+  <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Das Hintergrundbild kann nicht auf dem Desktop angezeigt werden. Starten Sie den Windows-Explorer oder den Computer neu und versuchen Sie es erneut.</value></data>
+  <data name="UserError_DisplayMissing" xml:space="preserve"><value>Der ausgewählte Bildschirm ist nicht mehr verbunden. Schließen Sie ihn erneut an oder wählen Sie einen anderen Bildschirm.</value></data>
+  <data name="UserError_ComponentMissing" xml:space="preserve"><value>Eine Komponente zur Hintergrundwiedergabe fehlt. Installieren Sie Virtual Paper erneut und versuchen Sie es noch einmal.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Hintergrundwechsel</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Gruppen</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>Neue Gruppe</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Gruppe löschen</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Gruppe löschen? Hintergründe bleiben.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} Hintergrundbilder</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>Keine passenden Hintergrundbilder</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Gruppe erstellen und Hintergründe hinzufügen.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>In der Bibliothek nicht verfügbar</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Aus Gruppe entfernen</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Nach oben</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Nach unten</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Deaktivierte Hintergründe werden übersprungen. Entfernen löscht keine Dateien.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Tipp: Gleiche Typen können flüssiger wechseln.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Eindeutige Gruppennamen verwenden (1–80 Zeichen).</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Gruppen nicht geladen. Gespeicherte Daten sind unverändert; Dialog erneut öffnen.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Gruppen nicht gespeichert. Änderungen bleiben hier; Ordnerzugriff prüfen und erneut versuchen.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Aktiviert</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Deaktiviert</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Hinzufügen</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} aktiviert · {1} in der Gruppe</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Dieses Hintergrundbild in die Rotation aufnehmen</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Liste nicht aktualisiert. Änderungen bleiben hier; Suche ändern und erneut versuchen.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Hintergründe hinzufügen</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Hintergründe aus der Bibliothek hinzufügen.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Gruppen verwalten</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Hintergrundgruppe auswählen</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Gruppen werden geladen…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Wechsel starten</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Vorheriger Hintergrund</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Nächster Hintergrund</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Wechsel beenden</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Die Steuerung des Hintergrundwechsels ist derzeit nicht verfügbar.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Nicht gespeicherte Änderungen verwerfen und schließen?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Verwerfen und schließen</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Diashow pausieren</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Diashow fortsetzen</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>Intervall</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>Intervalleinheit</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>Sekunden</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>Minuten</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>Stunden</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Die Diashow-Aktion konnte nicht abgeschlossen werden. Versuchen Sie es erneut.</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Diashow pausiert: Das nächste Hintergrundbild konnte nicht angewendet werden.</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Diashow pausiert</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Diashow läuft</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Wählen Sie eine Gruppe, um die Diashow zu starten.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Zufällige Wiedergabe</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Diashow durch Wiedergaberegeln pausiert</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Hintergrundübergänge</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Übergänge zwischen kompatiblen Hintergründen anpassen. Gilt ab dem nächsten Wechsel.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Effekt</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Dauer (Sekunden)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Bewegung</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>Keine</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Überblenden</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Schieben</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Zoomen</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Sanfter Anfang und Abschluss</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Gleichmäßig</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Sanfter Anfang</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Sanfter Abschluss</value>
+  </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>Nebel</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>Lichtstrahlen</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>Leichter Nebel</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Kühler Nebel</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Morgenlicht</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Mondlicht</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>Bildschirmschoner-Inhalt</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>Verwenden Sie den Desktop-Hintergrund, ein Bibliotheksbild oder eine Hintergrundgruppe.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>Desktop folgen</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Aus der Bibliothek</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Hintergrundgruppe</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Hintergrund auswählen</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Bildschirme</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>Alle Bildschirme</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Bestimmter Bildschirm</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Hauptbildschirm</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Getrennter Bildschirm</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Bildschirm {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Andere Bildschirme bleiben schwarz. Wird dieser Bildschirm getrennt, wird vorübergehend der Hauptbildschirm verwendet.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Vorschau</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>Den aktuellen Bildschirmschoner ansehen. Zum Beenden ohne Sperren die Maus bewegen oder eine Taste drücken.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Vorschau nicht verfügbar. Prüfen Sie die ausgewählten Inhalte oder versuchen Sie es später erneut.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Zusätzliche Informationen</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Informationen und Darstellung für Vorschau und automatische Bildschirmschoner auswählen.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Uhrzeit anzeigen</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Datum anzeigen</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Hintergrundtitel anzeigen</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Position von Uhr/Datum</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Titelposition</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Zeitformat</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Datumsformat</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>Systemstandard</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24 Stunden (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12 Stunden (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Langes Datum</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Kurzes Datum</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Jahr–Monat–Tag</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Unten links</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Unten rechts</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Oben links</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Oben rechts</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>Mitte</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Textgröße</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Klein</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Standard</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Groß</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Langsame Bewegung</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Text auf dem Bildschirm schweben lassen.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Sternenstaub</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Schneefall</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Leichter Regen</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Glühwürmchen</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Weiche Lichtkreise</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Sternschnuppen</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Sperrbildschirm</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Vorschau des Sperrbildschirms</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Aktualisieren</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Bild auswählen</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIFs werden als Standbild angezeigt.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>Aus der Hintergrundbibliothek</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Dateien durchsuchen</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>Die Vorschau des aktuellen Sperrbildschirms ist nicht verfügbar. In den Windows-Sperrbildschirmeinstellungen können Sie den Hintergrund ansehen oder ändern.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows-Hintergrundquelle</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>Um den von Virtual Paper festgelegten Sperrbildschirmhintergrund nicht mehr zu verwenden oder zu Windows-Blickpunkt bzw. einer Diashow zu wechseln, wählen Sie die Hintergrundquelle in den Windows-Sperrbildschirmeinstellungen.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Einstellungen öffnen</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>Der Sperrbildschirmhintergrund konnte nicht geändert werden. Versuchen Sie ein JPG-, PNG- oder BMP-Bild oder prüfen Sie die Windows-Sperrbildschirmeinstellungen.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Die Windows-Sperrbildschirmeinstellungen konnten nicht geöffnet werden.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Aktualisieren Sie die Vorschau, nachdem Sie den Sperrbildschirm in den Systemeinstellungen geändert haben.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Unterstützte Typen:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Zuletzt verwendet</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Mit VirtualPaper festgelegte Bilder erscheinen hier.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Stiloptionen</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Stilstärke</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Originalfarben beibehalten</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Stärke: {0} · Originalfarben: {1} · GPU-Verbesserung: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Ausgabe: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Bild oder Video auswählen</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Die Videoverarbeitung ist derzeit experimentell.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>Diese Ausgabegröße ist nicht verfügbar. Wählen Sie eine kleinere Skalierung oder Quelldatei.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Ziehen Sie die Trennlinie, um Original und Ergebnis zu vergleichen.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Beide Videos werden synchron abgespielt. Standardmäßig ist der Ton des Ergebnisses aktiv.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Ergebnisvorschau</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Videoausgabe: höchstens {0} Pixel je Seite und insgesamt etwa {1:F1} MP. Kleineren Faktor oder kleinere Quelle wählen.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>Format, Größe oder Bildrate werden nicht unterstützt. Ausgabegröße oder Bildrate verringern. Für 6K/8K MP4, MOV oder MKV verwenden.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Ausgabe-Bildrate</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Wie Quelle</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>Alle unterstützten Dateien</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Bilder</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Videos</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>Nach Faktor</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>Nach Auflösung</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>KI-Zwischenbilder</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Ausgabegröße</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Die Verarbeitung hochauflösender Videos auf der CPU kann lange dauern.</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>Abspielen</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>Ergebniston</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>Wiedergabeposition</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>Dieser Vergleich kann nicht wiedergegeben werden. Öffnen Sie die Ergebnisvorschau.</value>
+  </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Schätzung… · {0} vergangen</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>Noch ca. {0} · {1} vergangen</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Dauer: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0} min {1} s</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0} h {1} min {2} s</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>Vergleichen</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Verarbeitung</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Qualität</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Schnell</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Schnell: kürzere Verarbeitung, dezentere Detailwiederherstellung.</value>
+  </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Tiefenschärfe</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Unschärfestärke</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Fokusposition</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Fokusbreite</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Der Fokusbereich bleibt scharf, andere Tiefen werden weichgezeichnet. Auch ohne Parallaxe.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 fokussiert den Hintergrund; 100 den Vordergrund.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Kleinere Werte halten einen schmaleren Tiefenbereich scharf. Beim Anpassen werden unscharfe Bereiche kurz abgedunkelt; scharfe Bereiche bleiben unverändert.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Datenschutz &amp; Berechtigungen</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Verwalten</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows-Einstellungen</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Hinweis lesen</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Standort</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Zeitabhängige Hintergründe berechnen damit Sonnenauf- und -untergang. Ohne Standort wird ein Standardort verwendet. Prüfen Sie bei EXE-Installationen den Playerzugriff in Windows.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Hintergrundeingabe</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Steuert nur Eingaben für interaktive Hintergründe. Solange die App läuft, bleibt die Maus- und Tastaturaktivitätserkennung für den Bildschirmschoner aktiv, auch bei „Aus“ oder „Nur Maus“.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Maus</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Maus &amp; Tastatur</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Zeigerbewegungen auch außerhalb des Desktops weiterleiten</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Aktive Anwendungen</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Wiedergaberegeln prüfen aktive Fenster und Anwendungen, um Hintergründe anzuhalten oder stummzuschalten. Verwalten Sie diese unter Leistung.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Autostart</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Virtual Paper bei der Anmeldung starten. Bei der EXE-Version wird angezeigt, ob ein Autostarteintrag hinzugefügt wurde. Ob er aktiviert ist, prüfen Sie unter Autostart in den Windows-Einstellungen.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Lokale KI-Verarbeitung</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Bilder werden auf Ihrem Gerät verarbeitet. Vor der ersten KI-Aufgabe bestätigen Sie den Nutzungs- und Rechtehinweis. Dies ist keine Windows-Berechtigung.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>Systemaudio-Erfassung</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>Nach Ihrer Zustimmung wird Wiedergabeaudio lokal für Musikreaktionen analysiert. Kein Mikrofonzugriff; Rohdaten werden weder gespeichert noch hochgeladen.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Berechtigungen für Web-Hintergründe</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web-Hintergründe können über den Browser weitere Zugriffe anfordern. Erlauben Sie dies nur für vertrauenswürdige Inhalte.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Zugelassen</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Vom Benutzer deaktiviert</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Durch Windows oder Richtlinie blockiert</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Noch nicht autorisiert</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Von diesem Paket nicht deklariert</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Durch Richtlinie aktiviert</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Autostarteintrag vorhanden; Aktivierung in Windows prüfen</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>Kein Autostarteintrag hinzugefügt</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>In Windows-Einstellungen prüfen</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Status nicht verfügbar</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Durch Wiedergaberegeln gesteuert</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Hinweis bestätigt</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Hinweis noch nicht bestätigt</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Von integrierten Funktionen nicht genutzt</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Vom Browser verwaltet</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Die Windows-Einstellungen konnten nicht geöffnet werden. Öffnen Sie sie manuell und versuchen Sie es erneut.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Erfassung erlauben</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Erfassung ausschalten</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Systemaudio erfassen?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper analysiert ausschließlich die Audiowiedergabe des Systems lokal in Echtzeit. Rohaudio wird weder gespeichert noch hochgeladen, das Mikrofon wird nicht verwendet. Analysiert wird der Ton des aktuellen Wiedergabegeräts, der Anrufe und andere private Inhalte enthalten kann. Die Erfassung bleibt auch bei späteren App-Starts aktiv, bis Sie sie unter Datenschutz &amp; Berechtigungen ausschalten.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Erfassung wird gestartet</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Systemaudio wird erfasst</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Aktiv; kein Ton erkannt</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>Kein Wiedergabegerät verfügbar</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>Auf Musik reagieren</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Erfordert die Systemaudio-Erfassung unter Einstellungen - Datenschutz &amp; Berechtigungen. Gilt nur für die Atmosphäreneffekte dieses Hintergrunds.</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>Audiospektrum</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>Balken · Dünn</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>Ring · Glatt</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>Position</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>Größe</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>Farbe</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>Empfindlichkeit</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>Unten</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>Mitte</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>Oben</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>Eisblau</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>Violett</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>Warm</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>Weiß</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>Kühl</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>Rosa</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>Rot</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>Regenbogen</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>Spektrum aktivieren</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>Spektrumstil</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>Spektrumintensität</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>Wird bei Systemaudio angezeigt. Erlaube die Systemaudio-Aufnahme unter Datenschutz und Berechtigungen.</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>Kurve</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>Ring · Kantig</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>Balken · Mittel</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>Auroraseide</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>Orbitkern</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>Spektrallandschaft</value></data>
 </root>

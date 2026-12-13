@@ -4,6 +4,16 @@ using System.Text;
 namespace VirtualPaper.UIOperationTest.Infrastructure;
 
 internal static class DesktopPlayerWindow {
+    public static nint[] FindVisibleTopLevels(int processId) {
+        var windows = new List<nint>();
+        EnumWindows((window, _) => {
+            GetWindowThreadProcessId(window, out uint owner);
+            if (owner == processId && IsWindowVisible(window)) windows.Add(window);
+            return true;
+        }, 0);
+        return windows.ToArray();
+    }
+
     // WPF ShowInTaskbar=false windows can have a hidden owner and no Process.MainWindowHandle.
     public static nint FindVisibleTopLevel(int processId) {
         nint found = 0;

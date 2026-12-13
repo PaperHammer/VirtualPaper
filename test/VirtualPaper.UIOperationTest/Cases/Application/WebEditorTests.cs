@@ -64,10 +64,24 @@ internal static class WebEditorTests {
         await AppProcessSession.WaitAsync(() => Task.FromResult(!File.Exists(Path.Combine(folder, "notes.txt"))), "Web file deleted on disk");
         context.Evidence["CreateCancelAndDeleteVerified"] = true;
         await Task.Run(() => {
-            ApplicationUi.ClickPointerElement(ownerWindow, FindItem(root, "index.html"));
+            OpenEditorFile(ownerWindow, root, Path.Combine(folder, "index.html"));
         });
         await WaitForEditorStatusAsync(root, "Saved");
         await HardwareAccelerationTests.VerifyWebViewAsync(context, ui, hardwareAccelerationEnabled);
+        try { await VerifyTreeFocusPolicyAsync(context, ui, root, folder); }
+        catch {
+            await Task.Run(() => {
+                var focused = AutomationElement.FocusedElement;
+                context.Evidence["WebTreeFocusFailure"] = ApplicationUi.IsProcessOwnedBy(focused.Current.ProcessId, ui.Id)
+                    ? $"{focused.Current.ControlType.ProgrammaticName} {focused.Current.ClassName} {focused.Current.Name} {focused.Current.HelpText}"
+                    : "Focus left this test UI";
+                context.Evidence["WebTreeRows"] = ApplicationUi.Find(root, "WebEditor.Files").FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem)).Cast<AutomationElement>()
+                    .Select(row => new { row.Current.Name, row.Current.HelpText, row.Current.IsOffscreen, Bounds = row.Current.BoundingRectangle.ToString() }).ToArray();
+                WindowSnapshot.Save(ownerWindow, Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-keyboard-failure.png"));
+            });
+            throw;
+        }
         await Task.Run(() => ApplicationUi.TypeAtEditorSurface(ownerWindow,
             ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true), "<!-- " + Marker + " -->"));
         await WaitForEditorStatusAsync(root, "Unsaved");
@@ -96,7 +110,7 @@ internal static class WebEditorTests {
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Projects.Open"));
             NativeFileDialog.OpenFile(ui, ownerWindow, manifest);
             FindItem(root, "assets");
-            ApplicationUi.ClickPointerElement(ownerWindow, FindItem(root, "index.html"));
+            OpenEditorFile(ownerWindow, root, Path.Combine(folder, "index.html"));
             var editor = ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true);
             Check(string.Equals(editor.Current.Name, Path.Combine(folder, "index.html"), StringComparison.OrdinalIgnoreCase),
                 "Reopened editor did not load the entry file path");
@@ -133,6 +147,51 @@ internal static class WebEditorTests {
         Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Web editor logged a runtime error; inspect report evidence");
         context.Evidence["CreateFilesSaveReopenAndExportVerified"] = true;
         context.Evidence["RendererTextOcrVerified"] = false;
+    }
+
+    private static async Task VerifyTreeFocusPolicyAsync(UiTestContext context, Process ui, AutomationElement root, string folder) {
+        nint owner = ui.MainWindowHandle;
+        await Task.Run(() => ApplicationUi.ActivateOwnedWindowAsync(owner));
+        await Task.Run(() => {
+            var tree = ApplicationUi.Find(root, "WebEditor.Files", visible: true);
+            var search = ApplicationUi.Find(root, "contentSearchBox");
+            var entry = FindItem(root, "index.html", Path.Combine(folder, "index.html"));
+            Focus(search);
+            KeepFocus(Windows.System.VirtualKey.Tab);
+            KeepFocus(Windows.System.VirtualKey.Tab, shift: true);
+            Focus(entry);
+            KeepFocus(Windows.System.VirtualKey.Tab);
+            KeepFocus(Windows.System.VirtualKey.Tab, shift: true);
+            KeepFocus(Windows.System.VirtualKey.Up);
+            KeepFocus(Windows.System.VirtualKey.Down);
+            // Shift+F10 is allowed by the window policy and provides an
+            // observable keyboard action alongside the blocked navigation keys.
+            ApplicationUi.OpenContextMenu(owner, entry);
+            ApplicationUi.Find(root, "WebEditor.DeleteFile", visible: true);
+            ApplicationUi.DismissFlyout(owner);
+            ApplicationUi.WaitUntilGone(root, "WebEditor.DeleteFile");
+            context.Evidence["WebTreeFocusPolicyVerified"] = new {
+                OuterTreeKeyboardFocusable = tree.Current.IsKeyboardFocusable,
+                UiaItemFocus = true, TabAndShiftTabBlocked = true, TreeArrowKeysBlocked = true, ContextMenu = true
+            };
+        });
+
+        static void Focus(AutomationElement element) {
+            element.SetFocus();
+            UiOperationWait.Until(() => AutomationElement.FocusedElement.Equals(element), focused => focused, "Focus the requested tree/search control");
+        }
+
+        void KeepFocus(Windows.System.VirtualKey key, bool shift = false) {
+            var expected = AutomationElement.FocusedElement;
+            ApplicationUi.PressKey(owner, key, shift);
+            // ArcWindowHost explicitly blocks Tab/F6 and non-text interaction
+            // keys. Observe the negative result across several UI dispatches.
+            var elapsed = Stopwatch.StartNew();
+            do {
+                Check(AutomationElement.FocusedElement.Equals(expected), "Window focus policy allowed an unexpected focus change: " + key);
+                Thread.Sleep(25);
+            } while (elapsed.Elapsed < TimeSpan.FromMilliseconds(250));
+        }
     }
 
     private static async Task VerifySaveAsAsync(UiTestContext context, AppProcessSession session, Process ui,
@@ -206,7 +265,7 @@ internal static class WebEditorTests {
             ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects"));
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Projects.Open"));
             NativeFileDialog.OpenFile(ui, owner, copyManifest);
-            ApplicationUi.ClickPointerElement(owner, FindItem(root, "index.html"));
+            OpenEditorFile(owner, root, copyEntry);
         });
         await WaitForEditorStatusAsync(root, "Saved");
         await Task.Run(() => {
@@ -215,7 +274,7 @@ internal static class WebEditorTests {
             ApplicationUi.Expand(ApplicationUi.Find(root, "Project.File"));
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Project.File.Open", visible: true));
             NativeFileDialog.OpenFile(ui, owner, originalManifest);
-            ApplicationUi.ClickPointerElement(owner, FindItem(root, "index.html"));
+            OpenEditorFile(owner, root, originalEntry);
         });
         await WaitForEditorStatusAsync(root, "Saved");
         Check(Enumerable.SequenceEqual(sourceEntry, await File.ReadAllBytesAsync(originalEntry)), "The original project changed after reopen");
@@ -238,8 +297,10 @@ internal static class WebEditorTests {
 
     private static void OpenItemMenu(AutomationElement root, nint ownerWindow, string name, string action) {
         using var foreground = ApplicationUi.Foreground(ownerWindow);
-        ApplicationUi.OpenPointerContextMenu(ownerWindow, FindItem(root, name));
-        try { ApplicationUi.Invoke(ApplicationUi.Find(root, action, visible: true)); }
+        try {
+            ApplicationUi.OpenContextMenu(ownerWindow, FindItem(root, name));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, action, visible: true));
+        }
         catch {
             string path = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-file-menu");
             WindowSnapshot.Save(ownerWindow, path + ".png");
@@ -250,19 +311,42 @@ internal static class WebEditorTests {
         }
     }
 
-    internal static AutomationElement FindItem(AutomationElement root, string name) {
+    internal static AutomationElement FindItem(AutomationElement root, string name, string? path = null) {
         var timer = Stopwatch.StartNew();
         while (timer.Elapsed < TimeSpan.FromSeconds(10)) {
-            var item = ApplicationUi.Find(root, "WebEditor.Files").FindAll(TreeScope.Descendants,
+            var item = ApplicationUi.Find(root, "WebEditor.Files", visible: true).FindAll(TreeScope.Descendants,
                 new AndCondition(new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem),
                     new PropertyCondition(AutomationElement.NameProperty, name))).Cast<AutomationElement>()
-                .FirstOrDefault(element => !element.Current.IsOffscreen);
+                // 文件选择器关闭后工程仍可能在初始化，过早点击禁用的文件树会丢失打开操作
+                .FirstOrDefault(element => !element.Current.IsOffscreen && element.Current.IsEnabled
+                    && (path == null || string.Equals(element.Current.HelpText, path, StringComparison.OrdinalIgnoreCase)));
             if (item != null) return item;
             Thread.Sleep(100);
         }
-        throw new TimeoutException("Web file tree item not found: " + name);
+        throw new TimeoutException("Web file tree item not found: " + (path ?? name));
     }
 
-    internal static Task WaitForEditorStatusAsync(AutomationElement root, string expected) => AppProcessSession.WaitAsync(() =>
-        Task.Run(() => ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true).Current.ItemStatus == expected), "Monaco status " + expected);
+    internal static void OpenEditorFile(nint owner, AutomationElement root, string path) {
+        // 多个工程可有同名入口，按当前可见文件树和完整路径定位，避免点到其他工程
+        ApplicationUi.InvokeItem(owner, FindItem(root, Path.GetFileName(path), path));
+        AppProcessSession.WaitAsync(() => Task.Run(() => root.FindAll(TreeScope.Descendants,
+                new PropertyCondition(AutomationElement.AutomationIdProperty, "WebEditor.CodeSurface"))
+                .Cast<AutomationElement>().Any(element => !element.Current.IsOffscreen
+                    && string.Equals(element.Current.Name, path, StringComparison.OrdinalIgnoreCase)
+                    && element.Current.ItemStatus == "Saved")), "UIA or keyboard opens the requested editor model: " + path).GetAwaiter().GetResult();
+    }
+
+    internal static async Task WaitForEditorStatusAsync(AutomationElement root, string expected) {
+        try {
+            await AppProcessSession.WaitAsync(() => Task.Run(() =>
+                ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true).Current.ItemStatus == expected), "Monaco status " + expected);
+        }
+        catch {
+            string diagnostic = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-editor-status-failure");
+            WindowSnapshot.Save(root.Current.NativeWindowHandle, diagnostic + ".png");
+            await Task.Run(() => File.WriteAllLines(diagnostic + ".txt", root.FindAll(TreeScope.Descendants, Condition.TrueCondition)
+                .Cast<AutomationElement>().Select(element => $"{element.Current.ControlType.ProgrammaticName} {element.Current.AutomationId} {element.Current.Name} path={element.Current.HelpText} visible={!element.Current.IsOffscreen} enabled={element.Current.IsEnabled} {element.Current.BoundingRectangle}")));
+            throw;
+        }
+    }
 }

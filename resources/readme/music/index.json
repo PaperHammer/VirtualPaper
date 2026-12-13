@@ -1,0 +1,41 @@
+{
+  "Description": "Production spectrum drawing with deterministic simulated 32-band input; not a music recording or analysis benchmark.",
+  "SourceSha": "07d4e1519fb9f4c03e0292286876f29d4c4d0875",
+  "Dimensions": [
+    480,
+    270
+  ],
+  "Frames": 64,
+  "FrameDurationMs": 80,
+  "Settings": {
+    "position": 1,
+    "size": 90,
+    "color": 7,
+    "intensity": 70,
+    "sensitivity": 100
+  },
+  "RendererSha256": {
+    "common.js": "d5186d27d3b50ac86be3da794d1d549ad66c14104dfdd53c4c01240c912369d2",
+    "spectrum-premium.js": "8e7fc410015259e650c16bc94cf0c70dbb5f611735d713ce7af67f6b73d93237",
+    "spectrum.js": "ade0d99c12d5d043536f7dbeeaf4464c138f11a06d5943fe52c7d1b7ab343339"
+  },
+  "HtmlSha256": "69789ce5e935c647cacf03fd53632d76c0775b0a0c59426ff3a49ca0a9afc5f0",
+  "SceneSha256": "1ebcdf52f2b6c957cac7443a3a8b469257ada3366f9efa0b06b250dda0c179f2",
+  "Images": [
+    {
+      "File": "ring.gif",
+      "Style": 3,
+      "Sha256": "6fa7af06369a8a99ee5e4ea3e057911d59d702fe539061f134fa81bd4f0c2294"
+    },
+    {
+      "File": "aurora.gif",
+      "Style": 5,
+      "Sha256": "5d06e6a6b54cbf63452290303ca171f56108bc83a5bb95af99c86bb8b2b9fa90"
+    },
+    {
+      "File": "orbital.gif",
+      "Style": 6,
+      "Sha256": "6f2a3e5218bc53e9bfe80efbb41fc440dd3322454a3a4dd8e2f5066c896968e9"
+    }
+  ]
+}

@@ -1,22 +1,91 @@
 using Google.Protobuf.WellKnownTypes;
 using GrpcDotNetNamedPipes;
 using Moq;
+using VirtualPaper.Common;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Cores.AppUpdate;
 using VirtualPaper.Cores.ScreenSaver;
+using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Grpc.Service.Commands;
 using VirtualPaper.Grpc.Service.TwoWay;
 using VirtualPaper.Grpc.Client;
 using VirtualPaper.GrpcServers;
+using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Events;
 using VirtualPaper.Services.Interfaces;
+using MockFactory = VirtualPaper.Core.Test.Infrastructure.MockFactory;
 
 namespace VirtualPaper.Core.Test.T_Grpc;
 
 [TestClass]
 [DoNotParallelize]
-public class GrpcServerContractTests {
+public partial class GrpcServerContractTests {
+    [TestMethod]
+    public async Task PlayModeSubscription_AlwaysRemovesItsHandlerOnCancellation() {
+        var control = new Mock<IWallpaperControl>();
+        var server = new WallpaperControlServer(control.Object, MockFactory.CreateMonitorManager().Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
+        var writer = new RecordingStreamWriter<Empty>();
+        using var cancellation = new CancellationTokenSource();
+        var subscription = server.SubscribePlayModeChanged(new Empty(), writer, new TestServerCallContext(cancellation.Token));
+        await WaitUntilAsync(() => control.VerifyAdd(item => item.PlayModeChanged += It.IsAny<EventHandler>(), Times.Once));
+        control.Raise(item => item.PlayModeChanged += null, EventArgs.Empty);
+        cancellation.Cancel();
+        await subscription.WaitAsync(TimeSpan.FromSeconds(5));
+        control.VerifyRemove(item => item.PlayModeChanged -= It.IsAny<EventHandler>(), Times.Once);
+        int completed = writer.Items.Count;
+        control.Raise(item => item.PlayModeChanged += null, EventArgs.Empty);
+        Assert.HasCount(completed, writer.Items);
+    }
+
+    [TestMethod]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    public async Task SetWallpaper_UsesNormalModeEntry_WithPreviewTargetAndCancellation(bool fallbackToPrimary, bool preview) {
+        var monitors = MockFactory.CreateMonitorManager(2);
+        var target = fallbackToPrimary ? monitors.Object.PrimaryMonitor : monitors.Object.Monitors[1];
+        var control = new Mock<IWallpaperControl>(MockBehavior.Strict);
+        using var cancellation = new CancellationTokenSource();
+        WallpaperModeRequest? forwarded = null;
+        var expectedResponse = new Grpc_SetWallpaperResponse { IsFinished = preview };
+        control.Setup(item => item.SetWallpaperAsync(It.IsAny<WallpaperModeRequest>(), target, cancellation.Token))
+            .Callback<WallpaperModeRequest, IMonitor, CancellationToken>(
+                (request, _, _) => forwarded = request)
+            .ReturnsAsync(expectedResponse);
+        var server = new WallpaperControlServer(control.Object, monitors.Object, MockFactory.CreateUserSettings().Object, MockFactory.CreateWallpaperLoopStore());
+        var request = new Grpc_SetWallpaperRequest {
+            MonitorId = fallbackToPrimary ? "missing-display" : target.DeviceId,
+            IsFromPreview = preview,
+            WpPlayerData = new Grpc_WpPlayerData {
+                WallpaperUid = "chosen-wallpaper", RType = (Grpc_RuntimeType)RuntimeType.RImage3D,
+                FolderPath = "library/chosen", FilePath = "library/chosen/image.png", ThumbnailPath = "thumbnail.png",
+                DepthFilePath = "depth.png", WpEffectFilePathUsing = "using.json",
+                WpEffectFilePathTemplate = "template.json", WpEffectFilePathTemporary = "temporary.json"
+            }
+        };
+
+        var response = await server.SetWallpaper(request, new TestServerCallContext(cancellation.Token));
+
+        Assert.AreSame(expectedResponse, response, "Core failures must also reach the existing RPC caller.");
+        Assert.IsInstanceOfType<WallpaperModeRequest.Normal>(forwarded);
+        var normal = (WallpaperModeRequest.Normal)forwarded;
+        Assert.AreEqual(preview, normal.IsFromPreview);
+        Assert.AreEqual("chosen-wallpaper", normal.Data.WallpaperUid);
+        Assert.AreEqual(RuntimeType.RImage3D, normal.Data.RType);
+        Assert.AreEqual("library/chosen", normal.Data.FolderPath);
+        Assert.AreEqual("library/chosen/image.png", normal.Data.FilePath);
+        Assert.AreEqual("thumbnail.png", normal.Data.ThumbnailPath);
+        Assert.AreEqual("depth.png", normal.Data.DepthFilePath);
+        Assert.AreEqual("using.json", normal.Data.WpEffectFilePathUsing);
+        Assert.AreEqual("template.json", normal.Data.WpEffectFilePathTemplate);
+        Assert.AreEqual("temporary.json", normal.Data.WpEffectFilePathTemporary);
+        control.Verify(item => item.SetWallpaperAsync(It.IsAny<WallpaperModeRequest>(), target, cancellation.Token), Times.Once);
+        control.VerifyNoOtherCalls();
+    }
+
     [TestMethod]
     public async Task TwoWayClient_DisposeCompletesServerStreamBeforeReturning() {
         var implementation = new TrackingTwoWayServer();

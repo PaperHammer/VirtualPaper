@@ -1,6 +1,6 @@
 # 项目总览
 
-VirtualPaper 是面向 Windows 10 及以上系统的开源动态壁纸管理软件。它支持静态图、动图、视频和 Web 交互壁纸，并包含壁纸创作、屏保、锁屏设置、图像风格迁移和超分辨率等能力。
+VirtualPaper 是面向 Windows 10 2004（Build 19041）及以上系统的开源动态壁纸管理软件。它支持静态图、动图、视频和 Web 交互壁纸，并包含分组轮播、音乐律动与频谱、景深虚化、壁纸创作、屏保、锁屏设置和本地图像／视频增强等能力。视频增强目前为实验性功能。
 
 ## 技术栈
 
@@ -55,9 +55,13 @@ VirtualPaper/
 | --- | --- |
 | 壁纸生命周期与显示器管理 | `VirtualPaper/Cores/`, `VirtualPaper/Factories/` |
 | 壁纸库和配置 | `VirtualPaper.WpSettingsPanel/` |
+| 库索引、收藏与个人标签、首次导入 Windows 壁纸 | `VirtualPaper.WpSettingsPanel/Utils/`, `VirtualPaper.WpSettingsPanel/ViewModels/LibraryContentsViewModel.cs` |
+| 普通／轮播播放模式及布局恢复 | `VirtualPaper/Cores/WpControl/`, `VirtualPaper.Common/Runtime/WallpaperLoop/` |
 | 静态图创作 | `StaticImg/` |
 | Web 壁纸创作 | `WebBackdrop/` |
 | Web 壁纸播放 | `VirtualPaper.PlayerWeb/`, `VirtualPaper.PlayerWeb.Core/` |
+| 系统音频采集与音乐响应 | `VirtualPaper/Cores/SystemAudio/`, `VirtualPaper.Common/Runtime/Audio/`, `VirtualPaper.PlayerWeb.Core/PLAYER_Web/js/effects/` |
+| 隐私与权限管理 | `VirtualPaper.AppSettingsPanel/Views/PrivacySetting.xaml`, `VirtualPaper.AppSettingsPanel/ViewModels/PrivacySettingViewModel.cs` |
 | 草稿工作区 | `VirtualPaper.EditPanel/` |
 | 风格迁移、超分辨率、深度估计 | `VirtualPaper.ML/`, `VirtualPaper.IntelligentPanel/` |
 | 屏保 | `VirtualPaper.ScreenSaver/` |

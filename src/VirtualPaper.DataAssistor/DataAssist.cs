@@ -1,5 +1,7 @@
 using Google.Protobuf.WellKnownTypes;
 using VirtualPaper.Common;
+using VirtualPaper.Common.Runtime.PlayerWeb;
+using VirtualPaper.Common.Runtime.ScreenSaver;
 using VirtualPaper.Grpc.Service.CommonModels;
 using VirtualPaper.Models;
 using VirtualPaper.Models.Cores;
@@ -7,7 +9,7 @@ using VirtualPaper.Models.Cores.Interfaces;
 using Monitor = VirtualPaper.Models.Cores.Monitor;
 
 namespace VirtualPaper.DataAssistor {
-    public static class DataAssist {        
+    public static partial class DataAssist {
         public static Grpc_WpBasicData BasicDataToGrpcData(IWpBasicData source) {
             Grpc_WpBasicData grpc_WpBasicData = new() {
                 WallpaperUid = source.WallpaperUid,
@@ -127,6 +129,18 @@ namespace VirtualPaper.DataAssistor {
             return basicData;
         }
 
+        public static Grpc_WallpaperLoopState LoopStateToGrpc(WallpaperLoopState state) => new() {
+            IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid,
+            IsRandom = state.IsRandom, CanGoPrevious = state.CanGoPrevious, IsPolicyPaused = state.IsPolicyPaused
+        };
+
+        public static WallpaperLoopState GrpcToLoopState(Grpc_WallpaperLoopState state) => new() {
+            IsActive = state.IsActive, GroupId = state.GroupId, IsPaused = state.IsPaused,
+            HasError = state.HasError, IntervalSeconds = state.IntervalSeconds, WallpaperUid = state.WallpaperUid,
+            IsRandom = state.IsRandom, CanGoPrevious = state.CanGoPrevious, IsPolicyPaused = state.IsPolicyPaused
+        };
+
         public static WpPlayerData GrpcToPlayerData(Grpc_WpPlayerData grpc_data) {
             WpPlayerData playerData = new() {
                 WallpaperUid = grpc_data.WallpaperUid,
@@ -196,6 +210,17 @@ namespace VirtualPaper.DataAssistor {
             data.DepthFilePath = wpRuntimeData.DepthFilePath;
         }
 
+        public static Grpc_WallpaperTransition WallpaperTransitionToGrpc(WallpaperTransitionOptions? options) {
+            var normalized = (options ?? new()).Normalize();
+            return new() { Effect = (int)normalized.Effect, DurationMs = normalized.DurationMs, Easing = (int)normalized.Easing };
+        }
+
+        public static WallpaperTransitionOptions GrpcToWallpaperTransition(Grpc_WallpaperTransition? options) => options == null
+            ? new() : new WallpaperTransitionOptions {
+                Effect = (WallpaperTransitionEffect)options.Effect, DurationMs = options.DurationMs,
+                Easing = (WallpaperTransitionEasing)options.Easing,
+            }.Normalize();
+
         public static Grpc_SettingsData SettingsToGrpc(ISettings settings) {
             var data = new Grpc_SettingsData() {
                 AppFocusPause = (Grpc_AppRulesEnum)settings.AppFocus,
@@ -211,16 +236,19 @@ namespace VirtualPaper.DataAssistor {
                 IsUpdated = settings.IsUpdated,
                 IsAutoStart = settings.IsAutoStart,
                 IsFirstRun = settings.IsFirstRun,
+                WindowsWallpapersImportAttempted = settings.WindowsWallpapersImportAttempted,
                 NavigationAnimationsEnabled = settings.NavigationAnimationsEnabled,
                 UiHardwareAccelerationEnabled = settings.UiHardwareAccelerationEnabled,
+                WallpaperTransition = WallpaperTransitionToGrpc(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.AiUseNoticeVersion,
+                SystemAudioCaptureEnabled = settings.SystemAudioCaptureEnabled,
 
                 WallpaperDir = settings.WallpaperDir,
                 BuiltInWallpapersDir = settings.BuiltInWallpapersDir,
 
                 SelectedMonitor = new Grpc_MonitorData() {
-                    DeviceId = settings.SelectedMonitor.DeviceId,
+                    DeviceId = settings.SelectedMonitor.DeviceId ?? string.Empty,
                     IsPrimary = settings.SelectedMonitor.IsPrimary,
                     WorkingArea = new Grpc_Rectangle() {
                         X = settings.SelectedMonitor.WorkingArea.X,
@@ -255,6 +283,18 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (Grpc_ScrEffectEnum)settings.ScreenSaverEffect,
+                ScreenSaverOverlay = ScreenSaverOverlayToGrpc(settings.ScreenSaverOverlay),
+                ScreenSaverDisplay = new Grpc_ScreenSaverDisplay {
+                    Mode = (int)(settings.ScreenSaverDisplay?.Mode ?? Common.Runtime.ScreenSaver.ScreenSaverDisplayMode.All),
+                    MonitorDeviceId = settings.ScreenSaverDisplay?.MonitorDeviceId ?? string.Empty,
+                },
+                ScreenSaverSource = new Grpc_ScreenSaverSource {
+                    Source = (int)(settings.ScreenSaverSource?.Source ?? Common.Runtime.ScreenSaver.ScreenSaverSource.Desktop),
+                    WallpaperUid = settings.ScreenSaverSource?.WallpaperUid ?? string.Empty,
+                    GroupId = settings.ScreenSaverSource?.GroupId ?? string.Empty,
+                    IntervalSeconds = settings.ScreenSaverSource?.IntervalSeconds ?? 300,
+                    Random = settings.ScreenSaverSource?.Random ?? false,
+                },
             };
             foreach (var proc in settings.WhiteListScr) {
                 data.WhiteListScr.Add(new Grpc_ProcInfoData() {
@@ -283,10 +323,13 @@ namespace VirtualPaper.DataAssistor {
                 IsUpdated = settings.IsUpdated,
                 IsAutoStart = settings.IsAutoStart,
                 IsFirstRun = settings.IsFirstRun,
+                WindowsWallpapersImportAttempted = settings.HasWindowsWallpapersImportAttempted && settings.WindowsWallpapersImportAttempted,
                 NavigationAnimationsEnabled = !settings.HasNavigationAnimationsEnabled || settings.NavigationAnimationsEnabled,
                 UiHardwareAccelerationEnabled = !settings.HasUiHardwareAccelerationEnabled || settings.UiHardwareAccelerationEnabled,
+                WallpaperTransition = GrpcToWallpaperTransition(settings.WallpaperTransition),
                 RemindUnpreservedIntelligentResults = !settings.HasRemindUnpreservedIntelligentResults || settings.RemindUnpreservedIntelligentResults,
                 AiUseNoticeVersion = settings.HasAiUseNoticeVersion ? Math.Max(0, settings.AiUseNoticeVersion) : 0,
+                SystemAudioCaptureEnabled = settings.HasSystemAudioCaptureEnabled && settings.SystemAudioCaptureEnabled,
 
                 WallpaperDir = settings.WallpaperDir,
                 BuiltInWallpapersDir = settings.HasBuiltInWallpapersDir && !string.IsNullOrWhiteSpace(settings.BuiltInWallpapersDir)
@@ -329,6 +372,15 @@ namespace VirtualPaper.DataAssistor {
                 IsRunningLock = settings.IsRunningLock,
                 WaitingTime = settings.WaitingTime,
                 ScreenSaverEffect = (ScrEffect)settings.ScreenSaverEffect,
+                ScreenSaverOverlay = settings.ScreenSaverOverlay is { } overlay ? GrpcToScreenSaverOverlay(overlay) : new(),
+                ScreenSaverDisplay = settings.ScreenSaverDisplay is { } display ? new ScreenSaverDisplayOptions {
+                    Mode = (ScreenSaverDisplayMode)display.Mode, MonitorDeviceId = display.MonitorDeviceId,
+                }.Normalize() : new(),
+                ScreenSaverSource = settings.ScreenSaverSource is { } saver ? new ScreenSaverSourceOptions {
+                    Source = (ScreenSaverSource)saver.Source,
+                    WallpaperUid = saver.WallpaperUid, GroupId = saver.GroupId,
+                    IntervalSeconds = saver.IntervalSeconds, Random = saver.Random,
+                }.Normalize() : new(),
             };
             foreach (var proc in settings.WhiteListScr) {
                 data.WhiteListScr.Add(new ProcInfo() {

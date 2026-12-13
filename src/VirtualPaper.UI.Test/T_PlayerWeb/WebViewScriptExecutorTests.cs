@@ -6,6 +6,22 @@ namespace VirtualPaper.UI.Test.T_PlayerWeb;
 [TestClass]
 public class WebViewScriptExecutorTests {
     [TestMethod]
+    public async Task Events_PreserveNullArgumentPositionsBeforeTransitionOptions() {
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var executor = new WebViewScriptExecutor(script => {
+            received.TrySetResult(script);
+            return Task.CompletedTask;
+        });
+        executor.EnqueueEvent("resourceLoad", "RImage", "image.png", null,
+            new VirtualPaper.Common.Runtime.PlayerWeb.WallpaperTransitionOptions {
+                Effect = VirtualPaper.Common.Runtime.PlayerWeb.WallpaperTransitionEffect.Slide,
+                DurationMs = 750, Easing = VirtualPaper.Common.Runtime.PlayerWeb.WallpaperTransitionEasing.Linear,
+            });
+        Assert.AreEqual("resourceLoad(\"RImage\", \"image.png\", null, {\"effect\":2,\"durationMs\":750,\"easing\":1});",
+            await received.Task.WaitAsync(TimeSpan.FromSeconds(2)));
+    }
+
+    [TestMethod]
     public async Task States_CoalesceBurstUpdatesPerKeyWhileDispatchIsBusy() {
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var unblock = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

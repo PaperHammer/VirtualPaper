@@ -1,11 +1,15 @@
 # VirtualPaper: privacy, AI processing and copyright
 
-Document version: 1.0. Last updated: 2026-11-15. Publisher and project maintainer: PaperHammer.
+Document version: 1.1. Last updated: 2026-12-09. Publisher and project maintainer: PaperHammer.
 
 These notices explain how the EXE and Microsoft Store editions of VirtualPaper handle data, and what to consider when using AI features and bundled content. External websites and services have their own policies.
 
 <a id="privacy-policy"></a>
 ## Privacy policy
+
+### System audio
+
+System audio capture is off by default. Enabling it requires your explicit consent in Privacy & permissions. It analyzes the default playback device, which may include calls and private audio, to produce real-time volume data for music-reactive features. The microphone is not used. Raw audio stays in the current system buffer and is neither saved nor uploaded. Only consent settings are stored. Capture resumes on later app launches while consent remains enabled; turn it off to stop capture and clear the current volume data. Windows restrictions or an unavailable device may prevent capture even after consent.
 
 ### Local files and settings
 

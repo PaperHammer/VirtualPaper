@@ -311,6 +311,9 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
         }
 
         public Task FocusEditorAsync() {
+            if (monacoWebView.CoreWebView2 == null || !_isEditorReady) return Task.CompletedTask;
+            // Restore the WinUI host's focus too after Save As re-enables it.
+            monacoWebView.Focus(FocusState.Programmatic);
             return ExecuteEditorCommandAsync("window.focusEditor()");
         }
 

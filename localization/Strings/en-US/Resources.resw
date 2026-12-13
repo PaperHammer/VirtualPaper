@@ -589,7 +589,7 @@ The file cannot be imported: </value>
     <value>Restore</value>
   </data>
   <data name="Text_WpArrange" xml:space="preserve">
-    <value>Wallpaper layout way</value>
+    <value>Wallpaper layout</value>
   </data>
   <data name="WpArrange_Duplicate" xml:space="preserve">
     <value>Duplicate</value>
@@ -1421,7 +1421,7 @@ The following words cannot be used as usernames:
     <value>Style</value>
   </data>
   <data name="Text_ImportLib" xml:space="preserve">
-    <value>Import to lib</value>
+    <value>Import</value>
   </data>
   <data name="Text_Result" xml:space="preserve">
     <value>Result</value>
@@ -1471,8 +1471,11 @@ The following words cannot be used as usernames:
   <data name="Intelligent_Enhance_Output" xml:space="preserve">
     <value>Output Resolution: </value>
   </data>
-  <data name="Intelligent_Enhance_Tip" xml:space="preserve">
-    <value>Quality Restore is for images with sufficient resolution but poor quality; Super Resolution is for images with insufficient resolution</value>
+  <data name="Intelligent_Enhance_QualityRestoreTip" xml:space="preserve">
+    <value>Quality Restore: for media with enough resolution.</value>
+  </data>
+  <data name="Intelligent_Enhance_SuperResolutionTip" xml:space="preserve">
+    <value>Super Resolution: for media with low resolution.</value>
   </data>
   <data name="Text_Error_InvalidFile" xml:space="preserve">
     <value>The file may be corrupted and cannot be used</value>
@@ -1776,16 +1779,16 @@ The following words cannot be used as usernames:
   <data name="WebBackdrop_Spaces8" xml:space="preserve"><value>Spaces: 8</value></data>
   <data name="WebBackdrop_CursorPosition" xml:space="preserve"><value>Ln {0}, Col {1}</value></data>
   <data name="WebBackdrop_CursorPositionSelected" xml:space="preserve"><value>Ln {0}, Col {1} ({2}{3} selected)</value></data>
-  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>Failed to open file: {0}&#x0A;The file may be corrupted or unreadable.&#x0A;{1}</value></data>
+  <data name="WebBackdrop_FailedOpenFile" xml:space="preserve"><value>Unable to open the file: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_CannotSaveLoadFailed" xml:space="preserve"><value>Cannot save file: {0}&#x0A;The file failed to load and may be corrupted. Please close and reopen it.</value></data>
-  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>Failed to save file: {0}&#x0A;{1}</value></data>
+  <data name="WebBackdrop_FailedSaveFile" xml:space="preserve"><value>Unable to save the file: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_FailedSaveAll" xml:space="preserve"><value>Failed to save all files. Please check for errors and try again.</value></data>
   <data name="WebBackdrop_ProjectFolderNotFound" xml:space="preserve"><value>Project folder not found. Please check your project settings.</value></data>
   <data name="WebBackdrop_FileConflictMessage" xml:space="preserve"><value>The file &quot;{0}&quot; was modified on disk while it has unsaved changes.&#x0A;&#x0A;Reload the disk version and discard your editor changes?</value></data>
   <data name="WebBackdrop_FileConflictTitle" xml:space="preserve"><value>File Conflict</value></data>
   <data name="WebBackdrop_ReloadFromDisk" xml:space="preserve"><value>Reload from Disk</value></data>
   <data name="WebBackdrop_KeepMyChanges" xml:space="preserve"><value>Keep My Changes</value></data>
-  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>Failed to reload file: {0}&#x0A;The file may be corrupted or unreadable.&#x0A;{1}</value></data>
+  <data name="WebBackdrop_FailedReloadFile" xml:space="preserve"><value>Unable to reload the file: {0}&#x0A;{1}</value></data>
   <data name="WebBackdrop_ImportSaveFailed" xml:space="preserve"><value>Failed to save project files. Import aborted.</value></data>
   <data name="WebBackdrop_ExportSaveFailed" xml:space="preserve"><value>Failed to save project files. Export aborted.</value></data>
   <data name="WebBackdrop_LibraryUnavailable" xml:space="preserve"><value>Wallpaper library panel is not available.</value></data>
@@ -1947,7 +1950,7 @@ The following words cannot be used as usernames:
   <data name="Settings_General_IntelligentResultReminder" xml:space="preserve"><value>Unsaved intelligent results</value></data>
   <data name="Settings_General_IntelligentResultReminder_Description" xml:space="preserve"><value>Remind me before closing results that have not been exported or added to the library. Unfinished tasks always require confirmation.</value></data>
   <data name="Settings_General_IntelligentResultReminder_AutomationName" xml:space="preserve"><value>Remind about unsaved intelligent results</value></data>
-  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>Could not save a project copy. Choose an empty folder outside the current project. The original files have not been changed.&#x0A;{0}</value></data>
+  <data name="WebBackdrop_SaveAsFailed" xml:space="preserve"><value>Unable to save a project copy. Choose an empty folder outside the current project.&#x0A;{0}</value></data>
   <data name="WpLib_Favorites" xml:space="preserve"><value>Favorites only</value></data>
   <data name="WpLib_OrganizeLabel" xml:space="preserve"><value>Favorites and tags</value></data>
   <data name="WpLib_FinishSelection" xml:space="preserve"><value>Done</value></data>
@@ -1986,7 +1989,7 @@ The following words cannot be used as usernames:
   <data name="WpLib_Empty" xml:space="preserve"><value>Your library is empty. Add some wallpapers to get started.</value></data>
   <data name="EffectPreset_Title" xml:space="preserve"><value>Effect presets</value></data>
   <data name="EffectPreset_More" xml:space="preserve"><value>More library actions</value></data>
-  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effect presets…</value></data>
+  <data name="EffectPreset_Manage" xml:space="preserve"><value>Effect presets</value></data>
   <data name="EffectPreset_ManagerHint" xml:space="preserve"><value>Save stores this preset. Apply it from a wallpaper's effects panel.</value></data>
   <data name="EffectPreset_List" xml:space="preserve"><value>Presets</value></data>
   <data name="EffectPreset_UnsavedHint" xml:space="preserve"><value>Save this preset to keep your changes. Switching presets or closing discards them.</value></data>
@@ -2208,4 +2211,330 @@ If it still doesn't work, shut down and restart or reboot the system.(Doesn't wo
   <data name="Messages_BatchSummary" xml:space="preserve"><value>{0} messages from this operation. View details for more information.</value></data>
   <data name="WpLib_ImportCompletedSummary" xml:space="preserve"><value>Wallpapers imported: {0}.</value></data>
   <data name="WpLib_ImportCanceledSummary" xml:space="preserve"><value>Import canceled. Wallpapers imported: {0}.</value></data>
+  <data name="UserError_Unexpected" xml:space="preserve"><value>Unable to complete this action. Try again, or restart Virtual Paper if the problem continues.</value></data>
+  <data name="UserError_NotFound" xml:space="preserve"><value>Can't find the file or folder. It may have been moved or deleted. Select it again.</value></data>
+  <data name="UserError_AccessDenied" xml:space="preserve"><value>Access to this location was denied. Check its permissions or choose another folder.</value></data>
+  <data name="UserError_FileBusy" xml:space="preserve"><value>The file is in use. Close it in other apps and try again.</value></data>
+  <data name="UserError_StorageFull" xml:space="preserve"><value>There isn't enough free space. Free up space or choose another drive, then try again.</value></data>
+  <data name="UserError_InvalidData" xml:space="preserve"><value>The file is damaged or its format is unsupported. Choose another file or restore a saved copy.</value></data>
+  <data name="UserError_PathTooLong" xml:space="preserve"><value>The file path is too long. Move the file to a shorter path and try again.</value></data>
+  <data name="UserError_FileAccess" xml:space="preserve"><value>Unable to access the file. Check that its location is available and try again.</value></data>
+  <data name="UserError_Network" xml:space="preserve"><value>Unable to connect. Check your internet connection and try again.</value></data>
+  <data name="UserError_Timeout" xml:space="preserve"><value>The operation took too long. Try again.</value></data>
+  <data name="UserError_Canceled" xml:space="preserve"><value>The operation was canceled.</value></data>
+  <data name="UserError_DesktopUnavailable" xml:space="preserve"><value>Unable to display the wallpaper on the desktop. Restart Windows Explorer or your computer, then try again.</value></data>
+  <data name="UserError_DisplayMissing" xml:space="preserve"><value>The selected display is no longer connected. Reconnect it or choose another display.</value></data>
+  <data name="UserError_ComponentMissing" xml:space="preserve"><value>A wallpaper playback component is missing. Reinstall Virtual Paper and try again.</value></data>
+  <data name="WallpaperLoop_Title" xml:space="preserve"><value>Wallpaper slideshow</value></data>
+  <data name="WallpaperLoop_Groups" xml:space="preserve"><value>Groups</value></data>
+  <data name="WallpaperLoop_NewGroup" xml:space="preserve"><value>New group</value></data>
+  <data name="WallpaperLoop_DeleteGroup" xml:space="preserve"><value>Delete group</value></data>
+  <data name="WallpaperLoop_DeleteConfirm" xml:space="preserve"><value>Delete this group? Wallpapers are kept.</value></data>
+  <data name="WallpaperLoop_GroupCount" xml:space="preserve"><value>{0} wallpapers</value></data>
+  <data name="WallpaperLoop_NoMatches" xml:space="preserve"><value>No matching wallpapers</value></data>
+  <data name="WallpaperLoop_NoGroups" xml:space="preserve"><value>Create a group to add wallpapers.</value></data>
+  <data name="WallpaperLoop_Unavailable" xml:space="preserve"><value>Unavailable in library</value></data>
+  <data name="WallpaperLoop_Remove" xml:space="preserve"><value>Remove from group</value></data>
+  <data name="WallpaperLoop_MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="WallpaperLoop_MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="WallpaperLoop_Hint" xml:space="preserve"><value>Disabled wallpapers are skipped. Removing them keeps your files.</value></data>
+  <data name="WallpaperLoop_SameTypeHint" xml:space="preserve"><value>Tip: matching types can switch more smoothly.</value></data>
+  <data name="WallpaperLoop_InvalidNames" xml:space="preserve"><value>Use unique group names (1–80 characters).</value></data>
+  <data name="WallpaperLoop_LoadError" xml:space="preserve"><value>Couldn’t load groups. Saved data is unchanged; reopen to retry.</value></data>
+  <data name="WallpaperLoop_SaveError" xml:space="preserve"><value>Couldn’t save groups. Edits remain here; check folder access and retry.</value></data>
+  <data name="WallpaperLoop_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="WallpaperLoop_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="WallpaperLoop_AddOne" xml:space="preserve"><value>Add</value></data>
+  <data name="WallpaperLoop_GroupStatus" xml:space="preserve"><value>{0} enabled · {1} in group</value></data>
+  <data name="WallpaperLoop_EnableHint" xml:space="preserve"><value>Include this wallpaper in the slideshow</value></data>
+  <data name="WallpaperLoop_RefreshError" xml:space="preserve"><value>Couldn’t refresh the list. Edits remain here; change the search to retry.</value></data>
+  <data name="WallpaperLoop_AddWallpapers" xml:space="preserve"><value>Add wallpapers</value></data>
+  <data name="WallpaperLoop_EmptyGroup" xml:space="preserve"><value>Add wallpapers from your library.</value></data>
+  <data name="WallpaperLoop_ManageGroups" xml:space="preserve"><value>Manage groups</value></data>
+  <data name="WallpaperLoop_ChooseGroup" xml:space="preserve"><value>Select a wallpaper group</value></data>
+  <data name="WallpaperLoop_ControlLoading" xml:space="preserve"><value>Loading wallpaper groups…</value></data>
+  <data name="WallpaperLoop_Start" xml:space="preserve"><value>Start slideshow</value></data>
+  <data name="WallpaperLoop_Previous" xml:space="preserve"><value>Previous wallpaper</value></data>
+  <data name="WallpaperLoop_Next" xml:space="preserve"><value>Next wallpaper</value></data>
+  <data name="WallpaperLoop_Stop" xml:space="preserve"><value>Stop slideshow</value></data>
+  <data name="WallpaperLoop_ControlsUnavailable" xml:space="preserve"><value>Slideshow controls are currently unavailable.</value></data>
+  <data name="Text_DiscardChangesAndCloseQuestion" xml:space="preserve"><value>Discard your unsaved changes and close?</value></data>
+  <data name="Text_DiscardAndClose" xml:space="preserve"><value>Discard and close</value></data>
+  <data name="WallpaperLoop_Pause" xml:space="preserve"><value>Pause slideshow</value></data>
+  <data name="WallpaperLoop_Resume" xml:space="preserve"><value>Resume slideshow</value></data>
+  <data name="WallpaperLoop_Interval" xml:space="preserve"><value>Interval</value></data>
+  <data name="WallpaperLoop_IntervalUnit" xml:space="preserve"><value>Interval unit</value></data>
+  <data name="WallpaperLoop_Seconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="WallpaperLoop_Minutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="WallpaperLoop_Hours" xml:space="preserve"><value>Hours</value></data>
+  <data name="WallpaperLoop_ActionFailed" xml:space="preserve"><value>Unable to complete the slideshow action. Try again.</value></data>
+  <data name="WallpaperLoop_FailedPaused" xml:space="preserve"><value>Slideshow paused: the next wallpaper could not be applied.</value></data>
+  <data name="WallpaperLoop_PausedState" xml:space="preserve"><value>Slideshow paused</value></data>
+  <data name="WallpaperLoop_RunningState" xml:space="preserve"><value>Slideshow running</value></data>
+  <data name="WallpaperLoop_ReadyState" xml:space="preserve"><value>Select a group to start a slideshow.</value></data>
+  <data name="WallpaperLoop_Random" xml:space="preserve"><value>Random playback</value></data>
+  <data name="WallpaperLoop_PolicyPausedState" xml:space="preserve"><value>Slideshow paused by playback rules</value></data>
+  <data name="Settings_WallpaperTransition_Title" xml:space="preserve">
+    <value>Wallpaper transitions</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Explain" xml:space="preserve">
+    <value>Customize transitions between compatible wallpapers. Applies on the next switch.</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Effect" xml:space="preserve">
+    <value>Effect</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Duration" xml:space="preserve">
+    <value>Duration (seconds)</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Easing" xml:space="preserve">
+    <value>Motion</value>
+  </data>
+  <data name="Settings_WallpaperTransition_None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Fade" xml:space="preserve">
+    <value>Fade</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Slide" xml:space="preserve">
+    <value>Slide</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Zoom" xml:space="preserve">
+    <value>Zoom</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseInOut" xml:space="preserve">
+    <value>Smooth start and end</value>
+  </data>
+  <data name="Settings_WallpaperTransition_Linear" xml:space="preserve">
+    <value>Steady</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseIn" xml:space="preserve">
+    <value>Smooth start</value>
+  </data>
+  <data name="Settings_WallpaperTransition_EaseOut" xml:space="preserve">
+    <value>Smooth end</value>
+  </data>
+  <data name="Atmosphere_Fog" xml:space="preserve"><value>Mist</value></data>
+  <data name="Atmosphere_LightShafts" xml:space="preserve"><value>Light shafts</value></data>
+  <data name="AtmosphereStyle_LightMist" xml:space="preserve"><value>Light mist</value></data>
+  <data name="AtmosphereStyle_CoolMist" xml:space="preserve"><value>Cool mist</value></data>
+  <data name="AtmosphereStyle_MorningLight" xml:space="preserve"><value>Morning light</value></data>
+  <data name="AtmosphereStyle_Moonlight" xml:space="preserve"><value>Moonlight</value></data>
+  <data name="ScreenSaver_SourceTitle" xml:space="preserve"><value>Screen saver content</value></data>
+  <data name="ScreenSaver_SourceExplain" xml:space="preserve"><value>Use the desktop wallpaper, a library item, or a wallpaper group.</value></data>
+  <data name="ScreenSaver_SourceDesktop" xml:space="preserve"><value>Follow desktop</value></data>
+  <data name="ScreenSaver_SourceWallpaper" xml:space="preserve"><value>Library wallpaper</value></data>
+  <data name="ScreenSaver_SourceGroup" xml:space="preserve"><value>Wallpaper group</value></data>
+  <data name="ScreenSaver_ChooseWallpaper" xml:space="preserve"><value>Select a wallpaper</value></data>
+  <data name="ScreenSaver_DisplayTitle" xml:space="preserve"><value>Displays</value></data>
+  <data name="ScreenSaver_DisplayAll" xml:space="preserve"><value>All displays</value></data>
+  <data name="ScreenSaver_DisplaySelected" xml:space="preserve"><value>Selected display</value></data>
+  <data name="ScreenSaver_DisplayPrimary" xml:space="preserve"><value>Primary display</value></data>
+  <data name="ScreenSaver_DisplayUnavailable" xml:space="preserve"><value>Disconnected display</value></data>
+  <data name="ScreenSaver_DisplayMonitorFormat" xml:space="preserve"><value>Display {0}</value></data>
+  <data name="ScreenSaver_DisplayFallback" xml:space="preserve"><value>Other displays stay black. If this display disconnects, the primary display is used temporarily.</value></data>
+  <data name="ScreenSaver_Preview" xml:space="preserve"><value>Preview</value></data>
+  <data name="ScreenSaver_PreviewExplain" xml:space="preserve"><value>View the current screen saver. Move the mouse or press a key to exit without locking.</value></data>
+  <data name="ScreenSaver_PreviewUnavailable" xml:space="preserve"><value>Preview is unavailable. Check the selected content or try again later.</value></data>
+  <data name="ScreenSaver_OverlayTitle" xml:space="preserve"><value>Additional information</value></data>
+  <data name="ScreenSaver_OverlayExplain" xml:space="preserve"><value>Choose information and appearance for previews and automatic screen savers.</value></data>
+  <data name="ScreenSaver_ShowClock" xml:space="preserve"><value>Show time</value></data>
+  <data name="ScreenSaver_ShowDate" xml:space="preserve"><value>Show date</value></data>
+  <data name="ScreenSaver_ShowTitle" xml:space="preserve"><value>Show wallpaper title</value></data>
+  <data name="ScreenSaver_OverlayPosition" xml:space="preserve"><value>Clock/date position</value></data>
+  <data name="ScreenSaver_TitlePosition" xml:space="preserve"><value>Title position</value></data>
+  <data name="ScreenSaver_TimeStyle" xml:space="preserve"><value>Time format</value></data>
+  <data name="ScreenSaver_DateStyle" xml:space="preserve"><value>Date format</value></data>
+  <data name="ScreenSaver_SystemFormat" xml:space="preserve"><value>System default</value></data>
+  <data name="ScreenSaver_Time24" xml:space="preserve"><value>24-hour (15:09)</value></data>
+  <data name="ScreenSaver_Time12" xml:space="preserve"><value>12-hour (3:09 PM)</value></data>
+  <data name="ScreenSaver_DateLong" xml:space="preserve"><value>Full date</value></data>
+  <data name="ScreenSaver_DateShort" xml:space="preserve"><value>Short date</value></data>
+  <data name="ScreenSaver_DateIso" xml:space="preserve"><value>Year–month–day</value></data>
+  <data name="ScreenSaver_OverlayBottomLeft" xml:space="preserve"><value>Bottom left</value></data>
+  <data name="ScreenSaver_OverlayBottomRight" xml:space="preserve"><value>Bottom right</value></data>
+  <data name="ScreenSaver_OverlayTopLeft" xml:space="preserve"><value>Top left</value></data>
+  <data name="ScreenSaver_OverlayTopRight" xml:space="preserve"><value>Top right</value></data>
+  <data name="ScreenSaver_OverlayCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="ScreenSaver_OverlaySize" xml:space="preserve"><value>Text size</value></data>
+  <data name="ScreenSaver_OverlaySmall" xml:space="preserve"><value>Small</value></data>
+  <data name="ScreenSaver_OverlayMedium" xml:space="preserve"><value>Standard</value></data>
+  <data name="ScreenSaver_OverlayLarge" xml:space="preserve"><value>Large</value></data>
+  <data name="ScreenSaver_OverlayDrift" xml:space="preserve"><value>Slow movement</value></data>
+  <data name="ScreenSaver_OverlayDriftExplain" xml:space="preserve"><value>Let the text float on the screen.</value></data>
+  <data name="ScreenSaver__effectStardust" xml:space="preserve"><value>Stardust</value></data>
+  <data name="ScreenSaver__effectSnow" xml:space="preserve"><value>Snowfall</value></data>
+  <data name="ScreenSaver__effectRain" xml:space="preserve"><value>Gentle rain</value></data>
+  <data name="ScreenSaver__effectFireflies" xml:space="preserve"><value>Fireflies</value></data>
+  <data name="ScreenSaver__effectBokeh" xml:space="preserve"><value>Soft bokeh</value></data>
+  <data name="ScreenSaver__effectMeteors" xml:space="preserve"><value>Meteors</value></data>
+  <data name="LockScreen_Tab" xml:space="preserve"><value>Lock screen</value></data>
+  <data name="LockScreen_Current" xml:space="preserve"><value>Lock screen preview</value></data>
+  <data name="LockScreen_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="LockScreen_Choose" xml:space="preserve"><value>Choose picture</value></data>
+  <data name="LockScreen_Explain" xml:space="preserve"><value>GIF images appear as a still picture.</value></data>
+  <data name="LockScreen_FromLibrary" xml:space="preserve"><value>From wallpaper library</value></data>
+  <data name="LockScreen_FromFile" xml:space="preserve"><value>Browse files</value></data>
+  <data name="LockScreen_PreviewUnavailable" xml:space="preserve"><value>The current lock screen preview is unavailable. View or change the background in Windows lock screen settings.</value></data>
+  <data name="LockScreen_SystemTitle" xml:space="preserve"><value>Windows background source</value></data>
+  <data name="LockScreen_SystemExplain" xml:space="preserve"><value>To stop using Virtual Paper’s lock screen background or switch to Windows Spotlight or a slideshow, choose a background source in Windows lock screen settings.</value></data>
+  <data name="LockScreen_OpenSettings" xml:space="preserve"><value>Open settings</value></data>
+  <data name="LockScreen_ApplyFailed" xml:space="preserve"><value>The lock screen background could not be changed. Try a JPG, PNG or BMP image, or check Windows lock screen settings.</value></data>
+  <data name="LockScreen_SettingsFailed" xml:space="preserve"><value>Windows lock screen settings could not be opened.</value></data>
+  <data name="LockScreen_RefreshHint" xml:space="preserve"><value>Refresh the preview after changing the lock screen in system settings.</value></data>
+  <data name="LockScreen_SupportedTypes" xml:space="preserve"><value>Supported types:</value></data>
+  <data name="LockScreen_Recent" xml:space="preserve"><value>Recently used</value></data>
+  <data name="LockScreen_RecentEmpty" xml:space="preserve"><value>Pictures applied with VirtualPaper appear here.</value></data>
+  <data name="Intelligent_Style_Options" xml:space="preserve"><value>Style options</value></data>
+  <data name="Intelligent_Style_Strength" xml:space="preserve"><value>Style strength</value></data>
+  <data name="Intelligent_Style_PreserveColor" xml:space="preserve"><value>Keep original colors</value></data>
+  <data name="Intelligent_Style_TaskParameters" xml:space="preserve"><value>Strength: {0} · Original colors: {1} · GPU enhancement: {2}</value></data>
+  <data name="Intelligent_Enhance_TaskParameters" xml:space="preserve"><value>Output: {0} × {1} · GPU: {2}</value></data>
+  <data name="Intelligent_Enhance_Import" xml:space="preserve"><value>Choose an image or video</value></data>
+  <data name="Intelligent_Enhance_VideoHint" xml:space="preserve"><value>Video processing is currently experimental.</value></data>
+  <data name="Intelligent_Enhance_OutputSizeWarning" xml:space="preserve"><value>This output size is unavailable. Choose a lower scale or a smaller source.</value></data>
+  <data name="Intelligent_Enhance_CompareHint" xml:space="preserve"><value>Drag the divider to compare the original and result.</value></data>
+  <data name="Intelligent_Enhance_VideoCompareHint" xml:space="preserve"><value>Both videos play in sync. Audio comes from the result by default.</value></data>
+  <data name="Intelligent_Enhance_PlayResult" xml:space="preserve"><value>Preview result</value></data>
+  <data name="Intelligent_Enhance_VideoOutputLimit" xml:space="preserve"><value>Video output: up to {0} pixels per edge and about {1:F1} MP in total. Choose a lower scale or a smaller source.</value></data>
+  <data name="Intelligent_Enhance_VideoEncoderWarning" xml:space="preserve"><value>This format, size or frame rate cannot be encoded. Lower the output size or FPS. For 6K/8K, choose MP4, MOV or MKV input.</value></data>
+  <data name="Intelligent_Enhance_FrameRate" xml:space="preserve"><value>Output frame rate</value></data>
+  <data name="Intelligent_Enhance_KeepFrameRate" xml:space="preserve"><value>Same as source</value></data>
+  <data name="Intelligent_Enhance_FrameRateValue" xml:space="preserve"><value>{0:0.###} fps</value></data>
+  <data name="Intelligent_Enhance_TaskFrameRates" xml:space="preserve"><value>FPS: {0:0.###} → {1:0.###}</value></data>
+  <data name="Intelligent_Enhance_AllFiles" xml:space="preserve"><value>All supported files</value></data>
+  <data name="Intelligent_Enhance_ImageFiles" xml:space="preserve"><value>Images</value></data>
+  <data name="Intelligent_Enhance_VideoFiles" xml:space="preserve"><value>Videos</value></data>
+  <data name="Intelligent_Enhance_ByScale" xml:space="preserve"><value>By scale</value></data>
+  <data name="Intelligent_Enhance_ByResolution" xml:space="preserve"><value>By resolution</value></data>
+  <data name="Intelligent_Enhance_Interpolation" xml:space="preserve"><value>AI frame interpolation</value></data>
+  <data name="Intelligent_Enhance_OutputSizing" xml:space="preserve"><value>Output size</value></data>
+  <data name="Intelligent_Enhance_CpuProcessingHint" xml:space="preserve"><value>Processing high-resolution videos on the CPU may take a long time.</value></data>
+  <data name="Intelligent_Enhance_Play" xml:space="preserve">
+    <value>Play</value>
+  </data>
+  <data name="Intelligent_Enhance_Pause" xml:space="preserve">
+    <value>Pause</value>
+  </data>
+  <data name="Intelligent_Enhance_ResultAudio" xml:space="preserve">
+    <value>Result audio</value>
+  </data>
+  <data name="Intelligent_Enhance_PlaybackPosition" xml:space="preserve">
+    <value>Playback position</value>
+  </data>
+  <data name="Intelligent_Enhance_VideoPreviewUnavailable" xml:space="preserve">
+    <value>Unable to play this comparison. Preview the result separately.</value>
+  </data>
+  <data name="Intelligent_Task_TimeEstimating" xml:space="preserve">
+    <value>Estimating… · {0} elapsed</value>
+  </data>
+  <data name="Intelligent_Task_TimeRemaining" xml:space="preserve">
+    <value>~{0} left · {1} elapsed</value>
+  </data>
+  <data name="Intelligent_Task_ElapsedTime" xml:space="preserve">
+    <value>Time taken: {0}</value>
+  </data>
+  <data name="Intelligent_Task_DurationSeconds" xml:space="preserve">
+    <value>{0}s</value>
+  </data>
+  <data name="Intelligent_Task_DurationMinutes" xml:space="preserve">
+    <value>{0}m {1}s</value>
+  </data>
+  <data name="Intelligent_Task_DurationHours" xml:space="preserve">
+    <value>{0}h {1}m {2}s</value>
+  </data>
+  <data name="Text_Compare" xml:space="preserve"><value>Compare</value></data>
+  <data name="Intelligent_Enhance_ProcessingQuality" xml:space="preserve">
+    <value>Processing</value>
+  </data>
+  <data name="Intelligent_Enhance_Quality" xml:space="preserve">
+    <value>Quality</value>
+  </data>
+  <data name="Intelligent_Enhance_Fast" xml:space="preserve">
+    <value>Fast</value>
+  </data>
+  <data name="Intelligent_Enhance_FastHint" xml:space="preserve">
+    <value>Fast: quicker processing with gentler detail recovery.</value>
+  </data>
+  <data name="EffectPrefix_DepthOfField" xml:space="preserve"><value>Depth of field</value></data>
+  <data name="EffectPrefix_DepthOfFieldStrength" xml:space="preserve"><value>Blur strength</value></data>
+  <data name="EffectPrefix_DepthOfFieldFocus" xml:space="preserve"><value>Focus position</value></data>
+  <data name="EffectPrefix_DepthOfFieldRange" xml:space="preserve"><value>Focus width</value></data>
+  <data name="Effect_Help_DepthOfField" xml:space="preserve"><value>Keep the focus range sharp and soften other depths. Works with or without parallax.</value></data>
+  <data name="Effect_Help_DepthOfFieldFocus" xml:space="preserve"><value>0 focuses on the background; 100 focuses on the foreground.</value></data>
+  <data name="Effect_Help_DepthOfFieldRange" xml:space="preserve"><value>Lower values keep a narrower depth range sharp. While adjusting, out-of-focus areas dim temporarily; focused areas stay unchanged.</value></data>
+  <data name="Settings_Privacy_Tab" xml:space="preserve"><value>Privacy &amp; permissions</value></data>
+  <data name="Settings_Privacy_Manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="Settings_Privacy_WindowsSettings" xml:space="preserve"><value>Windows settings</value></data>
+  <data name="Settings_Privacy_Review" xml:space="preserve"><value>Read notice</value></data>
+  <data name="Settings_Privacy_Location" xml:space="preserve"><value>Location</value></data>
+  <data name="Settings_Privacy_LocationDescription" xml:space="preserve"><value>Time-aware wallpapers use your location for sunrise and sunset. If location is unavailable, a default location is used. For EXE installs, check player access in Windows settings.</value></data>
+  <data name="Settings_Privacy_Input" xml:space="preserve"><value>Wallpaper input</value></data>
+  <data name="Settings_Privacy_InputDescription" xml:space="preserve"><value>Controls input sent to interactive wallpapers only. While the app is running, mouse and keyboard activity detection for the screen saver stays on, even when this is Off or Mouse only.</value></data>
+  <data name="Settings_Privacy_Mouse" xml:space="preserve"><value>Mouse</value></data>
+  <data name="Settings_Privacy_MouseKeyboard" xml:space="preserve"><value>Mouse &amp; keyboard</value></data>
+  <data name="Settings_Privacy_MouseOutside" xml:space="preserve"><value>Forward pointer movement outside the desktop too</value></data>
+  <data name="Settings_Privacy_Foreground" xml:space="preserve"><value>Foreground applications</value></data>
+  <data name="Settings_Privacy_ForegroundDescription" xml:space="preserve"><value>Playback rules inspect the active window and application to pause or mute wallpapers. Manage these rules in Performance settings.</value></data>
+  <data name="Settings_Privacy_Startup" xml:space="preserve"><value>Startup</value></data>
+  <data name="Settings_Privacy_StartupDescription" xml:space="preserve"><value>Start Virtual Paper when you sign in. For the EXE version, this page shows whether a startup entry has been added. Check Startup apps in Windows settings to see whether it is enabled.</value></data>
+  <data name="Settings_Privacy_Ai" xml:space="preserve"><value>Local AI processing</value></data>
+  <data name="Settings_Privacy_AiDescription" xml:space="preserve"><value>Images are processed on your device. The first AI task asks you to acknowledge the usage and rights notice; this is not a Windows permission.</value></data>
+  <data name="Settings_Privacy_Audio" xml:space="preserve"><value>System audio capture</value></data>
+  <data name="Settings_Privacy_AudioDescription" xml:space="preserve"><value>After your consent, analyze playback audio locally for music-reactive features. No microphone input; raw audio is not saved or uploaded.</value></data>
+  <data name="Settings_Privacy_Web" xml:space="preserve"><value>Web wallpaper permissions</value></data>
+  <data name="Settings_Privacy_WebDescription" xml:space="preserve"><value>Web wallpapers may request additional access through the browser. Only allow permissions for content you trust.</value></data>
+  <data name="Settings_Privacy_Allowed" xml:space="preserve"><value>Allowed</value></data>
+  <data name="Settings_Privacy_DeniedByUser" xml:space="preserve"><value>Disabled by user</value></data>
+  <data name="Settings_Privacy_DeniedBySystem" xml:space="preserve"><value>Blocked by Windows or policy</value></data>
+  <data name="Settings_Privacy_NotRequested" xml:space="preserve"><value>Not yet authorized</value></data>
+  <data name="Settings_Privacy_NotDeclared" xml:space="preserve"><value>Not declared by this package</value></data>
+  <data name="Settings_Privacy_EnabledByPolicy" xml:space="preserve"><value>Enabled by policy</value></data>
+  <data name="Settings_Privacy_Registered" xml:space="preserve"><value>Startup entry added; check Windows for enabled status</value></data>
+  <data name="Settings_Privacy_NotRegistered" xml:space="preserve"><value>No startup entry added</value></data>
+  <data name="Settings_Privacy_CheckWindows" xml:space="preserve"><value>Check in Windows settings</value></data>
+  <data name="Settings_Privacy_Unknown" xml:space="preserve"><value>Status unavailable</value></data>
+  <data name="Settings_Privacy_AppControlled" xml:space="preserve"><value>Managed by playback rules</value></data>
+  <data name="Settings_Privacy_Acknowledged" xml:space="preserve"><value>Notice acknowledged</value></data>
+  <data name="Settings_Privacy_NotAcknowledged" xml:space="preserve"><value>Notice not yet acknowledged</value></data>
+  <data name="Settings_Privacy_NotUsed" xml:space="preserve"><value>Not used by built-in features</value></data>
+  <data name="Settings_Privacy_BrowserControlled" xml:space="preserve"><value>Managed by the browser</value></data>
+  <data name="Settings_Privacy_OpenFailed" xml:space="preserve"><value>Windows settings could not be opened. Open Settings manually and try again.</value></data>
+  <data name="SystemAudio_Allow" xml:space="preserve"><value>Allow capture</value></data>
+  <data name="SystemAudio_Stop" xml:space="preserve"><value>Turn off capture</value></data>
+  <data name="SystemAudio_ConsentTitle" xml:space="preserve"><value>Allow system audio capture?</value></data>
+  <data name="SystemAudio_ConsentBody" xml:space="preserve"><value>Virtual Paper analyzes only system playback audio in real time on your device. Raw audio is not saved or uploaded, and the microphone is not used. Analysis covers sound sent to your current playback device, which may include calls and other private audio. Capture stays enabled while the app runs, including future launches, until you turn it off in Privacy &amp; permissions.</value></data>
+  <data name="SystemAudio_Starting" xml:space="preserve"><value>Starting capture</value></data>
+  <data name="SystemAudio_Capturing" xml:space="preserve"><value>Capturing system audio</value></data>
+  <data name="SystemAudio_Silent" xml:space="preserve"><value>Listening; no sound detected</value></data>
+  <data name="SystemAudio_NoDevice" xml:space="preserve"><value>No playback device available</value></data>
+  <data name="EffectPrefix_AtmosphereMusicReactive" xml:space="preserve"><value>React to music</value></data>
+  <data name="Effect_Help_AtmosphereMusicReactive" xml:space="preserve"><value>Requires system audio capture in Settings - Privacy &amp; permissions. Affects only the atmosphere effects of this wallpaper.</value></data>
+  <data name="Atmosphere_Spectrum" xml:space="preserve"><value>Audio spectrum</value></data>
+  <data name="AtmosphereStyle_LinearSpectrum" xml:space="preserve"><value>Bars · Thin</value></data>
+  <data name="AtmosphereStyle_CircularSpectrum" xml:space="preserve"><value>Ring · Smooth</value></data>
+  <data name="EffectPrefix_SpectrumPosition" xml:space="preserve"><value>Spectrum position</value></data>
+  <data name="EffectPrefix_SpectrumSize" xml:space="preserve"><value>Spectrum size</value></data>
+  <data name="EffectPrefix_SpectrumColor" xml:space="preserve"><value>Spectrum color</value></data>
+  <data name="EffectPrefix_SpectrumSensitivity" xml:space="preserve"><value>Sensitivity</value></data>
+  <data name="SpectrumPosition_Bottom" xml:space="preserve"><value>Bottom</value></data>
+  <data name="SpectrumPosition_Center" xml:space="preserve"><value>Center</value></data>
+  <data name="SpectrumPosition_Top" xml:space="preserve"><value>Top</value></data>
+  <data name="SpectrumColor_Ice" xml:space="preserve"><value>Ice blue</value></data>
+  <data name="SpectrumColor_Violet" xml:space="preserve"><value>Violet</value></data>
+  <data name="SpectrumColor_Warm" xml:space="preserve"><value>Warm</value></data>
+  <data name="SpectrumColor_White" xml:space="preserve"><value>White</value></data>
+  <data name="SpectrumColor_Cool" xml:space="preserve"><value>Cool</value></data>
+  <data name="SpectrumColor_Pink" xml:space="preserve"><value>Pink</value></data>
+  <data name="SpectrumColor_Red" xml:space="preserve"><value>Red</value></data>
+  <data name="SpectrumColor_Rainbow" xml:space="preserve"><value>Rainbow</value></data>
+  <data name="EffectPrefix_SpectrumEnabled" xml:space="preserve"><value>Enable spectrum</value></data>
+  <data name="EffectPrefix_SpectrumStyle" xml:space="preserve"><value>Spectrum style</value></data>
+  <data name="EffectPrefix_SpectrumIntensity" xml:space="preserve"><value>Spectrum intensity</value></data>
+  <data name="Effect_Help_SpectrumEnabled" xml:space="preserve"><value>Play system audio to show the spectrum. Allow system audio capture in Privacy &amp; permissions.</value></data>
+  <data name="AtmosphereStyle_WaveSpectrum" xml:space="preserve"><value>Wave</value></data>
+  <data name="AtmosphereStyle_CircularWaveSpectrum" xml:space="preserve"><value>Ring · Angular</value></data>
+  <data name="AtmosphereStyle_MediumBarsSpectrum" xml:space="preserve"><value>Bars · Medium</value></data>
+  <data name="AtmosphereStyle_AuroraSpectrum" xml:space="preserve"><value>Aurora silk</value></data>
+  <data name="AtmosphereStyle_OrbitalSpectrum" xml:space="preserve"><value>Orbital core</value></data>
+  <data name="AtmosphereStyle_TerrainSpectrum" xml:space="preserve"><value>Spectral terrain</value></data>
 </root>

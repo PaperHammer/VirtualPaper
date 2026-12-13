@@ -503,7 +503,7 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
             catch (Exception ex) {
                 openFile.SetLoadFailed();
                 ArcLog.GetLogger<WebEditor>().Error($"Failed to reload file: {filePath}", ex);
-                GlobalMessageUtil.ShowError(string.Format(LanguageUtil.GetI18n("WebBackdrop_FailedReloadFile"), filePath, ex.Message));
+                GlobalMessageUtil.ShowError(string.Format(LanguageUtil.GetI18n("WebBackdrop_FailedReloadFile"), filePath, GlobalMessageUtil.GetExceptionMessage(ex)));
             }
         }
 
@@ -512,16 +512,7 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
         /// 文件永久驻留内存；有未保存内容的文件保留缓冲，防止丢数据。
         /// </summary>
         private void HandleFileDeleted(string filePath) {
-            if (ViewModel == null) return;
-
-            var openFile = ViewModel.GetOpenFile(filePath);
-            if (openFile == null || !openFile.IsSaved) return;
-
-            // 当前正在编辑的模型不主动释放（后续切换文件时由 setValue 覆盖）
-            if (ViewModel.ActiveFile?.Equals(openFile) != true) {
-                _ = editorContentView.DisposeModelAsync(filePath);
-            }
-            ViewModel.CloseOpenFile(filePath);
+            ViewModel?.CloseDeletedFiles(filePath);
         }
 
         private async void HandleFileConflict(string filePath) {
@@ -550,7 +541,7 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
                 catch (Exception ex) {
                     openFile.SetLoadFailed();
                     ArcLog.GetLogger<WebEditor>().Error($"Failed to reload conflicted file: {filePath}", ex);
-                    GlobalMessageUtil.ShowError(string.Format(LanguageUtil.GetI18n("WebBackdrop_FailedReloadFile"), filePath, ex.Message));
+                    GlobalMessageUtil.ShowError(string.Format(LanguageUtil.GetI18n("WebBackdrop_FailedReloadFile"), filePath, GlobalMessageUtil.GetExceptionMessage(ex)));
                 }
             }
             else {
@@ -1072,7 +1063,7 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
             _suppressNavigationRecordingUntil = DateTime.UtcNow.AddMilliseconds(NavigationRecordSuppressionMilliseconds);
         }
 
-        private async Task RestoreEditorFocusAsync() {
+        internal async Task RestoreEditorFocusAsync() {
             // 等 Alt 导航键对应的菜单焦点处理结束，再把插入光标交还给 Monaco。
             await Task.Yield();
             await editorContentView.FocusEditorAsync();

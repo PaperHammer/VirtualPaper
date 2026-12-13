@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using NLog;
 using VirtualPaper.Common;
 using VirtualPaper.Common.Logging;
+using VirtualPaper.Common.Runtime.WallpaperLoop;
 using VirtualPaper.Common.Utils;
 using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.Common.Utils.PInvoke;
@@ -21,12 +22,16 @@ using VirtualPaper.Cores.Monitor;
 using VirtualPaper.Cores.PipeControl;
 using VirtualPaper.Cores.PlaybackControl;
 using VirtualPaper.Cores.ScreenSaver;
+using VirtualPaper.Cores.SystemAudio;
+using VirtualPaper.Common.Runtime.Audio;
 using VirtualPaper.Cores.WpControl;
+using VirtualPaper.Cores.WpControl.PlayModes;
 using VirtualPaper.Factories;
 using VirtualPaper.Factories.Interfaces;
 using VirtualPaper.Grpc.Service.Commands;
 using VirtualPaper.Grpc.Service.MonitorManager;
 using VirtualPaper.Grpc.Service.ScrCommands;
+using VirtualPaper.Grpc.Service.SystemAudio;
 using VirtualPaper.Grpc.Service.TwoWay;
 using VirtualPaper.Grpc.Service.Update;
 using VirtualPaper.Grpc.Service.UserSettings;
@@ -166,6 +171,7 @@ namespace VirtualPaper {
             }
             // 初始化语言包（需在插件更新前，确保更新进度窗口文字有 i18n）
             ChangeLanguage(UserSettings.Settings.Language);
+            Services.GetRequiredService<ISystemAudioCaptureService>().Initialize();
 
             // 检查是否有未完成的插件更新（异步，不阻塞 UI 线程）
             if (!TestProcessEnvironment.IsEnabled)
@@ -187,6 +193,16 @@ namespace VirtualPaper {
                 }
             }
 
+            // Deploy missing configuration and merge new default groups before UI reads them.
+            try {
+                UserDefaultsInstaller.Install(
+                    Path.Combine(AppContext.BaseDirectory, Constants.FolderName.UserDefaultsFolderName),
+                    Constants.CommonPaths.AppDataDir);
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<App>().Error("Failed to deploy bundled user defaults.", ex);
+            }
+
             #region 启动相关后台服务
             try {
                 // 启动针对从 Windows 发出的到该窗口的消息监听服务
@@ -194,7 +210,7 @@ namespace VirtualPaper {
                 // 启动针对从外部设备发出的到该窗口的消息监听服务
                 Services.GetRequiredService<IRawInputMsg>().Show();
                 // 启动壁纸行为/状态监听服务
-                Services.GetRequiredService<IPlayback>().Start(_ctsPlayback);
+                _playbackTask = Services.GetRequiredService<PlaybackCoordinator>().RunAsync(_ctsPlayback.Token);
                 // 启动托盘（后台）服务
                 Services.GetRequiredService<MainWindow>().Show();
                 InitMemorySharedContext();
@@ -325,11 +341,22 @@ namespace VirtualPaper {
             var provider = new ServiceCollection()
                 .AddSingleton<IWallpaperControl, WallpaperControl>()
                 .AddSingleton<IMonitorManager, MonitorManager>()
-                .AddSingleton<IPlayback, Playback>()
+                .AddSingleton<IWallpaperPlaybackPolicy, WallpaperPlaybackPolicy>()
+                .AddSingleton<PlaybackCoordinator>()
                 .AddSingleton<IScrControl, ScrControl>()
+                .AddSingleton<ISystemAudioCaptureService, SystemAudioCaptureService>()
+                .AddSingleton<ISystemAudioSource>(services => services.GetRequiredService<ISystemAudioCaptureService>())
+                .AddSingleton<ISystemAudioBackend, WasapiSystemAudioBackend>()
+                .AddSingleton<IScreenSaverEnvironment, ScreenSaverEnvironment>()
+                .AddSingleton<ScreenSaverPlaybackFactory>()
                 .AddSingleton<IContentDialogService, ContentDialogService>()
 
                 .AddSingleton<IWallpaperFactory, WallpaperFactory>()
+                .AddSingleton<WallpaperLoopStore>()
+                .AddSingleton<WallpaperLibraryResolver>()
+                .AddSingleton<IWallpaperPlayModeFactory, WallpaperPlayModeFactory>()
+                .AddSingleton<IWallpaperPlayModeFactory<WallpaperPlayRequest>, NormalModeFactory>()
+                .AddSingleton<IWallpaperPlayModeFactory<string>, LoopModeFactory>()
                 .AddSingleton<IWallpaperConfigFolderFactory, WallpaperConfigFolderFactory>()
 
                 .AddSingleton<IJobService, JobService>()
@@ -356,6 +383,7 @@ namespace VirtualPaper {
                 .AddSingleton<AppUpdateServer>()
                 .AddSingleton<CommandsServer>()
                 .AddSingleton<ScrCommandsServer>()
+                .AddSingleton<SystemAudioServer>()
                 .AddSingleton<TwoWayServer>()
 
                 .AddSingleton<WndProcMsgWindow>()
@@ -381,6 +409,7 @@ namespace VirtualPaper {
             Grpc_UpdateService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<AppUpdateServer>());
             Grpc_CommandsService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<CommandsServer>());
             Grpc_ScrCommandsService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<ScrCommandsServer>());
+            Grpc_SystemAudioService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<SystemAudioServer>());
             Grpc_TwoWayService.BindService(server.ServiceBinder, _serviceProvider.GetRequiredService<TwoWayServer>());
             server.Start();
 
@@ -391,15 +420,15 @@ namespace VirtualPaper {
             => ArcLog.GetLogger<App>().Error(source, exception);
 
         private void SetupUnhandledExceptionLogging() {
-            // 当.NET应用程序域中的任何线程抛出了未捕获的异常时，会触发此事件。
+            // 当.NET应用程序域中的任何线程抛出了未捕获的异常时，会触发此事件
             AppDomain.CurrentDomain.UnhandledException += (s, e) =>
                 LogUnhandledException((Exception)e.ExceptionObject, "AppDomain.CurrentDomain.UnhandledException");
 
-            // 对于WPF应用程序，如果UI线程（Dispatcher线程）上发生的未捕获异常，会触发此事件。
+            // 对于WPF应用程序，如果UI线程（Dispatcher线程）上发生的未捕获异常，会触发此事件
             Dispatcher.UnhandledException += (s, e) =>
                 LogUnhandledException(e.Exception, "Application.Current.DispatcherUnhandledException");
 
-            // 在异步编程中，如果一个Task（任务）完成了但其结果（无论是成功还是失败）未被观察（即没有使用await关键字等待或订阅Result属性），那么UnobservedTaskException事件会在垃圾回收时触发。
+            // 在异步编程中，如果一个Task（任务）完成了但其结果（无论是成功还是失败）未被观察（即没有使用await关键字等待或订阅Result属性），那么UnobservedTaskException事件会在垃圾回收时触发
             //ref: https://docs.microsoft.com/en-us/dotnet/api/system.threading.tasks.taskscheduler.unobservedtaskexception?redirectedfrom=MSDN&view=net-6.0
             TaskScheduler.UnobservedTaskException += (s, e) =>
                 LogUnhandledException(e.Exception, "TaskScheduler.UnobservedTaskException");
@@ -498,6 +527,7 @@ namespace VirtualPaper {
             IsShuttingDown = true;
             try {
                 _ctsPlayback.Cancel();
+                if (_playbackTask != null) await _playbackTask;
                 Jobs?.Close();
                 Jobs?.Dispose();
                 ((ServiceProvider)Services)?.Dispose();
@@ -519,6 +549,7 @@ namespace VirtualPaper {
         private readonly Mutex _mutex = new(false, Constants.CoreField.UniqueAppUid);
         private readonly NamedPipeServer _grpcServer = null!;
         private static readonly CancellationTokenSource _ctsPlayback = new();
+        private static Task? _playbackTask;
         private static readonly Logger _log = LogManager.GetCurrentClassLogger();
     }
 }

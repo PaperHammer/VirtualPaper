@@ -25,11 +25,9 @@ internal static class IntelligentTests {
             ApplicationUi.Select(ApplicationUi.Find(window, "Intelligent.Tab.SuperResolution"));
             OpenTask(window);
             CheckConfirm(window, false);
-            ApplicationUi.Invoke(ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
-            NativeFileDialog.Cancel(ui, ownerWindow);
+            NativeFileDialog.Cancel(ui, ownerWindow, ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
             CheckConfirm(window, false);
-            ApplicationUi.Invoke(ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"));
-            NativeFileDialog.OpenFile(ui, ownerWindow, source);
+            NativeFileDialog.OpenFile(ui, ownerWindow, ApplicationUi.Find(window, "Intelligent.SuperResolution.Source"), source);
             return window;
         });
         await WaitForSizeAsync(root, "512 * 288");

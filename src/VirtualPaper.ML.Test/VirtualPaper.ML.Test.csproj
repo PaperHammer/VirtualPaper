@@ -37,5 +37,9 @@
 		</Content>
 	</ItemGroup>
 
-	
+	<ItemGroup>
+		<Content Include="..\VirtualPaper.ML\FrameInterpolation\ai_models\**" Link="Plugins\ML\FrameInterpolation\ai_models\%(RecursiveDir)%(Filename)%(Extension)">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
 </Project>

@@ -42,6 +42,9 @@
 
     window.vpAtmosphereEffects = {
         presets: {},
+        quietAudio: Object.freeze({ level: 0, bass: 0, mid: 0, treble: 0, pulse: 0, trigger: false, sequence: 0 }),
+        // 轮换局部响应组，避免所有粒子同时闪烁；使用现有相位，无需额外粒子或逐帧随机数
+        accent: (particle, audio) => audio.pulse * (Math.floor(particle.phase / (Math.PI * 2) * 4) === audio.sequence % 4 ? 1 : .08),
         random, createParticles, createSprite, createGlow, drift,
         // Smooth entry/exit prevents a visible jump when a wandering particle wraps.
         edgeFade: (x, y) => Math.max(0, Math.min(1, Math.min(x + 0.02, 1.02 - x, y + 0.02, 1.02 - y) * 20)),

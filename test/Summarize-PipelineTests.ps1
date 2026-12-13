@@ -62,7 +62,7 @@ Check 'Job results' {
         if (-not $projectJobs.ContainsKey($id)) { throw "Missing project result from Tests Passed: $id" }
         $jobs[$id] = $projectJobs[$id]
     }
-    $required = @('workflow-contracts', 'packages-ready', 'tests-passed', 'package-exe', 'test-exe-acceptance') + @(Get-ProjectTestSpecs | ForEach-Object Id)
+    $required = @('packages-ready', 'tests-passed', 'package-exe', 'test-exe-acceptance') + @(Get-ProjectTestSpecs | ForEach-Object Id)
     if ($MsixEnabled) { $required += 'package-msix', 'test-msix-acceptance' }
     foreach ($name in $required) {
         if (-not $jobs.ContainsKey($name) -or
@@ -169,10 +169,7 @@ foreach ($channel in @('EXE', 'MSIX')) {
     $name = "$channel extended UI" + $(if ($AllowUIFailure) { ' (non-blocking)' } else { '' })
     $rows.Add(@{ Name = $name; Status = $data.UIOutcome; Error = $data.UIError })
 }
-$sourceReports = @((Get-ProjectTestSpecs).Artifact) + @('test-results-installer', 'test-results-ui-operation')
-if ($MsixEnabled) { $sourceReports += 'test-results-msix-smoke', 'test-results-msix-ui' }
 $report = @{ Passed = $errors.Count -eq 0; SourceSha = $SourceSha; Execution = $execution; MsixEnabled = $MsixEnabled
-    SourceReportArtifacts = $sourceReports
     UIOutcome = $uiOutcome; AllowUIFailure = $AllowUIFailure.IsPresent; Checks = $rows.ToArray(); Details = $details }
 $report | ConvertTo-Json -Depth 10 | Set-Content (Join-Path $Root 'pipeline-summary.json') -Encoding utf8NoBOM
 $lines = @('# Package acceptance', '', "Execution: $execution; source baseline: $SourceSha", '', '| Check | Result | Details |', '| --- | --- | --- |')
@@ -191,11 +188,6 @@ $lines += @($details.Coverage | ForEach-Object {
     $rate = if ($_.Valid -eq 0) { 'N/A' } else { "$([math]::Round(100 * $_.Covered / $_.Valid, 2))%" }
     "| $($_.Module) | $($_.Covered) | $($_.Valid) | $rate |"
 })
-$lines += @('', '## Original reports', '', 'Raw reports, screenshots and logs remain in these original run artifacts:')
-$lines += @($sourceReports | ForEach-Object { '- ' + $_ })
-if ($env:GITHUB_REPOSITORY -match '^[\w.-]+/[\w.-]+$' -and $env:GITHUB_RUN_ID -match '^\d+$') {
-    $lines += @('', "[Open this run and its artifacts](https://github.com/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID)")
-}
 $lines += @('', $errors.ToArray())
 $lines | Set-Content (Join-Path $Root 'pipeline-summary.md') -Encoding utf8NoBOM
 if ($env:GITHUB_STEP_SUMMARY) { $lines -join "`n" >> $env:GITHUB_STEP_SUMMARY }

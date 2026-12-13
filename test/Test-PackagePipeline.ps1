@@ -240,7 +240,7 @@ try {
         }
     }
     $jobs = @{}
-    foreach ($id in @('workflow-contracts','packages-ready','tests-passed','package-exe','package-msix','test-exe-acceptance','test-msix-acceptance')) { $jobs[$id] = @{ result = 'success' } }
+    foreach ($id in @('packages-ready','tests-passed','package-exe','package-msix','test-exe-acceptance','test-msix-acceptance')) { $jobs[$id] = @{ result = 'success' } }
     $projectJobs = @{}
     foreach ($spec in Get-ProjectTestSpecs) { $projectJobs[$spec.Id] = @{ result = 'success' } }
     $projectResultsJson = $projectJobs | ConvertTo-Json -Depth 4 -Compress
@@ -263,12 +263,9 @@ try {
     }
     & "$PSScriptRoot/Summarize-PipelineTests.ps1" @arguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-pass.log"
     $summary = Get-Content "$raw/pipeline-summary.json" -Raw | ConvertFrom-Json
-    Require (@($summary.SourceReportArtifacts).Count -eq 13 -and
-        $summary.SourceReportArtifacts -contains 'test-results-msix-ui' -and
-        (Get-Content "$raw/pipeline-summary.md" -Raw).Contains('test-results-core')) 'Slim summaries must index the original report artifacts.'
     Require (@($summary.Details.Coverage).Count -eq 1 -and $summary.Details.Coverage[0].Module -ceq 'VirtualPaper.Fixture' -and
         $summary.Details.Coverage[0].Covered -eq 1 -and $summary.Details.Coverage[0].Valid -eq 2) 'Pipeline coverage must union shared product lines across all project reports.'
-    foreach ($id in @('workflow-contracts','tests-passed','test-exe-acceptance','test-msix-acceptance','package-msix')) {
+    foreach ($id in @('tests-passed','test-exe-acceptance','test-msix-acceptance','package-msix')) {
         foreach ($result in @('failure', 'cancelled', 'skipped')) {
             $jobs[$id].result = $result
             Reject { & "$PSScriptRoot/Summarize-PipelineTests.ps1" @arguments -JobResultsJson ($jobs | ConvertTo-Json -Depth 4) *> "$fixture/summary-fail.log" }

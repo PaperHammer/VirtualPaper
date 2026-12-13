@@ -1,212 +1,142 @@
 # Called by validate-test-workflow.ps1 after loading its workflow/job helpers.
-function Get-PipelineStep([string] $Job, [string] $Name) {
-    $match = [regex]::Match($Job, "(?ms)^    - name: $([regex]::Escape($Name))\r?\n.*?(?=^    - name:|\z)")
-    if (-not $match.Success) { throw "Missing workflow step: $Name" }
-    $match.Value
-}
-function Get-PipelineRun([string] $Step) {
-    $match = [regex]::Match($Step, '(?ms)^      run: \|\r?\n(.*)\z')
-    if (-not $match.Success) { throw 'Missing inline PowerShell gate.' }
-    [scriptblock]::Create([regex]::Replace($match.Groups[1].Value, '(?m)^        ', ''))
-}
-function Get-PipelineCondition([string] $Text, [int] $Indent) {
-    [regex]::Match($Text, "(?m)^$(' ' * $Indent)if: ([^\r\n]+)").Groups[1].Value.Trim()
-}
 foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPackageWorkflow)) {
-    if ($text -notmatch '(?m)^defaults:\r?\n  run:\r?\n    shell: pwsh\s*$') { throw 'Every workflow requires the pwsh default.' }
+    if ($text -notmatch '(?m)^defaults:\r?\n  run:\r?\n    shell: pwsh\s*$') {
+        throw 'All workflow PowerShell run blocks, including Ubuntu gates/summaries, require the pwsh default.'
+    }
 }
 $sharedNamePairs = @{ 'build-solution' = 'build-release' }
-foreach ($id in @('package-exe','package-msix','packages-ready','tests-passed','test-exe-acceptance','test-msix-acceptance','summarize-tests')) { $sharedNamePairs[$id] = $id }
+foreach ($id in @('package-exe', 'package-msix', 'packages-ready', 'tests-passed', 'test-exe-acceptance', 'test-msix-acceptance', 'summarize-tests') + $specs.Id) {
+    $sharedNamePairs[$id] = $id
+}
 foreach ($pair in $sharedNamePairs.GetEnumerator()) {
-    $left = [regex]::Match((Get-WorkflowJob $pair.Key), '(?m)^    name: ([^\r\n]+)').Groups[1].Value
-    $right = [regex]::Match((Get-WorkflowJob $pair.Value $releaseWorkflow), '(?m)^    name: ([^\r\n]+)').Groups[1].Value
-    if (-not $left -or $left -cne $right) { throw 'Shared stages require matching display names.' }
+    $checkName = [regex]::Match((Get-WorkflowJob $pair.Key $workflow), '(?m)^    name: ([^\r\n]+)').Groups[1].Value.Trim()
+    $releaseName = [regex]::Match((Get-WorkflowJob $pair.Value $releaseWorkflow), '(?m)^    name: ([^\r\n]+)').Groups[1].Value.Trim()
+    if (-not $checkName -or $checkName -cne $releaseName) {
+        throw "Shared stages must have matching display names: $($pair.Key) / $($pair.Value)."
+    }
 }
 foreach ($text in @($workflow, $releaseWorkflow)) {
-    if ($text -notmatch '(?m)^  workflow_dispatch:' -or $text -match '(?m)^  (push|pull_request|pull_request_target|workflow_run|schedule|workflow_call):' -or
-        $text -match '(?m)^    environment:|continue-on-error:|UIJobResult|cleanup-artifacts:|publish-build|Export-BuildArtifacts|run-project/action') {
-        throw 'Keep manual entry points and strict gates, without intermediate build transfers or cleanup jobs.'
+    if ($text -notmatch '(?m)^  workflow_dispatch:' -or $text -match '(?m)^  (push|pull_request|pull_request_target|workflow_run|schedule|workflow_call):') {
+        throw 'Both workflows must remain manual PR-selected workflows.'
+    }
+    if ($text -match '(?m)^    environment:|continue-on-error:|UIJobResult' -or -not $text.Contains('pr_number:')) {
+        throw 'Package, project and channel jobs must remain required; only extended UI steps may tolerate failures.'
     }
     $isRelease = $text -ceq $releaseWorkflow
     $metadata = if ($isRelease) { 'prepare-metadata' } else { 'validate-pr' }
     $buildId = if ($isRelease) { 'build-release' } else { 'build-solution' }
     $artifactName = if ($isRelease) { 'build-release-output' } else { 'build-output' }
-    $shaOutput = if ($isRelease) { 'main_sha' } else { 'test_sha' }
     $gates = @($metadata, $buildId)
     Assert-JobNeeds $buildId @($metadata) $text
-    $build = Get-WorkflowJob $buildId $text
-    $cacheKey = Get-PipelineStep $build 'Freeze NuGet cache key'
-    $cache = Get-PipelineStep $build 'Cache NuGet packages'
-    $projects = Get-PipelineStep $build 'Run all project tests'
-    if ($build -match 'actions/download-artifact@' -or [regex]::Matches($build, 'run: msbuild src/VirtualPaper.sln ').Count -ne 1 -or
-        -not $projects.Contains('./test/Run-AllProjectTests.ps1') -or -not $projects.Contains('id: projects') -or
-        -not $build.Contains('build_result: ${{ steps.build.outcome }}') -or -not $build.Contains('project_results: ${{ steps.projects.outputs.project_results }}') -or
-        $build.IndexOf('Run all project tests') -lt $build.IndexOf('Build Release solution')) { throw 'Build once and run all projects locally on the same worker.' }
-    if (-not $cache.Contains('key: ${{ steps.nuget-cache-key.outputs.key }}') -or
-        $build.IndexOf('Freeze NuGet cache key') -gt $build.IndexOf('Cache NuGet packages') -or
-        ($isRelease -and $build.IndexOf('Freeze NuGet cache key') -gt $build.IndexOf('Set application version'))) { throw 'Freeze the cache key before restore/version patching.' }
-    foreach ($input in @("'global.json'","'src/**/*.targets'","'!src/**/bin/**'","'!src/**/obj/**'","'!test/**/bin/**'","'!test/**/obj/**'","'packaging/msix/*.props'","'packaging/msix/*.wapproj'","'.github/scripts/Build-Msix.ps1'")) {
-        if (-not $cacheKey.Contains($input)) { throw "Missing authored cache input/exclusion: $input" }
+    foreach ($id in @('package-exe', 'package-msix')) { Assert-JobNeeds $id $gates $text }
+    $msix = Get-WorkflowJob 'package-msix' $text
+    $cache = [regex]::Match($msix, '(?ms)^    - name: Cache NuGet packages\r?\n.*?(?=^    - name:|\z)')
+    $checkoutIndex = $msix.IndexOf('    - name: Check out source', [StringComparison]::Ordinal)
+    $downloadIndex = $msix.IndexOf('    - name: Download build output', [StringComparison]::Ordinal)
+    if (-not $cache.Success -or -not $cache.Value.Contains('uses: actions/cache@') -or
+        -not $cache.Value.Contains('path: ~/.nuget/packages') -or -not $cache.Value.Contains('key: nuget-msix-${{ runner.os }}-') -or
+        -not $cache.Value.Contains("hashFiles('src/**/*.csproj'") -or -not $cache.Value.Contains("'global.json'") -or
+        -not $cache.Value.Contains("'.github/scripts/Build-Msix.ps1'") -or
+        -not $cache.Value.Contains('nuget-${{ runner.os }}-') -or
+        $checkoutIndex -lt 0 -or $cache.Index -lt $checkoutIndex -or $downloadIndex -lt $cache.Index) {
+        throw 'MSIX must restore its source-keyed NuGet cache after checkout and before downloading generated build output.'
     }
-    $integration = if ($isRelease) { "INCLUDE_ML_INTEGRATION: 'true'" } else { 'INCLUDE_ML_INTEGRATION: ${{ inputs.include_ml_integration }}' }
-    if (-not $projects.Contains($integration)) { throw 'Preserve the selected real model integration policy.' }
-    Assert-JobNeeds 'workflow-contracts' @($metadata) $text
-    $contracts = Get-WorkflowJob 'workflow-contracts' $text
-    if (-not $contracts.Contains('./.github/scripts/validate-test-workflow.ps1') -or
-        -not $contracts.Contains('ref: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}')) { throw 'Workflow contracts must independently validate the frozen source.' }
-    foreach ($spec in $specs) {
-        if ($text -match "(?m)^  $($spec.Id):" -or -not $solution.Contains("$($spec.Project)\$($spec.Project).csproj")) { throw 'Every registered suite must run once in the coordinator, not separate artifact consumer jobs.' }
-        $upload = Get-PipelineStep $build "Upload $($spec.Artifact)"
-        foreach ($required in @("id: upload-$($spec.Id)","name: $($spec.Artifact)","path: TestResults/ProjectTests/$($spec.Artifact)/",'if-no-files-found: error',"if: always() && steps.projects.outcome != 'skipped'")) {
-            if (-not $upload.Contains($required)) { throw "Missing original report upload contract: $($spec.Id) / $required" }
-        }
-    }
-    $uploadGate = Get-PipelineStep $build 'Require project report uploads'
-    foreach ($spec in $specs) { if (-not $uploadGate.Contains('steps.upload-' + $spec.Id + '.outcome')) { throw 'Upload gate must check every report.' } }
-    $uploadRun = Get-PipelineRun $uploadGate
-    $previousUploads = $env:UPLOAD_RESULTS
-    try {
-        $env:UPLOAD_RESULTS = ConvertTo-Json -InputObject (@('success') * 9) -Compress
-        & $uploadRun
-        foreach ($value in @('failure','skipped','cancelled','')) {
-            $env:UPLOAD_RESULTS = ConvertTo-Json -InputObject ((@('success') * 8) + $value) -Compress
-            $rejected = $false; try { & $uploadRun } catch { $rejected = $true }
-            if (-not $rejected) { throw 'A missing/failed upload passed the gate.' }
-        }
-    } finally { $env:UPLOAD_RESULTS = $previousUploads }
-    $tools = Get-PipelineStep $build 'Upload installed acceptance tools'
-    foreach ($required in @("name: $artifactName-acceptance",'id: upload-tools','if-no-files-found: error','retention-days: 1',
-        'test/VirtualPaper.UIOperationTest/bin/x64/Release/net10.0-windows10.0.19041.0',
-        'test/VirtualPaper.InstallerTest/bin/Release/net10.0-windows10.0.19041.0',
-        'src/VirtualPaper/bin/Release/net10.0-windows10.0.19041.0/BuiltInWallpapers')) {
-        if (-not $tools.Contains($required)) { throw "Missing installed tool input: $required" }
-    }
-    # No source, product, project-runtime or MSIX-intermediate artifact may be uploaded.
-    $allowedUploads = @($specs.Artifact) + @("$artifactName-acceptance",'package-exe','package-msix')
-    if ($isRelease) { $allowedUploads += 'app-comp-manifest' }
-    $uploads = @([regex]::Matches($build, '(?ms)^    - name:.*?(?=^    - name:|\z)') | Where-Object { $_.Value.Contains('uses: actions/upload-artifact@') })
-    $actualUploads = @($uploads | ForEach-Object { [regex]::Match($_.Value, '(?m)^        name: ([^\r\n]+)').Groups[1].Value.Trim() })
-    if (@(Compare-Object ($allowedUploads | Sort-Object) ($actualUploads | Sort-Object)).Count) { throw 'Only packages, installed tools, raw reports and the release manifest may cross machines.' }
-    foreach ($channel in @('exe','msix')) {
-        $package = Get-PipelineStep $build $(if ($channel -eq 'exe') { 'Package EXE' } else { 'Package signed MSIX' })
-        $upload = Get-PipelineStep $build "Upload package-$channel"
-        if (-not $package.Contains('if: always() && !cancelled()') -or -not $package.Contains("steps.projects.outcome == 'success'") -or
-            -not $package.Contains("steps.report-uploads.outcome == 'success'") -or -not $package.Contains('SOURCE_SHA: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}') -or
-            ($channel -eq 'msix' -and $package.Contains('steps.package-exe')) -or
-            -not $upload.Contains('compression-level: 0') -or -not $upload.Contains("steps.package-$channel.outcome == 'success'")) { throw 'Package on the same worker only after validated projects; keep channel failures independent.' }
-        $retention = if ($isRelease) { 7 } else { 1 }
-        if (-not $upload.Contains("retention-days: $retention")) { throw 'Keep package retention bounded.' }
-        Assert-JobNeeds "package-$channel" $gates $text
-        $gate = Get-WorkflowJob "package-$channel" $text
-        if ($gate -match 'actions/download-artifact|New-CI|msbuild|checkout@' -or -not $gate.Contains('runs-on: ubuntu-latest') -or
-            -not $gate.Contains('outputs.' + $channel + '_result') -or -not $gate.Contains('outputs.' + $channel + '_upload_result')) { throw 'Package jobs only gate actual creation/upload outcomes.' }
-        $packageRun = Get-PipelineRun $gate
-        $oldPackage = $env:PACKAGE_RESULT; $oldUpload = $env:UPLOAD_RESULT
-        try {
-            $env:PACKAGE_RESULT = 'success'; $env:UPLOAD_RESULT = 'success'; & $packageRun
-            foreach ($field in @('PACKAGE_RESULT','UPLOAD_RESULT')) {
-                foreach ($value in @('failure','cancelled','skipped','')) {
-                    [Environment]::SetEnvironmentVariable($field,$value)
-                    $rejected = $false; try { & $packageRun } catch { $rejected = $true }
-                    if (-not $rejected) { throw 'A non-passing package outcome passed its gate.' }
-                }
-                [Environment]::SetEnvironmentVariable($field,'success')
-            }
-        } finally { $env:PACKAGE_RESULT = $oldPackage; $env:UPLOAD_RESULT = $oldUpload }
-        Assert-JobNeeds "test-$channel-acceptance" ($gates + @('workflow-contracts',"package-$channel",'tests-passed')) $text
-        $acceptance = Get-WorkflowJob "test-$channel-acceptance" $text
-        foreach ($required in @('if: always() && !cancelled()',"needs.package-$channel.result == 'success'","needs.tests-passed.result == 'success'","needs.workflow-contracts.result == 'success'",
-            'outputs.tools_upload_result == ''success''','uses: ./.github/workflows/package-acceptance.yml',"build-artifact: $artifactName",'source-sha: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}')) {
-            if (-not $acceptance.Contains($required)) { throw "Missing per-channel acceptance guard: $required" }
-        }
-        if ($isRelease -and $channel -eq 'msix') {
-            foreach ($stage in @($package,$gate,$acceptance)) { if (-not $stage.Contains("needs.prepare-metadata.outputs.msstore_enabled == 'true'")) { throw 'Store selection must follow the frozen release label.' } }
-        }
-    }
-    Assert-JobNeeds 'packages-ready' ($gates + @('package-exe','package-msix')) $text
+    Assert-JobNeeds 'packages-ready' ($gates + @('package-exe', 'package-msix')) $text
     $ready = Get-WorkflowJob 'packages-ready' $text
     if (-not $ready.Contains('if: always() && !cancelled()') -or -not $ready.Contains("'success' } else { 'skipped'")) {
-        throw 'The package barrier must reject failed packages and distinguish an unselected Store channel.'
+        throw 'The package barrier must reject failed packages and distinguish a disabled Store channel.'
     }
-    @{
-        Metadata = $metadata; Build = $buildId; IsRelease = $isRelease
-        Exe = Get-PipelineCondition (Get-PipelineStep $build 'Package EXE') 6
-        Msix = Get-PipelineCondition (Get-PipelineStep $build 'Package signed MSIX') 6
-        ExeAcceptance = Get-PipelineCondition (Get-WorkflowJob 'test-exe-acceptance' $text) 4
-        MsixAcceptance = Get-PipelineCondition (Get-WorkflowJob 'test-msix-acceptance' $text) 4
-    } | ConvertTo-Json -Compress | & node -e @'
-const fs=require('fs'), assert=require('node:assert/strict');
-const c=JSON.parse(fs.readFileSync(0,'utf8').replace(/^\uFEFF/,''));
-function fixture(enabled=true) {
-  return {needs:{[c.Metadata]:{result:'success',outputs:{msstore_enabled:String(enabled)}},
-    [c.Build]:{result:'success',outputs:{tools_upload_result:'success'}},
-    'workflow-contracts':{result:'success'},'tests-passed':{result:'success'},
-    'package-exe':{result:'success'},'package-msix':{result:'success'}},
-    steps:Object.fromEntries(['build','projects','report-uploads','inno','package-exe','package-msix'].map(id=>[id,{outcome:'success'}]))};
-}
-function check(name, expected, f=fixture(), cancelled=false) {
-  const e=c[name].replace(/\b(needs|steps)\.([\w-]+)/g,(_,owner,id)=>`${owner}[${JSON.stringify(id)}]`);
-  assert.equal(new Function('needs','steps','always','cancelled',`return (${e});`)(f.needs,f.steps,()=>true,()=>cancelled),expected,name);
-}
-for(const name of ['Exe','Msix','ExeAcceptance','MsixAcceptance']) {
-  check(name,true); check(name,false,fixture(),true);
-}
-for(const name of ['Exe','Msix']) for(const id of ['build','projects','report-uploads',...(name==='Exe'?['inno']:[])]) {
-  for(const outcome of ['failure','cancelled','skipped','']) {const f=fixture();f.steps[id].outcome=outcome;check(name,false,f);}
-}
-const f=fixture();f.steps['package-exe'].outcome='failure';check('Msix',true,f);
-for(const [name,own,other] of [['ExeAcceptance','package-exe','package-msix'],['MsixAcceptance','package-msix','package-exe']]) {
-  const f=fixture();f.needs[c.Build].result='failure';f.needs[other].result='failure';check(name,true,f);
-  for(const id of [c.Metadata,'workflow-contracts','tests-passed',own]) for(const result of ['failure','cancelled','skipped','']) {
-    const f=fixture();f.needs[id].result=result;check(name,false,f);
-  }
-  const f2=fixture();f2.needs[c.Build].outputs.tools_upload_result='failure';check(name,false,f2);
-}
-check('Msix',!c.IsRelease,fixture(false));check('MsixAcceptance',!c.IsRelease,fixture(false));
-'@
-    if ($LASTEXITCODE -ne 0) { throw 'Actual packaging/acceptance conditions violated failure isolation or required gates.' }
-    Assert-JobNeeds 'tests-passed' @($buildId) $text
-    $testGate = Get-WorkflowJob 'tests-passed' $text
-    if ($testGate -match 'actions/download-artifact|checkout@|Run-Project' -or -not $testGate.Contains('project_results: ${{ steps.require-tests.outputs.project_results }}')) { throw 'Tests Passed only forwards and gates the nine actual worker outcomes.' }
-    $gateRun = Get-PipelineRun $testGate
-    $savedEnvironment = @{}
-    foreach ($key in @('PROJECT_RESULTS','REPORT_UPLOAD_RESULT','GITHUB_OUTPUT')) { $savedEnvironment[$key] = [Environment]::GetEnvironmentVariable($key) }
-    $gateOutput = [IO.Path]::GetTempFileName()
-    $fixture = @{}; foreach ($spec in $specs) { $fixture[$spec.Id] = @{ result = 'success' } }
-    try {
-        $env:GITHUB_OUTPUT = $gateOutput; $env:REPORT_UPLOAD_RESULT = 'success'
-        $env:PROJECT_RESULTS = $fixture | ConvertTo-Json -Compress -Depth 4; & $gateRun
-        foreach ($spec in $specs) {
-            foreach ($value in @('failure','cancelled','skipped',$null)) {
-                $fixture[$spec.Id].result = $value
-                $env:PROJECT_RESULTS = $fixture | ConvertTo-Json -Compress -Depth 4
-                $rejected = $false; try { & $gateRun } catch { $rejected = $true }
-                if (-not $rejected) { throw "Tests Passed accepted $($spec.Id) / $value" }
-                if ((Get-Content $gateOutput -Tail 1) -cne "project_results=$env:PROJECT_RESULTS") { throw 'Forward original states before validation, even after failures.' }
-            }
-            $fixture.Remove($spec.Id); $env:PROJECT_RESULTS = $fixture | ConvertTo-Json -Compress -Depth 4
-            $rejected = $false; try { & $gateRun } catch { $rejected = $true }
-            if (-not $rejected) { throw 'Missing project passed the gate.' }
-            $fixture[$spec.Id] = @{ result = 'success' }
+    foreach ($spec in $specs) {
+        $project = "src/$($spec.Project)/$($spec.Project).csproj"
+        if (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot $project)) -or -not $solution.Contains("$($spec.Project)\$($spec.Project).csproj")) {
+            throw "Test project missing from solution: $project"
         }
-        $env:PROJECT_RESULTS = $fixture | ConvertTo-Json -Compress -Depth 4
-        foreach ($value in @('failure','skipped','cancelled','')) {
-            $env:REPORT_UPLOAD_RESULT = $value
-            $rejected = $false; try { & $gateRun } catch { $rejected = $true }
-            if (-not $rejected) { throw 'Missing/failed raw report upload passed Tests Passed.' }
+        Assert-JobNeeds $spec.Id $gates $text
+        $job = Get-WorkflowJob $spec.Id $text
+        if ($job -match '(?m)^    if:' -or -not $job.Contains('uses: ./test/actions/run-project') -or
+            -not $job.Contains("name: $artifactName") -or -not $job.Contains("require-complete-execution: 'true'")) {
+            throw 'Project jobs must reuse the fixed build in parallel with packaging and reject skipped tests.'
+        }
+    }
+    Assert-JobNeeds 'tests-passed' $specs.Id $text
+    $testGate = Get-WorkflowJob 'tests-passed' $text
+    $gateRun = [regex]::Match($testGate, '(?ms)^      run: \|\r?\n(.*)\z')
+    if (-not $testGate.Contains('if: always() && !cancelled()') -or
+        -not $testGate.Contains('JOB_RESULTS: ${{ toJSON(needs) }}') -or
+        -not $testGate.Contains('project_results: ${{ steps.require-tests.outputs.project_results }}') -or
+        -not $testGate.Contains('id: require-tests') -or -not $gateRun.Success) {
+        throw 'Tests Passed must aggregate all project outcomes even when a prerequisite failed or skipped.'
+    }
+    $gateScript = [scriptblock]::Create([regex]::Replace($gateRun.Groups[1].Value, '(?m)^        ', ''))
+    $previousJobResults = $env:JOB_RESULTS
+    $previousGateOutput = $env:GITHUB_OUTPUT
+    $gateOutput = [IO.Path]::GetTempFileName()
+    $fixtureJobs = @{}
+    foreach ($spec in $specs) { $fixtureJobs[$spec.Id] = @{ result = 'success' } }
+    function Assert-ForwardedProjectResults {
+        if ((Get-Content -LiteralPath $gateOutput -Tail 1) -cne "project_results=$env:JOB_RESULTS") {
+            throw 'Tests Passed must forward the original project states before checking them.'
+        }
+    }
+    try {
+        $env:GITHUB_OUTPUT = $gateOutput
+        $env:JOB_RESULTS = $fixtureJobs | ConvertTo-Json -Depth 4 -Compress
+        & $gateScript
+        Assert-ForwardedProjectResults
+        foreach ($spec in $specs) {
+            foreach ($result in @('failure', 'cancelled', 'skipped', $null)) {
+                $fixtureJobs[$spec.Id].result = $result
+                $env:JOB_RESULTS = $fixtureJobs | ConvertTo-Json -Depth 4 -Compress
+                $rejected = $false
+                try { & $gateScript } catch { $rejected = $true }
+                if (-not $rejected) { throw "Tests Passed accepted a non-passing project: $($spec.Id) / $result" }
+                Assert-ForwardedProjectResults
+            }
+            $fixtureJobs.Remove($spec.Id)
+            $env:JOB_RESULTS = $fixtureJobs | ConvertTo-Json -Depth 4 -Compress
+            $rejected = $false
+            try { & $gateScript } catch { $rejected = $true }
+            if (-not $rejected) { throw "Tests Passed accepted missing project results: $($spec.Id)" }
+            Assert-ForwardedProjectResults
+            $fixtureJobs[$spec.Id] = @{ result = 'success' }
         }
     } finally {
-        foreach ($key in $savedEnvironment.Keys) { [Environment]::SetEnvironmentVariable($key,$savedEnvironment[$key]) }
+        $env:JOB_RESULTS = $previousJobResults
+        $env:GITHUB_OUTPUT = $previousGateOutput
         [IO.File]::Delete($gateOutput)
     }
-    Assert-JobNeeds 'summarize-tests' ($gates + @('workflow-contracts','package-exe','package-msix','packages-ready','tests-passed','test-exe-acceptance','test-msix-acceptance')) $text
+    $tests = @('test-exe-acceptance', 'test-msix-acceptance')
+    foreach ($channel in @('exe', 'msix')) {
+        $id = "test-$channel-acceptance"
+        Assert-JobNeeds $id ($gates + @("package-$channel", 'tests-passed')) $text
+        $job = Get-WorkflowJob $id $text
+        $shaOutput = if ($isRelease) { 'main_sha' } else { 'test_sha' }
+        $sourceInput = 'source-sha: ${{ needs.' + $metadata + '.outputs.' + $shaOutput + ' }}'
+        if (-not $job.Contains('uses: ./.github/workflows/package-acceptance.yml') -or
+            -not $job.Contains("channel: $channel") -or -not $job.Contains("build-artifact: $artifactName") -or
+            -not $job.Contains($sourceInput) -or $job -match '(?m)^    (runs-on|steps|strategy|secrets):' -or
+            ($channel -eq 'exe' -and $job -match '(?m)^    if:')) {
+            throw 'Each channel must use its own package and the project test gate without waiting for the other package, retaining the frozen build/source.'
+        }
+    }
+    $build = Get-WorkflowJob $buildId $text
+    foreach ($hostPath in @('test/VirtualPaper.UIOperationTest/bin/x64/Release/', 'test/VirtualPaper.InstallerTest/bin/Release/', 'test/actions/run-project/action.yml')) {
+        if (-not $build.Contains($hostPath)) { throw "Shared build omits $hostPath" }
+    }
+    if ($build -match 'dotnet test |node .github/scripts/test-') { throw 'Application tests must remain independent of the build.' }
     $summary = Get-WorkflowJob 'summarize-tests' $text
-    foreach ($required in @('./test/Summarize-PipelineTests.ps1','${{ toJSON(needs) }}','pattern: test-results-*','-AllowUIFailure')) { if (-not $summary.Contains($required)) { throw "Missing raw report/source/package gate: $required" } }
-    $summaryUpload = Get-PipelineStep $summary 'Upload test summary'
-    if (-not $summaryUpload.Contains('TestResults/pipeline-summary.json') -or -not $summaryUpload.Contains('TestResults/pipeline-summary.md') -or
-        $summaryUpload -match '(?m)^        path: TestResults/\s*$') { throw 'Summary retains an index, not another copy of all diagnostics.' }
+    Assert-JobNeeds 'summarize-tests' ($gates + @('package-exe', 'package-msix', 'packages-ready', 'tests-passed') + $tests) $text
+    if (-not $summary.Contains('./test/Summarize-PipelineTests.ps1') -or -not $summary.Contains('${{ toJSON(needs) }}') -or
+        -not $summary.Contains('pattern: test-results-*') -or -not $summary.Contains('-AllowUIFailure')) {
+        throw 'Summary must require raw reports and package identities while allowing reported extended UI failures.'
+    }
+    foreach ($id in @('package-msix', 'test-msix-acceptance')) {
+        $job = Get-WorkflowJob $id $text
+        if ($isRelease) {
+            if (-not $job.Contains("if: needs.prepare-metadata.outputs.msstore_enabled == 'true'")) { throw 'Release MSIX jobs must be selected by the frozen PR label.' }
+        } elseif ($job -match '(?m)^    if:') { throw 'Pre-check must always validate both package channels.' }
+    }
 }
-
 if ($acceptanceWorkflow -notmatch '(?m)^  workflow_call:' -or
     $acceptanceWorkflow -match '(?m)^  (push|pull_request|pull_request_target|workflow_run|workflow_dispatch|schedule):' -or
     $acceptanceWorkflow -match 'AllowUIFailure|UIJobResult|secrets:|New-CIMsixPackage|Build-Msix|Run-ProjectTests|dotnet test ') {
@@ -224,7 +154,7 @@ foreach ($jobId in @('smoke', 'ui')) {
         $acceptance -notmatch '(?m)^    runs-on: windows-latest\s*$' -or
         -not $acceptance.Contains("`$env:RUNNER_ENVIRONMENT -cne 'github-hosted'") -or
         -not $acceptance.Contains('ref: ${{ inputs.source-sha }}') -or
-        -not $acceptance.Contains('name: ${{ inputs.build-artifact }}-acceptance') -or
+        -not $acceptance.Contains('name: ${{ inputs.build-artifact }}') -or
         -not $acceptance.Contains('name: package-${{ inputs.channel }}') -or
         -not $acceptance.Contains('Get-PackageArtifact "PackageArtifacts/$env:CHANNEL/package.json" $env:CHANNEL $env:SOURCE_SHA')) {
         throw 'Smoke and UI must run independently on fresh hosted VMs and validate the same frozen source/build/package.'
@@ -311,7 +241,7 @@ foreach ($artifact in @('installer', 'ui-operation', 'msix-smoke', 'msix-ui')) {
         throw 'Both raw smoke/UI uploads remain required, including when the extended UI run fails.'
     }
 }
-foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPackageWorkflow)) {
+foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPackageWorkflow, $action)) {
     foreach ($upload in [regex]::Matches($text, '(?ms)uses: actions/upload-artifact@[^\s]+\r?\n.*?(?=^ {2,4}- |^  [\w-]+:|\z)')) {
         if ($upload.Value -notmatch '(?m)^\s+overwrite:\s*true\s*$') { throw 'Artifact uploads must allow retry.' }
     }
@@ -319,10 +249,10 @@ foreach ($text in @($workflow, $releaseWorkflow, $acceptanceWorkflow, $manualPac
 $workflowFiles = @(Get-ChildItem "$repositoryRoot/.github/workflows" -File | Where-Object Extension -In @('.yml', '.yaml') | ForEach-Object Name | Sort-Object)
 if (($workflowFiles -join ',') -ne 'manual-package.yml,package-acceptance.yml,pre-merge-check.yml,pre-release.yml') { throw 'Keep three manual entry points and one reusable channel acceptance workflow.' }
 if ($releaseWorkflow -match 'force-with-lease|reset --hard') { throw 'Release synchronization must not force-push or discard branch history.' }
-
+if (-not $action.Contains('-RequireCompleteExecution:')) { throw 'Project gates must reject skipped tests.' }
 $summary = Get-WorkflowJob 'summarize-tests'
 $statusExpression = [regex]::Match($summary, '(?s)const passed = (.*?);').Groups[1].Value
-@{ Expression = $statusExpression; Required = @('validate-pr', 'build-solution', 'workflow-contracts', 'packages-ready', 'tests-passed', 'package-exe', 'package-msix') + @('test-exe-acceptance', 'test-msix-acceptance') } |
+@{ Expression = $statusExpression; Required = @('validate-pr', 'build-solution', 'packages-ready', 'tests-passed', 'package-exe', 'package-msix') + @('test-exe-acceptance', 'test-msix-acceptance') } |
     ConvertTo-Json -Compress | & node -e @'
 const fs = require('fs');
 const f = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
@@ -470,14 +400,13 @@ function fixture(enabled=true, plugin=false) {
     'prepare-metadata': {result:'success', outputs:{msstore_enabled:String(enabled), has_plugin_update:String(plugin)}},
     'package-exe': {result:'success'}, 'package-msix': {result: enabled ? 'success' : 'skipped'},
     'summarize-tests': {result:'success'}, 'sync-versions': {result:plugin ? 'skipped' : 'success'},
-    'build-release': {result:'success',outputs:{tools_upload_result:'success'}}, 'workflow-contracts': {result:'success'}, 'tests-passed': {result:'success'},
     'draft-release': {result:'success'}, 'draft-msstore': {result:enabled ? 'success' : 'skipped'}
   };
 }
 function check(name, expected, needs, cancelled=false) {
   const steps = {'release-pr': {outputs:needs['prepare-metadata'].outputs}};
   const expression=conditions[name].replace(/\b(needs|steps)\.([\w-]+)/g, (_, owner, key) => `${owner}[${JSON.stringify(key)}]`);
-  const actual = new Function('needs', 'steps', 'cancelled', 'always', `return (${expression});`)(needs, steps, () => cancelled, () => true);
+  const actual = new Function('needs', 'steps', 'cancelled', `return (${expression});`)(needs, steps, () => cancelled);
   if (actual !== expected) throw Error(`Incorrect release condition: ${name} / ${JSON.stringify(needs)}`);
 }
 for (const enabled of [false,true]) for (const plugin of [false,true]) {

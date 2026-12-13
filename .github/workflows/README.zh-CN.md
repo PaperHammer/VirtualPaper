@@ -44,22 +44,16 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 
 共享真实 UI 测试集新增壁纸整理与效果预设管理用例，详见[测试清单](../../test/README.zh-CN.md#壁纸库)。标准／扩展测试集均包含两项，渠道隔离及冒烟必须通过且无跳过的门禁保持不变。本地源码／编译检查与实际执行 UI 用例分别记录。
 
-两个入口的共享阶段使用相同的显示名称，包括 `Build, Test and Package` 和 `Test Summary`。Windows／Ubuntu 的运行块均默认使用 PowerShell（`pwsh`）。
+两个主入口中相同阶段使用一致的显示名称，包括 `Build Release` 和 `Test Summary`。 Windows 和 Ubuntu 的 run 块均默认使用 PowerShell（`pwsh`），包括打包门禁和汇总。
 
-1. 校验 PR，固定源码 SHA／版本；Pre-release 另行固定渠道选择。`workflow-contracts` 与编译并行，失败仍阻止安装验收和发布。
-2. 一个 Windows job 使用 Visual Studio MSBuild 和解决方案 Any CPU 映射完整构建一次 Release，包含两个测试宿主。`test/Run-AllProjectTests.ps1` 用独立 PowerShell 进程运行注册的九套测试，同时最多三套。各进程复用现有 no-build 入口，分别保留 TRX／覆盖率／日志，并拒绝跳过；UI 逻辑进程另运行氛围与景深 JavaScript 测试。真实 ML 推理遵循 Pre-merge 输入，Pre-release 始终启用。一套失败不影响其余套生成报告。
-3. 项目测试及报告上传通过后，在同一 Windows job 内生成 EXE 和选中的 MSIX，不导出源码、产品载荷、各测试运行输出或 MSIX 中间文件。EXE 使用 Inno Setup 6.7.1；MSIX 在独立目录发布自包含程序，不改变 EXE 输出。EXE 步骤失败不会阻止选中的 MSIX 继续执行。轻量 `package-exe`／`package-msix` job 只校验实际生成与上传结果，不构建或下载。`tests-passed` 转发并检查九套实际结果及报告上传；`packages-ready` 在最终汇总时要求所有选中包成功。
-4. 各渠道的包、项目门禁、验收工具上传和工作流契约通过后，`test-exe-acceptance`／`test-msix-acceptance` 调用 `package-acceptance.yml`。每路启动独立 Smoke、UI Acceptance，共四台全新 GitHub-hosted Windows VM，分别检出固定源码、下载工具和自己的包、核对哈希、自行安装及卸载。一种包失败不会阻止另一种包验收；两路均等待共享 Windows job 结束。
-5. `Summarize-PipelineTests.ps1` 核对聚合门禁、九套原始 TRX／覆盖率、选中渠道各自的冒烟／UI 报告、安装生命周期、源码 SHA 和包 SHA256。项目／包／冒烟失败或跳过、身份不符、上传或报告缺失均阻断。仅扩展 UI 失败和合法环境跳过不阻塞，真实结果仍保留。未选 Store 渠道标记 `NotSelected`。
-6. Pre-merge 回写 PR head 的 `pre-merge-check`。Pre-release 完成自身验收后，只在 main 提交一次产品版本，将 main 合回 dev 并原子推送；随后 GitHub 与选中的 Microsoft Store 草稿独立执行，最后汇总结果。
+1. 校验 PR，固定源码 SHA 和版本；Pre-release 另行固定本次发布的渠道选择。使用 Visual Studio MSBuild 与解决方案 Any CPU 映射，完整构建一次 Release，包含两个测试宿主。
+2. `package-exe`、`package-msix` 与项目测试并行，消费同一构建。EXE 使用 Inno Setup 6.7.1，MSIX 在独立目录发布自包含程序，不能改变 EXE 输出。`packages-ready` 在最终汇总时要求选中的包全部生成成功，不再阻挡各渠道验收。
+3. Release 构建完成后，九组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出九组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖九组任务，仍校验原始报告。各渠道验收只等待自己的包和 `tests-passed`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
+4. `test-exe-acceptance`、`test-msix-acceptance` 调用同一个 `package-acceptance.yml` 模板，每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四个 job 并行使用独立的全新 GitHub-hosted Windows VM。每个 job 自行检出同一固定源码、下载并核验对应构建与安装包、安装及卸载，分别保留报告。
+5. `Summarize-PipelineTests.ps1` 校验两个汇总关卡、各项目及选中渠道的任务结果和原始冒烟/UI 报告（每渠道两份）、TRX/覆盖率、安装生命周期、真实 UI、源码 SHA 和包哈希。包校验、项目测试和冒烟失败／跳过，身份不符或上传／报告缺失仍阻塞。两个工作流仅允许扩展 UI 运行失败及合法的环境跳过；记录真实步骤结果，继续显示 Failed／Skipped，不伪装为通过。未选择商店渠道显示 `NotSelected`，不能算测试通过。
+6. Pre-merge 在 PR head 回写 `pre-merge-check`。Pre-release 验收通过后仅在 main 提交一次产品版本，再将该 main 合回 dev，原子推送两分支。随后 `Draft Release (GitHub)` 和选中的 `Draft Release (Microsoft Store)` 并行执行，互不依赖；一路草稿失败不会阻止另一路执行。最后汇总两者结果。
 
-跨机器只传三类运行数据：所选安装包、一份 `build-output-acceptance`／`build-release-output-acceptance` 验收工具，以及原始测试报告。工具只包含两个安装测试宿主和内置壁纸基线，验收运行已安装 Core。Pre-release 另保留小体积组件清单。不再生成源码／产品／测试运行库／MSIX 构建分片，不做 staging／硬链接副本，也不设置 `cleanup-artifacts` job。
-
-Summary 下载原始报告和所选包，仅上传 `pipeline-summary.json`／`pipeline-summary.md` 及原报告链接。截图与日志留在各自原始产物中。已压缩的安装包上传使用 `compression-level: 0`。
-
-验收工具与 Pre-merge 安装包保留一天；Pre-release 安装包保留七天，支持草稿重试。项目报告保留七天；安装报告与汇总沿用既有保留期。Manual Package 的可下载安装包保留三十天。重新运行共享构建／测试／打包 job 会生成新的包身份／哈希，应启动完整新一轮，让安装验收和汇总使用匹配证据。仅 UI 或草稿重试可在保留期内复用未变化的输入。
-
-唯一的 Windows 构建 job 在检出后、还原或发布版本修改前固定一份 NuGet 缓存 key，覆盖 SDK、项目／props／targets、MSIX 设置及根 NuGet 配置，排除生成的 bin/obj。项目进程和打包直接复用本机缓存，不再各自下载／上传测试或 MSIX 缓存。缓存未命中仍正常还原。
+MSIX 打包在检出源码后、下载构建产物前恢复 `~/.nuget/packages`，避免生成的 `bin/obj` 影响 key。独立的 `nuget-msix` 缓存 key 包含依赖文件、SDK 选择及 MSIX 发布配置，依次回退到旧 MSIX 缓存和共享构建缓存；未命中时仍正常执行 restore。
 
 仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 

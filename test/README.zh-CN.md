@@ -34,7 +34,7 @@ Core 还用共享的 2048 采样 Hann 窗分析低频（20–250 Hz）、中频�
 
 Windows 项目的目标与最低支持版本统一为 Windows 10 Build 19041（`10.0.19041.0`）。`Test-RuntimeDeployment.ps1` 检查目标框架及显式最低版本、两份包清单、MSIX 打包最低版本和 EXE 安装器的系统限制；没有显式最低版本的测试项目按目标框架默认值处理。MSIX 打包 SDK 独立保持为 26100。
 
-CI 的 Artifact Tests 在共享构建机器上读取固定的 Release 输出，不再下载构建分片。测试程序集嵌入语言清单、源文案及 UI/Core/Common 映射，与实际 Release 资源逐项比对，包括 UI 内的 Common 副本。脚本夹具单独随工作流契约运行，项目测试入口无需源码目录中的本地化脚本或文件。
+CI 的 Artifact Tests 仅下载固定构建产物，不检出源码。测试程序集嵌入语言清单、源文案及 UI/Core/Common 映射，与实际 Release 资源逐项比对，包括 UI 内的 Common 副本。脚本夹具单独随工作流契约运行，项目测试入口无需源码目录中的本地化脚本或文件。
 
 不启动应用或 UI 的 FP32/FP16 模型手动评测见 [InferencePrecision](InferencePrecision/README.md)。该独立无界面探针加载实际 Release 原生运行库，不替代项目回归或安装验收。
 
@@ -117,7 +117,7 @@ flowchart LR
     F --> G[汇总]
 ```
 
-本地失败阻止后续阶段，尝试安装后仍执行清理；真实 UI 在本地顺序运行。CI 固定 PR／版本化源码，在一个 Windows job 中完成 Release 构建、九套独立进程测试（同时最多三套）及所选渠道打包。所选包汇入 `Packages Ready`，九套实际结果及报告上传汇入 `Tests Passed`。共享 job 结束后，各渠道要求自己的包、Tests Passed、验收工具和 Workflow Contracts 通过，分别启动独立 Smoke／UI Acceptance，共四台全新 hosted Windows VM，自行安装、配置和卸载。一种包失败不阻止另一种包验收。项目测试和冒烟必须无跳过通过；仅扩展 UI 运行可在上传必需报告后不阻塞。本地不回写 PR 状态或同步版本，详见[工作流说明](../.github/workflows/README.zh-CN.md)。
+本地失败阻止后续阶段，尝试安装后仍执行清理；真实 UI 在本地顺序运行。CI 固定 PR／版本化源码，Release 构建后同时启动所选渠道打包和九组共享项目测试。所选包汇入 `Packages Ready`，九组测试结果汇入 `Tests Passed`，各渠道的包与 `Tests Passed` 通过后，对应 EXE/MSIX 验收子流程即可启动，不等待另一种包；每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四台独立 hosted Windows VM 并行，各自安装、配置和卸载。项目测试和冒烟必须无跳过通过；仅扩展 UI 运行可在上传必需报告后不阻塞。本地不回写 PR 状态或同步版本，详见[工作流说明](../.github/workflows/README.zh-CN.md)。
 
 安装验收使用较短的隔离临时配置路径，避免超出 Inno Setup 6 的路径限制。验收结束后复制到安装报告旁的 `.artifacts/profiles` 目录，再清理临时目录。
 
@@ -605,13 +605,7 @@ Pre-merge 与 Pre-release 各自执行验收，发布不依赖之前的 Pre-merg
 
 CI SDK 配置、NuGet 缓存及产物上传/下载 action 内置 Node.js 24，要求 Actions Runner 至少 `2.327.1`，与本地/Web 脚本的 Node.js 设置独立。版本及摘要校验说明见[工作流指南](../.github/workflows/README.zh-CN.md)。
 
-CI 在同一个 Windows job 中依次完成 Release 构建、九套项目测试和 EXE／所选 MSIX 打包。`Run-AllProjectTests.ps1` 用独立 PowerShell 进程运行测试，同时最多三套，复用现有 no-build 入口并验证各自原始 TRX，拒绝跳过；UI 逻辑还运行两个 Web 播放器脚本检查。一套失败仍保留报告，并继续其他套。本地完整验收仍沿用现有严格入口。
-
-`Test-AllProjectTests.ps1` 用隔离进程和真实报告解析验证协调器：独立 PID／日志、并发上限、完整九套结果、唯一 Actions 输出、工作进程失败、损坏／跳过／未处理异常报告、JavaScript 失败以及拒绝复用旧目录。工作流契约执行实际项目／报告／打包门禁，覆盖失败、取消、跳过和缺失输入。不再生成或上传源码／产品载荷／各测试运行库／MSIX 中间产物。
-
-各渠道等待自己的包、项目／报告门禁、工具上传及工作流契约。四个独立 Smoke／UI job 仍分别使用全新 GitHub-hosted Windows VM，核对同一固定源码和匹配的包哈希，自行安装、配置及卸载；共享构建机器上的独立进程不能替代安装验收 VM。轻量 `packages-ready` 仍是最终汇总的必需门禁。跨机仅传安装包、一份安装验收工具和原始报告；Summary 仅上传 JSON／Markdown 与原产物索引。
-
-工具与 Pre-merge 安装包保留一天；Pre-release 安装包保留七天，项目报告保留七天。重新构建／打包须启动完整新一轮，避免旧验收证据与新身份／哈希混用；仅 UI 或草稿重试可复用保留期内未变的输入。见[工作流指南](../.github/workflows/README.zh-CN.md)。
+共享 Release 构建完成后，CI 同时运行所选渠道打包及九组共享项目测试，项目测试不再等待 `packages-ready`。`tests-passed` 只汇总九组结果，不检出、下载或重跑；失败、取消、跳过及结果缺失均不能通过。`test-exe-acceptance`、`test-msix-acceptance` 各自在自己的包和 `tests-passed` 通过后调用 `package-acceptance.yml`，不等待另一种包；`packages-ready` 仍由最终汇总强制校验。每路启动独立的 `smoke`、`ui` 两个 job，共四台全新 GitHub-hosted Windows VM 并行运行，冒烟和 UI 互无依赖。每个 job 消费相同的既有渠道产物并核对源码 SHA／哈希，自行安装、配置和卸载；冒烟或其清理失败仍阻止整体验收，独立 UI 可继续完成并保留诊断报告。选中渠道的原始冒烟/UI 报告仍必须齐全（每渠道两份）。同一 Windows 桌面上的两个 runner 进程不满足隔离要求。本地完整入口仍先完成冒烟并卸载，再运行独立 Release UI。
 
 仅 UI job 使用任务级 `continue-on-error`，运行步骤及检查保留失败标记。父流程汇总要求 `ui_upload_result=success`，验证上传报告并保留真实 `ui_run_result`；上传失败或缺失仍阻塞。宿主崩溃／超时且尚未写出报告时，运行脚本生成 Failed 诊断报告，记录错误及可用的退出码，不补造用例结果。已有报告不会被替换，本地严格验收仍失败。
 

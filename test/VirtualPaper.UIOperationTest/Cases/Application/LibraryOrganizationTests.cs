@@ -11,7 +11,9 @@ using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
 namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class LibraryOrganizationTests {
-    public static async Task RunAsync(UiTestContext context) {
+    public static Task RunAsync(UiTestContext context) => RunAsync(context, verifyPointer: false);
+
+    public static async Task RunAsync(UiTestContext context, bool verifyPointer) {
         string firstSource = Path.Combine(context.Root, "organization-first.png");
         string source = Path.Combine(context.Root, "organization-second.png");
         WallpaperLibraryTests.WriteImage(firstSource);
@@ -47,7 +49,7 @@ internal static class LibraryOrganizationTests {
         Check(beforeOrder.Length == 2 && beforeOrder[0] == "Library.Item." + uid, "Expected both fixtures with the newest card first");
         await Task.Run(() => WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.AddFavorite"));
         await AppProcessSession.WaitForJsonAsync(organization, json => json["Items"]?[uid]?["Favorite"]?.GetValue<bool>() == true);
-        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, true);
+        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, true, verifyPointer);
 
         await Task.Run(() => {
             WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.EditInfo");
@@ -99,7 +101,7 @@ internal static class LibraryOrganizationTests {
             return window;
         });
         await WallpaperLibraryTests.WaitForItemsAsync(root, 2);
-        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, true);
+        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, true, verifyPointer);
         Check(Enumerable.SequenceEqual(beforeOrder, await Task.Run(() => Order(root, ids))), "Reopening lost the library order");
         await FilterTagAsync(root, "organization-ta", 1);
         await Task.Run(() => WallpaperLibraryTests.FindItem(root, uid));
@@ -113,12 +115,13 @@ internal static class LibraryOrganizationTests {
             WallpaperLibraryTests.OpenItemMenu(ui.MainWindowHandle, root, uid, "Library.Item.RemoveFavorite");
         });
         await AppProcessSession.WaitForJsonAsync(organization, json => json["Items"]?[uid]?["Favorite"]?.GetValue<bool>() == false);
-        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, false);
+        await WaitFavoriteAsync(ui.MainWindowHandle, root, uid, false, verifyPointer);
         Check(Enumerable.SequenceEqual(sourceHash, SHA256.HashData(await File.ReadAllBytesAsync(source))), "Organization modified the input image");
         Check(Enumerable.SequenceEqual(sourceHash, SHA256.HashData(await File.ReadAllBytesAsync(WpBasicData.Load(metadata).FilePath))), "Organization modified imported media");
         await session.StopAsync();
         session.RecordEvidence(context);
         context.Evidence["FavoritesTagsInformationFiltersAndReopenVerified"] = true;
+        context.Evidence["HoveredFavoriteButtonVerified"] = verifyPointer;
     }
 
     private static string Text(AutomationElement input) => ((ValuePattern)input.GetCurrentPattern(ValuePattern.Pattern)).Current.Value;
@@ -184,8 +187,16 @@ internal static class LibraryOrganizationTests {
             new PropertyCondition(AutomationElement.NameProperty, text)) != null;
     }
     private static Task WaitEmptyInputAsync(AutomationElement root, string id) => AppProcessSession.WaitAsync(() => Task.Run(() => Text(ApplicationUi.Find(root, id)) == ""), "Enter commits " + id);
-    private static Task WaitFavoriteAsync(nint window, AutomationElement root, string uid, bool favorite) => Task.Run(async () => {
+    private static Task WaitFavoriteAsync(nint window, AutomationElement root, string uid, bool favorite, bool verifyPointer) => Task.Run(async () => {
         var card = WallpaperLibraryTests.FindItem(root, uid);
+        if (!verifyPointer) {
+            ApplicationUi.OpenContextMenu(window, card);
+            string action = favorite ? "Library.Item.RemoveFavorite" : "Library.Item.AddFavorite";
+            ApplicationUi.Find(root, action, visible: true);
+            ApplicationUi.DismissFlyout(window);
+            ApplicationUi.WaitUntilGone(root, action);
+            return;
+        }
         await ApplicationUi.WithHoveredElementAsync(window, card, () => AppProcessSession.WaitAsync(() => {
             var button = ApplicationUi.Find(card, "Library.Favorite." + uid);
             return Task.FromResult(((TogglePattern)button.GetCurrentPattern(TogglePattern.Pattern)).Current.ToggleState

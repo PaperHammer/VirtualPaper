@@ -26,6 +26,8 @@ Installed UI runners prepare a 1920×1080 session display only on disposable Git
 
 MSIX UI jobs also retain host-specific WER crash evidence (at most one full dump on a crash), runner/driver/desktop snapshots, loaded WinUI/runtime versions and durable case-stage logs in the existing UI report artifact. Temporary WER registration is limited to the disposable CI test host and removed afterward; it does not change the application's crash settings or retry failed tests. See the same testing guide for diagnostic scope.
 
+Routine installed UI cases prefer UIA and keyboard actions, including native-picker opening and tray menus; production persistence and normal-exit assertions remain required. Physical mouse Back, hover and right-click checks are a separate explicit local `-Module MouseInput` suite, outside the required extended inventory. A routine pass does not claim physical mouse acceptance. Desktop checks and all selected project/smoke/report gates are unchanged.
+
 Coverage is reported by authored product module. Canonical reports from all eight regular project suites are merged by normalized source path and line number, taking the union of hits and counting each source line once. Missing or malformed reports still block the gate. This covers instrumented product source; installed UI, script contracts and uncollected processes remain separate checks.
 
 The shared build and test jobs use .NET 10. EXE setup provisions the x64 Desktop and ASP.NET Core runtimes for both fresh installation and silent upgrades; MSIX publishes a serviced, self-contained .NET 10 runtime for each process. Existing installer names, update routing and package identities remain unchanged.

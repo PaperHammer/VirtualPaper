@@ -239,9 +239,8 @@ internal static class WebEditorTests {
     private static void OpenItemMenu(AutomationElement root, nint ownerWindow, string name, string action) {
         using var foreground = ApplicationUi.Foreground(ownerWindow);
         try {
-            var command = ApplicationUi.OpenPointerContextMenu(ownerWindow, FindItem(root, name),
-                () => ApplicationUi.Find(root, action, visible: true));
-            ApplicationUi.Invoke(command);
+            ApplicationUi.OpenContextMenu(ownerWindow, FindItem(root, name));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, action, visible: true));
         }
         catch {
             string path = Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-file-menu");
@@ -268,15 +267,14 @@ internal static class WebEditorTests {
         throw new TimeoutException("Web file tree item not found: " + (path ?? name));
     }
 
-    private static void OpenEditorFile(nint owner, AutomationElement root, string path) {
+    internal static void OpenEditorFile(nint owner, AutomationElement root, string path) {
         // 多个工程可有同名入口，按当前可见文件树和完整路径定位，避免点到其他工程
-        // WinUI 在鼠标抬起后异步触发 ItemInvoked；模型就绪前保持指针位置，不能刚发完输入就移走
-        ApplicationUi.ClickPointerElement(owner, FindItem(root, Path.GetFileName(path), path), () =>
-            AppProcessSession.WaitAsync(() => Task.Run(() => root.FindAll(TreeScope.Descendants,
+        ApplicationUi.InvokeItem(owner, FindItem(root, Path.GetFileName(path), path));
+        AppProcessSession.WaitAsync(() => Task.Run(() => root.FindAll(TreeScope.Descendants,
                 new PropertyCondition(AutomationElement.AutomationIdProperty, "WebEditor.CodeSurface"))
                 .Cast<AutomationElement>().Any(element => !element.Current.IsOffscreen
                     && string.Equals(element.Current.Name, path, StringComparison.OrdinalIgnoreCase)
-                    && element.Current.ItemStatus == "Saved")), "Pointer opens the requested editor model: " + path).GetAwaiter().GetResult());
+                    && element.Current.ItemStatus == "Saved")), "UIA or keyboard opens the requested editor model: " + path).GetAwaiter().GetResult();
     }
 
     internal static async Task WaitForEditorStatusAsync(AutomationElement root, string expected) {

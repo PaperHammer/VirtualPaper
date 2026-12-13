@@ -232,7 +232,9 @@ internal static class BuiltInWallpaperTests {
     [DllImport("user32.dll")]
     private static extern bool PostMessage(nint window, uint message, nint wParam, nint lParam);
 
-    public static async Task ApplyBuiltInsAsync(UiTestContext context) {
+    public static Task ApplyBuiltInsAsync(UiTestContext context) => ApplyBuiltInsAsync(context, usePointer: false);
+
+    public static async Task ApplyBuiltInsAsync(UiTestContext context, bool usePointer) {
         await using var session = new AppProcessSession();
         string library = "";
         // Arrange an installed collection before Core/UI starts. Actual ISS deployment
@@ -279,7 +281,7 @@ internal static class BuiltInWallpaperTests {
 
         async Task ApplyAndClose(WpBasicData item, bool depth, bool closeAfterApply = true, bool verifyReuse = false) {
             context.Evidence["CurrentWallpaper"] = item.Title + (depth ? " (3D)" : "");
-            await new WallpaperFixture(ui, root, item).ApplyAsync(depth, usePointer: true);
+            await new WallpaperFixture(ui, root, item).ApplyAsync(depth, usePointer);
             Process? player = null;
             await AppProcessSession.WaitAsync(() => {
                 player ??= session.FindChild("VirtualPaper.PlayerWeb.exe");

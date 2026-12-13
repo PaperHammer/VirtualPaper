@@ -9,7 +9,7 @@ namespace VirtualPaper.UIOperationTest.Infrastructure;
 internal static class TrayUi {
     internal sealed record OpenMenu(AutomationElement Element, nint Window);
 
-    public static OpenMenu Open(int coreId) {
+    public static OpenMenu Open(int coreId, bool usePointer = false) {
         string name = $"Virtual Paper ({coreId}:{TestProcessEnvironment.SessionId})";
         nint taskbar = FindWindow("Shell_TrayWnd", null);
         Check(taskbar != 0, "Explorer taskbar is not available");
@@ -21,7 +21,7 @@ internal static class TrayUi {
         while (icon == null && discovery.Elapsed < TimeSpan.FromSeconds(10)) {
             try {
                 var windows = TrayWindows();
-                icon = FindIcon(name, windows);
+                icon = FindIcon(name, windows, usePointer);
                 if (icon != null) break;
                 bool overflowOpen = windows.Any(w => IsWindowVisible(w) && IsOverflowWindow(w));
                 if (!overflowOpen && discovery.Elapsed - lastExpand >= TimeSpan.FromSeconds(1)) {
@@ -37,7 +37,7 @@ internal static class TrayUi {
                                     new PropertyCondition(AutomationElement.NameProperty, "Notification Chevron", PropertyConditionFlags.IgnoreCase)))));
                         if (overflow == null || overflow.Current.IsOffscreen) continue;
                         if (overflow.TryGetCurrentPattern(InvokePattern.Pattern, out var invoke)) ((InvokePattern)invoke).Invoke();
-                        else ApplicationUi.ClickPointerElement(handle, overflow);
+                        else ApplicationUi.InvokeWithKeyboard(handle, overflow);
                         lastExpand = discovery.Elapsed;
                         break;
                     }
@@ -50,7 +50,9 @@ internal static class TrayUi {
             SaveDiscovery(name);
             throw new TimeoutException("The session tray icon did not appear in visible or overflow notification areas; see tray-discovery.txt: " + name);
         }
-        return ApplicationUi.OpenPointerContextMenu(icon!.Value.Window, icon.Value.Element, () => WaitForMenu(coreId, name));
+        if (usePointer) return ApplicationUi.OpenPointerContextMenu(icon!.Value.Window, icon.Value.Element, () => WaitForMenu(coreId, name));
+        ApplicationUi.OpenContextMenu(icon!.Value.Window, icon.Value.Element);
+        return WaitForMenu(coreId, name);
     }
 
     private static OpenMenu WaitForMenu(int coreId, string name) {
@@ -86,7 +88,7 @@ internal static class TrayUi {
         throw new TimeoutException("Tray menu did not dismiss");
     }
 
-    private static (AutomationElement Element, nint Window)? FindIcon(string name, nint[] windows) {
+    private static (AutomationElement Element, nint Window)? FindIcon(string name, nint[] windows, bool usePointer) {
         foreach (nint handle in windows.Where(IsWindowVisible)) {
             // A visible tooltip repeats the icon name and can precede the real
             // icon in the tree. Only notification buttons are click targets.
@@ -97,6 +99,13 @@ internal static class TrayUi {
                 // Some Shell versions append a notification count to the tooltip.
                 // Require the entire unique session label, never a generic app name.
                 if (accessibleName?.Contains(name, StringComparison.Ordinal) != true) continue;
+                if (!usePointer) {
+                    // UIA can focus an icon even when its overflow popup is
+                    // covered; physical pointer hit testing is not needed.
+                    GetWindowThreadProcessId(handle, out int ownerProcess);
+                    if (ownerProcess == element.Current.ProcessId) return (element, handle);
+                    continue;
+                }
                 // Explorer can project overflow buttons under the main taskbar's
                 // automation tree. Focus the popup that physically owns the icon.
                 var bounds = element.Current.BoundingRectangle;

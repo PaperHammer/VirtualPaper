@@ -1063,7 +1063,7 @@ namespace Workloads.Creation.WebBackdrop.Views.Components {
             _suppressNavigationRecordingUntil = DateTime.UtcNow.AddMilliseconds(NavigationRecordSuppressionMilliseconds);
         }
 
-        private async Task RestoreEditorFocusAsync() {
+        internal async Task RestoreEditorFocusAsync() {
             // 等 Alt 导航键对应的菜单焦点处理结束，再把插入光标交还给 Monaco。
             await Task.Yield();
             await editorContentView.FocusEditorAsync();

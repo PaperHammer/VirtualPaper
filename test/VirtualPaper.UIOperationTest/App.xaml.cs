@@ -90,6 +90,15 @@ public partial class App : Application {
             cases = [.. cases, new UiTestCase("Application.SystemAudio.ConsentCaptureRevokeAndRestart", SystemAudioTests.RunAsync)];
         if (commandLine.Length == 5 && commandLine[3] == "--module" && commandLine[4] == "Privacy")
             cases = [.. cases, new UiTestCase("Application.Privacy.InputConsentAndReopen", GeneralSettingsTests.PrivacyInputAndReopenAsync)];
+        // Keep physical-pointer coverage explicit; normal regression uses UIA and keyboard actions.
+        if (commandLine.Length == 5 && commandLine[3] == "--module" && (commandLine[4] == "MouseInput"
+            || commandLine[4].StartsWith("MouseInput.", StringComparison.Ordinal)
+            || commandLine[4].StartsWith("Application.MouseInput.", StringComparison.Ordinal)))
+            cases = [.. cases,
+                new UiTestCase("Application.MouseInput.NavigationAndTooltips", context => GeneralSettingsTests.SaveLanguageThemeAndReopenAsync(context, verifyPointer: true)),
+                new UiTestCase("Application.MouseInput.LibraryHover", context => LibraryOrganizationTests.RunAsync(context, verifyPointer: true)),
+                new UiTestCase("Application.MouseInput.LibraryContextMenu", context => BuiltInWallpaperTests.ApplyBuiltInsAsync(context, usePointer: true)),
+                new UiTestCase("Application.MouseInput.TrayContextMenu", context => ThemeSyncTests.MainWindowAndTrayAsync(context, usePointer: true))];
         if (commandLine.Length == 5 && commandLine[3] == "--module")
             cases = cases.Where(test => test.Name == commandLine[4] || test.Name.StartsWith(commandLine[4] + ".", StringComparison.Ordinal) ||
                 test.Name == "Application." + commandLine[4] ||

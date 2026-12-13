@@ -9,7 +9,9 @@ using static VirtualPaper.UIOperationTest.Infrastructure.UiTestContext;
 namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class ThemeSyncTests {
-    public static async Task MainWindowAndTrayAsync(UiTestContext context) {
+    public static Task MainWindowAndTrayAsync(UiTestContext context) => MainWindowAndTrayAsync(context, usePointer: false);
+
+    public static async Task MainWindowAndTrayAsync(UiTestContext context, bool usePointer) {
         await using var session = new AppProcessSession();
         await session.StartAsync(settings => {
             settings.ApplicationTheme = AppTheme.Light;
@@ -35,7 +37,7 @@ internal static class ThemeSyncTests {
             bool dark = theme == AppTheme.Dark || theme == AppTheme.Auto
                 && new UISettings().GetColorValue(UIColorType.Background).R < 128;
             double main = await CaptureThemeAsync(ui.MainWindowHandle, dark, Path.Combine(folder, $"{index}-{theme}-main.png"));
-            var menu = await Task.Run(() => TrayUi.Open(session.CoreId));
+            var menu = await Task.Run(() => TrayUi.Open(session.CoreId, usePointer));
             double tray;
             try { tray = await CaptureThemeAsync(menu.Window, dark, Path.Combine(folder, $"{index}-{theme}-tray.png")); }
             finally { await Task.Run(() => TrayUi.Dismiss(menu)); }
@@ -63,7 +65,7 @@ internal static class ThemeSyncTests {
             ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Settings"));
         });
         await CaptureThemeAsync(ui.MainWindowHandle, true, Path.Combine(folder, "reopened-dark-main.png"));
-        var reopenedMenu = await Task.Run(() => TrayUi.Open(session.CoreId));
+        var reopenedMenu = await Task.Run(() => TrayUi.Open(session.CoreId, usePointer));
         try { await CaptureThemeAsync(reopenedMenu.Window, true, Path.Combine(folder, "reopened-dark-tray.png")); }
         finally { await Task.Run(() => TrayUi.Dismiss(reopenedMenu)); }
         await session.StopAsync();
@@ -73,6 +75,7 @@ internal static class ThemeSyncTests {
         context.Evidence["ReopenedDarkThemeVerified"] = true;
         context.Evidence["IntelligentButtonInLightAndDarkVerified"] = true;
         context.Evidence["SystemThemeChanged"] = false;
+        context.Evidence["TrayMenuOpenedWithPointer"] = usePointer;
     }
 
     private static async Task<double> CaptureThemeAsync(nint window, bool dark, string path) {

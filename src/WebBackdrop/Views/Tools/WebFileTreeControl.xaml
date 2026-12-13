@@ -49,7 +49,7 @@
             <Setter Property="Background" Value="{ThemeResource ControlFillColorDefaultBrush}"/>
         </Style>
         <DataTemplate x:Key="FolderTemplate" x:DataType="models:WebFileItem">
-            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}"
+            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}" IsTabStop="True"
                 AutomationProperties.HelpText="{x:Bind FilePath, Mode=OneWay}"
                 HorizontalContentAlignment="Stretch"
                 Opacity="{x:Bind CutOpacity, Mode=OneWay}"
@@ -143,7 +143,7 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FileTemplate" x:DataType="models:WebFileItem">
-            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}" HorizontalContentAlignment="Stretch"
+            <collection:ArcTreeViewItem AutomationProperties.Name="{x:Bind FileName, Mode=OneWay}" IsTabStop="True" HorizontalContentAlignment="Stretch"
                 AutomationProperties.HelpText="{x:Bind FilePath, Mode=OneWay}"
                 ExpandCollapseGlyphVisibility="Collapsed"
                 Opacity="{x:Bind CutOpacity, Mode=OneWay}"
@@ -382,7 +382,7 @@
             IsHitTestVisible="False"
             Visibility="{x:Bind _viewModel.IsSearching, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
         
-        <collection:ArcTreeView x:Name="fileTreeView" AutomationProperties.AutomationId="WebEditor.Files"
+        <collection:ArcTreeView x:Name="fileTreeView" AutomationProperties.AutomationId="WebEditor.Files" IsTabStop="True"
             Grid.Row="2"
             Padding="4 0 0 48"
             CancelSelectionEnable="False"

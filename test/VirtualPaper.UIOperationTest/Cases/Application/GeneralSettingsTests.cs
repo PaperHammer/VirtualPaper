@@ -94,7 +94,9 @@ internal static class GeneralSettingsTests {
         context.Evidence["PrivacyScreenshots"] = captures;
     }
 
-    public static async Task SaveLanguageThemeAndReopenAsync(UiTestContext context) {
+    public static Task SaveLanguageThemeAndReopenAsync(UiTestContext context) => SaveLanguageThemeAndReopenAsync(context, verifyPointer: false);
+
+    public static async Task SaveLanguageThemeAndReopenAsync(UiTestContext context, bool verifyPointer) {
         await using var session = new AppProcessSession();
         await session.StartAsync(settings => {
             settings.ApplicationTheme = AppTheme.Light;
@@ -104,7 +106,7 @@ internal static class GeneralSettingsTests {
         });
         context.Evidence["CoreProcessId"] = session.CoreId;
         var ui = await session.OpenUiAsync();
-        await VerifyMainNavigationAsync(ui.MainWindowHandle, context);
+        await VerifyMainNavigationAsync(ui.MainWindowHandle, context, verifyPointer);
         var root = await Task.Run(() => {
             var window = AutomationElement.FromHandle(ui.MainWindowHandle);
             ApplicationUi.Select(ApplicationUi.Find(window, "App.Navigation.Settings"));
@@ -217,7 +219,7 @@ internal static class GeneralSettingsTests {
                 await Task.Run(async () => {
                     var navigation = ApplicationUi.Find(root, "App.Navigation." + item);
                     Check(navigation.Current.Name == expected, "Localized navigation accessible name: " + item);
-                    await ApplicationUi.VerifyToolTipAsync(ui.MainWindowHandle, navigation, expected);
+                    if (verifyPointer) await ApplicationUi.VerifyToolTipAsync(ui.MainWindowHandle, navigation, expected);
                 });
             }
             await VerifyLegalDocumentsAsync(context, root, ui.MainWindowHandle, locale, legalSamples);
@@ -236,7 +238,8 @@ internal static class GeneralSettingsTests {
         context.Evidence["CoreAutomaticallyRestartedUiForBackdrop"] = true;
         context.Evidence["LanguageUpdatedWithoutUiRestart"] = true;
         context.Evidence["CatalogLanguagesVerified"] = SupportedLanguages.Languages.Select(language => language.Codes[0]).ToArray();
-        context.Evidence["FullNavigationTooltipsVerified"] = true;
+        context.Evidence["FullNavigationAccessibleNamesVerified"] = true;
+        context.Evidence["FullNavigationTooltipsVerified"] = verifyPointer;
         context.Evidence["LegalDocumentsAfterEveryLanguageSwitchVerified"] = true;
         context.Evidence["AdditionalLanguageReopened"] = finalLanguage;
         context.Evidence["AutoStartOsRegistrationTested"] = false;
@@ -333,7 +336,7 @@ internal static class GeneralSettingsTests {
         await Task.Run(() => ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.General")));
     }
 
-    private static async Task VerifyMainNavigationAsync(nint window, UiTestContext context) {
+    private static async Task VerifyMainNavigationAsync(nint window, UiTestContext context, bool verifyPointer) {
         var root = await Task.Run(() => AutomationElement.FromHandle(window));
         const string library = "App.Navigation.Library";
         const string settings = "App.Navigation.Settings";
@@ -352,17 +355,22 @@ internal static class GeneralSettingsTests {
         await Task.Run(() => {
             ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects"));
             ApplicationUi.Select(ApplicationUi.Find(root, settings));
-            ApplicationUi.BackPointer(window, ApplicationUi.Find(root, settings),
+            if (verifyPointer) ApplicationUi.BackPointer(window, ApplicationUi.Find(root, settings),
                 () => WaitForSelectionAsync(root, "App.Navigation.Projects").GetAwaiter().GetResult());
+            else {
+                ApplicationUi.BackShortcut(window);
+                WaitForSelectionAsync(root, "App.Navigation.Projects").GetAwaiter().GetResult();
+            }
             Check(ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled,
-                "One mouse click consumed more than one history entry");
+                "One Back input consumed more than one history entry");
             ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
         });
         await WaitForSelectionAsync(root, library);
         await Task.Run(() => {
-            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "One mouse click navigated more than once or left stale history");
+            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "One Back input navigated more than once or left stale history");
         });
-        context.Evidence["MainNavigationButtonAltLeftAndMouseBackVerified"] = true;
+        context.Evidence["MainNavigationButtonAndAltLeftVerified"] = true;
+        context.Evidence["MainNavigationMouseBackVerified"] = verifyPointer;
     }
 
     private static Task WaitForSelectionAsync(AutomationElement root, string id) => AppProcessSession.WaitAsync(() => Task.Run(() =>

@@ -26,7 +26,7 @@ internal static class EditorExitTests {
         string? entry = web ? Path.Combine(context.Root, "exit-web", "index.html") : null;
         string original = entry != null ? await File.ReadAllTextAsync(entry) : "";
         if (web) {
-            await Task.Run(() => ApplicationUi.ClickPointerElement(ui.MainWindowHandle, WebEditorTests.FindItem(root, "index.html")));
+            await Task.Run(() => WebEditorTests.OpenEditorFile(ui.MainWindowHandle, root, entry!));
             await WebEditorTests.WaitForEditorStatusAsync(root, "Saved");
             await Task.Run(() => ApplicationUi.TypeAtEditorSurface(ui.MainWindowHandle,
                 ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true), "<!-- EXIT_UNSAVED_EDIT -->"));

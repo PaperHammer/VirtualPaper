@@ -41,8 +41,7 @@ internal static class VideoEnhancementTests {
             ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Intelligent"));
             ApplicationUi.Select(ApplicationUi.Find(root, "Intelligent.Tab.SuperResolution"));
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
-            ApplicationUi.ClickPointerElement(ui.MainWindowHandle, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source"));
-            NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, input);
+            NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source"), input);
         });
         await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root,
             "Intelligent.SuperResolution.SourceFps", visible: true).Current.Name.Contains("24")), "Video source FPS");
@@ -219,8 +218,7 @@ internal static class VideoEnhancementTests {
     private static async Task OpenVideoTaskAsync(Process ui, AutomationElement root, string input, int quality, bool eightTimes) {
         await Task.Run(() => {
             ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
-            ApplicationUi.ClickPointerElement(ui.MainWindowHandle, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source"));
-            NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, input);
+            NativeFileDialog.OpenFile(ui, ui.MainWindowHandle, ApplicationUi.Find(root, "Intelligent.SuperResolution.Source"), input);
         });
         await AppProcessSession.WaitAsync(() => Task.Run(() => ApplicationUi.Find(root,
             "Intelligent.SuperResolution.SourceFps").Current.Name.Contains("24")), "Read the next video input");

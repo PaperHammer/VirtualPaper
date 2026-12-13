@@ -170,6 +170,7 @@ namespace Workloads.Creation.WebBackdrop {
             finally {
                 webEditor.IsEnabled = true;
                 _isSavingAs = false;
+                if (webEditor.IsLoaded) await webEditor.RestoreEditorFocusAsync();
             }
             return null;
         }

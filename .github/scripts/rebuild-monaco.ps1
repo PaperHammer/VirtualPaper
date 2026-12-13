@@ -20,6 +20,19 @@ if ((Get-FileHash -LiteralPath $sourceArchive -Algorithm SHA256).Hash -cne 'C563
 if ($LASTEXITCODE -ne 0) { throw 'Cannot extract Monaco sources.' }
 $source = Join-Path $work 'monaco-editor-0.55.1'
 
+# Restore only imports used by the LSP/AMD build, at their upstream locked versions.
+# Upstream's test/server tools also pull in glob; none of them builds this runtime.
+$sourceMetadataPath = Join-Path $source 'package.json'
+$sourceMetadata = Get-Content -LiteralPath $sourceMetadataPath -Raw | ConvertFrom-Json -AsHashtable
+$buildDependencies = @('@rollup/plugin-alias', '@types/trusted-types', '@vscode/monaco-lsp-client',
+    'monaco-editor-core', 'typescript', 'vite', 'vscode-css-languageservice', 'vscode-html-languageservice',
+    'vscode-json-languageservice', 'vscode-languageserver-textdocument', 'vscode-languageserver-types', 'vscode-uri')
+foreach ($name in @($sourceMetadata.devDependencies.Keys)) {
+    if ($name -cnotin $buildDependencies) { $sourceMetadata.devDependencies.Remove($name) }
+}
+$sourceMetadata.Remove('scripts')
+[IO.File]::WriteAllText($sourceMetadataPath, ($sourceMetadata | ConvertTo-Json -Depth 20) + "`n", [Text.UTF8Encoding]::new($false))
+
 $purifyArchive = Join-Path $work 'dompurify.tgz'
 Invoke-WebRequest 'https://registry.npmjs.org/dompurify/-/dompurify-3.5.0.tgz' -OutFile $purifyArchive
 $purifyHash = [Convert]::ToBase64String([Security.Cryptography.SHA512]::HashData([IO.File]::ReadAllBytes($purifyArchive)))
@@ -67,6 +80,8 @@ foreach ($file in @('LICENSE', 'ThirdPartyNotices.txt', 'package.json')) {
 Copy-Item -LiteralPath (Join-Path $purify 'package/LICENSE') -Destination (Join-Path $output 'DOMPurify.LICENSE')
 $metadataPath = Join-Path $output 'package.json'
 $metadata = Get-Content -LiteralPath $metadataPath -Raw | ConvertFrom-Json
+$metadata.PSObject.Properties.Remove('scripts')
+$metadata.PSObject.Properties.Remove('devDependencies')
 $metadata.dependencies.dompurify = '3.5.0'
 [IO.File]::WriteAllText($metadataPath, ($metadata | ConvertTo-Json -Depth 20) + "`n", [Text.UTF8Encoding]::new($false))
 Write-Output "Patched runtime staged at: $output"

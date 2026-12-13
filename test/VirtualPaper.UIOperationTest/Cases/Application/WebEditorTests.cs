@@ -68,6 +68,20 @@ internal static class WebEditorTests {
         });
         await WaitForEditorStatusAsync(root, "Saved");
         await HardwareAccelerationTests.VerifyWebViewAsync(context, ui, hardwareAccelerationEnabled);
+        try { await VerifyTreeFocusPolicyAsync(context, ui, root, folder); }
+        catch {
+            await Task.Run(() => {
+                var focused = AutomationElement.FocusedElement;
+                context.Evidence["WebTreeFocusFailure"] = ApplicationUi.IsProcessOwnedBy(focused.Current.ProcessId, ui.Id)
+                    ? $"{focused.Current.ControlType.ProgrammaticName} {focused.Current.ClassName} {focused.Current.Name} {focused.Current.HelpText}"
+                    : "Focus left this test UI";
+                context.Evidence["WebTreeRows"] = ApplicationUi.Find(root, "WebEditor.Files").FindAll(TreeScope.Descendants,
+                    new PropertyCondition(AutomationElement.ControlTypeProperty, ControlType.TreeItem)).Cast<AutomationElement>()
+                    .Select(row => new { row.Current.Name, row.Current.HelpText, row.Current.IsOffscreen, Bounds = row.Current.BoundingRectangle.ToString() }).ToArray();
+                WindowSnapshot.Save(ownerWindow, Path.Combine(Constants.CommonPaths.LogDir, "UIOperation", "web-keyboard-failure.png"));
+            });
+            throw;
+        }
         await Task.Run(() => ApplicationUi.TypeAtEditorSurface(ownerWindow,
             ApplicationUi.Find(root, "WebEditor.CodeSurface", visible: true), "<!-- " + Marker + " -->"));
         await WaitForEditorStatusAsync(root, "Unsaved");
@@ -133,6 +147,51 @@ internal static class WebEditorTests {
         Check(((string[])context.Evidence["RuntimeErrors"]!).Length == 0, "Web editor logged a runtime error; inspect report evidence");
         context.Evidence["CreateFilesSaveReopenAndExportVerified"] = true;
         context.Evidence["RendererTextOcrVerified"] = false;
+    }
+
+    private static async Task VerifyTreeFocusPolicyAsync(UiTestContext context, Process ui, AutomationElement root, string folder) {
+        nint owner = ui.MainWindowHandle;
+        await Task.Run(() => ApplicationUi.ActivateOwnedWindowAsync(owner));
+        await Task.Run(() => {
+            var tree = ApplicationUi.Find(root, "WebEditor.Files", visible: true);
+            var search = ApplicationUi.Find(root, "contentSearchBox");
+            var entry = FindItem(root, "index.html", Path.Combine(folder, "index.html"));
+            Focus(search);
+            KeepFocus(Windows.System.VirtualKey.Tab);
+            KeepFocus(Windows.System.VirtualKey.Tab, shift: true);
+            Focus(entry);
+            KeepFocus(Windows.System.VirtualKey.Tab);
+            KeepFocus(Windows.System.VirtualKey.Tab, shift: true);
+            KeepFocus(Windows.System.VirtualKey.Up);
+            KeepFocus(Windows.System.VirtualKey.Down);
+            // Shift+F10 is allowed by the window policy and provides an
+            // observable keyboard action alongside the blocked navigation keys.
+            ApplicationUi.OpenContextMenu(owner, entry);
+            ApplicationUi.Find(root, "WebEditor.DeleteFile", visible: true);
+            ApplicationUi.DismissFlyout(owner);
+            ApplicationUi.WaitUntilGone(root, "WebEditor.DeleteFile");
+            context.Evidence["WebTreeFocusPolicyVerified"] = new {
+                OuterTreeKeyboardFocusable = tree.Current.IsKeyboardFocusable,
+                UiaItemFocus = true, TabAndShiftTabBlocked = true, TreeArrowKeysBlocked = true, ContextMenu = true
+            };
+        });
+
+        static void Focus(AutomationElement element) {
+            element.SetFocus();
+            UiOperationWait.Until(() => AutomationElement.FocusedElement.Equals(element), focused => focused, "Focus the requested tree/search control");
+        }
+
+        void KeepFocus(Windows.System.VirtualKey key, bool shift = false) {
+            var expected = AutomationElement.FocusedElement;
+            ApplicationUi.PressKey(owner, key, shift);
+            // ArcWindowHost explicitly blocks Tab/F6 and non-text interaction
+            // keys. Observe the negative result across several UI dispatches.
+            var elapsed = Stopwatch.StartNew();
+            do {
+                Check(AutomationElement.FocusedElement.Equals(expected), "Window focus policy allowed an unexpected focus change: " + key);
+                Thread.Sleep(25);
+            } while (elapsed.Elapsed < TimeSpan.FromMilliseconds(250));
+        }
     }
 
     private static async Task VerifySaveAsAsync(UiTestContext context, AppProcessSession session, Process ui,

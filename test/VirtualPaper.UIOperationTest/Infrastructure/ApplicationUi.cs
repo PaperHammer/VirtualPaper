@@ -219,6 +219,23 @@ internal static class ApplicationUi {
         else InvokeWithKeyboard(ownerWindow, element);
     }
 
+    public static void PressKey(nint ownerWindow, Windows.System.VirtualKey key, bool shift = false) {
+        GetWindowThreadProcessId(ownerWindow, out int ownerProcess);
+        GetWindowThreadProcessId(GetForegroundWindow(), out int foregroundProcess);
+        Check(IsProcessOwnedBy(foregroundProcess, ownerProcess)
+            && IsProcessOwnedBy(AutomationElement.FocusedElement.Current.ProcessId, ownerProcess),
+            "The test UI lost keyboard focus before " + key);
+        uint extended = key is Windows.System.VirtualKey.Up or Windows.System.VirtualKey.Down
+            or Windows.System.VirtualKey.Left or Windows.System.VirtualKey.Right
+            or Windows.System.VirtualKey.Home or Windows.System.VirtualKey.End ? 1u : 0;
+        static NativeInput Key(ushort code, uint flags = 0) => new() { Type = 1, Data = new() { Keyboard = new() { Key = code, Flags = flags } } };
+        NativeInput[] keys = shift
+            ? [Key(0x10), Key((ushort)key, extended), Key((ushort)key, extended | 2), Key(0x10, 2)]
+            : [Key((ushort)key, extended), Key((ushort)key, extended | 2)];
+        Check(SendInput((uint)keys.Length, keys, Marshal.SizeOf<NativeInput>()) == keys.Length,
+            "Could not send the complete " + key + " key sequence");
+    }
+
     public static void CommitToken(nint ownerWindow, AutomationElement input, string value) {
         using var foreground = Foreground(ownerWindow);
         Check(SetForegroundWindow(ownerWindow) || GetForegroundWindow() == ownerWindow, "Could not activate the token editor");
@@ -376,7 +393,7 @@ internal static class ApplicationUi {
         }
     }
 
-    private static bool IsProcessOwnedBy(int processId, int ownerId) {
+    internal static bool IsProcessOwnedBy(int processId, int ownerId) {
         var visited = new HashSet<int>();
         try {
             while (processId > 0 && visited.Add(processId)) {

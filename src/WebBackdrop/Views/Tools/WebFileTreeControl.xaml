@@ -382,7 +382,7 @@
             IsHitTestVisible="False"
             Visibility="{x:Bind _viewModel.IsSearching, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}"/>
         
-        <collection:ArcTreeView x:Name="fileTreeView" AutomationProperties.AutomationId="WebEditor.Files" IsTabStop="True"
+        <collection:ArcTreeView x:Name="fileTreeView" AutomationProperties.AutomationId="WebEditor.Files"
             Grid.Row="2"
             Padding="4 0 0 48"
             CancelSelectionEnable="False"

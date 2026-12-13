@@ -24,14 +24,14 @@ Generation fails for duplicate keys/mappings, missing mapped translations, manua
 From the repository root, generate or verify a separate output directory:
 
 ```powershell
-powershell -NoProfile -File src/VirtualPaper.UIComponent/Localization/Generate-Resources.ps1 -OutputRoot TestResults/localization-resources
-powershell -NoProfile -File src/VirtualPaper.UIComponent/Localization/Generate-Resources.ps1 -OutputRoot TestResults/localization-resources -Check
+powershell -NoProfile -File localization/Generate-Resources.ps1 -Target UI -OutputRoot TestResults/localization-resources
+powershell -NoProfile -File localization/Generate-Resources.ps1 -Target UI -OutputRoot TestResults/localization-resources -Check
 ```
 
 The script supports Windows PowerShell 5.1 and PowerShell 7. `-Check` verifies existing output without updating it. Generation must not target the source `Strings` directory.
 
 ## Packaged validation
 
-The `test-artifacts` job checks every catalog locale against embedded source and mapping snapshots. Every source key and mapping must exist, every generated value must match its source, and the generated property count must match the mapping count. Runtime packages need only the generated resource files.
+The `test-artifacts` suite checks every catalog locale against embedded source and mapping snapshots. Every source key and mapping must exist, every generated value must match its source, and the generated property count must match the mapping count. Runtime packages need only the generated resource files.
 
 These checks cover resource generation and packaging. Live language switching remains covered by the real WinUI localization case; resource validation alone does not prove UI interaction.

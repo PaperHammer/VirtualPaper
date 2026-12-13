@@ -31,7 +31,7 @@
 		<PRIResource Remove="Strings\**\Resources.resw" />
 	</ItemGroup>
 	<ItemGroup>
-		<UpToDateCheckInput Include="..\..\localization\Strings\**\Resources.resw;..\..\localization\LanguageCatalog.json;..\..\localization\ResourceMappings.xml;..\..\localization\*.ps1;Localization\XamlResources.xml;Localization\Generate-Resources.ps1" />
+		<UpToDateCheckInput Include="..\..\localization\Strings\**\Resources.resw;..\..\localization\LanguageCatalog.json;..\..\localization\ResourceMappings.xml;..\..\localization\*.ps1;Localization\XamlResources.xml" />
 	</ItemGroup>
 
 	<!-- Source resw files contain translations only. Keep generated property
@@ -41,7 +41,7 @@
 			<_GeneratedLocalizationRoot>$(IntermediateOutputPath)Localization\Strings</_GeneratedLocalizationRoot>
 		</PropertyGroup>
 		<Exec WorkingDirectory="$(MSBuildProjectDirectory)"
-			Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\Localization\Generate-Resources.ps1&quot; -OutputRoot &quot;$(_GeneratedLocalizationRoot)&quot;" />
+			Command="powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\localization\Generate-Resources.ps1&quot; -Target UI -OutputRoot &quot;$(_GeneratedLocalizationRoot)&quot;" />
 		<XmlPeek XmlInputPath="$(_GeneratedLocalizationRoot)\Languages.props" Query="/Project/PropertyGroup/SupportedCultures/text()">
 			<Output TaskParameter="Result" PropertyName="SupportedCultures" />
 		</XmlPeek>

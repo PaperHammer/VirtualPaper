@@ -13,7 +13,7 @@ pwsh -NoProfile -File localization/Generate-Resources.ps1 -OutputRoot TestResult
 pwsh -NoProfile -File localization/Generate-Resources.ps1 -OutputRoot TestResults/localization -Check
 ```
 
-兼容 Windows PowerShell 5.1。`-Target UI|Core|Common|Installer|Manifest` 将单个消费者的资源直接生成到指定目录，默认 `All` 分别使用子目录；原 UI 生成命令保留为兼容入口。
+兼容 Windows PowerShell 5.1。`-Target UI|Core|Common|Installer|Manifest` 将单个消费者的资源直接生成到指定目录，默认 `All` 分别使用子目录；UI 构建也通过 `-Target UI` 调用同一入口。
 
 `-Target Metadata` 为原生 WinUI 入口提供统一默认语言，不再额外复制一份 UI 翻译。
 

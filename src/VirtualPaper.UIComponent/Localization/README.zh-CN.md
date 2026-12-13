@@ -24,8 +24,8 @@ XAML 中的 UID 为 `Ui_Intelligent_Result_PreservationTooltip`，后缀指定�
 在仓库根目录单独生成或校验输出：
 
 ```powershell
-powershell -NoProfile -File src/VirtualPaper.UIComponent/Localization/Generate-Resources.ps1 -OutputRoot TestResults/localization-resources
-powershell -NoProfile -File src/VirtualPaper.UIComponent/Localization/Generate-Resources.ps1 -OutputRoot TestResults/localization-resources -Check
+powershell -NoProfile -File localization/Generate-Resources.ps1 -Target UI -OutputRoot TestResults/localization-resources
+powershell -NoProfile -File localization/Generate-Resources.ps1 -Target UI -OutputRoot TestResults/localization-resources -Check
 ```
 
 脚本兼容 Windows PowerShell 5.1 和 PowerShell 7。`-Check` 只核对已有生成结果，不写入文件。输出位置必须在源 `Strings` 目录之外。

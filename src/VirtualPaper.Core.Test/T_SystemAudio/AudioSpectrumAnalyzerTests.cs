@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using NAudio.Wave;
@@ -94,12 +95,24 @@ public class AudioSpectrumAnalyzerTests {
     }
 
     [TestMethod]
-    public void Processing_ReusesBuffers_WithoutPerWindowAllocation() {
-        var analyzer = new AudioSpectrumAnalyzer(48000, 1);
-        for (int i = 0; i < 48000; i++) analyzer.AddSample((float)Math.Sin(i * .1) * .3f);
+    [DataRow(1)]
+    [DataRow(2)]
+    public void Processing_ReusesBuffers_WithoutPerWindowAllocation(int channels) {
+        var analyzer = new AudioSpectrumAnalyzer(48000, channels);
+        var samples = new float[48000 * channels];
+        for (int i = 0; i < samples.Length; i++) samples[i] = (float)Math.Sin(i / channels * .1) * .3f;
+        // 输入生成在测量外；先预热同一个测量入口，分开首次执行与稳态处理的开销
+        MeasureProcessingAllocations(analyzer, samples);
+        long allocated = MeasureProcessingAllocations(analyzer, samples);
+        Assert.AreEqual(0L, allocated, $"Steady-state processing allocated {allocated} bytes for {channels} channel(s).");
+    }
+
+    // 测量边界保持独立，测量循环直接使用优化代码，避免测试自身在计数区间内切换 JIT 层级
+    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
+    private static long MeasureProcessingAllocations(AudioSpectrumAnalyzer analyzer, ReadOnlySpan<float> samples) {
         long before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 48000; i++) analyzer.AddSample((float)Math.Sin(i * .1) * .3f);
-        Assert.AreEqual(0L, GC.GetAllocatedBytesForCurrentThread() - before);
+        foreach (float sample in samples) analyzer.AddSample(sample);
+        return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
     [TestMethod]

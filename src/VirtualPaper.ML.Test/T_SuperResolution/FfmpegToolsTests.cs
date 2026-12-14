@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using VirtualPaper.Common.Utils.Files;
 using VirtualPaper.ML.SuperResolution.Video;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution;
@@ -78,12 +79,14 @@ public class FfmpegToolsTests {
             while (!File.Exists(ready) || !int.TryParse(await File.ReadAllTextAsync(ready, startup.Token), out childId)) {
                 await Task.Delay(20, startup.Token); if (running.IsCompleted) await running;
             }
+            using var child = Process.GetProcessById(childId);
             Assert.IsFalse(running.IsCompleted, "The controlled child exited before cancellation.");
             Assert.Throws<IOException>(() => { using var locked = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None); });
             cancel.Cancel();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(timeout.Token));
-            using var exclusive = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            Assert.IsTrue(child.HasExited, "Cancellation returned before the controlled process exited.");
+            using (File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
         }
         finally {
             // A readiness/assertion failure must still stop the owned child before deleting its files.
@@ -92,7 +95,9 @@ public class FfmpegToolsTests {
                 try { await running; }
                 catch (OperationCanceledException) { }
             }
-            Directory.Delete(root, recursive: true);
+            // 功能断言仍立即检查进程退出和文件释放；只对测试目录清理做一次短重试
+            Assert.IsTrue(await FileUtil.TryDeleteDirectoryAsync(root, initialDelay: 0, retryDelay: 200),
+                "The controlled process stopped, but its temporary directory could not be removed.");
         }
     }
 }

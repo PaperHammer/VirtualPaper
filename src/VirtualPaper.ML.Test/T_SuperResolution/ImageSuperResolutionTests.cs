@@ -14,7 +14,11 @@ public class ImageSuperResolutionTests {
     [TestInitialize]
     public void Setup() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-scale-" + Guid.NewGuid().ToString("N"))).FullName;
     [TestCleanup]
-    public void Cleanup() => Directory.Delete(_root, recursive: true);
+    public async Task Cleanup() {
+        // 隔离目录清理允许一次短重试；持续占用仍失败，不改变各用例的资源释放断言
+        Assert.IsTrue(await FileUtil.TryDeleteDirectoryAsync(_root, initialDelay: 0, retryDelay: 200),
+            "The image test directory is still in use after cleanup retry.");
+    }
 
     [TestMethod]
     [DataRow("success")]

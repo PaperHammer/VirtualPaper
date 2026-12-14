@@ -68,7 +68,7 @@ public class FfmpegToolsTests {
             var start = new ProcessStartInfo("powershell.exe") {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true
             };
-            start.ArgumentList.Add("-NoProfile"); start.ArgumentList.Add("-Command");
+            start.ArgumentList.Add("-NoProfile"); start.ArgumentList.Add("-NonInteractive"); start.ArgumentList.Add("-Command");
             // Publish readiness only after its writer closes, so the parent cannot race File.ReadAllTextAsync.
             start.ArgumentList.Add("$f=[IO.File]::Open($env:VP_MUX_HELD,'Create','Write','None'); [IO.File]::WriteAllText($env:VP_MUX_READY+'.tmp',[string]$PID); [IO.File]::Move($env:VP_MUX_READY+'.tmp',$env:VP_MUX_READY); while($true){[Console]::Error.WriteLine(('x'*2048))}");
             start.Environment["VP_MUX_HELD"] = held; start.Environment["VP_MUX_READY"] = ready;
@@ -86,9 +86,20 @@ public class FfmpegToolsTests {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(timeout.Token));
             Assert.IsTrue(child.HasExited, "Cancellation returned before the controlled process exited.");
-            // 验证子进程的独占锁已释放，允许 CI 中的其他读取者同时观察文件
-            using (var observer = File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            // 自有进程必须已退出；文件观察仍受系统过滤驱动或其他进程影响
+            // 仅共享冲突可在同一截止时间内重试，持续占用、其他 I/O 错误仍失败
+            using (var observer = await OpenReleasedFileAsync())
             using (File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { }
+
+            async Task<FileStream> OpenReleasedFileAsync() {
+                while (true) {
+                    timeout.Token.ThrowIfCancellationRequested();
+                    try { return File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); }
+                    catch (IOException ex) when ((ex.HResult & 0xffff) == 32) { // ERROR_SHARING_VIOLATION
+                        await Task.Delay(20, timeout.Token);
+                    }
+                }
+            }
         }
         finally {
             // A readiness/assertion failure must still stop the owned child before deleting its files.
@@ -97,7 +108,7 @@ public class FfmpegToolsTests {
                 try { await running; }
                 catch (OperationCanceledException) { }
             }
-            // 功能断言仍立即检查进程退出和文件释放；只对测试目录清理做一次短重试
+            // 进程退出仍立即检查；目录清理的短重试不替代前面的文件可读断言
             Assert.IsTrue(await FileUtil.TryDeleteDirectoryAsync(root, initialDelay: 0, retryDelay: 200),
                 "The controlled process stopped, but its temporary directory could not be removed.");
         }

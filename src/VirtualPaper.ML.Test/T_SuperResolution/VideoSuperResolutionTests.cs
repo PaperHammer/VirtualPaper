@@ -18,7 +18,7 @@ public partial class VideoSuperResolutionTests {
     public TestContext TestContext { get; set; } = null!;
     private string _root = null!;
     [TestInitialize]
-    public void Setup() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-video-中文 空格-" + Guid.NewGuid().ToString("N"))).FullName;
+    public void Setup() => _root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "vp-video-中文 🎬 空格-" + Guid.NewGuid().ToString("N"))).FullName;
     [TestCleanup]
     public void Cleanup() {
         if (TestContext.CurrentTestOutcome == UnitTestOutcome.Failed) {
@@ -41,6 +41,27 @@ public partial class VideoSuperResolutionTests {
             Assert.IsFalse(image.Empty()); Assert.AreEqual(96, image.Width);
             CollectionAssert.AreEqual(images[0], bytes);
         }
+    }
+
+    [TestMethod]
+    [DataRow(".png")]
+    [DataRow(".jpg")]
+    public async Task SavedPreview_SupportsUnicodePathsAndPreservesFormatAndPixels(string extension) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        string source = await CreateVideoAsync(false, timeout.Token);
+        byte[] original = File.ReadAllBytes(source);
+        string preview = Path.Combine(_root, "预览 🎨" + extension);
+        var info = await _video.ReadInfoAsync(source, preview, timeout.Token);
+        byte[] bytes = File.ReadAllBytes(preview);
+        byte[] signature = extension == ".png" ? [137, 80, 78, 71] : [255, 216];
+        CollectionAssert.AreEqual(signature, bytes[..signature.Length]);
+        using var image = Cv2.ImDecode(bytes, ImreadModes.Color);
+        Assert.AreEqual(new Size(info.Width, info.Height), image.Size());
+        var pixel = Cv2.Mean(image);
+        Assert.AreEqual(30d, pixel.Val0, 8); Assert.AreEqual(70d, pixel.Val1, 8); Assert.AreEqual(150d, pixel.Val2, 8);
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
+        using (File.Open(source, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+        using (File.Open(preview, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
     }
 
     [TestMethod]
@@ -152,16 +173,18 @@ public partial class VideoSuperResolutionTests {
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "moving-60.mp4");
         await _video.RunAsync(model, source, output, 192, 128, token: timeout.Token, outputFrameRate: 60, interpolator: rife);
-        using var capture = new VideoCapture(output); using var frame = new Mat();
+        var info = await _video.ReadInfoAsync(output, token: timeout.Token);
+        using var capture = ReadOutputFrames(output, new(192, 128), timeout.Token).GetEnumerator();
         var centers = new List<double>();
         for (int i = 0; i < 3; i++) {
-            Assert.IsTrue(capture.Read(frame));
+            Assert.IsTrue(capture.MoveNext());
+            var frame = capture.Current;
             using var gray = new Mat(); Cv2.CvtColor(frame, gray, ColorConversionCodes.BGR2GRAY);
             var mass = Cv2.Moments(gray); centers.Add(mass.M10 / mass.M00);
         }
         Assert.IsGreaterThan(centers[0] + 0.5, centers[1]);
         Assert.IsLessThan(centers[2] - 0.5, centers[1]);
-        Assert.AreEqual(60d, capture.Fps, 0.01); Assert.AreEqual(12, capture.FrameCount);
+        Assert.AreEqual(60d, info.FramesPerSecond, 0.01); Assert.AreEqual(12, info.FrameCount);
         Assert.AreEqual(11, model.Runs);
         Assert.IsEmpty(Directory.GetDirectories(_root));
     }
@@ -274,13 +297,14 @@ public partial class VideoSuperResolutionTests {
         Assert.AreEqual(fps == 60 ? 36 : 18, info.FrameCount);
         Assert.AreEqual((double)(fps ?? 30), info.FramesPerSecond, 0.01); Assert.AreEqual(0.6, info.Duration.TotalSeconds, 0.05);
         Assert.IsTrue(info.HasAudio); CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
-        using var capture = new VideoCapture(output); using var frame = new Mat();
-        Assert.IsTrue(capture.Read(frame));
+        using var capture = ReadOutputFrames(output, new(info.Width, info.Height), timeout.Token).GetEnumerator();
+        Assert.IsTrue(capture.MoveNext());
+        var frame = capture.Current;
         var corner = frame.At<Vec3b>(frame.Height - 1, frame.Width - 1);
         Assert.IsGreaterThan((byte)40, corner.Item1); Assert.IsGreaterThan((byte)100, corner.Item2);
         double firstBlue = Cv2.Mean(frame).Val0, lastBlue = firstBlue;
         int decoded = 1;
-        while (capture.Read(frame) && !frame.Empty()) { lastBlue = Cv2.Mean(frame).Val0; decoded++; }
+        while (capture.MoveNext()) { lastBlue = Cv2.Mean(capture.Current).Val0; decoded++; }
         Assert.AreEqual(info.FrameCount, decoded);
         Assert.IsGreaterThan(firstBlue + 40, lastBlue, "Reused padding must contain the latest enhanced frame.");
         Assert.IsEmpty(Directory.GetDirectories(_root));
@@ -300,8 +324,7 @@ public partial class VideoSuperResolutionTests {
         Assert.AreEqual(60d, info.FramesPerSecond, 0.01); Assert.AreEqual(4, info.FrameCount);
         // 四帧完全相同，只增强第一帧；8× 仍完成两级处理，成品保持四帧
         Assert.AreEqual(2, model.Runs);
-        using var capture = new VideoCapture(output); using var frame = new Mat();
-        int decoded = 0; while (capture.Read(frame) && !frame.Empty()) decoded++;
+        int decoded = 0; foreach (var frame in ReadOutputFrames(output, new(7680, 4320), timeout.Token)) decoded++;
         Assert.AreEqual(4, decoded); Assert.IsEmpty(Directory.GetDirectories(_root));
     }
 
@@ -368,10 +391,8 @@ public partial class VideoSuperResolutionTests {
         Assert.AreEqual(expectedRuns, model.Runs);
         Assert.AreEqual(before.Duration.TotalMilliseconds, after.Duration.TotalMilliseconds, 100);
         Assert.AreEqual(audio, after.HasAudio);
-        using var capture = new VideoCapture(output);
-        using var frame = new Mat();
         int decoded = 0;
-        while (capture.Read(frame) && !frame.Empty()) decoded++;
+        foreach (var frame in ReadOutputFrames(output, new(640, 480), timeout.Token)) decoded++;
         Assert.AreEqual(expectedFrames, decoded);
     }
 
@@ -423,7 +444,7 @@ public partial class VideoSuperResolutionTests {
         Assert.AreEqual(codec switch { "mp4v" => "mpeg4", "MJPG" => "mjpeg", _ => "wmv2" }, input.PrimaryVideo.GetProperty("codec_name").GetString());
         Assert.AreEqual(160u, input.Width); Assert.AreEqual(120u, input.Height);
         Assert.AreEqual(6, input.FrameCount); Assert.IsFalse(input.HasAudio);
-        using (var image = Cv2.ImRead(preview)) Assert.AreEqual(new Size(160, 120), image.Size());
+        using (var image = Cv2.ImDecode(File.ReadAllBytes(preview), ImreadModes.Color)) Assert.AreEqual(new Size(160, 120), image.Size());
         byte[] thumbnail = await _video.ReadThumbnailAsync(source, 96, timeout.Token);
         using (var image = Cv2.ImDecode(thumbnail, ImreadModes.Color)) Assert.AreEqual(new Size(96, 72), image.Size());
         using var model = new ResizeModel();
@@ -432,12 +453,9 @@ public partial class VideoSuperResolutionTests {
         var result = await _video.ReadInfoAsync(output, token: timeout.Token);
         Assert.AreEqual(320u, result.Width); Assert.AreEqual(240u, result.Height);
         Assert.AreEqual(6, result.FrameCount); Assert.AreEqual(6, model.Runs);
-        using (var decoded = new VideoCapture(output)) {
-            using var frame = new Mat();
-            int count = 0;
-            while (decoded.Read(frame) && !frame.Empty()) count++;
-            Assert.AreEqual(6, count, "All frames must remain decodable after packaging.");
-        }
+        int count = 0;
+        foreach (var frame in ReadOutputFrames(output, new(320, 240), timeout.Token)) count++;
+        Assert.AreEqual(6, count, "All frames must remain decodable after packaging.");
         if (extension is ".wmv" or ".asf") {
             // ASF 使用毫秒时间基，33ms 的单帧间隔可能被报告为 30.303fps
             Assert.IsLessThanOrEqualTo(0.001, Math.Abs(1 / 30d - 1 / result.FramesPerSecond));

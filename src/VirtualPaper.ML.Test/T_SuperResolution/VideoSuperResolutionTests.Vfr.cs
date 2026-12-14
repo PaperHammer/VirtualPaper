@@ -20,9 +20,8 @@ public partial class VideoSuperResolutionTests {
             }
         }
         await _video.RunAsync(null, source, output, 160, 120, outputFrameRate: 60, token: timeout.Token);
-        using var video = new VideoCapture(output); using var decoded = new Mat();
         var blue = new List<bool>();
-        while (video.Read(decoded) && !decoded.Empty()) { var mean = Cv2.Mean(decoded); blue.Add(mean.Val0 > mean.Val2); }
+        foreach (var decoded in ReadOutputFrames(output, new(160, 120), timeout.Token)) { var mean = Cv2.Mean(decoded); blue.Add(mean.Val0 > mean.Val2); }
         CollectionAssert.AreEqual(new[] { false, false, true, true, false, false }, blue);
     }
 
@@ -77,9 +76,9 @@ public partial class VideoSuperResolutionTests {
         var result = await pipeline.ValidateSourceAsync(output, timeout.Token);
         Assert.AreEqual(27, result.FrameCount); Assert.AreEqual(.9, result.Duration.TotalSeconds, .002);
         Assert.AreEqual(audio, result.HasAudio);
-        using (var video = new VideoCapture(output)) {
-            using var frame = new Mat(); int index = 0, firstBlue = -1;
-            while (video.Read(frame) && !frame.Empty()) {
+        {
+            int index = 0, firstBlue = -1;
+            foreach (var frame in ReadOutputFrames(output, new(320, 240), timeout.Token)) {
                 var mean = Cv2.Mean(frame);
                 if (firstBlue < 0 && mean.Val0 > mean.Val2 + 100) firstBlue = index;
                 index++;

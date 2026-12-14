@@ -17,6 +17,7 @@ namespace VirtualPaper.AppSettingsPanel {
     /// </summary>
     public sealed partial class AppSettings : ArcPage {
         public override Type ArcType => typeof(AppSettings);
+        protected override Frame? BackNavigationFrame => ContentFrame;
 
         public AppSettings() {
             this.InitializeComponent();

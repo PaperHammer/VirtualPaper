@@ -1,0 +1,7 @@
+<arc:ArcPage
+    x:Class="VirtualPaper.UIOperationTest.Cases.BackNavigationTestPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:arc="using:VirtualPaper.UIComponent.Templates">
+    <Frame x:Name="InnerFrame"/>
+</arc:ArcPage>

@@ -369,6 +369,59 @@ internal static class GeneralSettingsTests {
         await Task.Run(() => {
             Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled, "One Back input navigated more than once or left stale history");
         });
+        // 页内历史优先；返回不重新添加标签历史，也不消耗主导航历史
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects"));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Projects.New"));
+            ApplicationUi.Find(root, "Projects.Templates");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+            ApplicationUi.Find(root, "Projects.New");
+        });
+        await WaitForSelectionAsync(root, "App.Navigation.Projects");
+        await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true)));
+        await WaitForSelectionAsync(root, library);
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "Library.Tab.ScreenSaver"));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+            ApplicationUi.Find(root, "Library.Search");
+            Check(!ApplicationUi.Find(root, "App.Navigation.Back", enabled: false).Current.IsEnabled,
+                "Library tab Back created another history entry");
+            ApplicationUi.Select(ApplicationUi.Find(root, settings));
+            ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Performance"));
+            ApplicationUi.Select(ApplicationUi.Find(root, "Settings.Tab.Privacy"));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await WaitForSelectionAsync(root, "Settings.Tab.Performance");
+        await WaitForSelectionAsync(root, settings);
+        await Task.Run(() => ApplicationUi.BackShortcut(window));
+        await WaitForSelectionAsync(root, "Settings.Tab.General");
+        await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true)));
+        await WaitForSelectionAsync(root, library);
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Intelligent"));
+            ApplicationUi.Select(ApplicationUi.Find(root, "Intelligent.Tab.SuperResolution"));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
+            ApplicationUi.Find(root, "Intelligent.SuperResolution.Source");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await AppProcessSession.WaitAsync(() => Task.Run(() => root.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, "Intelligent.SuperResolution.Source")) == null),
+            "Close the task overlay through Back");
+        await Task.Run(() => {
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "Intelligent.AddTask"));
+            ApplicationUi.Find(root, "Intelligent.SuperResolution.Source");
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await AppProcessSession.WaitAsync(() => Task.Run(() => root.FindFirst(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, "Intelligent.SuperResolution.Source")) == null),
+            "Close the reopened task overlay through Back");
+        await WaitForSelectionAsync(root, "Intelligent.Tab.SuperResolution");
+        await WaitForSelectionAsync(root, "App.Navigation.Intelligent");
+        await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true)));
+        await WaitForSelectionAsync(root, "Intelligent.Tab.StyleTransfer");
+        await Task.Run(() => ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true)));
+        await WaitForSelectionAsync(root, library);
+        context.Evidence["ProjectStepsLibrarySettingsIntelligentTabsAndTaskOverlayBackVerified"] = true;
         context.Evidence["MainNavigationButtonAndAltLeftVerified"] = true;
         context.Evidence["MainNavigationMouseBackVerified"] = verifyPointer;
     }

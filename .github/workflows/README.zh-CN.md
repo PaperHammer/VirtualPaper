@@ -55,7 +55,7 @@ EXE／MSIX 安装版扩展 UI 报告声称通过时，要求每个已选宿主�
 3. Release 构建完成后，九组共享项目测试各运行一次，与打包并行，不等待 `packages-ready`。Artifact Tests 仅消费构建产物，不检出源码；预期文案和映射已嵌入测试程序集。`tests-passed`（Tests Passed）先以 `project_results` JSON 输出九组任务结果，再判定是否全部通过，不检出源码、下载产物或重复测试。Summary 读取该输出，不再直接依赖九组任务，仍校验原始报告。各渠道验收只等待自己的包和 `tests-passed`，不等待另一种包；项目测试失败、取消、跳过或结果缺失时不开始安装。
 4. `test-exe-acceptance`、`test-msix-acceptance` 调用同一个 `package-acceptance.yml` 模板，每路启动互无依赖的 Smoke、UI Acceptance 两个 job，共四个 job 并行使用独立的全新 GitHub-hosted Windows VM。每个 job 自行检出同一固定源码、下载并核验对应构建与安装包、安装及卸载，分别保留报告。
 5. `Summarize-PipelineTests.ps1` 校验两个汇总关卡、各项目及选中渠道的任务结果和原始冒烟/UI 报告（每渠道两份）、TRX/覆盖率、安装生命周期、真实 UI、源码 SHA 和包哈希。包校验、项目测试和冒烟失败／跳过，身份不符或上传／报告缺失仍阻塞。两个工作流仅允许扩展 UI 运行失败及合法的环境跳过；记录真实步骤结果，继续显示 Failed／Skipped，不伪装为通过。未选择商店渠道显示 `NotSelected`，不能算测试通过。
-6. Pre-merge 在 PR head 回写 `pre-merge-check`。Pre-release 验收通过后仅在 main 提交一次产品版本，再将该 main 合回 dev，原子推送两分支。随后 `Draft Release (GitHub)` 和选中的 `Draft Release (Microsoft Store)` 并行执行，互不依赖；一路草稿失败不会阻止另一路执行。最后汇总两者结果。
+6. Pre-merge 在 PR head 回写 `pre-merge-check`。Pre-release 验收后仍按原规则同步 main/dev 版本，随后 `Draft Release (GitHub)` 和选中的 `Prepare Microsoft Store upload` 独立执行，最后汇总两路产出。
 
 MSIX 打包在检出源码后、下载构建产物前恢复 `~/.nuget/packages`，避免生成的 `bin/obj` 影响 key。独立的 `nuget-msix` 缓存 key 包含依赖文件、SDK 选择及 MSIX 发布配置，依次回退到旧 MSIX 缓存和共享构建缓存；未命中时仍正常执行 restore。
 
@@ -81,21 +81,21 @@ Pre-release 仅接受最新合并的同仓 `dev → main` PR，必须恰好有�
 
 发布元数据从正式发布、草稿和组件清单分配 `YYMMRxx` 构建号；草稿占用的号码仍保留，每月上限 R99。所有 GitHub 发布继续附带独立 `app_comp_manifest.json`。旧发布无清单时可以先完整发布建立基线；仅插件发布要求已有正式清单。
 
-Store 包版本独立于 `AssemblyVersion`：`2611R02` 映射为 `1.2611.2.0`。产品第四段或仅插件更新也会递增 Store 包版本，满足首段非零、末段为零的规则。构建前和创建草稿前均核对商店已发布版本；如商店版本更高则失败，不能静默降级或复用。参阅[微软版本规则](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements)。
+Store 包版本独立于 `AssemblyVersion`：`2611R02` 映射为 `1.2611.2.0`，产品第四段或仅插件更新也会递增。选择 `channel:msstore` 时填写 **msstore_current_version**：Partner Center 中已上传的最高包版本，包括待提交／待发布的版本；仅首次上传填写 `0.0.0.0`。符合现有格式的商店构建号与 GitHub 历史一起参与下一个 `YYMMRxx` 的分配。准备和最终导出均检查新版本高于此输入，不调用商店 API；手动上传前须再次核对实际最高版本。
 
 版本同步仅在 `main` 修改版本字段并创建版本提交，再通过 `--no-ff` 将更新后的 `main` 合入最新 `dev`。`dev` 保留自身开发历史，同时接收同一个 main 版本提交及 main 独有改动。本地两条提交历史准备成功后才原子推送 `main`、`dev`，不强推或绕过保护。文本冲突块采用 main（`-X theirs`）；仍未解决的冲突路径按 main 的文件版本或删除状态处理。dev 中不冲突的改动保留，包括同一文本文件内其他不冲突的块，不将整个 dev 文件树覆盖成 main。Git 操作失败时撤销本轮待提交合并；推送拒绝仍不推进两条远端分支，并阻止草稿。重跑复用 main 版本提交，已完成的合并不重复创建；`RELEASE_PAT` 需要符合仓库规则的写入权限。
 
-## 分开的发布草稿
+## GitHub 草稿与商店手动上传
 
-Pre-release 中全部商店操作由本次发布开始时已合并 PR 的精确 `channel:msstore` 标签控制，不读取 Git tag。未带此标签时，跳过 Partner Center 校验、MSIX 打包／安装验收及 Store draft job，无需商店凭据。两路草稿共享验收／版本同步门禁，彼此没有依赖；已选渠道的打包／验收失败仍阻止共同门禁通过。
+已合并 PR 的精确 `channel:msstore` 标签选择商店输入校验、正式 MSIX 打包／安装验收和 `export-msstore`。未选择时跳过这些步骤，`msstore_current_version` 留空即可。GitHub 草稿和商店导出共享既有验收／版本同步门禁，彼此独立执行。包校验、项目测试和冒烟门禁，以及扩展 UI 的现有 CI 策略保持不变。
 
 GitHub 保留原 EXE/插件的发布 tag 和更新资产，不额外创建 MSIX 专属 GitHub Release，保持现有客户端更新选择逻辑。草稿不会自动公开或标为 latest。
 
-有 `channel:msstore` 时，`Invoke-StoreDraft.ps1` 创建/更新 Partner Center MSIX 提交，合入已审查的本地文案、更新说明和桌面截图，保留商店名称、未管理的条目数据、价格、声明及其他架构，替换原 x64 包，将已验证的 Store 包和引用图片一并上传。保留 `targetPublishMode=Manual`、`status=PendingCommit`，不会调用提交、请求认证或上架接口。上传成功不等于认证通过。
+流水线生成正式商店身份的包，并以载荷相同的测试签名侧载包执行安装验收。`Export-StoreUpload.ps1` 再检查源码 SHA、产品／包版本、身份、哈希和载荷一致性。已验收的 `.msixupload`／`.appxupload` 保留在 **package-msix**；**store-upload** 包含各语种 Markdown、引用的截图、`listings.json`、材料哈希、`store-upload.json` 和中英文 **UPLOAD.md**，引用原包而不重复存储大文件。侧载 `.msix` 和 `acceptance.cer` 用于验收，不用于商店上传。
 
-重试只复用同仓库、同 workflow run、同源码 SHA、包哈希及材料哈希所拥有的未提交草稿。其他运行、人工草稿或已提交草稿均拒绝修改，更不会删除。如果创建成功但未写入归属标记，需要显式处理该待提交草稿后再重试。API 创建的提交应继续通过 API 管理，微软文档提示不要转到 Partner Center 编辑同一提交。参阅[商店 API 说明](https://learn.microsoft.com/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services)。
+从同一次运行下载 **package-msix** 和 **store-upload**。打开 Partner Center 中的产品，在“程序包”上传 **UPLOAD.md** 指定的文件，再复制各语种文案并上传截图。`listings.json` 仅供参考，不是门户 CSV 导入模板。检查分级、隐私、价格、市场和发布设置后手动提交。流水线不连接 Partner Center，不创建、上传、认证或发布商店提交，无需 Entra 租户、工作／学校账号、client ID 或 client secret；旧自动提交脚本已删除。
 
-统一维护标准见 [resources/store](../../resources/store/README.zh-CN.md)：当前文案放在 `listings/<locale>.json`，版本说明放在 `releases/<计算后的产品版本>.json`，图片及共享／来源登记放在 `screenshots/`。准备阶段提前检查，草稿 job 从同一已提交快照导出并保留可阅读的 `store-materials` 产物；首次商店提交自动留空更新说明。也可运行 `Export-StoreMaterials.ps1 -Version <产品版本> -InitialRelease` 离线交接，不写远端。修改文案／图片需要新的已审查源码快照，旧 job rerun 仍使用原材料。
+已审查输入继续维护在 [resources/store](../../resources/store/README.zh-CN.md)：`listings/<locale>.json`、`releases/<计算后的产品版本>.json` 和 `screenshots/`。准备阶段提前检查，最终导出使用同一固定源码快照。首次上传（`0.0.0.0`）的条目更新说明留空，可阅读 Markdown 保留版本说明；旧 job rerun 仍使用原材料。
 
 ## 补充检查与版本标签
 
@@ -130,13 +130,13 @@ PR 有新提交后需要手动重跑：旧 SHA 的成功状态不能满足新提
 
 组件清单仅生成一次，供发布附件和插件补丁复用，并通过 `GITHUB_TOKEN` 获取；网络、权限、下载或解析错误会停止发布。历史发布缺少清单时，可通过完整发布建立基线；插件补丁必须有有效的已发布基线，已有清单损坏时不得退回无基线处理。完整发布更新所有随包插件构建号，插件发布仅更新选定项。月内序号达到 R99 后停止，新月份重新开始，构建机器时钟落后于历史编号时也会报错。
 
-若版本同步或一个草稿已成功，而后续步骤失败，应在原运行选择 **Re-run failed jobs**。匹配的 GitHub/Store 草稿可续传；不自动回滚外部状态。版本同步已推进 `main` 后，不要重新启动整个工作流。
+若版本同步或一路产出已成功，而后续步骤失败，应在原运行选择 **Re-run failed jobs**。匹配的 GitHub 草稿可重用，商店导出为离线操作。版本同步已推进 `main` 后，不要重新启动整个工作流。
 
 ## 仓库配置
 
-带 `channel:msstore` 运行 Pre-release 前补齐以下配置。缺失时准备阶段失败，不构建、不写版本、不创建草稿。Pre-merge 无需这些配置，使用每轮唯一的测试身份。
+带 `channel:msstore` 运行 Pre-release 前核对以下公开身份，并填写运行输入 `msstore_current_version`。缺失或无效时在构建／版本同步前失败；Pre-merge 仍使用独立测试身份。
 
-四项公开标识填写到 [packaging/msix/StoreIdentity.json](../../packaging/msix/StoreIdentity.json)，本地商店打包、CI 打包和提交 API 共用该默认配置。原有 `MSSTORE_*` 环境变量仍可覆盖，身份验证凭据不放入 JSON。
+四项公开标识填写到 [packaging/msix/StoreIdentity.json](../../packaging/msix/StoreIdentity.json)，本地／CI 商店打包和离线导出共用该默认配置。公开的 `MSSTORE_*` 环境变量仍可覆盖，不使用身份验证凭据。
 
 | 名称 | 类型 | 内容 |
 | --- | --- | --- |
@@ -144,9 +144,8 @@ PR 有新提交后需要手动重跑：旧 SHA 的成功状态不能满足新提
 | `IdentityName` / `MSSTORE_IDENTITY_NAME` | JSON／可选 Repository variable 覆盖 | Package/Identity/Name |
 | `Publisher` / `MSSTORE_PUBLISHER` | JSON／可选 Repository variable 覆盖 | Package/Identity/Publisher |
 | `PublisherDisplayName` / `MSSTORE_PUBLISHER_DISPLAY_NAME` | JSON／可选 Repository variable 覆盖 | PublisherDisplayName |
-| `MSSTORE_TENANT_ID` | Repository variable | Entra 租户 GUID |
-| `MSSTORE_CLIENT_ID` | Repository variable | 关联应用 GUID |
-| `MSSTORE_CLIENT_SECRET` | Repository secret | 具有 Partner Center Manager 权限的应用密钥 |
+
+Pre-release 不读取商店 API 身份验证变量或密钥。`msstore_current_version` 是每次运行的输入，不是密钥。当前产品已上架，应填写实际已上传的最高包版本，不是产品 `AssemblyVersion`，也不能填首次上传的占位版本。
 
 - 为 `main` 要求 PR 和 `pre-merge-check` 状态。若 `dev` 也应仅允许 PR，请配置相同保护。若允许直接推送到 `dev`，推送不会触发这些手动工作流；Pre-merge Check 仍要求一个未合并的 PR。
 - 删除 `Check Source Branch`、`ci-check/pre-publish-tests` 等过时的必需检查，新工作流不再提供这些状态。
@@ -163,9 +162,9 @@ PR 有新提交后需要手动重跑：旧 SHA 的成功状态不能满足新提
 
 跨版本升级使用独立本地入口 `test/Run-UpgradeTests.ps1`，输入两个源码／安装包快照及各自匹配的测试工具，不替代强制同包覆盖安装，也不触发工作流。区域格式／字体用例纳入原有真实 UI 清单；准备方式与截图检查见[测试指南](../../test/README.zh-CN.md)。
 
-原始报告使用 `test-results-*`，汇总使用 `test-summary-*`/`release-test-summary`。JSON/Markdown 记录渠道结果、源码 SHA，包清单记录版本和哈希。`store-draft.json` 记录提交 ID、上传包／安装包／材料哈希、产品版本、语种清单与 `Committed=false`，不包含 token 或 SAS URL。包/草稿/汇总保留 30 天，构建/原始报告保留 7 天；上传支持覆盖重试，下载保留摘要校验。
+原始报告使用 `test-results-*`，汇总使用 `test-summary-*`/`release-test-summary`。`store-upload.json` 记录源码 SHA、正式身份、产品／商店包／基线版本、包和材料哈希，明确 `Uploaded=false`。包／交接材料／汇总保留 30 天，构建／原始报告保留 7 天；上传支持覆盖重试，下载保留摘要校验。交接产物缺失会阻塞最终汇总。
 
-运行 `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` 验证 DAG（打包 → 全部共享项目测试 → 渠道子流程）、固定 hosted VM 隔离、冒烟/UI 顺序、严格报告失败/跳过/缺失、包载荷、版本同步、插件包，以及商店 HTTP 模拟和重试契约。它不安装应用，也不连接 Partner Center/GitHub。完整本地入口仍为 EXE 的 `test/Run-Tests.ps1` 和 MSIX 的 `test/Run-MsixTests.ps1`，详见[测试说明](../../test/README.zh-CN.md)。
+运行 `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` 验证 DAG（打包 → 全部共享项目测试 → 渠道子流程）、固定 hosted VM 隔离、独立冒烟/UI、严格报告失败/跳过/缺失、包载荷、版本同步、插件包，以及商店材料离线校验、包引用和版本门禁。它不安装应用，也不连接 Partner Center/GitHub。完整本地入口仍为 EXE 的 `test/Run-Tests.ps1` 和 MSIX 的 `test/Run-MsixTests.ps1`，详见[测试说明](../../test/README.zh-CN.md)。
 
 该入口同时运行语言生成契约：清单／key／占位符一致性，UI/Core/Common/安装器/MSIX 输出，临时第三语种，过期输出检测和源目录保护。两个渠道共用[语言清单与文案](../../localization/README.zh-CN.md)。包体检查核验实际应用翻译及 MSIX 语种声明，不能用框架卫星资源目录代替产品翻译覆盖。
 

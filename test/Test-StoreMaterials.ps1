@@ -19,6 +19,8 @@ function Reject([scriptblock] $Action) {
     Require $rejected 'Invalid Store materials were accepted.'
     Require (@(Get-ChildItem -LiteralPath $output -Directory).Count -eq $count) 'Invalid input left a partial output.'
 }
+& $export @arguments -InitialRelease -ValidateOnly
+Require (-not (Test-Path -LiteralPath $output)) 'Validate-only mode must not create files or directories.'
 & $export @arguments -InitialRelease
 $initial = Get-ChildItem -LiteralPath $output -Directory | Select-Object -First 1
 $payload = Get-Content (Join-Path $initial.FullName 'listings.json') -Raw | ConvertFrom-Json -AsHashtable

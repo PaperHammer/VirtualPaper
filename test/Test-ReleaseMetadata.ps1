@@ -138,8 +138,8 @@ try {
     $versionStep = [scriptblock]::Create((Get-StepBody 'Calculate version and build'))
     $manifestStep = [scriptblock]::Create((Get-StepBody 'Build component manifest'))
     New-Item -ItemType Directory -Path (Join-Path $fixture '.github/scripts'), (Join-Path $fixture 'src/VirtualPaper') -Force | Out-Null
-    Copy-Item (Join-Path $PSScriptRoot '../.github/scripts/ReleaseMetadata.ps1'), (Join-Path $PSScriptRoot '../.github/scripts/ReleaseVersion.ps1') -Destination (Join-Path $fixture '.github/scripts')
-    $variables = @('GITHUB_OUTPUT', 'GITHUB_REPOSITORY', 'RUNNER_TEMP', 'PR_LABELS', 'INCREMENT', 'BUILD_NUMBER', 'HAS_PLUGIN_UPDATE', 'UPDATE_PLUGINS', 'RELEASE_BIN_DIR', 'APP_COMP_MANIFEST')
+    Copy-Item (Join-Path $PSScriptRoot '../.github/scripts/ReleaseMetadata.ps1'), (Join-Path $PSScriptRoot '../.github/scripts/ReleaseVersion.ps1'), (Join-Path $PSScriptRoot '../.github/scripts/StoreIdentity.ps1') -Destination (Join-Path $fixture '.github/scripts')
+    $variables = @('GITHUB_OUTPUT', 'GITHUB_REPOSITORY', 'RUNNER_TEMP', 'PR_LABELS', 'INCREMENT', 'BUILD_NUMBER', 'HAS_PLUGIN_UPDATE', 'UPDATE_PLUGINS', 'RELEASE_BIN_DIR', 'APP_COMP_MANIFEST', 'MSSTORE_CURRENT_VERSION', 'GITHUB_STEP_SUMMARY', 'MSIX_ENABLED', 'EXE_DRAFT', 'STORE_EXPORT', 'TEST_RESULT')
     $saved = @{}
     foreach ($name in $variables) { $saved[$name] = [Environment]::GetEnvironmentVariable($name) }
     Push-Location -LiteralPath $fixture
@@ -209,6 +209,36 @@ try {
             $previous = $result
             $sourceVersion = $outputs.new_version
         }
+
+        # Execute the real release version block with the offline Store baseline.
+        $env:PR_LABELS = 'version:build,channel:msstore'
+        $env:MSSTORE_CURRENT_VERSION = ''
+        Assert-Throws { & $versionStep } 'msstore_current_version'
+        $env:MSSTORE_CURRENT_VERSION = "1.$([int]$month).12.0"
+        $env:GITHUB_OUTPUT = Join-Path $fixture 'store-output.txt'
+        & $versionStep | Out-Null
+        Assert-Equal (@(Get-Content $env:GITHUB_OUTPUT | Where-Object { $_ -like 'build_number=*' })[-1]) "build_number=${month}R13" 'Store uploads reserve build numbers even without a GitHub draft'
+        $env:MSSTORE_CURRENT_VERSION = "1.$([int]$month).99.0"
+        Assert-Throws { & $versionStep } 'R99'
+
+        # Check the actual final summary: offer manual uploads only after export succeeds.
+        $summaryStep = [scriptblock]::Create((Get-StepBody 'Summarize release outputs'))
+        $env:GITHUB_STEP_SUMMARY = Join-Path $fixture 'release-summary.md'
+        $env:EXE_DRAFT = 'success'; $env:TEST_RESULT = 'success'
+        foreach ($result in @('success', 'failure', 'cancelled', 'skipped')) {
+            $env:MSIX_ENABLED = 'true'; $env:STORE_EXPORT = $result
+            Set-Content $env:GITHUB_STEP_SUMMARY ''
+            if ($result -eq 'success') { & $summaryStep }
+            else { Assert-Throws { & $summaryStep } 'Required release output failed' }
+            $summary = Get-Content $env:GITHUB_STEP_SUMMARY -Raw
+            Assert-Equal ($summary.Contains('Download **package-msix** and **store-upload**')) ($result -eq 'success') 'Do not advertise a missing or failed Store export'
+        }
+        $env:MSIX_ENABLED = 'false'; $env:STORE_EXPORT = 'skipped'
+        Set-Content $env:GITHUB_STEP_SUMMARY ''
+        & $summaryStep
+        Assert-Equal ((Get-Content $env:GITHUB_STEP_SUMMARY -Raw).Contains('NotSelected')) $true 'EXE-only release omits Store export'
+        $env:MSIX_ENABLED = 'true'; $env:STORE_EXPORT = 'success'; $env:TEST_RESULT = 'failure'
+        Assert-Throws { & $summaryStep } 'Required release output failed'
 
         # The narrowed artifact carries the original manifest and only selected plugin payloads are repackaged.
         $env:RELEASE_BIN_DIR = Join-Path $fixture 'release'

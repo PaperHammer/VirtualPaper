@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-这里统一维护已审查的商店文案与截图。Pre-release 从本轮固定源码快照读取这些材料，与验收通过的 MSIX 一起上传到 Partner Center **未提交草稿**。
+这里统一维护已审查的商店文案与截图。Pre-release 从本轮固定源码快照导出这些材料，与验收通过的正式商店包一起交付，供你在 **Partner Center 手动上传**。
 
 ## 内容放在哪里
 
@@ -33,7 +33,7 @@
 python resources/tools/Generate-StoreArtwork.py
 ```
 
-需要 Python 3.10+、Pillow、websocket-client 和 Chrome 或 Edge。工具在 `TestResults` 下使用独立的无头浏览器配置，不修改 `hero.svg`，导出首图后更新其来源哈希。修改 README Hero 或重新生成品牌素材后，需再次执行。Hero 不含文字或应用 UI，使用蓝紫薄雾、内置壁纸及半透明纸张折面，与图标一起保存在 `artwork` 下，对应商店的 **16:9 Super hero art** 字段；当前草稿自动化仍保留已有商店品牌素材。参见[官方图片说明](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images)。
+需要 Python 3.10+、Pillow、websocket-client 和 Chrome 或 Edge。工具在 `TestResults` 下使用独立的无头浏览器配置，不修改 `hero.svg`，导出首图后更新其来源哈希。修改 README Hero 或重新生成品牌素材后，需再次执行。Hero 不含文字或应用 UI，使用蓝紫薄雾、内置壁纸及半透明纸张折面，与图标一起保存在 `artwork` 下，对应商店的 **16:9 Super hero art** 字段；商店品牌素材在 Partner Center 中单独手动维护。参见[官方图片说明](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images)。
 
 先完整编译 Release，再在已解锁桌面启动一次性演示配置：
 
@@ -58,18 +58,20 @@ pwsh -NoProfile -File resources/tools/Export-StoreMaterials.ps1 -Version 0.6.1.0
 
 输出位于 `TestResults/store-materials/`，包含各语种可阅读 Markdown、`listings.json`、图片和哈希清单，不登录或上传。首发使用 `-InitialRelease`，让商店“新增功能”留空，可阅读文档仍保留版本说明；后续更新省略该参数。
 
+添加 `-ValidateOnly` 可检查同一份输入而不生成文件。Pre-release 准备阶段使用此模式，通过验收后才导出材料。
+
 `listings.json` 是部分条目数据，不是完整提交或 Partner Center CSV 导入模板。导出图片名包含内容哈希，仓库中的场景文件名保持稳定。`SourceSha` 表示本次发布输入快照，`ScreenshotSourceSha` 表示截图所用构建。旧图仍准确代表当前界面时可以继续使用。
 
 ## Pre-release 如何消费
 
-已检查的 PR 带有精确的 `channel:msstore` 标签时，准备阶段检查对应产品版本的说明、全部语种文案与图片。未带此标签时，跳过商店配置校验、MSIX 打包／安装验收及 Store draft job。全部必需的打包／测试验收和版本同步通过后，`Draft Release (GitHub)` 与 `Draft Release (Microsoft Store)` 并行执行，彼此没有依赖。`draft-msstore` 从同一固定快照导出材料，将已验收的 `.msixupload` 与引用的图片放进同一 ZIP 上传，并将可阅读导出保留为 `store-materials` 产物。
+已检查 PR 的精确 `channel:msstore` 标签选择准备、正式 MSIX 打包／安装验收和 `export-msstore`。运行时填写 `msstore_current_version`，即已上传的最高商店包版本（包括待提交版本；仅首次上传填 `0.0.0.0`）。准备阶段检查计算后的产品版本说明、全部语种文案与 PNG。通过既有验收／版本同步门禁后，`Prepare Microsoft Store upload` 与 GitHub 草稿独立执行。
 
-对维护中的各语种，更新简介、详情、功能、关键词、更新说明及有序桌面截图集。截图集以仓库为准，过时的桌面截图会从该语种草稿移除；内容未变化的已上传图片复用原 ID。保留商店名称、其他语种、平台覆盖、Logo、法律字段、声明、价格和其他架构包。新增语种沿用已有的保留产品名。
+从同一次发布运行下载 **package-msix** 和 **store-upload**。前者包含已验收的 `.msixupload`／`.appxupload`；后者包含 `<locale>.md`、`listings.json`、截图 `images/`、材料 `manifest.json`、`store-upload.json` 和中英文 **UPLOAD.md**。材料仅通过文件名／版本／SHA256 引用已验收的包，不重复存储。按说明上传包、复制各语种文案，并依次上传该语种截图；按需保留产品已有名称、法律／声明／价格数据及其他架构包。
 
-草稿归属标记绑定 workflow run、源码、安装包哈希和材料哈希。同一失败 job 可续传它自己的 `PendingCommit` 草稿；材料变化时会在更新前拒绝重用。修改文案／图片需新的已审查源码快照和发布运行，旧快照 rerun 不会读取新内容。上传后再次读取 API，核对维护字段和图片顺序。`store-draft.json` 记录哈希及 `Committed=false`，不记录密钥或上传地址。
+`store-upload.json` 将上传包、验收侧载包和材料哈希与固定源码 SHA、产品／商店包版本关联，明确记录 `Uploaded=false`；导出不会创建商店草稿。修改文案／图片需新的已审查源码快照和发布运行，旧快照 rerun 仍使用原材料。
 
-流水线不提交商店草稿、不请求认证、不上架。API 创建的草稿继续通过 API 管理，避免混用门户编辑同一提交。年龄分级、市场、价格、支持方式及公开隐私政策网址仍单独在 Partner Center 配置。
+Pre-release 不连接 Partner Center，不上传、不提交、不请求认证或上架，无需 Entra／API 凭据，旧自动提交工具已删除。手动上传前再次核对实际最高包版本；年龄分级、市场、价格、支持方式、隐私政策网址和发布设置仍在 Partner Center 手动配置。
 
-运行 `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` 可验证离线材料、工作流及 HTTP 模拟契约，不连接 Partner Center，不采集界面或安装应用。
+运行 `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` 可验证离线材料、包引用及工作流契约，不连接 Partner Center，不采集界面或安装应用。
 
 规范来源：[商店字段](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/add-and-edit-store-listing-info)、[截图要求](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images)、[提交 API](https://learn.microsoft.com/windows/uwp/monetize/manage-app-submissions)。

@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/UIOperationTestSupport.ps1"
 . "$PSScriptRoot/MsixTestSupport.ps1"
 . "$PSScriptRoot/InstallerTestSupport.ps1"
-. "$PSScriptRoot/../.github/scripts/StoreSubmission.ps1"
+. "$PSScriptRoot/../.github/scripts/StoreIdentity.ps1"
 . "$PSScriptRoot/TestReportSupport.ps1"
 function Require([bool] $Condition, [string] $Message) { if (-not $Condition) { throw $Message } }
 function Reject([scriptblock] $Action) { try { & $Action | Out-Null } catch { return }; throw 'Invalid pipeline input was accepted.' }
@@ -72,123 +72,64 @@ try {
     Require ((Get-StorePackageVersion '2611R01') -ceq '1.2611.1.0') 'Store version must be independent of product revisions.'
     Require ([version](Get-StorePackageVersion '2612R01') -gt [version](Get-StorePackageVersion '2611R99')) 'Store versions must increase across months.'
     foreach ($build in @('2611R100', '2611R00', '2613R01', 'invalid')) { Reject { Get-StorePackageVersion $build } }
-    $env:MSSTORE_CLIENT_SECRET = ''
-    Reject { Get-StoreConfiguration }
     $env:MSSTORE_APPLICATION_ID = '9NBLGGH4R315'; $env:MSSTORE_IDENTITY_NAME = 'Contoso.Wallpaper'
     $env:MSSTORE_PUBLISHER = 'CN=Contoso'; $env:MSSTORE_PUBLISHER_DISPLAY_NAME = 'Contoso'
-    $env:MSSTORE_TENANT_ID = '00000000-0000-0000-0000-000000000001'
-    $env:MSSTORE_CLIENT_ID = '00000000-0000-0000-0000-000000000002'; $env:MSSTORE_CLIENT_SECRET = 'fixture-secret'
-    $env:GITHUB_REPOSITORY = 'fixture/repository'; $env:GITHUB_RUN_ID = '12345'
-    $api = @{ Pending = $null; Creates = 0; Updates = 0; Uploads = 0; FailUpload = $false; NoBaseline = $false }
-    # Mock only the HTTP transport. Execute the production draft orchestration/body/guards.
-    function Invoke-RestMethod($Method, $Uri, $Body, $Headers, $ContentType) {
-        if ($Uri -like 'https://login.microsoftonline.com/*/oauth2/token') { return @{ access_token = 'fixture-token' } }
-        if ($Uri -match '/applications/9NBLGGH4R315$' -and $Method -eq 'Get') {
-            return @{ packageIdentityName = 'Contoso.Wallpaper'; publisherName = 'CN=Contoso'
-                lastPublishedApplicationSubmission = if ($api.NoBaseline) { $null } else { @{ id = '1' } }
-                pendingApplicationSubmission = if ($api.Pending) { @{ id = '2' } } else { $null } }
-        }
-        if ($Uri -match '/submissions/1$' -and $Method -eq 'Get') { return @{ applicationPackages = @(@{ version = '1.2610.5.0' }) } }
-        if ($Uri -match '/submissions$' -and $Method -eq 'Post') {
-            $api.Creates++
-            return @{ id = '2'; status = 'PendingCommit'; fileUploadUrl = 'https://fixture.blob.core.windows.net/package?sas=fixture'
-                listings = @{ 'en-us' = @{ baseListing = @{ title = 'Preserved listing'; licenseTerms = 'Keep license'
-                    images = @(@{ id = 'old-image'; fileName = 'old.png'; imageType = 'Screenshot'; fileStatus = 'Uploaded' },
-                        @{ id = 'logo'; fileName = 'logo.png'; imageType = 'Icon'; fileStatus = 'Uploaded' }) }
-                    platformOverrides = @{ Windows81 = @{ description = 'Keep override' } } }
-                    'it-it' = @{ baseListing = @{ title = 'Keep other locale' } } }; pricing = @{ priceId = 'Free' }
-                applicationPackages = @(@{ fileName = 'old.msix'; architecture = 'x64'; fileStatus = 'Uploaded' },
-                    @{ fileName = 'arm.msix'; architecture = 'ARM64'; fileStatus = 'Uploaded' }) }
-        }
-        if ($Uri -match '/submissions/2$' -and $Method -eq 'Put') {
-            $api.Updates++
-            $api.Pending = [Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json -AsHashtable
-            $api.Pending.id = '2'; $api.Pending.status = 'PendingCommit'
-            $api.Pending.fileUploadUrl = 'https://fixture.blob.core.windows.net/package?sas=fixture'
-            return $api.Pending
-        }
-        if ($Uri -match '/submissions/2$' -and $Method -eq 'Get') { return $api.Pending }
-        throw "Unexpected Store request (commit/publication is forbidden): $Method $Uri"
-    }
-    function Invoke-WebRequest($Method, $Uri, $InFile, $ContentType, $Headers) {
-        Require ($Method -eq 'Put' -and (Test-Path -LiteralPath $InFile)) 'Store upload must PUT an existing ZIP.'
-        $archive = [IO.Compression.ZipFile]::OpenRead($InFile)
-        try {
-            Require ($null -ne $archive.GetEntry('app.msixupload')) 'Upload the accepted Store package.'
-            foreach ($listing in $api.Pending.listings.Values) {
-                foreach ($image in $listing.baseListing.images | Where-Object fileStatus -CEQ 'PendingUpload') {
-                    Require ($null -ne $archive.GetEntry($image.fileName)) 'Upload every new image at its declared ZIP path.'
-                }
-            }
-        } finally { $archive.Dispose() }
-        $api.Uploads++
-        if ($api.FailUpload) { throw 'Fixture upload failure' }
-    }
+    # The offline handoff must not use any HTTP transport.
+    function Invoke-RestMethod { throw 'Offline Store export must not access the network.' }
+    function Invoke-WebRequest { throw 'Offline Store export must not upload files.' }
     $storeMaterials = Join-Path $fixture 'store-materials'
     Copy-Item -LiteralPath "$PSScriptRoot/../resources/store" -Destination $storeMaterials -Recurse
     $notesSource = Get-ChildItem "$storeMaterials/releases" -Filter '*.json' | Sort-Object { [version]$_.BaseName } -Descending | Select-Object -First 1
     Copy-Item -LiteralPath $notesSource.FullName -Destination "$storeMaterials/releases/0.6.0.0.json" -Force
-    $invoke = @{ BuildNumber = '2611R01'; ProductVersion = '0.6.0.0'; SourceSha = $sha; PackageArtifact = "$msix/package.json"
-        MaterialsRoot = $storeMaterials; MaterialsOutputRoot = "$fixture/material-exports"; ReportPath = "$fixture/store-draft.json" }
-    $api.NoBaseline = $true
-    Reject { & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Validate @invoke }
-    Require ($api.Creates -eq 0 -and $api.Updates -eq 0 -and $api.Uploads -eq 0) 'An unprepared initial Store submission must fail before any writes.'
-    $api.NoBaseline = $false
-    & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Validate @invoke
-    Require ($api.Creates -eq 0 -and $api.Updates -eq 0) 'Preparation must be read-only.'
-    $api.FailUpload = $true
-    Reject { & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @invoke }
-    $api.FailUpload = $false
-    & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @invoke
-    $api.Pending.notesForCertification = $api.Pending.notesForCertification.Replace("`n", "`r`n")
-    & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @invoke
-    Require ($api.Creates -eq 1 -and $api.Uploads -eq 3) 'Retry must reuse the same uncommitted draft.'
-    Require ($api.Pending.targetPublishMode -ceq 'Manual') 'Draft must keep manual publication.'
-    Require ($api.Pending.listings.'en-us'.baseListing.title -ceq 'Preserved listing') 'Preserve Store listing metadata.'
-    Require ($api.Pending.listings.'en-us'.baseListing.licenseTerms -ceq 'Keep license') 'Preserve legal declarations.'
-    Require ($api.Pending.listings.'en-us'.platformOverrides.Windows81.description -ceq 'Keep override') 'Preserve platform overrides.'
-    Require ($api.Pending.listings.'it-it'.baseListing.title -ceq 'Keep other locale') 'Preserve unmanaged locales.'
-    Require ($api.Pending.listings.'zh-cn'.baseListing.title -ceq 'Preserved listing') 'Reuse the reserved brand for a new locale.'
-    Require (($api.Pending.listings.'en-us'.baseListing.images | Where-Object id -CEQ 'logo').fileStatus -ceq 'Uploaded') 'Preserve Store logos.'
-    Require (($api.Pending.listings.'en-us'.baseListing.images | Where-Object id -CEQ 'old-image').fileStatus -ceq 'PendingDelete') 'Replace the managed desktop screenshot set.'
-    $screenshotCount = (Get-Content "$storeMaterials/listings/en-US.json" -Raw | ConvertFrom-Json).screenshots.Count
-    Require (@($api.Pending.listings.'en-us'.baseListing.images | Where-Object fileStatus -CEQ 'PendingUpload').Count -eq $screenshotCount) 'Retries must not duplicate screenshots.'
-    $pricingV2 = $api.Pending.Clone(); $pricingV2.pricing = @{ priceId = 'UnknownTier' }
-    Require (-not (New-StoreDraftBody $pricingV2 'app.msixupload' 'notes').ContainsKey('pricing')) 'Do not write an unsupported Pricing v2 tier.'
-    Require (($api.Pending.applicationPackages | Where-Object fileName -EQ 'old.msix').fileStatus -ceq 'PendingDelete') 'Replace the previous x64 package.'
-    Require (($api.Pending.applicationPackages | Where-Object fileName -EQ 'arm.msix').fileStatus -ceq 'Uploaded') 'Preserve other architectures.'
-    $draft = Get-Content "$fixture/store-draft.json" -Raw | ConvertFrom-Json
-    Require ($draft.Uploaded -eq $true -and $draft.Committed -eq $false) 'Report must distinguish upload from certification.'
-    $localeCount = (Get-Content "$PSScriptRoot/../localization/LanguageCatalog.json" -Raw | ConvertFrom-Json).Languages.Count
-    Require ($draft.MaterialsSha256 -match '^[0-9a-f]{64}$' -and $draft.ListingLocales.Count -eq $localeCount) 'Record the materials used by the draft.'
-    $exportPath = Get-ChildItem "$fixture/material-exports" -Directory | Sort-Object LastWriteTime | Select-Object -First 1
-    $patch = (Get-Content (Join-Path $exportPath.FullName 'listings.json') -Raw | ConvertFrom-Json -AsHashtable).listings
-    $published = $api.Pending | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
-    $unchangedImage = $published.listings.'en-us'.baseListing.images | Where-Object fileStatus -CEQ 'PendingUpload' | Select-Object -First 1
-    $unchangedImage.fileStatus = 'Uploaded'; $unchangedImage.id = 'reused-image'
-    $nextBody = New-StoreDraftBody $published 'next.msixupload' 'next notes' $patch
-    Require (@($nextBody.listings.'en-us'.baseListing.images | Where-Object { $_.id -ceq 'reused-image' -and $_.fileStatus -ceq 'Uploaded' }).Count -eq 1) 'Reuse unchanged uploaded images.'
-    $badRemote = $nextBody | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
-    $badRemote.listings.'en-us'.baseListing.description = 'Server did not apply the listing'
-    Reject { Assert-StoreDraftListings $badRemote $nextBody @('en-us') }
-    $badRemote = $nextBody | ConvertTo-Json -Depth 100 | ConvertFrom-Json -AsHashtable
-    $badRemote.listings.'en-us'.baseListing.images = @()
-    Reject { Assert-StoreDraftListings $badRemote $nextBody @('en-us') }
-    Reject { New-StoreDraftBody @{ listings = @{}; applicationPackages = @() } 'new.msixupload' 'notes' $patch }
-    $copyPath = "$storeMaterials/listings/en-US.json"
-    $oldCopy = [IO.File]::ReadAllText($copyPath)
-    $changedCopy = $oldCopy | ConvertFrom-Json -AsHashtable
-    $changedCopy.shortDescription += ' Changed.'
-    Save-Json $changedCopy $copyPath
-    $oldUpdates = $api.Updates
-    Reject { & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @invoke }
-    Require ($api.Updates -eq $oldUpdates) 'Reject changed material content before writing a retry draft.'
-    [IO.File]::WriteAllText($copyPath, $oldCopy)
-    $badProduct = $invoke.Clone(); $badProduct.ProductVersion = '0.6.1.0'
-    Reject { & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @badProduct }
-    $env:GITHUB_RUN_ID = '99999'
-    Reject { & "$PSScriptRoot/../.github/scripts/Invoke-StoreDraft.ps1" -Action Draft @invoke }
-    Require ($api.Creates -eq 1) 'Never replace another run or a manual Store submission.'
+    # Exercise the production manual handoff with no Partner Center credentials.
+    $env:MSSTORE_TENANT_ID = ''; $env:MSSTORE_CLIENT_ID = ''; $env:MSSTORE_CLIENT_SECRET = ''
+    $handoff = @{ BuildNumber = '2611R01'; ProductVersion = '0.6.0.0'; SourceSha = $sha; PackageArtifact = "$msix/package.json"
+        CurrentPackageVersion = '1.2610.5.0'; MaterialsRoot = $storeMaterials; OutputRoot = "$fixture/manual-upload" }
+    $exportScript = "$PSScriptRoot/../.github/scripts/Export-StoreUpload.ps1"
+    & $exportScript -Action Validate @handoff
+    Require (-not (Test-Path $handoff.OutputRoot)) 'Preparation must validate inputs without writing discarded materials.'
+    & $exportScript -Action Export @handoff
+    $bundle = Get-ChildItem $handoff.OutputRoot -Directory | Where-Object { Test-Path (Join-Path $_.FullName 'store-upload.json') }
+    Require (@($bundle).Count -eq 1) 'Export one complete manual upload bundle.'
+    $bundle = $bundle.FullName
+    $manual = Get-Content "$bundle/store-upload.json" -Raw | ConvertFrom-Json
+    Require ($manual.Status -ceq 'ReadyForManualUpload' -and $manual.Uploaded -eq $false -and $manual.SourceSha -ceq $sha -and
+        $manual.ProductVersion -ceq '0.6.0.0' -and $manual.PackageVersion -ceq '1.2611.1.0') 'Manual handoff must report its actual source/version and distinguish export from upload.'
+    Require ($manual.PackageArtifact -ceq 'package-msix' -and $manual.UploadFile -ceq $artifact.UploadFile -and
+        $manual.UploadSha256 -ceq $artifact.UploadSha256) 'Reference exactly the accepted archive in the existing package artifact.'
+    Require (@(Get-ChildItem $bundle -File | Where-Object Extension -In @('.msixupload', '.appxupload')).Count -eq 0) 'Do not duplicate large upload archives in the materials artifact.'
+    Require (-not (Test-Path "$bundle/acceptance.cer") -and -not (Test-Path "$bundle/app.msix")) 'Do not offer side-load files as the Store upload.'
+    $instructions = Get-Content "$bundle/UPLOAD.md" -Raw
+    Require ($instructions.Contains('package-msix') -and $instructions.Contains('app.msixupload') -and $instructions.Contains('1.2611.1.0') -and
+        $instructions.Contains('手动提交') -and $instructions.Contains('No Partner Center connection')) 'Include concrete bilingual upload instructions.'
+    $catalogCount = (Get-Content "$PSScriptRoot/../localization/LanguageCatalog.json" -Raw | ConvertFrom-Json).Languages.Count
+    Require (@(Get-ChildItem $bundle -Filter '*.md').Count -eq $catalogCount + 1) 'Export readable copy for every supported locale.'
+    $manualMaterials = Get-Content "$bundle/manifest.json" -Raw | ConvertFrom-Json
+    Require ($manualMaterials.MaterialsSha256 -ceq $manual.MaterialsSha256 -and $manualMaterials.ImageCount -gt 0) 'Link the handoff to the reviewed materials.'
+    foreach ($image in $manualMaterials.Files) {
+        Require ((Get-FileHash (Join-Path $bundle $image.File)).Hash -ieq $image.Sha256) 'Retain every reviewed screenshot without changing its bytes.'
+    }
+    foreach ($current in @('1.2611.1.0', '1.2612.1.0', '2.0.0.0', 'bad', '1.2611.1.1')) {
+        $invalid = $handoff.Clone(); $invalid.CurrentPackageVersion = $current
+        Reject { & $exportScript -Action Validate @invalid }
+    }
+    foreach ($field in @('SourceSha', 'ProductVersion', 'BuildNumber')) {
+        $invalid = $handoff.Clone()
+        $invalid[$field] = switch ($field) { SourceSha { 'b' * 40 }; ProductVersion { '0.6.1.0' }; BuildNumber { '2611R02' } }
+        Reject { & $exportScript -Action Export @invalid }
+    }
+    $env:MSSTORE_IDENTITY_NAME = 'Different.Wallpaper'
+    Reject { & $exportScript -Action Export @handoff }
+    $env:MSSTORE_IDENTITY_NAME = 'Contoso.Wallpaper'
+    $invalidArtifact = $artifact.Clone(); $invalidArtifact.Store = $false
+    Save-Json $invalidArtifact "$msix/not-store.json"
+    $invalid = $handoff.Clone(); $invalid.PackageArtifact = "$msix/not-store.json"
+    Reject { & $exportScript -Action Export @invalid }
+    $invalidArtifact = $artifact.Clone(); $invalidArtifact.UploadSha256 = '0' * 64
+    Save-Json $invalidArtifact "$msix/bad-upload.json"
+    $invalid.PackageArtifact = "$msix/bad-upload.json"
+    Reject { & $exportScript -Action Export @invalid }
+    Write-Host '[OK] Offline Store handoff: no authentication/network, accepted package reference, all locales/images and identity/source/version/hash guards.'
 
     $frameworkPresent = $true
     function Get-AppxPackage($Name) {
@@ -443,4 +384,4 @@ try {
         [IO.Path]::GetFileName($fixture) -notmatch '^package-pipeline-[0-9a-f]{32}$') { throw 'Unexpected fixture cleanup path.' }
     Remove-Item -LiteralPath $fixture -Recurse -Force
 }
-Write-Host '[OK] Package channels, required smoke/uploads, non-blocking CI UI, strict local summaries and Store draft/retry contracts passed.'
+Write-Host '[OK] Package channels, required smoke/uploads, non-blocking CI UI, strict local summaries and offline Store handoff contracts passed.'

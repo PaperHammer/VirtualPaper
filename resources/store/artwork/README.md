@@ -65,8 +65,9 @@ python resources/tools/Generate-StoreArtwork.py
 ```
 
 Requires Python 3.10+, Pillow, websocket-client and Chrome/Edge; no foreground
-interaction or application launch. The current Store draft uploader preserves
-logos/hero artwork; this background remains separate from its screenshot patch.
+interaction or application launch. Use this background for branding separately
+from the screenshots in the manual Store upload bundle. The workflow exports
+reviewed materials without changing logos/hero artwork in Partner Center.
 
 需要 Python 3.10+、Pillow、websocket-client 及 Chrome／Edge，不占用前台或启动应用。
-当前商店草稿上传逻辑保留 Logo／Hero 品牌素材，这张背景与截图更新分开使用。
+这张背景用于品牌素材，与手动上传材料中的截图分开使用；流水线只导出已审查材料，不修改 Partner Center 中的 Logo／Hero 图片。

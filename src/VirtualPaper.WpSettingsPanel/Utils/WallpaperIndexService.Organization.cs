@@ -29,7 +29,7 @@ namespace VirtualPaper.WpSettingsPanel.Utils {
                     }
                 }
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or ArgumentException) {
+            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or JsonException or ArgumentException) {
                 _organizationLoadError = ex;
                 _organization.Clear();
                 ArcLog.GetLogger<WallpaperIndexService>().Error(ex);

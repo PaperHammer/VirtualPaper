@@ -223,11 +223,16 @@ public class WallpaperOrganizationTests {
     }
 
     [TestMethod]
-    public async Task CorruptPreferences_AreNotSilentlyOverwritten() {
-        File.WriteAllText(_statePath, "{ broken");
+    [DataRow("{ broken")]
+    [DataRow("null")]
+    [DataRow("{\"Items\":null}")]
+    [DataRow("{\"Items\":{\"test\":null}}")]
+    public async Task CorruptPreferences_AreNotSilentlyOverwritten(string json) {
+        File.WriteAllText(_statePath, json);
         var restarted = new WallpaperIndexService(_statePath);
+        Assert.IsFalse(restarted.GetOrganization("a").Favorite);
         await Assert.ThrowsAsync<IOException>(() => restarted.UpdateOrganizationAsync(["a"], favorite: true));
-        Assert.AreEqual("{ broken", File.ReadAllText(_statePath));
+        Assert.AreEqual(json, File.ReadAllText(_statePath));
     }
 
     private WpBasicData Data(string uid, string title) => new() {

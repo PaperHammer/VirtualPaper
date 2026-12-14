@@ -81,12 +81,14 @@ public class FfmpegToolsTests {
             }
             using var child = Process.GetProcessById(childId);
             Assert.IsFalse(running.IsCompleted, "The controlled child exited before cancellation.");
-            Assert.Throws<IOException>(() => { using var locked = File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None); });
+            Assert.Throws<IOException>(() => { using var locked = File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete); });
             cancel.Cancel();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             await Assert.ThrowsAsync<OperationCanceledException>(() => running.WaitAsync(timeout.Token));
             Assert.IsTrue(child.HasExited, "Cancellation returned before the controlled process exited.");
-            using (File.Open(held, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+            // 验证子进程的独占锁已释放，允许 CI 中的其他读取者同时观察文件
+            using (var observer = File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (File.Open(held, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) { }
         }
         finally {
             // A readiness/assertion failure must still stop the owned child before deleting its files.

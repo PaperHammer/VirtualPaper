@@ -8,7 +8,8 @@ namespace VirtualPaper.ML.Test.T_SuperResolution;
 [DoNotParallelize]
 [TestCategory("Integration")]
 public class FfmpegVideoEncoderTests {
-    private readonly FfmpegVideoEncoder _encoder = new();
+    // 通用编码/取消用例必须实际读取帧，不依赖测试机有 NVIDIA GPU
+    private readonly FfmpegVideoEncoder _encoder = new(FfmpegEncoderBackend.Software);
     [TestMethod]
     [DataRow(VideoCodec.H264)]
     [DataRow(VideoCodec.Hevc)]

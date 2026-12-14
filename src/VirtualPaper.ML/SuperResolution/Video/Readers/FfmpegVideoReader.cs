@@ -17,7 +17,10 @@ public sealed class FfmpegVideoReader : IVideoReader {
             info = info.WithPacketTiming(await FfmpegTools.ProbeAsync(path, countPackets: false, token, sampleStream: info.PrimaryVideoIndex).ConfigureAwait(false));
         if (previewPath != null) {
             using var frames = OpenFrames(path, info); using var frame = new Mat();
-            if (!frames.Read(frame, token) || !frame.ImWrite(previewPath)) throw new IOException("The video preview could not be saved.");
+            if (!frames.Read(frame, token)) throw new IOException("The video preview could not be saved.");
+            // OpenCV 只负责内存编码，路径交给 .NET，避免本机代码页无法表示中文或表情字符
+            byte[] preview = frame.ToBytes(Path.GetExtension(previewPath));
+            await File.WriteAllBytesAsync(previewPath, preview, token).ConfigureAwait(false);
         }
         return info;
     }

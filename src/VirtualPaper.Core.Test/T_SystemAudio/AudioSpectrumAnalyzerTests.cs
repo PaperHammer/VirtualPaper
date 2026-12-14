@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using NAudio.Wave;
@@ -11,7 +10,7 @@ using VirtualPaper.Grpc.Service.SystemAudio;
 namespace VirtualPaper.Core.Test.T_SystemAudio;
 
 [TestClass]
-public class AudioSpectrumAnalyzerTests {
+public partial class AudioSpectrumAnalyzerTests {
     [TestMethod]
     [DataRow(48000, 100, 0)]
     [DataRow(48000, 1000, 1)]
@@ -97,22 +96,27 @@ public class AudioSpectrumAnalyzerTests {
     [TestMethod]
     [DataRow(1)]
     [DataRow(2)]
-    public void Processing_ReusesBuffers_WithoutPerWindowAllocation(int channels) {
+    [DataRow(8)]
+    public void Processing_ReusesBuffers_AndHasNoAllocatingCalls(int channels) {
         var analyzer = new AudioSpectrumAnalyzer(48000, channels);
         var samples = new float[48000 * channels];
         for (int i = 0; i < samples.Length; i++) samples[i] = (float)Math.Sin(i / channels * .1) * .3f;
-        // 输入生成在测量外；先预热同一个测量入口，分开首次执行与稳态处理的开销
-        MeasureProcessingAllocations(analyzer, samples);
-        long allocated = MeasureProcessingAllocations(analyzer, samples);
-        Assert.AreEqual(0L, allocated, $"Steady-state processing allocated {allocated} bytes for {channels} channel(s).");
-    }
+        var buffers = CaptureBuffers(analyzer);
+        Assert.IsNotEmpty(buffers);
+        for (int pass = 0; pass < 3; pass++) {
+            foreach (float sample in samples) analyzer.AddSample(sample);
+            Assert.IsTrue(analyzer.Current.IsAvailable);
+            AssertSameBuffers();
+            analyzer.Reset();
+            AssertSameBuffers();
+        }
+        AssertAllocationFree(typeof(AudioSpectrumAnalyzer).GetMethod(nameof(AudioSpectrumAnalyzer.AddSample))!);
 
-    // 测量边界保持独立，测量循环直接使用优化代码，避免测试自身在计数区间内切换 JIT 层级
-    [MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.AggressiveOptimization)]
-    private static long MeasureProcessingAllocations(AudioSpectrumAnalyzer analyzer, ReadOnlySpan<float> samples) {
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        foreach (float sample in samples) analyzer.AddSample(sample);
-        return GC.GetAllocatedBytesForCurrentThread() - before;
+        void AssertSameBuffers() {
+            var current = CaptureBuffers(analyzer);
+            CollectionAssert.AreEquivalent(buffers.Keys.ToArray(), current.Keys.ToArray());
+            foreach (var pair in buffers) Assert.AreSame(pair.Value, current[pair.Key], $"Buffer was replaced: {pair.Key}");
+        }
     }
 
     [TestMethod]

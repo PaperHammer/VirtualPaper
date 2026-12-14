@@ -14,6 +14,8 @@ function player() {
             this.listeners = new Map(); this.className = ''; this.id = ''; this.src = '';
             this.playCalls = 0; this.pauseCalls = 0; this.loadCalls = 0;
             this.readyState = 0; this.complete = false; this.naturalWidth = 0;
+            this.frameMessages = [];
+            if (this.tagName === 'IFRAME') this.contentWindow = { postMessage: (message, origin) => this.frameMessages.push({ message: JSON.parse(JSON.stringify(message)), origin }) };
             elements.push(this);
         }
         get classList() { return { remove: value => { this.className = this.className.split(' ').filter(item => item !== value).join(' '); } }; }
@@ -33,12 +35,13 @@ function player() {
     }
     const container = new Element('div'); container.className = 'root';
     const document = {
+        baseURI: 'https://player.localhost/default.html',
         createElement: tag => new Element(tag),
         getElementById: id => [...container.descendants()].find(item => item.id === id) ?? null,
         querySelector: selector => selector === '.root' ? container : container.querySelector(selector),
         addEventListener: (name, handler) => documentEvents.set(name, handler),
     };
-    const sandbox = vm.createContext({ document,
+    const sandbox = vm.createContext({ document, URL,
         window: { addEventListener: (name, handler) => windowEvents.set(name, handler), chrome: { webview: { postMessage: message => messages.push(JSON.parse(JSON.stringify(message))) } } },
         console: { log() {}, warn() {}, error: message => errors.push(message) },
         setTimeout(handler, delay) { timers.set(++timerId, { handler, due: now + delay }); return timerId; },
@@ -66,6 +69,8 @@ async function ready(content) {
 }
 
 async function run() {
+    luminousFlow();
+    await webPlayback();
     await transitions();
     const starting = player();
     starting.run('audioMuteChanged(true); playbackChanged(true)');
@@ -181,6 +186,73 @@ async function run() {
     assert.equal(rejecting.current(), rejectedVideo, 'play rejection is observed without discarding the ready frame');
     rejecting.close();
     console.log('Player content: readiness, cross-type transitions, failure/timeout retention, playback state, superseded loads and disposal passed.');
+}
+
+async function webPlayback() {
+    const host = player();
+    host.run('playbackChanged(true)');
+    const web = host.load('RWeb', 'https://wallpaper-a.localhost/flow/index.html');
+    await ready(web);
+    const frame = web.children[0];
+    assert.deepEqual(frame.frameMessages, [{ message: { type: 'virtualpaper-playback', paused: true }, origin: 'https://wallpaper-a.localhost' }], 'a new Web document receives the current pause state');
+    host.run('playbackChanged(false)');
+    assert.equal(frame.frameMessages.at(-1).message.paused, false);
+    host.run('playbackChanged(true); play()');
+    assert.equal(frame.frameMessages.at(-1).message.paused, false, 'the direct play entry also resumes an iframe');
+    const next = host.load('RWeb', 'https://wallpaper-b.localhost/next/index.html');
+    host.run('playbackChanged(true)');
+    assert.equal(next.children[0].frameMessages.length, 0, 'do not send state before the pending document has loaded its listener');
+    await ready(next);
+    assert.deepEqual(next.children[0].frameMessages.at(-1), { message: { type: 'virtualpaper-playback', paused: true }, origin: 'https://wallpaper-b.localhost' });
+    const previousCount = frame.frameMessages.length;
+    host.run('playbackChanged(false)');
+    assert.equal(frame.frameMessages.length, previousCount, 'retiring documents must not receive new playback commands');
+    host.close();
+}
+
+function luminousFlow() {
+    const source = fs.readFileSync(path.resolve(__dirname, '../../resources/tools/BuiltInWallpapers/luminous-flow.html'), 'utf8');
+    const packaged = fs.readFileSync(path.resolve(__dirname, '../../resources/BuiltInWallpapers/vp-luminous-flow/index.html'), 'utf8');
+    assert.equal(source.replace(/\r\n/g, '\n'), packaged.replace(/\r\n/g, '\n'), 'the authored and shipped Web wallpaper must stay synchronized');
+    function wallpaper(embedded) {
+        const events = new Map(), frames = new Map();
+        let id = 0, clock = 0;
+        const gradient = { addColorStop() {} };
+        const context = new Proxy({ createRadialGradient: () => gradient, createLinearGradient: () => gradient }, { get: (object, key) => object[key] ?? (() => {}) });
+        const canvas = { getContext: () => context }, document = { hidden: false, querySelector: () => canvas, addEventListener: (name, callback) => events.set(name, callback) };
+        const window = {}, parent = embedded ? {} : window;
+        const reduced = { matches: true, addEventListener: (name, callback) => events.set('reduced', callback) };
+        const sandbox = vm.createContext({ window, parent, document, innerWidth: 960, innerHeight: 540, devicePixelRatio: 1,
+            matchMedia: () => reduced, addEventListener: (name, callback) => events.set(name, callback),
+            requestAnimationFrame: callback => { frames.set(++id, callback); return id; }, cancelAnimationFrame: key => frames.delete(key) });
+        vm.runInContext(source.match(/<script>([\s\S]*?)<\/script>/)[1], sandbox);
+        return { frames, events, document, parent, run: script => vm.runInContext(script, sandbox),
+            step() { clock += 20; const callbacks = [...frames.values()]; frames.clear(); callbacks.forEach(callback => callback(clock)); },
+            message(data, sender = parent) { events.get('message')({ source: sender, data }); } };
+    }
+    const standalone = wallpaper(false);
+    assert.equal(standalone.frames.size, 0, 'standalone pages still honor system reduced-motion');
+    standalone.events.get('pointerdown')({ clientX: 200, clientY: 200 });
+    assert.equal(standalone.run('particles.length'), 0);
+    standalone.run('window.play()'); standalone.step(); standalone.step();
+    assert.ok(standalone.run('time') > 0, 'an explicit play command takes precedence over the system UI animation setting');
+
+    const hosted = wallpaper(true);
+    hosted.step(); hosted.step();
+    assert.ok(hosted.run('time') > 0, 'the embedded wallpaper animates even when system UI animations are disabled');
+    hosted.message({ type: 'virtualpaper-playback', paused: true }, {});
+    hosted.message({ type: 'other', paused: true });
+    hosted.message({ type: 'virtualpaper-playback', paused: 'true' });
+    assert.equal(hosted.run('paused'), false, 'ignore unrelated senders and malformed commands');
+    hosted.message({ type: 'virtualpaper-playback', paused: true });
+    const pausedAt = hosted.run('time'); hosted.step();
+    assert.equal(hosted.run('time'), pausedAt); assert.equal(hosted.frames.size, 0);
+    hosted.message({ type: 'virtualpaper-playback', paused: false }); hosted.step(); hosted.step();
+    assert.ok(hosted.run('time') > pausedAt);
+    hosted.events.get('pointerdown')({ clientX: 200, clientY: 200 });
+    assert.ok(hosted.run('particles.length') > 0, 'pointer effects work during active embedded playback');
+    hosted.document.hidden = true; hosted.events.get('visibilitychange')();
+    assert.equal(hosted.frames.size, 0, 'hidden documents still stop scheduling animation frames');
 }
 
 async function transitions() {

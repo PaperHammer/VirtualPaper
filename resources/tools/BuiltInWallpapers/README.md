@@ -4,6 +4,8 @@
 
 Open [`preview.html`](preview.html) to inspect the actual video, GIF and interactive Web item together.
 
+Luminous Flow keeps animating when embedded as a wallpaper even if Windows UI animations are disabled. A standalone page honors `prefers-reduced-motion` until explicitly played. The player sends `{ type: 'virtualpaper-playback', paused: true|false }` to the active iframe at load and on playback changes; this wallpaper accepts those messages only from its parent. Hidden documents stop their animation loop.
+
 ## Media and permissions
 
 | Item | Creator | Source and terms |

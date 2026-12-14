@@ -144,6 +144,7 @@ function commitContent(load) {
     // 视差作用于内层素材，避免覆盖外层切换动画的 transform
     parallaxBackground = load.media;
     applyFilter();
+    notifyWebPlayback();
     if (!contentPaused) playCurrentVideo();
     notifyContentUpdate(load, true);
 }
@@ -153,6 +154,14 @@ function playCurrentVideo() {
     if (!video) return;
     try { video.play()?.catch(error => console.warn('Video playback could not start:', error)); }
     catch (error) { console.warn('Video playback could not start:', error); }
+}
+
+function notifyWebPlayback() {
+    const frame = document.getElementById('content')?.querySelector('.rweb-frame');
+    if (!frame?.contentWindow) return;
+    try {
+        frame.contentWindow.postMessage({ type: 'virtualpaper-playback', paused: contentPaused }, new URL(frame.src, document.baseURI).origin);
+    } catch (error) { console.warn('Web wallpaper playback state could not be sent:', error); }
 }
 
 function videoRelease() {
@@ -171,6 +180,7 @@ function videoRelease() {
 function play() {
     contentPaused = false;
     window.vpAtmosphere?.setPaused(false);
+    notifyWebPlayback();
     playCurrentVideo();
     return "play success";
 }
@@ -178,6 +188,7 @@ function play() {
 function playbackChanged(isPaused) {
     contentPaused = isPaused;
     window.vpAtmosphere?.setPaused(isPaused);
+    notifyWebPlayback();
     var videoElement = document.getElementById('videoEle');
     if (videoElement) {
         if (isPaused) videoElement.pause();

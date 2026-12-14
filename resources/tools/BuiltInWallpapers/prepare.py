@@ -125,6 +125,10 @@ def prepare_web(browser_override):
         page.call("Input.dispatchMouseEvent",type="mousePressed",x=520,y=310,button="left",clickCount=1)
         page.call("Input.dispatchMouseEvent",type="mouseReleased",x=520,y=310,button="left",clickCount=1)
         assert page.evaluate("particles.length")>before,"Click did not emit particles"
+        page.call("Emulation.setEmulatedMedia",features=[dict(name="prefers-reduced-motion",value="reduce")])
+        time.sleep(.1);frozen=page.evaluate("JSON.stringify([time,particles])");time.sleep(.15)
+        assert page.evaluate("JSON.stringify([time,particles])")==frozen,"Standalone reduced motion did not freeze the scene"
+        page.call("Emulation.setEmulatedMedia",features=[dict(name="prefers-reduced-motion",value="no-preference")])
         time.sleep(.2)
         page.evaluate("window.pause()")
         frozen=page.evaluate("JSON.stringify([time,particles])")
@@ -140,8 +144,8 @@ def prepare_web(browser_override):
         assert page.evaluate("JSON.stringify([time,particles])")!=frozen,"Resume did not advance the scene"
         page.call("Emulation.setEmulatedMedia",features=[dict(name="prefers-reduced-motion",value="reduce")])
         time.sleep(.1);frozen=page.evaluate("JSON.stringify([time,particles])");time.sleep(.15)
-        assert page.evaluate("JSON.stringify([time,particles])")==frozen,"Reduced motion did not freeze the scene"
-        print("Web: actual pointer/click emission, frozen pause, resume and reduced motion verified.",flush=True)
+        assert page.evaluate("JSON.stringify([time,particles])")!=frozen,"Explicit playback must override the system UI motion setting"
+        print("Web: pointer/click emission, pause/resume, standalone reduced motion and explicit playback verified.",flush=True)
     finally:
         if page: page.socket.close()
         if browser:

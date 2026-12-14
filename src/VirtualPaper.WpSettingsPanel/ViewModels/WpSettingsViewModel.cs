@@ -12,6 +12,7 @@ using VirtualPaper.Common.Logging;
 using VirtualPaper.Common.Utils.DI;
 using VirtualPaper.Common.Utils.IPC;
 using VirtualPaper.Common.Utils.Storage.Adapter;
+using VirtualPaper.Common.Utils.ThreadContext;
 using VirtualPaper.Grpc.Client.Interfaces;
 using VirtualPaper.Models.Cores.Interfaces;
 using VirtualPaper.Models.Mvvm;
@@ -142,6 +143,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             InitMonitors();
             InitCommand();
             InitTypeFilters();
+            _monitorManagerClient.MonitorChanged += OnMonitorChanged;
             LanguageUtil.LanguageUpdated += OnLanguageUpdated;
         }
 
@@ -152,12 +154,33 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
             UpdateTypeFilterLabel();
         }
 
-        public void Dispose() => LanguageUtil.LanguageUpdated -= OnLanguageUpdated;
+        public void Dispose() {
+            if (_isDisposed) return;
+            _isDisposed = true;
+            _monitorManagerClient.MonitorChanged -= OnMonitorChanged;
+            LanguageUtil.LanguageUpdated -= OnLanguageUpdated;
+        }
+
+        private void OnMonitorChanged(object? sender, EventArgs args) {
+            if (_isDisposed) return;
+            object binding = Volatile.Read(ref _monitorBinding);
+            // RPC 刷新会替换显示器对象，先取得本次缩略图快照，再更新界面原有的绑定对象
+            var thumbnails = _monitorManagerClient.Monitors.Select(m => (m.DeviceId, m.ThumbnailPath)).ToArray();
+            CrossThreadInvoker.InvokeOnUIThread(() => {
+                // 重开浮窗已经绑定最新对象，旧绑定排队的通知不能再覆盖它
+                if (_isDisposed || !ReferenceEquals(binding, _monitorBinding)) return;
+                foreach (var monitor in Monitors) {
+                    var current = thumbnails.FirstOrDefault(item => item.DeviceId == monitor.DeviceId);
+                    if (current.DeviceId != null && monitor.ThumbnailPath != current.ThumbnailPath)
+                        monitor.ThumbnailPath = current.ThumbnailPath;
+                }
+            });
+        }
 
         #region Init
         public void InitFlyoutData() {
             InitWpArrangments();
-            InitMonitors(); // 打开该页面不会触发绑定值修改，需要手动调用更新
+            InitMonitors(); // 打开时同步显示器和布局；浮窗内的缩略图由通知持续更新
         }
 
         private void InitCommand() {
@@ -183,6 +206,7 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         }
 
         private void InitMonitors() {
+            Volatile.Write(ref _monitorBinding, new object());
             int cachedIndex = SelectedMonitorIndex;
 
             _monitors.Clear();
@@ -497,6 +521,8 @@ namespace VirtualPaper.WpSettingsPanel.ViewModels {
         private volatile int _canDetect = 1;
         private volatile int _canIdentify = 1;
         private volatile int _canAdjust = 1;
+        private volatile bool _isDisposed;
+        private object _monitorBinding = new();
     }
 
     public record WpArrangeDataModel(string Method, string Tooltip);

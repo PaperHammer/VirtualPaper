@@ -20,6 +20,10 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<Content Include="Fixtures\Video\*.mp4;Fixtures\Video\*.avi;Fixtures\Video\*.wmv;Fixtures\Video\*.m4a" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<Content Include="..\VirtualPaper.ML\DepthEstimate\ai_models\**" Link="Plugins\ML\DepthEstimate\ai_models\%(RecursiveDir)%(Filename)%(Extension)">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</Content>

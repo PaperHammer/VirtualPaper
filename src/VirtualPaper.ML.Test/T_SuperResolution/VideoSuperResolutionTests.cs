@@ -7,10 +7,6 @@ using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Video;
 using VirtualPaper.ML.SuperResolution.Interfaces;
-using Windows.Media.Editing;
-using Windows.Media.MediaProperties;
-using Windows.Media.Transcoding;
-using Windows.Storage;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution;
 
@@ -143,12 +139,12 @@ public partial class VideoSuperResolutionTests {
     public async Task BundledRife_InTheVideoPipeline_GeneratesAnIntermediateMotionFrame() {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = Path.Combine(_root, "moving.mp4");
-        using (var writer = new VideoWriter(source, VideoCaptureAPIs.MSMF, FourCC.FromString("H264"), 30, new Size(96, 64))) {
-            Assert.IsTrue(writer.IsOpened());
+        await WriteVideoFixtureAsync(source, MovingFrames(), 30, timeout.Token);
+        static IEnumerable<Mat> MovingFrames() {
             for (int i = 0; i < 6; i++) {
                 using var image = new Mat(64, 96, MatType.CV_8UC3, Scalar.Black);
                 using (var patch = new Mat(image, new Rect(8 + 4 * i, 20, 16, 24))) patch.SetTo(Scalar.White);
-                writer.Write(image);
+                yield return image;
             }
         }
         using var rife = new Rife(new(true));
@@ -294,11 +290,7 @@ public partial class VideoSuperResolutionTests {
     public async Task EightK60_UsesTheBundledHevcEncoder_AndPreservesOriginalContainer() {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
         string source = Path.Combine(_root, "source-8k.mp4");
-        using (var writer = new VideoWriter(source, VideoCaptureAPIs.MSMF, FourCC.FromString("H264"), 60, new Size(960, 540))) {
-            Assert.IsTrue(writer.IsOpened());
-            using var image = new Mat(540, 960, MatType.CV_8UC3, new Scalar(30, 70, 150));
-            for (int i = 0; i < 4; i++) writer.Write(image);
-        }
+        await WriteVideoFixtureAsync(source, ColorFrames(4, new(960, 540), identical: true), 60, timeout.Token);
         Assert.IsTrue(await _video.CanEncodeAsync(7680, 4320, 60, token: timeout.Token));
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "8k60.mp4");
@@ -342,14 +334,10 @@ public partial class VideoSuperResolutionTests {
     }
 
     [TestMethod]
-    public async Task FourK60_UsesTheAvailableWindowsEncodingPathAndPreservesTheTimeline() {
+    public async Task FourK60_UsesTheAvailableEncodingPathAndPreservesTheTimeline() {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = Path.Combine(_root, "source-60.mp4");
-        using (var writer = new VideoWriter(source, VideoCaptureAPIs.MSMF, FourCC.FromString("H264"), 60, new Size(960, 540))) {
-            Assert.IsTrue(writer.IsOpened());
-            using var frame = new Mat(540, 960, MatType.CV_8UC3, new Scalar(30, 70, 150));
-            for (int i = 0; i < 4; i++) writer.Write(frame);
-        }
+        await WriteVideoFixtureAsync(source, ColorFrames(4, new(960, 540), identical: true), 60, timeout.Token);
         Assert.IsTrue(await _video.CanEncodeAsync(3840, 2160, 60, token: timeout.Token));
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "4k60.mp4");
@@ -427,16 +415,12 @@ public partial class VideoSuperResolutionTests {
     public async Task CommonContainer_DecodesEnhancesAndPreservesSource(string extension, string codec, bool softwareOnly) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = Path.Combine(_root, "source" + extension);
-        using (var writer = new VideoWriter(source, VideoCaptureAPIs.FFMPEG, FourCC.FromString(codec), 30, new Size(160, 120))) {
-            Assert.IsTrue(writer.IsOpened(), $"The video fixture encoder {codec} is unavailable.");
-            for (int i = 0; i < 6; i++) {
-                using var frame = new Mat(120, 160, MatType.CV_8UC3, new Scalar(40 + i * 10, 70, 150));
-                writer.Write(frame);
-            }
-        }
+        string fixture = codec switch { "mp4v" => "mpeg4.mp4", "MJPG" => "mjpeg.avi", "WMV2" => "wmv2.wmv", _ => throw new ArgumentException(codec) };
+        await RunMediaToolAsync(["-i", Fixture(fixture), "-map", "0:v:0", "-c", "copy", source], timeout.Token);
         byte[] original = File.ReadAllBytes(source);
         string preview = Path.Combine(_root, "preview.png");
         var input = await _video.ReadInfoAsync(source, preview, timeout.Token);
+        Assert.AreEqual(codec switch { "mp4v" => "mpeg4", "MJPG" => "mjpeg", _ => "wmv2" }, input.PrimaryVideo.GetProperty("codec_name").GetString());
         Assert.AreEqual(160u, input.Width); Assert.AreEqual(120u, input.Height);
         Assert.AreEqual(6, input.FrameCount); Assert.IsFalse(input.HasAudio);
         using (var image = Cv2.ImRead(preview)) Assert.AreEqual(new Size(160, 120), image.Size());
@@ -484,41 +468,30 @@ public partial class VideoSuperResolutionTests {
     [DataRow(true)]
     public async Task WmvInput_PreservesAudioDuringEnhancement(bool softwareOnly) {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
-        string mp4 = await CreateVideoAsync(true, timeout.Token);
-        var sourceFile = await (await StorageFolder.GetFolderFromPathAsync(_root).AsTask(timeout.Token))
-            .CreateFileAsync("with-audio.wmv", CreationCollisionOption.FailIfExists).AsTask(timeout.Token);
-        var profile = MediaEncodingProfile.CreateWmv(VideoEncodingQuality.HD720p);
-        profile.Video.Width = 320; profile.Video.Height = 240;
-        profile.Video.FrameRate.Numerator = 30; profile.Video.FrameRate.Denominator = 1;
-        // 显式拥有流，转码结束即关闭夹具文件，不让原生转码对象延长文件句柄的存活时间
-        using (var sourceStream = await (await StorageFile.GetFileFromPathAsync(mp4).AsTask(timeout.Token))
-            .OpenReadAsync().AsTask(timeout.Token))
-        using (var outputStream = await sourceFile.OpenAsync(FileAccessMode.ReadWrite).AsTask(timeout.Token)) {
-            var preparation = await new MediaTranscoder().PrepareStreamTranscodeAsync(sourceStream, outputStream, profile).AsTask(timeout.Token);
-            Assert.IsTrue(preparation.CanTranscode, "Windows must provide its WMV/WMA encoders for this fixture.");
-            await preparation.TranscodeAsync().AsTask(timeout.Token);
-        }
+        string source = Path.Combine(_root, "with-audio.wmv");
+        File.Copy(Fixture("wmv2-wma.wmv"), source);
         CheckReleased("fixture");
-        var input = await _video.ReadInfoAsync(sourceFile.Path, token: timeout.Token);
+        // ASF 的快速元数据帧数可能由时长估算，实际帧数使用完整解码统计验证
+        var input = await _video.ValidateSourceAsync(source, timeout.Token);
         CheckReleased("metadata");
         Assert.IsTrue(input.HasAudio);
-        byte[] original = File.ReadAllBytes(sourceFile.Path);
+        byte[] original = File.ReadAllBytes(source);
         using var model = new ResizeModel();
         string output = Path.Combine(_root, "wmv-result.wmv");
-        await (softwareOnly ? new VideoEnhancementPipeline(allowHardwareAcceleration: false) : _video).RunAsync(model, sourceFile.Path, output, 640, 480, token: timeout.Token);
+        await (softwareOnly ? new VideoEnhancementPipeline(allowHardwareAcceleration: false) : _video).RunAsync(model, source, output, 640, 480, token: timeout.Token);
         CheckReleased("enhancement");
-        var result = await _video.ReadInfoAsync(output, token: timeout.Token);
+        var result = await _video.ValidateSourceAsync(output, timeout.Token);
         Assert.IsTrue(result.HasAudio);
-        var originalProfile = await MediaEncodingProfile.CreateFromFileAsync(sourceFile).AsTask(timeout.Token);
-        var outputProfile = await MediaEncodingProfile.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(output).AsTask(timeout.Token)).AsTask(timeout.Token);
-        Assert.AreEqual(originalProfile.Audio.Subtype, outputProfile.Audio.Subtype, "Original-container export must not transcode WMA to AAC.");
+        static string AudioCodec(VideoResolutionInfo info) => info.Streams.Single(stream => stream.GetProperty("codec_type").GetString() == "audio").GetProperty("codec_name").GetString()!;
+        Assert.AreEqual("wmav2", AudioCodec(input));
+        Assert.AreEqual(AudioCodec(input), AudioCodec(result), "Original-container export must not transcode WMA to AAC.");
         Assert.AreEqual(18, result.FrameCount);
         Assert.AreEqual(18, model.Runs);
         Assert.AreEqual(input.Duration.TotalMilliseconds, result.Duration.TotalMilliseconds, 100);
-        CollectionAssert.AreEqual(original, File.ReadAllBytes(sourceFile.Path));
+        CollectionAssert.AreEqual(original, File.ReadAllBytes(source));
 
         void CheckReleased(string stage) {
-            try { using var check = File.Open(sourceFile.Path, FileMode.Open, FileAccess.Read, FileShare.None); }
+            try { using var check = File.Open(source, FileMode.Open, FileAccess.Read, FileShare.None); }
             catch (IOException ex) { throw new IOException($"Video source is still locked after {stage}.", ex); }
         }
     }
@@ -648,40 +621,11 @@ public partial class VideoSuperResolutionTests {
 
     private async Task<string> CreateVideoAsync(bool audio, CancellationToken token, double frameRate = 30) {
         string videoPath = Path.Combine(_root, "video.mp4");
-        using (var writer = new VideoWriter(videoPath, VideoCaptureAPIs.MSMF, FourCC.FromString("H264"), frameRate, new Size(320, 240))) {
-            Assert.IsTrue(writer.IsOpened(), "Windows must provide an H.264 encoder for the video fixture.");
-            for (int i = 0; i < 18; i++) {
-                using var image = new Mat(240, 320, MatType.CV_8UC3, new Scalar(30 + i * 5, 70, 150));
-                writer.Write(image);
-            }
-        }
+        await WriteVideoFixtureAsync(videoPath, ColorFrames(18, new(320, 240)), frameRate, token);
         if (!audio) return videoPath;
-        var composition = new MediaComposition();
-        composition.Clips.Add(await MediaClip.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(videoPath)).AsTask(token));
-        if (audio) {
-            string wave = Path.Combine(_root, "audio.wav");
-            using (var writer = new BinaryWriter(File.Create(wave))) {
-                int samples = 28800;
-                writer.Write("RIFF"u8); writer.Write(36 + samples * 2); writer.Write("WAVEfmt "u8);
-                writer.Write(16); writer.Write((short)1); writer.Write((short)1); writer.Write(48000); writer.Write(96000);
-                writer.Write((short)2); writer.Write((short)16); writer.Write("data"u8); writer.Write(samples * 2);
-                for (int i = 0; i < samples; i++) writer.Write((short)(Math.Sin(i * Math.PI * 2 * 440 / 48000) * 3000));
-            }
-            composition.BackgroundAudioTracks.Add(await BackgroundAudioTrack.CreateFromFileAsync(await StorageFile.GetFileFromPathAsync(wave)).AsTask(token));
-        }
-        var folder = await StorageFolder.GetFolderFromPathAsync(_root).AsTask(token);
-        var output = await folder.CreateFileAsync("source.mp4", CreationCollisionOption.FailIfExists).AsTask(token);
-        var profile = composition.CreateDefaultEncodingProfile();
-        profile.Video.Width = 320; profile.Video.Height = 240;
-        profile.Video.Bitrate = 500000;
-        profile.Video.FrameRate.Numerator = 30; profile.Video.FrameRate.Denominator = 1;
-        profile.Audio = audio ? AudioEncodingProperties.CreateAac(48000, 2, 192000) : null;
-        try {
-            Assert.AreEqual(TranscodeFailureReason.None,
-                await composition.RenderToFileAsync(output, MediaTrimmingPreference.Precise, profile).AsTask(token));
-        }
-        catch (System.Runtime.InteropServices.COMException ex) { throw new InvalidOperationException($"Fixture encoding failed: 0x{ex.HResult:X8}", ex); }
-        return output.Path;
+        string output = Path.Combine(_root, "source.mp4");
+        await RunMediaToolAsync(["-i", videoPath, "-i", Fixture("tone.m4a"), "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", "-shortest", output], token);
+        return output;
     }
 
     private sealed class ControlledInterpolator : IFrameInterpolator {

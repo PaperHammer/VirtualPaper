@@ -12,11 +12,11 @@ public partial class VideoSuperResolutionTests {
     public async Task CoarseContainerClock_DoesNotAdvanceFramesEarlyWhenDoublingFps() {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(60));
         string source = Path.Combine(_root, "coarse-clock.avi"), output = Path.Combine(_root, "coarse-enhanced.avi");
-        using (var writer = new VideoWriter(source, VideoCaptureAPIs.FFMPEG, FourCC.FromString("MJPG"), 30, new Size(160, 120))) {
-            Assert.IsTrue(writer.IsOpened());
+        await WriteVideoFixtureAsync(source, CutFrames(), 30, timeout.Token);
+        static IEnumerable<Mat> CutFrames() {
             for (int i = 0; i < 3; i++) {
                 using var frame = new Mat(120, 160, MatType.CV_8UC3, i == 1 ? new Scalar(230, 0, 0) : new Scalar(0, 0, 230));
-                writer.Write(frame);
+                yield return frame;
             }
         }
         await _video.RunAsync(null, source, output, 160, 120, outputFrameRate: 60, token: timeout.Token);
@@ -96,11 +96,11 @@ public partial class VideoSuperResolutionTests {
     // moov 位于 mdat 之后，因此扩展 stts 不改变任何媒体块偏移；无需另带完整 FFmpeg 或二进制夹具
     private async Task<string> CreateVariableRateVideoAsync(CancellationToken token) {
         string original = Path.Combine(_root, "cfr.mp4"), remux = Path.Combine(_root, "cfr-remux.mp4"), source = Path.Combine(_root, "vfr.mp4");
-        using (var writer = new VideoWriter(original, VideoCaptureAPIs.MSMF, FourCC.FromString("H264"), 30, new Size(160, 120))) {
-            Assert.IsTrue(writer.IsOpened());
+        await WriteVideoFixtureAsync(original, CutFrames(), 30, token);
+        static IEnumerable<Mat> CutFrames() {
             for (int i = 0; i < 18; i++) {
                 using var frame = new Mat(120, 160, MatType.CV_8UC3, i < 9 ? new Scalar(0, 0, 230) : new Scalar(230, 0, 0));
-                writer.Write(frame);
+                yield return frame;
             }
         }
         await RunMediaToolAsync(["-i", original, "-map", "0:v:0", "-c:v", "libx264", "-bf", "0", "-video_track_timescale", "30000", remux], token);

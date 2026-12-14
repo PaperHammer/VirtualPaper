@@ -51,6 +51,37 @@ public class PluginInstallationTests {
     }
 
     [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task InitializationCleanupFailure_ReleasesStartupGatesAndKeepsLockedData(bool corruptFlag) {
+        string pending = Constants.CommonPaths.PendingPluginsUpdateDir;
+        Directory.CreateDirectory(pending);
+        if (corruptFlag) File.WriteAllText(Constants.CommonPaths.UpdateFlagPath, "{ broken");
+        string heldPath = Path.Combine(pending, "download.part");
+        File.WriteAllText(heldPath, "unfinished download");
+        UpdateLock.LockAll(Enum.GetValues<PluginName>());
+        using (var held = File.Open(heldPath, FileMode.Open, FileAccess.Read, FileShare.None)) {
+            await _service.InitAsync();
+            Assert.IsFalse(UpdateLock.IsAnyLocked);
+            await UpdateLock.WaitAllAsync().WaitAsync(TimeSpan.FromSeconds(1));
+            Assert.IsTrue(File.Exists(heldPath));
+            Assert.IsTrue(File.Exists(Constants.CommonPaths.UpdateFailedNoticePath));
+            _build.Verify(build => build.Refresh(), Times.Once);
+            _jobs.Verify(jobs => jobs.StopPlugin(It.IsAny<PluginName>()), Times.Never);
+        }
+        Assert.AreEqual("unfinished download", File.ReadAllText(heldPath));
+    }
+
+    [TestMethod]
+    public async Task InitializationWithoutPendingUpdate_ReleasesStartupGates() {
+        UpdateLock.LockAll(Enum.GetValues<PluginName>());
+        await _service.InitAsync();
+        Assert.IsFalse(UpdateLock.IsAnyLocked);
+        _build.Verify(build => build.Refresh(), Times.Once);
+        Assert.IsFalse(File.Exists(Constants.CommonPaths.UpdateFailedNoticePath));
+    }
+
+    [TestMethod]
     public async Task SuccessfulUpdate_ReplacesBytesAndManifest_RemovesObsoletePlugin_AndReleasesLocks() {
         Prepare(removeObsolete: true);
         var stages = new List<PluginsUpdateProgress>();

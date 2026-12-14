@@ -662,7 +662,7 @@ namespace VirtualPaper.Common.Utils.Files {
             var file = await StorageFile.GetFileFromPathAsync(filePath);
             using var stream = await file.OpenReadAsync();
             var decoder = await BitmapDecoder.CreateAsync(stream);
-            return (decoder.PixelWidth, decoder.PixelHeight);
+            return (decoder.OrientedPixelWidth, decoder.OrientedPixelHeight);
         }
 
         //ref: https://stackoverflow.com/questions/14488796/does-net-provide-an-easy-way-convert-bytes-to-kb-mb-gb-etc

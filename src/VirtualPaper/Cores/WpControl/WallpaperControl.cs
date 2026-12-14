@@ -33,7 +33,7 @@ namespace VirtualPaper.Cores.WpControl {
         public event EventHandler? WallpaperReset;
 
         public nint DesktopWorkerW => _workerW;
-        public ReadOnlyCollection<IWpPlayer> Wallpapers => _wallpapers.AsReadOnly();
+        public ReadOnlyCollection<IWpPlayer> Wallpapers => Volatile.Read(ref _wallpaperSnapshot);
 
         public WallpaperControl(
             IWallpaperPlayModeFactory playModeFactory,
@@ -110,9 +110,11 @@ namespace VirtualPaper.Cores.WpControl {
                 }
             }
 
-            var tmp = _wallpapers.ToList();
-            if (tmp.Count > 0) {
-                foreach (var instance in tmp) ReleasePlayer(instance, close: true);
+            ReadOnlyCollection<IWpPlayer> playersToClose;
+            // 等待正在提交的登记完成，不能在其取消检查之后、发布快照之前漏掉该实例
+            lock (_wallpapersLock) playersToClose = Wallpapers;
+            if (playersToClose.Count > 0) {
+                foreach (var instance in playersToClose) ReleasePlayer(instance, close: true);
                 if (notify) WallpaperChanged?.Invoke(this, EventArgs.Empty);
 
                 ArcLog.GetLogger<WallpaperControl>().Info("Closed all wallpapers");
@@ -127,10 +129,10 @@ namespace VirtualPaper.Cores.WpControl {
                 return;
             }
             if (!_monitorManager.Monitors.Any(display => display.DeviceId == monitor.DeviceId)
-                && !_wallpapers.Any(player => player.Monitor?.DeviceId == monitor.DeviceId)) return;
+                && !Wallpapers.Any(player => player.Monitor?.DeviceId == monitor.DeviceId)) return;
             bool closeShared;
             lock (_playModesLock) closeShared = _playModes.Any(item => item.Target.IsShared);
-            closeShared |= _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
+            closeShared |= Wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
             if (clearSavedMode) ClearSavedMode(closeShared || _userSettings.Settings.WallpaperArrangement != WallpaperArrangement.Per ? null : monitor.DeviceId);
             bool isShared = StopPlayModes(PlayModeStopScope.Target, monitor);
             if (isShared || closeShared) CloseAllWallpaperPlayers();
@@ -143,7 +145,9 @@ namespace VirtualPaper.Cores.WpControl {
             int idx = _monitorManager.Monitors.FindIndex(item => item.DeviceId == monitor.DeviceId);
             if (idx >= 0) _monitorManager.Monitors[idx].ThumbnailPath = string.Empty;
 
-            var toClose = _wallpapers
+            ReadOnlyCollection<IWpPlayer> players;
+            lock (_wallpapersLock) players = Wallpapers;
+            var toClose = players
                 .Where(x => x.Monitor?.DeviceId == monitor.DeviceId)
                 .ToList();
             if (toClose.Count > 0) {
@@ -155,7 +159,7 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         public (string?, RuntimeType?) GetPrimaryWpFilePathRType() {
-            var playingData = _wallpapers.FirstOrDefault(x => x.Monitor.IsPrimary);
+            var playingData = Wallpapers.FirstOrDefault(x => x.Monitor?.IsPrimary == true);
 
             return (playingData?.Data.FilePath, playingData?.Data.RType);
         }
@@ -185,7 +189,7 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         public string GetPlayerStartArgsInRunning(string monitorId) {
-            var instance = _wallpapers.FirstOrDefault(x => x.Monitor.DeviceId == monitorId);
+            var instance = Wallpapers.FirstOrDefault(x => x.Monitor?.DeviceId == monitorId);
             if (instance != null) {
                 return instance.StartArgs;
             }
@@ -273,7 +277,7 @@ namespace VirtualPaper.Cores.WpControl {
             finally {
                 lock (_layoutWriteLock) _layoutRestoreDepth--;
                 // 全部未能恢复时保留原记录，允许显示器或素材修复后再次恢复
-                if (_wallpapers.Count > 0 || HasPlayModes || _userSettings.WallpaperLayouts.Count == 0) SaveWallpaperLayout();
+                if (Wallpapers.Count > 0 || HasPlayModes || _userSettings.WallpaperLayouts.Count == 0) SaveWallpaperLayout();
             }
 
             return response;
@@ -320,8 +324,8 @@ namespace VirtualPaper.Cores.WpControl {
 
                 switch (arrangement) {
                     case WallpaperArrangement.Per: {
-                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Per && x.CanUpdate(data));
-                            bool replaceShared = _wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
+                            var runningInstance = Wallpapers.FirstOrDefault(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Per && x.CanUpdate(data));
+                            bool replaceShared = Wallpapers.Any(player => player.Data.Arrangement != WallpaperArrangement.Per);
                             if (runningInstance != null) {
                                 data.Arrangement = WallpaperArrangement.Per;
                                 response.IsFinished = await runningInstance.UpdateAsync(data, token);
@@ -345,7 +349,7 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         break;
                     case WallpaperArrangement.Expand: {
-                            var runningInstance = _wallpapers.Find(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Expand && x.CanUpdate(data));
+                            var runningInstance = Wallpapers.FirstOrDefault(x => x.Monitor?.DeviceId == monitor.DeviceId && x.Data.Arrangement == WallpaperArrangement.Expand && x.CanUpdate(data));
                             if (runningInstance != null) {
                                 data.Arrangement = WallpaperArrangement.Expand;
                                 response.IsFinished = await runningInstance.UpdateAsync(data, token);
@@ -368,10 +372,10 @@ namespace VirtualPaper.Cores.WpControl {
                         }
                         break;
                     case WallpaperArrangement.Duplicate: {
-                            var previous = _wallpapers.ToArray();
+                            var previous = Wallpapers.ToArray();
                             response.IsFinished = await ApplyDuplicateWallpaperAsync(data, monitor, token);
-                            closedAnyPlayer = previous.Any(old => !_wallpapers.Any(player => ReferenceEquals(player, old)));
-                            startedAnyPlayer = _wallpapers.Count > 0;
+                            closedAnyPlayer = previous.Any(old => !Wallpapers.Any(player => ReferenceEquals(player, old)));
+                            startedAnyPlayer = Wallpapers.Count > 0;
                         }
                         break;
                 }
@@ -422,29 +426,29 @@ namespace VirtualPaper.Cores.WpControl {
         //}
 
         public void SeekWallpaper(IWpPlayerData playerData, float seek, PlaybackPosType type) {
-            _wallpapers.ForEach(x => {
+            foreach (var x in Wallpapers) {
                 if (x.Data == playerData) {
                     x.SetPlaybackPos(seek, type);
                 }
-            });
+            }
         }
 
         public void SeekWallpaper(IMonitor monitor, float seek, PlaybackPosType type) {
-            _wallpapers.ForEach(x => {
+            foreach (var x in Wallpapers) {
                 if (x.Monitor == monitor) {
                     x.SetPlaybackPos(seek, type);
                 }
-            });
+            }
         }
 
         public void SendMessageWallpaper(string deviceId, string ipcMsg) {
             IpcMessage msg = JsonSerializer.Deserialize(ipcMsg, IpcMessageContext.Default.IpcMessage)!;
             var arrangement = _userSettings.Settings.WallpaperArrangement;
-            _wallpapers.ForEach(x => {
+            foreach (var x in Wallpapers) {
                 if (arrangement == WallpaperArrangement.Duplicate || x.Monitor?.DeviceId == deviceId) {
                     x.SendMessage(msg);
                 }
-            });
+            }
         }
         #endregion
 
@@ -754,7 +758,7 @@ namespace VirtualPaper.Cores.WpControl {
 
         public Grpc_MonitorData GetRunMonitorByWallpaper(string wpUid) {
             // Saved layouts describe what to restore, not what is playing now.
-            var player = _wallpapers.Find(x => x.Data.WallpaperUid == wpUid && !x.IsExited);
+            var player = Wallpapers.FirstOrDefault(x => x.Data.WallpaperUid == wpUid && !x.IsExited);
             return player?.Monitor is { } monitor ? DataAssist.MonitorDataToGrpc(monitor) : new Grpc_MonitorData();
         }
         #endregion
@@ -800,7 +804,11 @@ namespace VirtualPaper.Cores.WpControl {
         private void ReleasePlayer(IWpPlayer instance, bool close = false) {
             instance.Closing -= ClosingEvent;
             // A delayed callback must not remove a replacement with the same wallpaper or monitor.
-            bool tracked = _wallpapers.RemoveAll(player => ReferenceEquals(player, instance)) > 0;
+            bool tracked;
+            lock (_wallpapersLock) {
+                tracked = _wallpapers.RemoveAll(player => ReferenceEquals(player, instance)) > 0;
+                if (tracked) PublishWallpaperSnapshotUnsafe();
+            }
             if (!tracked && !close) return;
 
             int? pid = null;
@@ -824,11 +832,14 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private void ClosingEvent(object? s, EventArgs e) {
-            if (s is IWpPlayer instance && _wallpapers.Any(player => ReferenceEquals(player, instance))) {
+            if (s is IWpPlayer instance && Wallpapers.Any(player => ReferenceEquals(player, instance))) {
                 ReleasePlayer(instance);
                 StopPlayModes(PlayModeStopScope.InvalidOnly);
             }
         }
+
+        // 把播放器列表的最新成员发布为一份固定快照
+        private void PublishWallpaperSnapshotUnsafe() => Volatile.Write(ref _wallpaperSnapshot, Array.AsReadOnly(_wallpapers.ToArray()));
 
         private void SetupDesktop_WallpaperChanged(object? sender, EventArgs e) {
             SaveWallpaperLayout();
@@ -947,7 +958,10 @@ namespace VirtualPaper.Cores.WpControl {
         #endregion
 
         private readonly WindowEventHook? _workerWHook;
+        // 只在登记与移除时创建不可变快照，输入转发和策略读取不复制列表，也不持锁调用播放器
+        private readonly Lock _wallpapersLock = new();
         private readonly List<IWpPlayer> _wallpapers = [];
+        private ReadOnlyCollection<IWpPlayer> _wallpaperSnapshot = Array.AsReadOnly(Array.Empty<IWpPlayer>());
         private nint _workerW;
         private readonly SemaphoreSlim _semaphoreSlimWallpaperLoadingLock = new(1, 1);
         private readonly IUserSettingsService _userSettings;

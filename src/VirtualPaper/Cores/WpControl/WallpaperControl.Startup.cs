@@ -132,9 +132,28 @@ namespace VirtualPaper.Cores.WpControl {
                 || !_monitorManager.Monitors.Any(display => display.DeviceId == instance.Monitor.DeviceId)) return false;
             if (!attach()) return false;
             instance.Closing += ClosingEvent;
-            _jobService.AddProcess(instance.Proc.Id, PluginName.PlayerWeb);
-            _wallpapers.Add(instance);
-            return true;
+            int processId = instance.Proc.Id;
+            bool addedToJob = _jobService.AddProcess(processId, PluginName.PlayerWeb);
+            bool published = false;
+            try {
+                lock (_wallpapersLock) {
+                    // 关闭先撤销模式并取消令牌；登记和移除共用短锁，取消后的实例不能再进入列表
+                    token.ThrowIfCancellationRequested();
+                    if (_isDisposed || instance.IsExited || instance.Monitor == null
+                        || !_monitorManager.Monitors.Any(display => display.DeviceId == instance.Monitor.DeviceId)) return false;
+                    _wallpapers.Add(instance);
+                    PublishWallpaperSnapshotUnsafe();
+                    published = true;
+                    return true;
+                }
+            }
+            finally {
+                // 已交给 Job、尚未登记就被取消的进程也要从跟踪中撤销，播放器关闭由调用方完成
+                if (!published && addedToJob) {
+                    try { _jobService.StopPlugin(processId); }
+                    catch (Exception ex) { ArcLog.GetLogger<WallpaperControl>().Error(ex); }
+                }
+            }
         }
 
         private void ReportPlayerStartupError(Exception error) {

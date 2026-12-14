@@ -38,12 +38,14 @@ public partial class WallpaperControl_PlaybackTests {
         _first.SetupGet(player => player.Monitor).Returns(_monitors.Object.Monitors[0]);
         _second.SetupGet(player => player.Monitor).Returns(_monitors.Object.Monitors[1]);
         _players.AddRange([_first.Object, _second.Object]);
+        PublishPlayers();
     }
 
     [TestCleanup]
     public void Cleanup() {
         // These players were injected for state execution only, never started or registered with Jobs.
         _players.Clear();
+        PublishPlayers();
         _control.Dispose();
     }
 
@@ -57,6 +59,7 @@ public partial class WallpaperControl_PlaybackTests {
     public void ApplyPlaybackStates_ChangesOnlyRequestedPlayers(bool paused, bool muted, bool targeted) {
         var detached = new Mock<IWpPlayer>();
         _players.Add(detached.Object);
+        PublishPlayers();
 
         _control.ApplyPlaybackStates([new(targeted ? "first" : null, IsPaused: paused, IsMuted: muted)]);
 
@@ -218,6 +221,7 @@ public partial class WallpaperControl_PlaybackTests {
         _first.Setup(player => player.SetMute(true)).Callback(() => {
             Assert.AreEqual(1, _players.RemoveAll(player => ReferenceEquals(player, _first.Object)));
             _players.Add(added.Object);
+            PublishPlayers();
         });
 
         _control.ApplyPlaybackStates([new(null, IsPaused: true, IsMuted: true), new(null, IsParallaxPaused: true)]);
@@ -234,8 +238,11 @@ public partial class WallpaperControl_PlaybackTests {
         _second.VerifyNoOtherCalls();
 
         _players.Clear();
+        PublishPlayers();
         _control.ApplyPlaybackStates([new(null, true, true, true)]);
         _first.VerifyNoOtherCalls();
         _second.VerifyNoOtherCalls();
     }
+    private void PublishPlayers() => typeof(WallpaperControl)
+        .GetMethod("PublishWallpaperSnapshotUnsafe", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(_control, null);
 }

@@ -88,7 +88,7 @@ public partial class WallpaperControl {
                 ?? _monitorManager.PrimaryMonitor ?? monitors[0];
             _userSettings.Save<ISettings>();
         }
-        foreach (var player in _wallpapers.ToArray()) {
+        foreach (var player in Wallpapers) {
             // 跨屏共用一个窗口，尚有屏幕时继续保留；独立/复制只关闭断开屏幕的播放器
             bool close = arrangement == WallpaperArrangement.Expand ? monitors.Length == 0
                 : !monitors.Any(monitor => player.Monitor?.Equals(monitor) == true); // 是否存在断开屏幕的播放器
@@ -119,7 +119,7 @@ public partial class WallpaperControl {
         HashSet<string> addedMonitorIds, LayoutRestoreRequest request) {
         if (!CanUpdateSharedMonitorWallpapers(request.Arrangement, out var session)) return;
         // 连接变化后仍在运行的复制布局播放器，有则保留现有播放，仅补齐新屏，否则从保存记录恢复
-        var retained = _wallpapers.FirstOrDefault(player => !player.IsExited && player.Data.Arrangement == request.Arrangement);
+        var retained = Wallpapers.FirstOrDefault(player => !player.IsExited && player.Data.Arrangement == request.Arrangement);
         if (retained == null) {
             await RestoreSharedMonitorWallpaperAsync(layouts, addedMonitorIds, request);
             return;
@@ -135,7 +135,7 @@ public partial class WallpaperControl {
         HashSet<string> addedMonitorIds, LayoutRestoreRequest request) {
         if (!CanUpdateSharedMonitorWallpapers(request.Arrangement, out _)) return;
         // 连接变化后仍在运行的跨屏播放器，继续复用其窗口并更新承载屏及覆盖范围
-        var retained = _wallpapers.FirstOrDefault(player => !player.IsExited && player.Data.Arrangement == request.Arrangement);
+        var retained = Wallpapers.FirstOrDefault(player => !player.IsExited && player.Data.Arrangement == request.Arrangement);
         if (retained == null) {
             await RestoreSharedMonitorWallpaperAsync(layouts, addedMonitorIds, request);
             return;
@@ -172,7 +172,7 @@ public partial class WallpaperControl {
     private void UpdatePerMonitorWallpaperRects() {
         var screenArea = _monitorManager.VirtualScreenBounds;
         foreach (var screen in _monitorManager.Monitors.ToArray()) {
-            var player = _wallpapers.Find(item => item.Monitor?.Equals(screen) == true);
+            var player = Wallpapers.FirstOrDefault(item => item.Monitor?.Equals(screen) == true);
             if (player == null) continue;
             ArcLog.GetLogger<WallpaperControl>().Info($"Updating _data rect(Screen): {player.Monitor?.Bounds} -> {screen.Bounds}.");
             player.Monitor = screen;
@@ -191,10 +191,10 @@ public partial class WallpaperControl {
                 if (_pendingPlayRequests.Any(item => item.Target.Overlaps(session.Target))) return;
             }
             // 当前会话仍在运行的播放器，使用它正在播放的数据为新屏补建播放器，保持各屏内容一致
-            var retained = _wallpapers.FirstOrDefault(player => !player.IsExited && session.Target.Contains(player));
+            var retained = Wallpapers.FirstOrDefault(player => !player.IsExited && session.Target.Contains(player));
             if (retained == null) return;
             var targets = _monitorManager.Monitors.Where(monitor => addedMonitorIds.Contains(monitor.DeviceId)
-                && !_wallpapers.Any(player => !player.IsExited && player.Monitor?.DeviceId == monitor.DeviceId)).Cast<IMonitor>().ToArray();
+                && !Wallpapers.Any(player => !player.IsExited && player.Monitor?.DeviceId == monitor.DeviceId)).Cast<IMonitor>().ToArray();
             if (targets.Length == 0) return;
 
             // 只补齐新连接屏幕的播放器，不重新选片、不替换模式，也不重置轮播计时与历史

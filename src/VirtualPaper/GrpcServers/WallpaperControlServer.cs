@@ -182,9 +182,10 @@ namespace VirtualPaper.GrpcServers {
         }
 
         public override async Task<Empty> TakeScreenshot(Grpc_WallpaperScreenshotRequest request, ServerCallContext context) {
+            var players = _wpControl.Wallpapers;
             switch (_userSetting.Settings.WallpaperArrangement) {
                 case WallpaperArrangement.Per: {
-                        var wallpaper = _wpControl.Wallpapers.FirstOrDefault(x => request.MonitorId == x.Monitor.DeviceId);
+                        var wallpaper = players.FirstOrDefault(x => request.MonitorId == x.Monitor?.DeviceId);
                         if (wallpaper is not null) {
                             await wallpaper.ScreenCapture(request.SavePath);
                         }
@@ -192,8 +193,8 @@ namespace VirtualPaper.GrpcServers {
                     break;
                 case WallpaperArrangement.Expand:
                 case WallpaperArrangement.Duplicate:
-                    if (_wpControl.Wallpapers.Count > 0) {
-                        await _wpControl.Wallpapers[0].ScreenCapture(request.SavePath);
+                    if (players.Count > 0) {
+                        await players[0].ScreenCapture(request.SavePath);
                     }
                     break;
             }

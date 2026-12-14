@@ -12,6 +12,8 @@ using VirtualPaper.Common.Utils.PInvoke;
 using VirtualPaper.EditPanel;
 using VirtualPaper.IntelligentPanel;
 using VirtualPaper.UI.Services;
+using VirtualPaper.UIComponent.Navigation;
+using VirtualPaper.UIComponent.Templates;
 using VirtualPaper.UIComponent.Utils;
 using VirtualPaper.UIComponent.Utils.Extensions;
 using VirtualPaper.WpSettingsPanel;
@@ -38,6 +40,8 @@ public sealed partial class MainWindow {
 
     private void DisposeNavigation() {
         _navigationRequests.Stop();
+        if (_backNavigationPage != null) _backNavigationPage.BackNavigationChanged -= Page_BackNavigationChanged;
+        _backNavigationPage = null;
         if (_backKeyHandler != null) MainHost.AppRoot.RemoveHandler(UIElement.PreviewKeyDownEvent, _backKeyHandler);
         if (_backPointerHandler != null) MainHost.AppRoot.RemoveHandler(UIElement.PointerPressedEvent, _backPointerHandler);
         if (_backMessages != null) {
@@ -82,8 +86,12 @@ public sealed partial class MainWindow {
                 if (Volatile.Read(ref _isClosing) != 0) { _navigationRequests.Stop(); break; }
                 try {
                     try {
+                        if (request.IsBack) {
+                            if (!CanHandleBackRequest()) continue;
+                            if (_backNavigationPage?.TryGoBack(NavigationAnimation.CreateTransition(_userSettings.Settings)) == true) continue;
+                        }
                         Type? page = request.IsBack ? _navigationHistory.Previous : request.Page;
-                        if (page == null || page == _navigationHistory.Current || (request.IsBack && !CanHandleBackRequest())) continue;
+                        if (page == null || page == _navigationHistory.Current) continue;
                         var options = _userSettings.Settings.NavigationAnimationsEnabled
                             ? new ArcNavigationOptions(ArcNavigationTransition.Fade) : null;
                         NaviContent.Navigate(page, options: options);
@@ -109,14 +117,26 @@ public sealed partial class MainWindow {
                 ? NavigationViewControl.MenuItems.Concat(NavigationViewControl.FooterMenuItems)
                     .OfType<NavigationViewItem>().First(item => Equals(item.Tag, current)) : null;
             if (_synchronizingSelection != null) NavigationViewControl.SelectedItem = _synchronizingSelection;
-            NavigationViewControl.IsBackEnabled = _navigationHistory.CanGoBack;
+            ArcPage? page = _navigationHistory.Current is { } pageType && NaviContent.PageMap.TryGetValue(pageType, out var active) ? active : null;
+            if (!ReferenceEquals(_backNavigationPage, page)) {
+                if (_backNavigationPage != null) _backNavigationPage.BackNavigationChanged -= Page_BackNavigationChanged;
+                _backNavigationPage = page;
+                if (_backNavigationPage != null) _backNavigationPage.BackNavigationChanged += Page_BackNavigationChanged;
+            }
+            UpdateBackButton();
         }
         finally { _synchronizingSelection = null; }
     }
 
+    private void Page_BackNavigationChanged(object? sender, EventArgs e) => UpdateBackButton();
+
+    private void UpdateBackButton() => NavigationViewControl.IsBackEnabled =
+        _backNavigationPage?.CanGoBack == true || _navigationHistory.CanGoBack;
+
     private bool CanHandleBackRequest() {
         if (_navigationRequests.IsStopped || Volatile.Read(ref _isClosing) != 0 || Volatile.Read(ref _isCheckingClose) != 0
-            || _closeCheckTask != null || (!_navigationRequests.IsProcessing && !_navigationHistory.CanGoBack)) return false;
+            || _closeCheckTask != null || (!_navigationRequests.IsProcessing
+                && !_navigationHistory.CanGoBack && _backNavigationPage?.CanGoBack != true)) return false;
         if (MainGrid.XamlRoot is not { } root || VisualTreeHelper.GetOpenPopupsForXamlRoot(root)
             .Any(popup => popup.IsOpen && popup.Child is not ToolTip)) return false;
         return true;
@@ -155,6 +175,7 @@ public sealed partial class MainWindow {
     private readonly MainNavigationHistory _navigationHistory = new();
     private readonly MainNavigationRequests _navigationRequests = new();
     private NavigationViewItem? _synchronizingSelection;
+    private ArcPage? _backNavigationPage;
     private KeyEventHandler? _backKeyHandler;
     private PointerEventHandler? _backPointerHandler;
     private WindowMessageMonitor? _backMessages;

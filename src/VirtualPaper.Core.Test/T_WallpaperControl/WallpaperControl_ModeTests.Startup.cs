@@ -219,6 +219,100 @@ public partial class WallpaperControl_ModeTests {
         _settings.Verify(service => service.Save<List<IWallpaperLayout>>(), Times.Once);
     }
 
+    [TestMethod]
+    [DataRow(WallpaperArrangement.Per, false)]
+    [DataRow(WallpaperArrangement.Per, true)]
+    [DataRow(WallpaperArrangement.Duplicate, false)]
+    [DataRow(WallpaperArrangement.Duplicate, true)]
+    [DataRow(WallpaperArrangement.Expand, false)]
+    [DataRow(WallpaperArrangement.Expand, true)]
+    public async Task CloseDuringJobRegistration_DoesNotPublishALatePlayer(WallpaperArrangement arrangement, bool closeAll) {
+        _arrangement = arrangement;
+        if (arrangement == WallpaperArrangement.Per && !closeAll) await ApplyAsync("unaffected", 1);
+        var unaffected = _sut.Wallpapers.ToArray();
+        int previousPlayers = _players.Count;
+        _jobs.Setup(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb)).Callback(() => {
+            if (closeAll) _sut.CloseAllWallpapers();
+            else _sut.CloseWallpaper(Display(0));
+        }).Returns(true);
+
+        var response = await _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("cancelled")), Display(0));
+
+        Assert.IsFalse(response.IsFinished);
+        CollectionAssert.AreEqual(unaffected, _sut.Wallpapers.ToArray());
+        Assert.IsNull(_sut.GetPlayMode(Display(0)));
+        foreach (var player in _players.Skip(previousPlayers)) player.Verify(item => item.Close(), Times.Once);
+        foreach (var player in unaffected) Mock.Get(player).Verify(item => item.Close(), Times.Never);
+        _jobs.Verify(jobs => jobs.StopPlugin(It.IsAny<int>()), Times.Once);
+        Assert.IsFalse(_settings.Object.WallpaperLayouts.Any(layout => layout.MonitorDeviceId == Display(0).DeviceId));
+    }
+
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task CloseAfterRegistrationCancellationCheck_WaitsForPublicationBeforeClosing(bool closeAll) {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        using var release = new ManualResetEventSlim();
+        var publishing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int registeredWithJob = 0, blocked = 0;
+        _factory.Setup(factory => factory.CreatePlayer(It.IsAny<IWpPlayerData>(), It.IsAny<IMonitor>(), false))
+            .Returns((IWpPlayerData data, IMonitor monitor, bool _) => {
+                var player = TestDataBuilder.CreateWpPlayer(data, monitor);
+                player.SetupGet(item => item.IsExited).Returns(() => {
+                    if (Volatile.Read(ref registeredWithJob) != 0 && Interlocked.Exchange(ref blocked, 1) == 0) {
+                        // 暂停在锁内的取消检查之后，让关闭操作先撤销模式
+                        publishing.TrySetResult();
+                        release.Wait(timeout.Token);
+                    }
+                    return false;
+                });
+                _players.Add(player);
+                return player.Object;
+            });
+        _jobs.Setup(jobs => jobs.AddProcess(It.IsAny<int>(), PluginName.PlayerWeb))
+            .Callback(() => Volatile.Write(ref registeredWithJob, 1)).Returns(true);
+        var applying = Task.Run(() => _sut.SetWallpaperAsync(new WallpaperModeRequest.Normal(Data("late")), Display(0)));
+        Task? closing = null;
+        bool returnedBeforePublication = false;
+        try {
+            await publishing.Task.WaitAsync(timeout.Token);
+            using var registration = Modes().Single().StoppingToken.Register(() => cancelled.TrySetResult());
+            closing = Task.Run(() => {
+                if (closeAll) _sut.CloseAllWallpapers();
+                else _sut.CloseWallpaper(Display(0));
+            });
+            await cancelled.Task.WaitAsync(timeout.Token);
+            // 旧实现会直接返回并漏掉稍后发布的播放器；新实现应等待登记临界区退出
+            returnedBeforePublication = await Task.WhenAny(closing, Task.Delay(200, timeout.Token)) == closing;
+        }
+        finally {
+            release.Set();
+            await applying.WaitAsync(timeout.Token);
+            if (closing != null) await closing.WaitAsync(timeout.Token);
+        }
+        Assert.IsFalse(returnedBeforePublication);
+        Assert.IsEmpty(_sut.Wallpapers);
+        Assert.IsNull(_sut.GetPlayMode(Display(0)));
+        Assert.IsEmpty(_settings.Object.WallpaperLayouts);
+        _players.Single().Verify(player => player.Close(), Times.Once);
+        _jobs.Verify(jobs => jobs.StopPlugin(It.IsAny<int>()), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task PlayerSnapshots_AreStableAndOnlyPublishedWhenMembershipChanges() {
+        await ApplyAsync("first", 0);
+        var snapshot = _sut.Wallpapers;
+        Assert.AreSame(snapshot, _sut.Wallpapers);
+        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<IWpPlayer>)snapshot).Clear());
+
+        _sut.CloseAllWallpapers();
+
+        Assert.HasCount(1, snapshot);
+        Assert.IsEmpty(_sut.Wallpapers);
+        Assert.AreNotSame(snapshot, _sut.Wallpapers);
+    }
+
     private string CaptureSavedLayout() => JsonSerializer.Serialize(_settings.Object.WallpaperLayouts,
         WallpaperLayoutContext.Default.ListIWallpaperLayout);
 

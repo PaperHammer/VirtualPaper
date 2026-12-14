@@ -160,7 +160,7 @@ msbuild src/VirtualPaper.sln /t:Rebuild /p:Configuration=Debug '/p:Platform=Any 
 
 准确映射以 `TestReportSupport.ps1` 中的 `Get-ProjectTestSpecs` 为准。CI 和完整本地入口还会随 UI 逻辑测试执行 `node .github/scripts/test-atmosphere.cjs`、`node .github/scripts/test-depth-player.cjs`；单独运行项目入口不会执行这两项脚本检查。
 
-`test-atmosphere.cjs` 还会执行 `test-player-content.cjs`，使用无第三方依赖的 DOM 夹具测试实际默认播放器脚本，覆盖图片解码、视频首帧、iframe 文档就绪，启动及更新回执关联，加载错误与超时，旧内容保留，取消与过期加载，播放/静音/特效状态，过渡完成清理，以及连续 200 次混合类型切换后的资源回收。Core 的 `WallpaperControl_ModeTests.Reuse`、`UpdateReady` 和 `PlayerWebRuntimeTests` 检查三种布局下图片/视频/Web 的全部兼容组合、3D 页面边界、并行等待就绪、部分失败、缺失屏幕、取消、资源 URL 目录约束及旧 IPC 兼容。`test-depth-player.cjs` 同时验证 3D 原图与深度图就绪及首次绘制回执、暂停时的首帧、纹理和渲染器失败、超时、取消、迟到回调及重复切换后的计时器/GPU 对象回收。既有真实 UI 用例 `Application.WallpaperLibrary.BuiltInsApplyRenderAndClose` 还会在不关闭播放器的情况下连续切换内置集合，检查兼容类型的 PID 不变、非空画面及动态帧变化。`WpPlayerWebLifetimeTests` 覆盖进程启动前释放、各阶段等待结束及禁止再次启动。这些脚本和 Core 用例是无界面逻辑检查；实际浏览器解码和视觉平滑度仍由真实 UI 验收确认。
+`test-atmosphere.cjs` 还会执行 `test-player-content.cjs`，使用无第三方依赖的 DOM 夹具测试实际默认播放器脚本，覆盖图片解码、视频首帧、iframe 文档就绪，启动及更新回执关联，加载错误与超时，旧内容保留，取消与过期加载，播放/静音/特效状态、iframe 播放状态转发和内置壁纸的减少动画行为，过渡完成清理，以及连续 200 次混合类型切换后的资源回收。Core 的 `WallpaperControl_ModeTests.Reuse`、`UpdateReady` 和 `PlayerWebRuntimeTests` 检查三种布局下图片/视频/Web 的全部兼容组合、3D 页面边界、并行等待就绪、部分失败、缺失屏幕、取消、资源 URL 目录约束及旧 IPC 兼容。`test-depth-player.cjs` 同时验证 3D 原图与深度图就绪及首次绘制回执、暂停时的首帧、纹理和渲染器失败、超时、取消、迟到回调及重复切换后的计时器/GPU 对象回收。既有真实 UI 用例 `Application.WallpaperLibrary.BuiltInsApplyRenderAndClose` 还会在不关闭播放器的情况下连续切换内置集合，检查兼容类型的 PID 不变、非空画面及动态帧变化。`WpPlayerWebLifetimeTests` 覆盖进程启动前释放、各阶段等待结束及禁止再次启动。这些脚本和 Core 用例是无界面逻辑检查；实际浏览器解码和视觉平滑度仍由真实 UI 验收确认。
 
 `test-atmosphere.cjs` 同时调用 `test-time-perception.cjs`，验证实际四阶段时间插值、日出／日落目标、连续过渡、短白天、零过渡时长、受限色相和白平衡调整、旧配置兼容、用户滤镜保留、单个 SVG 滤镜复用、跨日计时及计时器替换／清理。关闭效果后必须还原用户滤镜。两个播放器宿主的默认参数必须一致。这些脚本断言独立于真实桌面验收执行。
 
@@ -317,13 +317,13 @@ Core 测试通过隔离的本地 HTTP 服务验证单／多文件下载的字节
 
 这些命令会操作真实桌面，请在允许占用前台时执行。软件编辑器用例验证关闭启动策略下的渲染、保存和导出，不据此声称检查了内部适配器身份。确定性的设备故障/回退继续由现有单元测试覆盖。EXE/MSIX 安装后的扩展验收强制要求四项硬件加速用例齐全；即使数量和结果自洽，缺少其中任意一项也不能放行。
 
-### 主导航返回
+### 主导航与页内返回
 
-主窗口返回按钮、Alt+← 和窗口收到的浏览器返回命令共用入口，只记录四个主导航页面，页内标签不入栈。`MainNavigationHistoryTests` 覆盖初始／重复选择、逆序返回、返回后新导航、过期目标、失败／未提交的导航、64 项上限、文本编辑修饰键排除，以及鼠标／键盘命令标志。历史只保留页面类型，沿用原页面和工程工作区的生命周期。
+主窗口返回按钮、Alt+← 和窗口收到的浏览器返回命令共用入口，优先使用当前页最内层原生 `Frame` 的历史，再返回四个主导航页面。库、设置和智能标签在返回后同步选中项；添加任务／工程浮层先返回内部步骤，再取消浮层。已打开的工程工作区保留工程，不直接退回配置页。`MainNavigationHistoryTests` 覆盖初始／重复选择、逆序返回、返回后新导航、过期目标、失败／未提交的导航、64 项上限、文本编辑修饰键排除，以及鼠标／键盘命令标志。主导航历史只保留页面类型，沿用原页面和工程工作区的生命周期。
 
 主页面类型一次性设置到原生 `NavigationViewItem.Tag`，选择和侧栏同步共用映射。导航调用在 UI 线程串行执行；重入请求只替换一个待处理槽，保留最后一次请求。`MainNavigationRequestsTests` 覆盖同批只调度一次、目标改回原页面／正在进入的页面、延迟原生返回与后续选择的顺序、从其他页／当前页同步进入项目时替换排队返回、当前导航提交后再解析返回目标、重复返回合并、失败后继续处理、无效请求及排队／执行期间的关闭清理。工程打开在读取编辑器缓存前同步提交项目目标，已选中项目页时也一样。这些无界面检查验证请求／历史状态，不代表导航动画完成或原生输入送达。
 
-`Application.GeneralSettings.SaveLanguageThemeAndReopen` 也通过真实返回按钮、Alt+← 和测试拥有窗口内的 XButton1 点击检查初始禁用状态、侧栏同步及历史耗尽。法律文档检查会在弹窗打开时向所属窗口发送原生返回命令，要求弹窗及底层主页面保持不变。这些输入断言需要真实桌面，无界面的策略／历史测试不能证明原生输入已送达。窗口关闭时解除键盘订阅并释放消息监听器，不安装全局输入钩子。
+`Application.GeneralSettings.SaveLanguageThemeAndReopen` 也通过真实返回按钮和 Alt+← 检查初始禁用状态、侧栏同步、库／设置／智能标签历史、反复取消任务浮层及历史耗尽（所属窗口内的 XButton1 由显式 MouseInput 模块覆盖）。`Application.NavigationSettings.SaveAndReopen` 检查原生嵌套 Frame 的优先级、内部取消不向外返回、原始参数、子页替换及卸载／重载订阅。法律文档检查会在弹窗打开时向所属窗口发送原生返回命令，要求弹窗及底层主页面保持不变。这些断言需要真实桌面，无界面的策略／历史测试不能证明原生输入已送达。窗口关闭时解除页面及键盘订阅并释放消息监听器，不安装全局输入钩子。
 
 ### 壁纸库
 
@@ -643,7 +643,7 @@ CI SDK 配置、NuGet 缓存及产物上传/下载 action 内置 Node.js 24，�
 ./test/Test-InstallerWizard.ps1
 ```
 
-商店发布材料有独立的离线契约 `test/Test-StoreMaterials.ps1`，同时纳入工作流契约校验。检查所有支持语种、字段长度、首发与更新说明、PNG 引用／尺寸、稳定材料哈希、按内容命名的导出图片，以及无效输入不会留下半成品输出。`Test-PackagePipeline.ps1` 以 HTTP 模拟运行实际草稿入口，覆盖安装包／图片 ZIP 引用、文案与截图更新、其他商店数据保留、已上传图片复用、最终回读及材料变化后的重试拒绝。它不采集界面、不安装包，也不连接 Partner Center。统一的源文件／采集／发布标准见 [resources/store](../resources/store/README.zh-CN.md)。
+商店材料离线契约 `test/Test-StoreMaterials.ps1` 纳入工作流校验，覆盖语种、字段长度、版本说明、PNG 引用／尺寸、稳定哈希、内容命名及无效输入拒绝。`Test-PackagePipeline.ps1` 无凭据执行实际 `Export-StoreUpload.ps1` 离线入口，验证验收上传包的身份／哈希引用及不重复存储、全部语种文案／截图、中英文说明、无商店网络调用，以及源码／身份／版本／哈希拒绝。`Test-ReleaseMetadata.ps1` 执行实际工作流版本计算块，覆盖缺失／更高的商店基线及 R99 边界。准备阶段校验不写入无用导出，最终汇总测试覆盖缺失／失败导出不会错误提示可以上传。这些检查不采集界面、不安装包、不连接 Partner Center。详见 [resources/store](../resources/store/README.zh-CN.md)。
 
 CI 使用 `Summarize-PipelineTests.ps1 -AllowUIFailure`：共享 TRX/覆盖率、选中的包和独立冒烟仍须通过。仅扩展 UI 运行失败及合法的环境跳过不阻塞；渠道仍须上传可读取的生命周期/UI 报告，并输出真实步骤结果。上传／报告缺失、冒烟失败／跳过、包身份不符或源码／包哈希变化仍阻止 PR 成功及版本／草稿写入。汇总保留 UI 的 Failed／Skipped 状态，本地验收保持严格。工作流契约执行实际发布条件，覆盖精确商店标签、未选渠道跳过、草稿独立执行、插件发布及前置任务失败／取消／跳过。版本同步契约使用隔离本地 Git 仓库，验证 main 单次版本提交、dev 真实合并祖先关系、并行开发保留、重跑幂等、文本/二进制/删除/重命名冲突采用 main、dev 不冲突块保留及原子推送拒绝。流水线汇总内部也按同一 UI 策略调用 `Summarize-TestResults.ps1`；报告存在性及产物身份仍由流水线汇总强制校验。渠道选择、正式商店变量和重试见[工作流说明](../.github/workflows/README.zh-CN.md)。
 

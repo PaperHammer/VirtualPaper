@@ -1,6 +1,6 @@
 #Requires -Version 7.2
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/../.github/scripts/StoreSubmission.ps1"
+. "$PSScriptRoot/../.github/scripts/StoreIdentity.ps1"
 function Require([bool] $Condition, [string] $Message) { if (-not $Condition) { throw $Message } }
 function Reject([scriptblock] $Action) { try { & $Action | Out-Null } catch { return }; throw 'Invalid Store identity was accepted.' }
 $names = @('APPLICATION_ID', 'IDENTITY_NAME', 'PUBLISHER', 'PUBLISHER_DISPLAY_NAME', 'TENANT_ID', 'CLIENT_ID', 'CLIENT_SECRET') |
@@ -15,16 +15,15 @@ function Save-Identity($Value) { $Value | ConvertTo-Json | Set-Content -LiteralP
 try {
     [void](New-Item -ItemType Directory -Path $root)
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, '') }
+    foreach ($text in @('', 'bad', '1.2.3', '-1.2.3.0', '1.2.3.1', '1.65536.1.0', '0.6.1.0')) {
+        Reject { Get-StoreVersionBaseline $text }
+    }
+    Require ((Get-StoreVersionBaseline '1.2612.9.0').BuildNumber -ceq '2612R09') 'Include uploaded Store versions in build allocation.'
+    Require ($null -eq (Get-StoreVersionBaseline '1.0.0.0').BuildNumber) 'Do not invent a build number for legacy versions.'
+    Require ((Get-StoreVersionBaseline '0.0.0.0').Version -eq [version]'0.0.0.0') 'Support the first manual upload explicitly.'
     Save-Identity $valid
     $identity = Get-StoreIdentity -Path $path -RequireStoreId
     foreach ($name in $valid.Keys) { Require ($identity[$name] -ceq $valid[$name]) "JSON field was not used: $name" }
-    $env:MSSTORE_TENANT_ID = '00000000-0000-0000-0000-000000000001'
-    $env:MSSTORE_CLIENT_ID = '00000000-0000-0000-0000-000000000002'
-    $env:MSSTORE_CLIENT_SECRET = 'fixture-secret'
-    $config = Get-StoreConfiguration -IdentityPath $path
-    Require ($config.APPLICATION_ID -ceq $valid.StoreId -and $config.IDENTITY_NAME -ceq $valid.IdentityName -and
-        $config.PUBLISHER -ceq $valid.Publisher -and $config.PUBLISHER_DISPLAY_NAME -ceq $valid.PublisherDisplayName -and
-        $config.CLIENT_SECRET -ceq 'fixture-secret') 'Submission did not combine JSON identity with separate credentials.'
     $env:MSSTORE_IDENTITY_NAME = 'Environment.Wallpaper'
     Require ((Get-StoreIdentity -Path $path).IdentityName -ceq 'Environment.Wallpaper') 'Existing environment overrides must keep working.'
     Require ((Get-StoreIdentity -Path $path -IdentityName 'Argument.Wallpaper').IdentityName -ceq 'Argument.Wallpaper') 'Explicit parameters must take precedence.'
@@ -35,7 +34,6 @@ try {
         Reject { Get-StoreIdentity -Path $path -RequireStoreId }
         if ($name -eq 'StoreId') {
             Require ((Get-StoreIdentity -Path $path).IdentityName -ceq $valid.IdentityName) 'Local Store packaging does not require an API Store ID.'
-            Reject { Get-StoreConfiguration -IdentityPath $path }
         }
     }
     foreach ($name in @('PaperHammer.VirtualPaper.Preview', 'PaperHammer.VirtualPaper.Test.fixture')) {
@@ -56,9 +54,7 @@ try {
     Reject { Get-StoreIdentity -Path $path }
     Reject { Get-StoreIdentity -Path (Join-Path $root 'missing.json') }
     Save-Identity $valid
-    $env:MSSTORE_CLIENT_SECRET = ''
-    Reject { Get-StoreConfiguration -IdentityPath $path }
-    Write-Host '[OK] Store JSON identity, local/API requirements, parameter/environment precedence, separate credentials and invalid-input guards passed.'
+    Write-Host '[OK] Store JSON identity, offline versions, parameter/environment precedence and invalid-input guards passed.'
 } finally {
     foreach ($name in $names) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
     $expected = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetFileName($root))

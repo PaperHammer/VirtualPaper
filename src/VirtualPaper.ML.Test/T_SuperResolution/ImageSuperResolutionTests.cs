@@ -4,6 +4,7 @@ using VirtualPaper.ML.Inference;
 using VirtualPaper.ML.SuperResolution;
 using VirtualPaper.ML.SuperResolution.Image;
 using VirtualPaper.ML.SuperResolution.Interfaces;
+using VirtualPaper.Common.Utils.Files;
 
 namespace VirtualPaper.ML.Test.T_SuperResolution;
 
@@ -324,6 +325,78 @@ public class ImageSuperResolutionTests {
         Assert.HasCount(2, Directory.GetFiles(_root));
     }
 
+    [TestMethod]
+    [DataRow(".png", false, 1)]
+    [DataRow(".png", false, 2)]
+    [DataRow(".png", true, 1)]
+    [DataRow(".png", true, 2)]
+    [DataRow(".tiff", false, 1)]
+    [DataRow(".tiff", false, 2)]
+    [DataRow(".tiff", true, 1)]
+    [DataRow(".tiff", true, 2)]
+    public async Task Enhancement_PreservesOriginalAlphaAndReleasesIntermediateImages(string extension, bool sixteenBit, int scale) {
+        string input = Path.Combine(_root, "transparent" + extension), output = Path.Combine(_root, "enhanced" + extension);
+        using var source = new Mat(24, 32, sixteenBit ? MatType.CV_16UC4 : MatType.CV_8UC4);
+        for (int y = 0; y < source.Height; y++) for (int x = 0; x < source.Width; x++) {
+            if (sixteenBit) source.Set(y, x, new Vec4w(10000, 30000, 50000, (ushort)(x * 1500 + y * 500)));
+            else source.Set(y, x, new Vec4b(40, 120, 200, (byte)(x * 6 + y * 2)));
+        }
+        source.ImWrite(input);
+        byte[] originalBytes = File.ReadAllBytes(input);
+        using var model = new FrameModel();
+        await new MediaEnhancementService(new ModelProvider<ISuperResolutionModel>(model)).RunAsync(
+            new(input, output, (uint)(32 * scale), (uint)(24 * scale)));
+
+        using var actual = Cv2.ImRead(output, ImreadModes.Unchanged);
+        Assert.AreEqual(source.Type(), actual.Type());
+        using var expectedAlpha = new Mat(); using var actualAlpha = new Mat();
+        Cv2.ExtractChannel(source, expectedAlpha, 3);
+        if (scale != 1) Cv2.Resize(expectedAlpha, expectedAlpha, actual.Size(), 0, 0, InterpolationFlags.Linear);
+        Cv2.ExtractChannel(actual, actualAlpha, 3);
+        Assert.AreEqual(0d, Cv2.Norm(expectedAlpha, actualAlpha, NormTypes.INF));
+        CollectionAssert.AreEqual(originalBytes, File.ReadAllBytes(input));
+        Assert.IsTrue(model.InputTypes.All(type => type == MatType.CV_8UC3));
+        Assert.IsTrue(model.Calls.All(call => call.Input.IsDisposed && call.Output.IsDisposed));
+    }
+
+    [TestMethod]
+    [DataRow(6, false)]
+    [DataRow(6, true)]
+    [DataRow(8, false)]
+    [DataRow(8, true)]
+    public async Task OrientedPhoto_TargetSizingAndEnhancementUseTheSameUprightDimensions(int orientation, bool enhance) {
+        string input = Path.Combine(_root, "rotated.jpg"), output = Path.Combine(_root, enhance ? "enhanced.png" : "copy.jpg");
+        using (var source = new Mat(24, 32, MatType.CV_8UC3)) {
+            for (int y = 0; y < source.Height; y++) for (int x = 0; x < source.Width; x++)
+                source.Set(y, x, new Vec3b((byte)(x * 7), (byte)(y * 9), 120));
+            source.ImWrite(input);
+        }
+        byte[] jpeg = File.ReadAllBytes(input);
+        byte[] exif = [0xff, 0xe1, 0, 0x22, 0x45, 0x78, 0x69, 0x66, 0, 0,
+            0x49, 0x49, 0x2a, 0, 8, 0, 0, 0, 1, 0, 0x12, 1, 3, 0, 1, 0, 0, 0, (byte)orientation, 0, 0, 0, 0, 0, 0, 0];
+        File.WriteAllBytes(input, [.. jpeg.Take(2), .. exif, .. jpeg.Skip(2)]);
+        var size = await FileUtil.GetImageResolutionAsync(input);
+        Assert.AreEqual((24u, 32u), size);
+        using var model = new FrameModel();
+        var provider = new ModelProvider<ISuperResolutionModel>(model);
+        uint scale = enhance ? 2u : 1u;
+        await new MediaEnhancementService(provider).RunAsync(new(input, output, size.Width * scale, size.Height * scale) {
+            UseSuperResolution = enhance
+        });
+
+        using var actual = Cv2.ImRead(output);
+        Assert.AreEqual(new Size(24 * scale, 32 * scale), actual.Size());
+        if (!enhance) {
+            Assert.AreEqual(0, provider.Acquisitions);
+            CollectionAssert.AreEqual(File.ReadAllBytes(input), File.ReadAllBytes(output));
+        }
+        else {
+            using var expected = Cv2.ImRead(input);
+            Cv2.Resize(expected, expected, actual.Size());
+            Assert.AreEqual(0d, Cv2.Norm(expected, actual, NormTypes.INF));
+        }
+    }
+
     private string Source() {
         string path = Path.Combine(_root, "source.png");
         using var image = new Mat(24, 32, MatType.CV_8UC3, new Scalar(60, 100, 140));
@@ -341,6 +414,7 @@ public class ImageSuperResolutionTests {
 
     private sealed class FrameModel() : InferenceModel(new(true)), ISuperResolutionModel {
         public List<(Mat Input, Mat Output, Size Size)> Calls { get; } = [];
+        public List<MatType> InputTypes { get; } = [];
         public int LoadCount { get; private set; }
         public bool IsDisposed { get; private set; }
         public bool FailLoading { get; init; }
@@ -357,6 +431,7 @@ public class ImageSuperResolutionTests {
         public Mat Run(Mat input, uint width, uint height, CancellationToken ct = default) {
             ct.ThrowIfCancellationRequested(); var output = new Mat();
             Calls.Add((input, output, new Size(width, height)));
+            InputTypes.Add(input.Type());
             try {
                 if (Calls.Count == 2 && FailOnSecond) throw new IOException("Controlled second-stage failure.");
                 Cv2.Resize(input, output, new Size(width, height));

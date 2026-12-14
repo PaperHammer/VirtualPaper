@@ -27,7 +27,7 @@
                     <SelectorBarItem AutomationProperties.AutomationId="Intelligent.Tab.SuperResolution" l:Uids.Uid="Ui_Intelligent_SelBarItem2_SuperResolution_Text" Tag="SuperResolutionView"/>
                 </SelectorBar>
 
-                <Frame x:Name="ContentFrame" Grid.Row="1"/>
+                <Frame x:Name="ContentFrame" Grid.Row="1" Navigated="ContentFrame_Navigated"/>
             </Grid>
 
             <Button x:Name="addTaskButton"
@@ -53,7 +53,8 @@
                 Visibility="Collapsed"
                 Tapped="MaskGrid_Tapped">
 
-                <Frame x:Name="overlayFrame" 
+                <Frame x:Name="overlayFrame"
+                    IsNavigationStackEnabled="False"
                     MaxWidth="1040"
                     MaxHeight="760"
                     Margin="24"

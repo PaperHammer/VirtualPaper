@@ -507,7 +507,7 @@
                     </StackPanel>
                 </Grid>
 
-                <Frame x:Name="ContentFrame" Grid.Row="1"
+                <Frame x:Name="ContentFrame" Grid.Row="1" Navigating="ContentFrame_Navigating" Navigated="ContentFrame_Navigated"
                     Background="{ThemeResource SolidBackgroundFillColorSecondaryBrush}"/>
             </Grid>
         </NavigationView>

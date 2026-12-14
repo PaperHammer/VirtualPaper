@@ -9,6 +9,7 @@ public partial class WallpaperControl_PlaybackTests {
     [TestMethod]
     public void PolicyCache_RetainsOnlyConnectedMonitorIds_EvenWithoutPlayers() {
         _players.Clear();
+        PublishPlayers();
         var cache = (IDictionary<string, bool>)typeof(WallpaperControl)
             .GetField("_playbackPausedByMonitor", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(_control)!;
         for (int index = 0; index < 20; index++) {

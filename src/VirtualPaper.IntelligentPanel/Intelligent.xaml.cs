@@ -28,6 +28,15 @@ namespace VirtualPaper.IntelligentPanel {
     /// </summary>
     public sealed partial class Intelligent : ArcPage {
         public override Type ArcType => typeof(Intelligent);
+        protected override Frame? BackNavigationFrame => maskGrid.Visibility == Visibility.Visible ? overlayFrame : ContentFrame;
+        public override bool CanGoBack => maskGrid.Visibility == Visibility.Visible || base.CanGoBack;
+
+        public override bool TryGoBack(NavigationTransitionInfo transition) {
+            if (base.TryGoBack(transition)) return true;
+            if (maskGrid.Visibility != Visibility.Visible) return false;
+            HideOverlayPage();
+            return true;
+        }
 
         public Intelligent() {
             InitializeComponent();
@@ -68,12 +77,18 @@ namespace VirtualPaper.IntelligentPanel {
                 1 => typeof(SuperResolution),
                 _ => throw new NotImplementedException(),
             };
+            if (ContentFrame.CurrentSourcePageType == pageType) return;
             Payload?.Set(NaviPayloadKey.SelectedIntelliPageIdx, currentSelectedIndex);
             var slideNavigationTransitionEffect = currentSelectedIndex - _previousSelectedIndex > 0 ? SlideNavigationTransitionEffect.FromRight : SlideNavigationTransitionEffect.FromLeft;
 
             ContentFrame.Navigate(pageType, Payload, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings, slideNavigationTransitionEffect));
+        }
 
-            _previousSelectedIndex = currentSelectedIndex;
+        private void ContentFrame_Navigated(object sender, NavigationEventArgs e) {
+            int index = e.SourcePageType == typeof(StyleTranfer) ? 0 : 1;
+            SelBar.SelectedItem = SelBar.Items[index];
+            Payload?.Set(NaviPayloadKey.SelectedIntelliPageIdx, index);
+            _previousSelectedIndex = index;
             _viewModel.SelectedIntelliPage = ContentFrame.Content as IIntelligentPage;
         }
 
@@ -118,9 +133,12 @@ namespace VirtualPaper.IntelligentPanel {
         public void ShowOverlayPage(Type pageType, object? parameter) {
             maskGrid.Visibility = Visibility.Visible;
             overlayFrame.Navigate(pageType, parameter, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings));
+            RefreshBackNavigation();
         }
 
         public void HideOverlayPage() {
+            if (maskGrid.Visibility != Visibility.Visible) return;
+            var completion = Payload?.Get<ResettableCompletionSource<IIntelliData?>>(NaviPayloadKey.IntelligentCTS);
             // 清理页面数据上下文
             if (overlayFrame.Content is FrameworkElement element) {
                 element.DataContext = null;
@@ -129,11 +147,12 @@ namespace VirtualPaper.IntelligentPanel {
             // 清理 Frame
             overlayFrame.Content = null;
             overlayFrame.DataContext = null;
-            overlayFrame.BackStack.Clear();
-            overlayFrame.ForwardStack.Clear();
             Payload?.Remove(NaviPayloadKey.IntelligentCTS);
 
             maskGrid.Visibility = Visibility.Collapsed;
+            RefreshBackNavigation();
+            // 返回或点击遮罩都结束添加任务的等待，不留下悬挂的页面会话
+            completion?.TrySetResult(null);
         }
 
         private void MaskGrid_Tapped(object sender, TappedRoutedEventArgs e) {

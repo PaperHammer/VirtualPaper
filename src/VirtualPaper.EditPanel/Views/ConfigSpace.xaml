@@ -26,7 +26,7 @@
                 <RowDefinition Height="auto"/>
             </Grid.RowDefinitions>
 
-            <Frame x:Name="FrameComp" Loaded="FrameComp_Loaded"/>
+            <Frame x:Name="FrameComp" Loaded="FrameComp_Loaded" Navigated="FrameComp_Navigated"/>
 
             <Grid Grid.Row="1" Visibility="{x:Bind _viewModel.BtnVisible, Mode=OneWay, Converter={StaticResource VisibilityByValueConverter}}">
                 <Grid.ColumnDefinitions>

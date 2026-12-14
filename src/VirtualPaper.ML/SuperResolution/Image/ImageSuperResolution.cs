@@ -1,4 +1,5 @@
 using OpenCvSharp;
+using VirtualPaper.ML.Imaging;
 using VirtualPaper.ML.SuperResolution.Interfaces;
 
 namespace VirtualPaper.ML.SuperResolution.Image;
@@ -8,9 +9,9 @@ public static class ImageSuperResolution {
     public static string RunAndSave(ISuperResolutionModel? model, string input, string output, uint targetWidth, uint targetHeight, CancellationToken token = default) {
         token.ThrowIfCancellationRequested();
         if (!File.Exists(input)) throw new FileNotFoundException("Input image not found.", input);
+        using var source = ImageSource.ReadOriented(input);
         if (model == null) {
-            using var original = Cv2.ImRead(input, ImreadModes.Unchanged);
-            ValidateUnscaledSize(original, targetWidth, targetHeight);
+            ValidateUnscaledSize(source, targetWidth, targetHeight);
             token.ThrowIfCancellationRequested();
             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(output))!);
             // 图片 1× 直接复制，保留透明通道和原始编码，不增加一次有损重编码
@@ -19,8 +20,24 @@ public static class ImageSuperResolution {
             token.ThrowIfCancellationRequested();
             return output;
         }
-        using var source = Cv2.ImRead(input, ImreadModes.Color);
-        using var result = Run(model, source, targetWidth, targetHeight, token);
+        // 模型只接收 8 位 BGR；透明通道单独缩放，不能在解码时丢弃
+        using var color = source.Type() == MatType.CV_8UC3 ? null : new Mat();
+        if (color != null) {
+            if (source.Channels() == 4) Cv2.CvtColor(source, color, ColorConversionCodes.BGRA2BGR);
+            else source.CopyTo(color);
+            if (color.Depth() != MatType.CV_8U) color.ConvertTo(color, MatType.CV_8U, source.Depth() == MatType.CV_16U ? 1d / 257 : 1d);
+        }
+        using var result = Run(model, color ?? source, targetWidth, targetHeight, token);
+        token.ThrowIfCancellationRequested();
+        if (source.Channels() != 4) return Save(result, output);
+
+        using var alpha = new Mat();
+        Cv2.ExtractChannel(source, alpha, 3);
+        if (alpha.Size() != result.Size()) Cv2.Resize(alpha, alpha, result.Size(), 0, 0, InterpolationFlags.Linear);
+        if (source.Depth() == MatType.CV_16U) result.ConvertTo(result, MatType.CV_16U, 257d);
+        Cv2.CvtColor(result, result, ColorConversionCodes.BGR2BGRA);
+        Cv2.InsertChannel(alpha, result, 3);
+        token.ThrowIfCancellationRequested();
         return Save(result, output);
     }
 

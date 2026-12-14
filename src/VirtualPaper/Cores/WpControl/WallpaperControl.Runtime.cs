@@ -46,8 +46,8 @@ public partial class WallpaperControl {
             var response = await ApplyWallpaperCoreAsync(request.Value.Data, monitor, session.Target.Arrangement,
                 request.Value.IsFromPreview, cancellation.Token);
             // 复制布局可能保留加载失败屏幕的旧内容，优先返回本次已生效的候选，避免重试覆盖已经成功显示的屏幕
-            var applied = _wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item) && ReferenceEquals(item.Data, request.Value.Data))
-                ?? _wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item));
+            var applied = Wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item) && ReferenceEquals(item.Data, request.Value.Data))
+                ?? Wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item));
             string uid = applied?.Data.WallpaperUid ?? string.Empty;
 
             return new(response.IsFinished, uid);
@@ -69,7 +69,7 @@ public partial class WallpaperControl {
                 pending = RemovePendingPlayRequests(item => item.Target.Overlaps(session.Target));
             }
             foreach (var item in pending) item.Cancel();
-            var player = _wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item));
+            var player = Wallpapers.FirstOrDefault(item => !item.IsExited && session.Target.Contains(item));
             if (player != null)
                 replacement = await _playModeFactory.CreateAsync(new WallpaperModeRequest.Normal(player.Data), token);
             token.ThrowIfCancellationRequested();

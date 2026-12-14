@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Collections.Generic;
@@ -34,6 +35,16 @@ namespace VirtualPaper.EditPanel.Views {
     [KeepAlive]
     public sealed partial class WorkSpace : ArcPage, IConfirmClose {
         public override Type ArcType => typeof(WorkSpace);
+        protected override Frame? BackNavigationFrame => maskGrid.Visibility == Visibility.Visible ? overlayFrame : null;
+        public override bool CanGoBack => maskGrid.Visibility == Visibility.Visible;
+
+        public override bool TryGoBack(NavigationTransitionInfo transition) {
+            if (base.TryGoBack(transition)) return true;
+            if (maskGrid.Visibility != Visibility.Visible) return false;
+            _addProjectTcs?.TrySetResult(null);
+            HideOverlayPage();
+            return true;
+        }
 
         public WorkSpace() {
             this.InitializeComponent();
@@ -311,6 +322,7 @@ namespace VirtualPaper.EditPanel.Views {
         public void ShowOverlayPage(Type pageType, object? parameter) {
             maskGrid.Visibility = Visibility.Visible;
             overlayFrame.Navigate(pageType, parameter, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings));
+            RefreshBackNavigation();
         }
 
         public void HideOverlayPage() {
@@ -320,10 +332,9 @@ namespace VirtualPaper.EditPanel.Views {
 
             overlayFrame.Content = null;
             overlayFrame.DataContext = null;
-            overlayFrame.BackStack.Clear();
-            overlayFrame.ForwardStack.Clear();
 
             maskGrid.Visibility = Visibility.Collapsed;
+            RefreshBackNavigation();
         }
 
         private void MaskGrid_Tapped(object sender, TappedRoutedEventArgs e) {

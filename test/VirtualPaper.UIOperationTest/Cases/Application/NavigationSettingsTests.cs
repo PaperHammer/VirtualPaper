@@ -10,6 +10,7 @@ namespace VirtualPaper.UIOperationTest.Cases;
 
 internal static class NavigationSettingsTests {
     public static async Task SaveAndReopenAsync(UiTestContext context) {
+        await PageBackNavigationTests.VerifyAsync(context);
         await InterfaceAnimationTests.VerifyControlsAsync(context);
         await using var session = new AppProcessSession();
         await session.StartAsync();

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Linq;
@@ -23,6 +24,7 @@ namespace VirtualPaper.EditPanel.Views {
     /// </summary>
     public sealed partial class ConfigSpace : ArcPage, INavigateComponent {
         public override Type ArcType => typeof(ConfigSpace);
+        protected override Frame? BackNavigationFrame => FrameComp;
 
         public ConfigSpace() {
             this.InitializeComponent();
@@ -80,16 +82,17 @@ namespace VirtualPaper.EditPanel.Views {
                     else {
                         FrameComp.Navigate(targetPageType, Payload, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings));
                     }
-
-                    if (FrameComp.Content is ICardComponent cardComponent) {
-                        cardComponent.CardUIStateChanged = () => {
-                            _viewModel.RefreshCardComponentData();
-                        };
-                        _viewModel._cardComponent = cardComponent;
-                        cardComponent.UpdateCardComponentUI();
-                    }
                 }
             });
+        }
+
+        private void FrameComp_Navigated(object sender, NavigationEventArgs e) {
+            // 原生返回与步骤按钮都同步当前卡片和操作按钮
+            if (FrameComp.Content is ICardComponent cardComponent) {
+                cardComponent.CardUIStateChanged = () => _viewModel.RefreshCardComponentData();
+                _viewModel._cardComponent = cardComponent;
+                cardComponent.UpdateCardComponentUI();
+            }
         }
 
         public FrameworkPayload? GetPaylaod() {

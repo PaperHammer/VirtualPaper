@@ -47,7 +47,7 @@ pwsh -NoProfile -File .github/scripts/Build-Msix.ps1 -Store -PackageVersion '1.0
 - `test/Test-MsixPackage.ps1 -PackagePath '<application.msix>'` 检查实际包入口／启动任务、自包含运行文件、翻译、模型、Shader 和资源索引，不代表安装及 UI 验收通过。
 - `test/Run-MsixTests.ps1` 覆盖安装后的启动、Core/UI 通信、语言、应用功能、同包重装／配置保留、正常退出和卸载。不连接日常运行实例。Inno 冒烟和非打包 UI 测试不能替代 MSIX 验收。
 
-Pre-merge 现已并行生成 EXE 和 MSIX，并分别进行安装冒烟和扩展 UI 验收。Pre-release 通过已合并 PR 的 `channel:msstore` 标签增加正式商店通道：GitHub 只创建 EXE/插件草稿，Partner Center 创建已上传但未提交的 MSIX 草稿。运行前补齐正式身份和 API 配置，详见[工作流说明](../../.github/workflows/README.zh-CN.md)。CI 使用 `Run-MsixTests.ps1 -PackageArtifact <package.json> -Mode Smoke|UI` 消费已有包，不重新打包；选中的验收均为必需门禁。
+Pre-merge 并行生成 EXE 和 MSIX，分别进行安装冒烟和扩展 UI 验收。Pre-release 通过已合并 PR 的 `channel:msstore` 标签选择正式商店渠道。核对公开身份，并填写 `msstore_current_version`（已上传的最高包版本，包括待提交版本），无需 Partner Center API 凭据。GitHub 产出 EXE／插件草稿；从同次运行下载 **package-msix** 中已验收的上传包，以及 **store-upload** 中的文案、截图和 **UPLOAD.md**，再手动上传。详见[工作流说明](../../.github/workflows/README.zh-CN.md)。CI 使用 `Run-MsixTests.ps1 -PackageArtifact <package.json> -Mode Smoke|UI` 消费已有包，不重新打包；项目／冒烟门禁和 CI 扩展 UI 策略保持不变。
 
 完整本地 MSIX 回归入口：在未锁定桌面以管理员运行 `pwsh -NoProfile -File test/Run-MsixTests.ps1`，详见[测试指南](../../test/README.zh-CN.md)。自动生成本轮测试身份／证书，执行八组项目测试，并对实际签名安装包运行已有真实扩展 UI 套件。安装、首次自动打开 UI、重装后配置保留、新配置、正常退出及卸载均为必需阶段；结束后清理临时证书信任和测试包，失败或跳过不能通过。Shell 激活通过显式 `--virtualpaper-test-session`／`--virtualpaper-test-data-root` 参数传递已有测试会话／数据目录隔离；普通启动行为不变，子进程继续继承隔离环境变量。
 

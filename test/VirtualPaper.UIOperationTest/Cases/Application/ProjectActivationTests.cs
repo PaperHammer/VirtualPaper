@@ -48,6 +48,20 @@ internal static class ProjectActivationTests {
         });
         await WaitDimensionsAsync(root, 48, 72);
 
+        // 全局返回只退出主导航，不把仍有未保存工程的工作区退回配置页
+        await Task.Run(() => {
+            ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Settings"));
+            ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects"));
+            ApplicationUi.Invoke(ApplicationUi.Find(root, "App.Navigation.Back", visible: true));
+        });
+        await AppProcessSession.WaitAsync(() => Task.Run(() => ((SelectionItemPattern)ApplicationUi.Find(root,
+            "App.Navigation.Settings").GetCurrentPattern(SelectionItemPattern.Pattern)).Current.IsSelected),
+            "Back from an open workspace returns to the previous main section");
+        await Task.Run(() => ApplicationUi.Select(ApplicationUi.Find(root, "App.Navigation.Projects")));
+        await WaitTabsAsync(root, image, web, 1);
+        await WaitDimensionsAsync(root, 48, 72);
+        context.Evidence["BackNavigationPreservesDirtyWorkspace"] = true;
+
         int originalUi = ui.Id;
         await context.ActivateHostAsync();
         await session.ForwardProjectFilesAsync(web, image);

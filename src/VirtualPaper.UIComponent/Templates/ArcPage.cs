@@ -10,7 +10,7 @@ using VirtualPaper.UIComponent.Context;
 using VirtualPaper.UIComponent.Utils;
 
 namespace VirtualPaper.UIComponent.Templates {
-    public abstract class ArcPage : Page {
+    public abstract partial class ArcPage : Page {
         public virtual ArcPageContext ArcContext { get; set; }
         public abstract Type ArcType { get; }
         /// <summary>
@@ -35,6 +35,7 @@ namespace VirtualPaper.UIComponent.Templates {
 
         private void ArcPage_Loaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) {
             EnsureContextRegistered();
+            RefreshBackNavigation();
         }
 
         protected virtual void ArcPage_Unloaded(object sender, Microsoft.UI.Xaml.RoutedEventArgs e) {
@@ -131,6 +132,7 @@ namespace VirtualPaper.UIComponent.Templates {
         /// 页面销毁
         /// </summary>
         protected virtual void OnDestroy() {
+            DetachBackNavigation();
             Status = ArcPageStatus.Stopped;            
             Payload = null;
             DataContext = null;

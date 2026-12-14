@@ -248,7 +248,8 @@
             Visibility="Collapsed"
             Tapped="MaskGrid_Tapped">
 
-            <Frame x:Name="overlayFrame" 
+            <Frame x:Name="overlayFrame"
+                IsNavigationStackEnabled="False"
                 Width="970" 
                 Height="680"
                 CornerRadius="12"

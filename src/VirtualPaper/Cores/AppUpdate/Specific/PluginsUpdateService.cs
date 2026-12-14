@@ -38,23 +38,23 @@ namespace VirtualPaper.Cores.AppUpdate.Specific {
 
         public async Task InitAsync() {
             UpdateLock.RegisterAll();
-
-            // Store packages are serviced as a whole. Never recover an EXE
-            // channel's pending patch into the read-only package directory.
-            if (Constants.ApplicationType.IsMSIX) {
+            try {
+                // Store packages are serviced as a whole. Never recover an EXE
+                // channel's pending patch into the read-only package directory.
+                if (!Constants.ApplicationType.IsMSIX && await CheckAndRecoverAsync())
+                    await ExecutePendingPluginUpdateWithWindowAsync();
+            }
+            catch (Exception ex) {
+                ArcLog.GetLogger<PluginsUpdateService>().Error("Plugin update initialization failed", ex);
+                // 残留更新与备份留给后续启动恢复；将失败交给 UI 明确提示
+                try { await WriteUpdateFailedNoticeAsync(ex.Message, CancellationToken.None); }
+                catch (Exception notice) { ArcLog.GetLogger<PluginsUpdateService>().Error("Could not save the update failure notice", notice); }
+            }
+            finally {
+                // 清理失败也必须结束初始化等待，不能让 UI、壁纸和屏保一直停在启动门禁
                 UpdateLock.ReleaseAll();
                 _appBuildService.Refresh();
-                return;
             }
-
-            var hasPending = await CheckAndRecoverAsync();
-            if (hasPending) {
-                await ExecutePendingPluginUpdateWithWindowAsync();
-            }
-            else {
-                UpdateLock.ReleaseAll();
-            }
-            _appBuildService.Refresh();
         }
 
         public async Task<bool> DownloadUpdateAsync(ReleaseInfo info, IProgress<DownloadProgress> progress, CancellationToken token) {

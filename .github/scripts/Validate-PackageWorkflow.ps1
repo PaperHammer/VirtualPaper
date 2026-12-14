@@ -358,19 +358,24 @@ if ($LASTEXITCODE -ne 0) { throw 'Independent release entry and pre-merge status
 Write-Host '[OK] Release ignores prior pre-merge statuses and selects its own channels; PR/version/source guards remain required.'
 Assert-JobNeeds 'sync-versions' @('prepare-metadata', 'package-exe', 'summarize-tests') $releaseWorkflow
 Assert-JobNeeds 'draft-release' @('prepare-metadata', 'package-exe', 'summarize-tests', 'sync-versions') $releaseWorkflow
-Assert-JobNeeds 'draft-msstore' @('prepare-metadata', 'package-msix', 'summarize-tests', 'sync-versions') $releaseWorkflow
-foreach ($id in @('draft-release','draft-msstore')) {
+Assert-JobNeeds 'export-msstore' @('prepare-metadata', 'package-msix', 'summarize-tests', 'sync-versions') $releaseWorkflow
+foreach ($id in @('draft-release','export-msstore')) {
     $job = Get-WorkflowJob $id $releaseWorkflow
     if (-not $job.Contains("needs.summarize-tests.result == 'success'") -or -not $job.Contains('Recheck release selection')) {
-        throw 'Both draft channels must wait for strict acceptance and recheck the release selection.'
+        throw 'GitHub draft and Store export must wait for acceptance and recheck the release selection.'
     }
 }
 $draft = Get-WorkflowJob 'draft-release' $releaseWorkflow
 if (-not $draft.Contains('draft: true') -or -not $draft.Contains('-AllowDraftRetry') -or $draft -match 'dist/.*msix') {
     throw 'The GitHub EXE draft must remain retryable without adding a Store release to the update feed.'
 }
-if (-not (Get-WorkflowJob 'prepare-metadata' $releaseWorkflow).Contains('-Action Validate') -or
-    -not (Get-WorkflowJob 'draft-msstore' $releaseWorkflow).Contains('-Action Draft')) { throw 'Validate Store configuration before building and drafting.' }
+if (-not (Get-WorkflowJob 'prepare-metadata' $releaseWorkflow).Contains('Export-StoreUpload.ps1 -Action Validate') -or
+    -not (Get-WorkflowJob 'export-msstore' $releaseWorkflow).Contains('Export-StoreUpload.ps1 -Action Export') -or
+    $releaseWorkflow -match 'Invoke-StoreDraft|MSSTORE_(TENANT_ID|CLIENT_ID|CLIENT_SECRET)' -or
+    -not $releaseWorkflow.Contains('MSSTORE_CURRENT_VERSION: ${{ inputs.msstore_current_version }}') -or
+    -not (Get-WorkflowJob 'package-msix' $releaseWorkflow).Contains('-Store')) {
+    throw 'Store release must validate/export offline with formal identity and a manual version baseline, without API authentication or submission.'
+}
 # Evaluate the actual channel-selection and draft conditions, rather than relying
 # only on matching text or treating a skipped optional channel as a failed draft.
 function Get-ReleaseCondition([string] $Text, [int] $Indent) {
@@ -382,7 +387,7 @@ function Get-ReleaseCondition([string] $Text, [int] $Indent) {
     return $inline.Groups[1].Value.Trim()
 }
 $prepare = Get-WorkflowJob 'prepare-metadata' $releaseWorkflow
-$storeConfig = [regex]::Match($prepare, '(?ms)^    - name: Validate Partner Center configuration\r?\n.*?(?=^    - name:|\z)').Value
+$storeConfig = [regex]::Match($prepare, '(?ms)^    - name: Validate Store upload inputs\r?\n.*?(?=^    - name:|\z)').Value
 @{
     Selection = [regex]::Match($prepare, 'const msstore = ([^;]+);').Groups[1].Value
     Configuration = Get-ReleaseCondition $storeConfig 6
@@ -390,7 +395,7 @@ $storeConfig = [regex]::Match($prepare, '(?ms)^    - name: Validate Partner Cent
     Acceptance = Get-ReleaseCondition (Get-WorkflowJob 'test-msix-acceptance' $releaseWorkflow) 4
     Sync = Get-ReleaseCondition (Get-WorkflowJob 'sync-versions' $releaseWorkflow) 4
     GitHubDraft = Get-ReleaseCondition (Get-WorkflowJob 'draft-release' $releaseWorkflow) 4
-    StoreDraft = Get-ReleaseCondition (Get-WorkflowJob 'draft-msstore' $releaseWorkflow) 4
+    StoreExport = Get-ReleaseCondition (Get-WorkflowJob 'export-msstore' $releaseWorkflow) 4
 } | ConvertTo-Json -Compress | & node -e @'
 const fs = require('fs');
 const conditions = JSON.parse(fs.readFileSync(0, 'utf8').replace(/^\uFEFF/, ''));
@@ -406,7 +411,7 @@ function fixture(enabled=true, plugin=false) {
     'prepare-metadata': {result:'success', outputs:{msstore_enabled:String(enabled), has_plugin_update:String(plugin)}},
     'package-exe': {result:'success'}, 'package-msix': {result: enabled ? 'success' : 'skipped'},
     'summarize-tests': {result:'success'}, 'sync-versions': {result:plugin ? 'skipped' : 'success'},
-    'draft-release': {result:'success'}, 'draft-msstore': {result:enabled ? 'success' : 'skipped'}
+    'draft-release': {result:'success'}, 'export-msstore': {result:enabled ? 'success' : 'skipped'}
   };
 }
 function check(name, expected, needs, cancelled=false) {
@@ -417,15 +422,15 @@ function check(name, expected, needs, cancelled=false) {
 }
 for (const enabled of [false,true]) for (const plugin of [false,true]) {
   const needs=fixture(enabled,plugin);
-  for (const stage of ['Configuration','Package','Acceptance','StoreDraft']) check(stage,enabled,needs);
+  for (const stage of ['Configuration','Package','Acceptance','StoreExport']) check(stage,enabled,needs);
   check('GitHubDraft',true,needs);
   check('Sync',!plugin,needs);
   needs['test-exe-acceptance']={result:'failure',outputs:{ui_run_result:'failure',ui_upload_result:'success'}};
   check('Sync',!plugin,needs);
-  needs['draft-msstore'].result='failure'; check('GitHubDraft',true,needs);
-  needs['draft-release'].result='failure'; check('StoreDraft',enabled,needs);
+  needs['export-msstore'].result='failure'; check('GitHubDraft',true,needs);
+  needs['draft-release'].result='failure'; check('StoreExport',enabled,needs);
 }
-for (const [stage, packageId] of [['Sync','package-exe'],['GitHubDraft','package-exe'],['StoreDraft','package-msix']]) {
+for (const [stage, packageId] of [['Sync','package-exe'],['GitHubDraft','package-exe'],['StoreExport','package-msix']]) {
   const required = ['prepare-metadata',packageId,'summarize-tests'];
   if (stage !== 'Sync') required.push('sync-versions');
   for (const prerequisite of required) {
@@ -437,7 +442,7 @@ for (const [stage, packageId] of [['Sync','package-exe'],['GitHubDraft','package
 }
 '@
 if ($LASTEXITCODE -ne 0) { throw 'Release channel selection or independent draft conditions failed.' }
-Write-Host '[OK] Store-only stages follow the exact PR label; both draft channels run independently after their required gates.'
+Write-Host '[OK] Store-only stages follow the exact PR label; GitHub draft and offline Store export run independently after their required gates.'
 $manualJob = Get-WorkflowJob 'package' $manualPackageWorkflow
 function Get-ManualPackageStep([string] $Name) {
     $match = [regex]::Match($manualJob, "(?ms)^    - name: $([regex]::Escape($Name))\r?\n.*?(?=^    - name:|\z)")

@@ -25,7 +25,7 @@ public partial class WallpaperControl {
                         ((IWallpaperPlayModePersistence)item.Mode).CaptureState(), WallpaperModeSnapshotContext.Default.WallpaperModeSnapshot));
 
                 var layouts = new List<IWallpaperLayout>();
-                foreach (var wallpaper in _wallpapers.ToArray()) {
+                foreach (var wallpaper in Wallpapers) {
                     if (wallpaper.Monitor == null || wallpaper.IsExited) continue;
                     string content = wallpaper.Data.Arrangement switch {
                         Common.WallpaperArrangement.Duplicate => "Duplicate",

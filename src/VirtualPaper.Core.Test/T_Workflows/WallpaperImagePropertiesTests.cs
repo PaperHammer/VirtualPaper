@@ -107,6 +107,28 @@ public class WallpaperImagePropertiesTests {
     }
 
     [STATestMethod]
+    [DataRow("jpg", (ushort)1)]
+    [DataRow("jpg", (ushort)6)]
+    [DataRow("jpg", (ushort)8)]
+    [DataRow("tiff", (ushort)1)]
+    [DataRow("tiff", (ushort)6)]
+    [DataRow("tiff", (ushort)8)]
+    public async Task EnhancementSize_UsesExifOrientationAndReleasesSource(string format, ushort orientation) {
+        string path = Path.Combine(_root, "sizing." + format);
+        BitmapEncoder encoder = format == "jpg" ? new JpegBitmapEncoder() : new TiffBitmapEncoder();
+        var metadata = new BitmapMetadata(format);
+        metadata.SetQuery(format == "jpg" ? "/app1/ifd/{ushort=274}" : "/ifd/{ushort=274}", orientation);
+        var source = BitmapSource.Create(40, 24, 96, 96, PixelFormats.Bgr24, null, new byte[40 * 24 * 3], 40 * 3);
+        encoder.Frames.Add(BitmapFrame.Create(source, null, metadata, null));
+        using (var output = File.Create(path)) encoder.Save(output);
+
+        var size = await FileUtil.GetImageResolutionAsync(path);
+
+        Assert.AreEqual(orientation >= 5 ? (24u, 40u) : (40u, 24u), size);
+        using var exclusive = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    [STATestMethod]
     public void UnsupportedWindowsCodec_FallsBackToOpenCv() {
         string path = Path.Combine(_root, "image.ppm");
         using (var output = File.Create(path)) {

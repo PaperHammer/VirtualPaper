@@ -113,6 +113,7 @@ public partial class WallpaperControl_PlaybackTests {
 
     private void KeepSharedPlayer() {
         Assert.AreEqual(1, _players.RemoveAll(player => ReferenceEquals(player, _second.Object)));
+        PublishPlayers();
         Assert.AreSame(_first.Object, _players.Single());
     }
 

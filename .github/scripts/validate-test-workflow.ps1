@@ -38,14 +38,15 @@ function Assert-JobNeeds([string]$Id, [string[]]$Expected, [string]$Text = $work
 # Retain branch-independent release and local-runner checks from the existing workflow.
 $releasePrepare = Get-WorkflowJob 'prepare-metadata' $releaseWorkflow
 $releaseDraft = Get-WorkflowJob 'draft-release' $releaseWorkflow
-$storeDraft = Get-WorkflowJob 'draft-msstore' $releaseWorkflow
-foreach ($job in @($releasePrepare, $storeDraft)) {
+$storeExport = Get-WorkflowJob 'export-msstore' $releaseWorkflow
+foreach ($job in @($releasePrepare, $storeExport)) {
     if (-not $job.Contains('-ProductVersion $env:PRODUCT_VERSION') -or -not $job.Contains('outputs.new_version }}')) {
-        throw 'Store preparation and draft upload must select materials for the calculated product version.'
+        throw 'Store preparation and manual export must select materials for the calculated product version.'
     }
 }
-if (-not $storeDraft.Contains('name: store-materials') -or -not $storeDraft.Contains('path: TestResults/store-materials/')) {
-    throw 'Store drafts must retain the exported listing and screenshot evidence.'
+if (-not $storeExport.Contains('name: store-upload') -or -not $storeExport.Contains('path: TestResults/store-upload/') -or
+    -not $storeExport.Contains('if-no-files-found: error')) {
+    throw 'Store handoff must retain copy, screenshots, the accepted package reference and manual instructions as a required artifact.'
 }
 if (-not $releasePrepare.Contains('Assert-ReleaseTagAvailable') -or
     -not (Get-WorkflowJob 'test-ui-logic' $releaseWorkflow).Contains('node .github/scripts/test-depth-player.cjs') -or

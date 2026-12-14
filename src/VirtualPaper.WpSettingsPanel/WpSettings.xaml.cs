@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
 using System;
 using System.Linq;
 using VirtualPaper.Common;
@@ -24,6 +25,7 @@ namespace VirtualPaper.WpSettingsPanel {
     /// </summary>
     public sealed partial class WpSettings : ArcPage {
         public override Type ArcType => typeof(WpSettings);
+        protected override Frame? BackNavigationFrame => ContentFrame;
 
         public WpSettings() {
             this.InitializeComponent();
@@ -41,10 +43,7 @@ namespace VirtualPaper.WpSettingsPanel {
         #region nav
         private void NvLocal_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args) {
             try {
-                if (ContentFrame.Content is LibraryContents currentLibrary) {
-                    currentLibrary.ExitSelectionMode();
-                }
-
+                if (args.SelectedItemContainer == null) return;
                 Type pageType = args.SelectedItemContainer.Name switch {
                     "Nav_LibraryContents" => typeof(LibraryContents),
                     "Nav_ScreenSaver" => typeof(ScreenSaver),
@@ -52,16 +51,23 @@ namespace VirtualPaper.WpSettingsPanel {
                     _ => throw new NotImplementedException(),
                 };
 
-                LibraryToolbar.Visibility = args.SelectedItemContainer.Name == "Nav_LibraryContents"
-                    ? Visibility.Visible
-                    : Visibility.Collapsed;
-
+                if (ContentFrame.CurrentSourcePageType == pageType) return;
                 ContentFrame.Navigate(pageType, this, NavigationAnimation.CreateTransition(AppServiceLocator.Services.GetRequiredService<IUserSettingsClient>().Settings));
             }
             catch (Exception ex) {
                 ArcLog.GetLogger<WpSettings>().Error(ex);
                 GlobalMessageUtil.ShowException(ex, key: ex.Message);
             }
+        }
+
+        private void ContentFrame_Navigating(object sender, NavigatingCancelEventArgs e) {
+            if (ContentFrame.Content is LibraryContents library) library.ExitSelectionMode();
+        }
+
+        private void ContentFrame_Navigated(object sender, NavigationEventArgs e) {
+            NvLocal.SelectedItem = e.SourcePageType == typeof(LibraryContents) ? Nav_LibraryContents
+                : e.SourcePageType == typeof(ScreenSaver) ? Nav_ScreenSaver : Nav_LockScreen;
+            LibraryToolbar.Visibility = e.SourcePageType == typeof(LibraryContents) ? Visibility.Visible : Visibility.Collapsed;
         }
         #endregion
 

@@ -10,11 +10,13 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const palette=['56,189,248','129,140,248','192,132,252','240,171,252','34,211,238'];
 const particles=[];
 let width=0,height=0,time=0,last=0,frame=0,paused=false,seed=91337;
-let pointer=null;
+let pointer=null,playbackControlled=false;
+// Embedded wallpaper playback is explicit; reduced motion still applies when opened on its own.
+function motionReduced(){return reduced.matches&&parent===window&&!playbackControlled;}
 function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;}
 const streams=Array.from({length:18},(_,i)=>({phase:random()*Math.PI*2,y:.15+random()*.7,speed:.055+random()*.04,color:palette[i%5]}));
 function spawn(x,y,amount,force=1){
-  if(paused||reduced.matches)return;
+  if(paused||motionReduced())return;
   for(let i=0;i<amount;i++){
     const angle=random()*Math.PI*2,speed=(25+random()*75)*force;
     particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
@@ -71,16 +73,20 @@ function advance(dt){
   }
 }
 function tick(now){
-  frame=0;if(paused||document.hidden||reduced.matches)return;
+  frame=0;if(paused||document.hidden||motionReduced())return;
   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
   time+=dt;advance(dt);draw();frame=requestAnimationFrame(tick);
 }
 function sync(){if(frame)cancelAnimationFrame(frame);frame=0;last=0;
-  if(!paused&&!document.hidden&&!reduced.matches)frame=requestAnimationFrame(tick);else draw();}
+  if(!paused&&!document.hidden&&!motionReduced())frame=requestAnimationFrame(tick);else draw();}
 function resize(){const dpr=Math.min(devicePixelRatio||1,1.5);width=innerWidth;height=innerHeight;
   canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
-window.playbackChanged=value=>{paused=Boolean(value);sync();};
+window.playbackChanged=value=>{playbackControlled=true;paused=Boolean(value);sync();};
 window.pause=()=>window.playbackChanged(true);window.play=()=>window.playbackChanged(false);
+addEventListener('message',event=>{
+  if(parent!==window&&event.source===parent&&event.data?.type==='virtualpaper-playback'&&typeof event.data.paused==='boolean')
+    window.playbackChanged(event.data.paused);
+});
 addEventListener('pointermove',event=>{
   const next={x:event.clientX,y:event.clientY};
   if(pointer){const distance=Math.hypot(next.x-pointer.x,next.y-pointer.y);

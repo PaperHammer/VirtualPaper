@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+\.\d+$')][string] $Version,
     [switch] $InitialRelease,
+    [switch] $ValidateOnly,
     [ValidatePattern('^[0-9a-f]{40}$')][string] $SourceSha,
     [string] $MaterialsRoot = (Join-Path $PSScriptRoot '../store'),
     [string] $OutputRoot = 'TestResults/store-materials'
@@ -75,6 +76,10 @@ foreach ($locale in $languages) {
         "`n`n## Release notes — $Version`n`n$($release[$locale])`n"
 }
 # Validate all inputs before writing output. A fresh directory avoids mixing versions/stale images.
+if ($ValidateOnly) {
+    Write-Host "[OK] $($languages.Count) listings, $($images.Count) unique PNGs validated; no files written."
+    return
+}
 $destination = Join-Path ([IO.Path]::GetFullPath($OutputRoot)) "$Version-$([guid]::NewGuid().ToString('N'))"
 $null = New-Item -ItemType Directory -Path $destination
 foreach ($relative in $images.Keys) {

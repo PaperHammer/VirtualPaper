@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-This directory is the source of reviewed Store copy and screenshots. Pre-release consumes the committed materials from its fixed source snapshot and uploads them with the accepted MSIX to an **uncommitted** Partner Center draft.
+This directory contains reviewed Store copy and screenshots. Pre-release exports them from its fixed source snapshot alongside the accepted formal Store package, for **manual upload in Partner Center**.
 
 ## Where to edit
 
@@ -33,7 +33,7 @@ Regenerate the Hero and overview without taking the foreground:
 python resources/tools/Generate-StoreArtwork.py
 ```
 
-Requires Python 3.10+, Pillow, websocket-client and Chrome or Edge. The tool uses a private headless profile under `TestResults`, renders the overview without changing `hero.svg`, and updates its recorded source hash. Run it again after changing the README hero or regenerating branding. The Hero has no text or application UI and uses blue-violet haze, bundled wallpapers and translucent paper folds. It is stored alongside the icons for the Store's **16:9 Super hero art** field; the current draft automation continues to preserve existing Store artwork. See the [official image guidance](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images).
+Requires Python 3.10+, Pillow, websocket-client and Chrome or Edge. The tool uses a private headless profile under `TestResults`, renders the overview without changing `hero.svg`, and updates its recorded source hash. Run it again after changing the README hero or regenerating branding. The Hero has no text or application UI and uses blue-violet haze, bundled wallpapers and translucent paper folds. It is stored alongside the icons for the Store's **16:9 Super hero art** field; manage this branding separately in Partner Center. See the [official image guidance](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images).
 
 Build the complete Release solution, then start a disposable profile on an unlocked desktop:
 
@@ -58,18 +58,20 @@ pwsh -NoProfile -File resources/tools/Export-StoreMaterials.ps1 -Version 0.6.1.0
 
 Output under `TestResults/store-materials/` contains readable Markdown per locale, `listings.json`, images and a hash manifest. This command performs no login/upload. For later updates omit `-InitialRelease`; the switch leaves Store release notes blank on the first submission but retains versioned notes in readable documents.
 
+Add `-ValidateOnly` to check the same inputs without creating output files. Pre-release uses this mode during preparation and exports the materials only after acceptance.
+
 `listings.json` is a partial metadata patch, not a complete submission or a Partner Center CSV import. Exported image names contain their content hash; repo scene names remain stable. `SourceSha` identifies the release input snapshot; `ScreenshotSourceSha` identifies the build used for the reviewed images. Old images can be reused while their UI still represents the release.
 
 ## Pre-release behavior
 
-With the checked PR's exact `channel:msstore` label, preparation validates the selected product-version notes, all catalog listings and image inputs. Without that label, Store configuration validation, MSIX packaging/installed acceptance and the Store draft job are skipped. After all required package/test acceptance and version synchronization passes, `Draft Release (GitHub)` and `Draft Release (Microsoft Store)` execute in parallel without cross-channel dependencies. `draft-msstore` exports those same committed inputs and uploads a ZIP containing the accepted `.msixupload` plus referenced images. The readable export is retained as the `store-materials` artifact.
+The checked PR's exact `channel:msstore` label selects preparation, formal MSIX packaging/installed acceptance and `export-msstore`. Enter the highest already uploaded Store package version in `msstore_current_version` (including pending submissions; first upload only: `0.0.0.0`). Preparation validates the calculated product-version notes, all catalog listings and PNG inputs. After the existing acceptance/version-sync gates, `Prepare Microsoft Store upload` runs independently of the GitHub draft.
 
-For each managed locale the draft updates descriptions, features, keywords, release notes and the ordered desktop screenshot set. This screenshot set is authoritative: obsolete desktop screenshots are removed from that locale's draft. Unchanged uploaded image IDs are reused. Reserved titles, other locales, platform overrides, logos, legal fields, declarations, pricing and other package architectures remain preserved. New locales use the existing reserved product title.
+Download **package-msix** and **store-upload** from the same release run. The former contains the accepted `.msixupload`/`.appxupload`; the latter contains `<locale>.md`, `listings.json`, screenshot `images/`, material `manifest.json`, `store-upload.json` and bilingual **UPLOAD.md**. The materials reference the accepted archive by name/version/SHA256 instead of duplicating it. Follow the instructions to upload the archive, copy localized text and upload each locale's screenshots in order. Retain the product's existing titles, legal/declaration/pricing data and other architectures as appropriate.
 
-The ownership marker binds the workflow run, source, package hash and material hash. An unchanged failed job can retry its own `PendingCommit` draft; changed materials are rejected before updating it. Changing copy/images requires a new reviewed source snapshot and release run rather than rerunning an old snapshot. A final API read verifies managed text and image order. `store-draft.json` records hashes and `Committed=false` without credentials/upload URLs.
+`store-upload.json` links the archive, tested package and materials hashes to the frozen source SHA and product/package versions. It records `Uploaded=false`; no Store draft exists as a result of export. Updated copy/images require a new reviewed source snapshot and release run; rerunning an old snapshot retains its original materials.
 
-The workflow never commits a Store submission, requests certification or publishes. Keep an API-owned draft managed through the API rather than editing the same submission in the portal. Age ratings, markets, price, support/contact details and the public privacy-policy URL remain separate Partner Center configuration.
+Pre-release does not connect to Partner Center, upload or submit anything, request certification or publish. No Entra/API credentials are needed; old automatic submission tooling has been removed. Recheck the actual highest package version before manual upload; age ratings, markets, price, support details, privacy-policy URL and publication settings remain manual Partner Center configuration.
 
-Run `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` for offline material, workflow and HTTP-mock contracts. These checks do not contact Partner Center, capture UI or install applications.
+Run `pwsh -NoProfile -File .github/scripts/validate-test-workflow.ps1` for offline material, package-reference and workflow contracts. These checks do not contact Partner Center, capture UI or install applications.
 
 Sources: [listing fields](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/add-and-edit-store-listing-info), [screenshot requirements](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/screenshots-and-images), [submission API](https://learn.microsoft.com/windows/uwp/monetize/manage-app-submissions).

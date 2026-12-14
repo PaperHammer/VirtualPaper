@@ -7,7 +7,7 @@ namespace VirtualPaper.Cores.WpControl {
             if (_isDisposed || states.Count == 0) return;
 
             // 同一批结果使用同一个播放器快照，避免播放器退出回调修改正在遍历的列表
-            var players = _wallpapers.ToArray();
+            var players = Wallpapers.ToArray();
             UpdateModePlaybackState(states, players);
             foreach (var player in players) {
                 if (player.IsExited) continue;
@@ -73,7 +73,7 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private bool IsTargetPlaybackPaused(WallpaperModeTargetScope target) {
-            var players = _wallpapers.ToArray();
+            var players = Wallpapers.ToArray();
             lock (_playModesLock) return GetTargetPlaybackPausedUnsafe(target, players) ?? false;
         }
 

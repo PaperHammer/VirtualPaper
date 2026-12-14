@@ -4,6 +4,8 @@
 
 打开 [`preview.html`](preview.html)，可在同一页查看实际视频、GIF 和交互式 Web 效果。
 
+Luminous Flow 嵌入壁纸播放器时，不会因 Windows 关闭界面动画而停止；单独打开时遵循 `prefers-reduced-motion`，直到收到明确播放指令。播放器在 iframe 加载完成及播放状态变化时发送 `{ type: 'virtualpaper-playback', paused: true|false }`，这份壁纸只接受父窗口发来的状态。页面隐藏时仍停止动画循环。
+
 ## 素材与权限
 
 | 条目 | 作者 | 来源与条款 |

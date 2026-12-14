@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media.Animation;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -25,6 +27,12 @@ namespace VirtualPaper.EditPanel {
     [KeepAlive]
     public sealed partial class Edit : ArcPage, IConfirmClose {
         public override Type ArcType => typeof(Edit);
+        protected override Frame? BackNavigationFrame => FrameCardComp;
+
+        // 工作区保留工程实例，返回只交给其中的添加浮层，不跳回配置页丢失未保存工程
+        public override bool CanGoBack => FrameCardComp.Content is WorkSpace workspace ? workspace.CanGoBack : base.CanGoBack;
+        public override bool TryGoBack(NavigationTransitionInfo transition) => FrameCardComp.Content is WorkSpace workspace
+            ? workspace.TryGoBack(transition) : base.TryGoBack(transition);
 
         public Edit() {
             this.InitializeComponent();

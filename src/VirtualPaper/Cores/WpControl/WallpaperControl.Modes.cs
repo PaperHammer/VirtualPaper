@@ -144,7 +144,7 @@ namespace VirtualPaper.Cores.WpControl {
                 var data = request.Value.Data;
                 Response = await owner.ApplyWallpaperCoreAsync(data, monitor, target.Arrangement, request.Value.IsFromPreview, token);
                 // 复制布局可能部分成功，仍需保留实际已生效内容的模式归属
-                HasAppliedPlayers = owner._wallpapers.Any(player => !player.IsExited && target.Contains(player)
+                HasAppliedPlayers = owner.Wallpapers.Any(player => !player.IsExited && target.Contains(player)
                     && (Response.IsFinished || ReferenceEquals(player.Data, data)));
                 ModeResult = new(Response.IsFinished, HasAppliedPlayers ? data.WallpaperUid : string.Empty);
                 return ModeResult;
@@ -152,7 +152,7 @@ namespace VirtualPaper.Cores.WpControl {
         }
 
         private void FinishPlayMode(PlayModeSession session, IReadOnlyList<PlayModeSession> previous, bool hasAppliedPlayers) {
-            var players = _wallpapers.ToArray();
+            var players = Wallpapers.ToArray();
             List<IWallpaperPlayMode> release;
             lock (_playModesLock) {
                 release = CompletePlayModeBindings(session, previous, hasAppliedPlayers, players);
@@ -188,7 +188,7 @@ namespace VirtualPaper.Cores.WpControl {
         // 统一停止入口：显式选择全部、指定目标或仅失效会话，锁外取消和释放模式
         private bool StopPlayModes(PlayModeStopScope scope, IMonitor? monitor = null) {
             string? monitorId = monitor?.DeviceId;
-            IWpPlayer[] players = scope == PlayModeStopScope.InvalidOnly ? _wallpapers.ToArray() : [];
+            IWpPlayer[] players = scope == PlayModeStopScope.InvalidOnly ? Wallpapers.ToArray() : [];
             Predicate<WallpaperModeTargetScope> matchesTarget = scope switch {
                 PlayModeStopScope.All => static _ => true,
                 PlayModeStopScope.Target when string.IsNullOrWhiteSpace(monitorId) =>

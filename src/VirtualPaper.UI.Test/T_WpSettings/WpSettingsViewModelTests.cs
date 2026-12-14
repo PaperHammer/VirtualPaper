@@ -237,6 +237,118 @@ namespace VirtualPaper.UI.Test.T_WpSettings {
         // ── RegisterLibraryContents ───────────────────────────────────
 
         [TestMethod]
+        [DataRow(WallpaperArrangement.Per)]
+        [DataRow(WallpaperArrangement.Duplicate)]
+        [DataRow(WallpaperArrangement.Expand)]
+        public void MonitorChanged_UpdatesBoundThumbnailsWithoutResettingCardsOrSelection(WallpaperArrangement arrangement) {
+            _settings.Object.WallpaperArrangement = arrangement;
+            var primary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", SystemIndex = 0, IsPrimary = true, ThumbnailPath = "old-primary.png" };
+            var secondary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "secondary", SystemIndex = 1, ThumbnailPath = "old-secondary.png" };
+            _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns(primary);
+            _vm = CreateVm([primary, secondary]);
+            _vm.SelectedMonitorIndex = _vm.Monitors.Count - 1;
+            var cards = _vm.Monitors.ToArray();
+            int selected = _vm.SelectedMonitorIndex, resets = 0, changes = 0;
+            _vm.Monitors.CollectionChanged += (_, _) => resets++;
+            foreach (VirtualPaper.Models.Cores.Monitor card in cards) card.PropertyChanged += (_, args) => {
+                if (args.PropertyName == nameof(IMonitor.ThumbnailPath)) changes++;
+            };
+
+            // Mirror the RPC client: replace every object and reverse the source order.
+            var latestPrimary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", IsPrimary = true, ThumbnailPath = "new-primary.png" };
+            var latestSecondary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "secondary", ThumbnailPath = "new-secondary.png" };
+            _monitorManagerClient.Setup(m => m.Monitors).Returns(new IMonitor[] { latestSecondary, latestPrimary }.ToList().AsReadOnly());
+            _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns(latestPrimary);
+            _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+
+            Assert.AreEqual("new-primary.png", cards[0].ThumbnailPath);
+            if (arrangement == WallpaperArrangement.Per) Assert.AreEqual("new-secondary.png", cards[1].ThumbnailPath);
+            else Assert.IsTrue(cards[0].IsCloned, "Shared layouts bind a clone, which must also receive thumbnail updates.");
+            Assert.AreEqual(cards.Length, changes);
+            Assert.AreEqual(selected, _vm.SelectedMonitorIndex);
+            Assert.AreEqual(0, resets, "A slideshow change must not rebuild the monitor cards.");
+            for (int i = 0; i < cards.Length; i++) Assert.AreSame(cards[i], _vm.Monitors[i]);
+
+            _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+            Assert.AreEqual(cards.Length, changes, "Duplicate notifications must not reload unchanged images.");
+            latestPrimary.ThumbnailPath = string.Empty;
+            _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+            Assert.AreEqual(string.Empty, cards[0].ThumbnailPath, "A cleared thumbnail must remove the old image.");
+        }
+
+        [TestMethod]
+        [DoNotParallelize] // 临时替换全局 UI 调度上下文，不能影响其他并行测试
+        public void MonitorChanged_UsesNotificationSnapshotAndIgnoresQueuedUpdatesAfterDispose() {
+            var primary = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", ThumbnailPath = "before.png" };
+            _vm = CreateVm([primary]);
+            var queue = new QueuedUiContext();
+            CrossThreadInvoker.Initialize(queue);
+            try {
+                var latest = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", ThumbnailPath = "first.png" };
+                _monitorManagerClient.Setup(m => m.Monitors).Returns(new IMonitor[] { latest }.ToList().AsReadOnly());
+                _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+                Assert.HasCount(1, queue.Actions, "Background notifications must dispatch their binding updates to the UI.");
+                latest.ThumbnailPath = "later.png";
+                queue.Drain();
+                Assert.AreEqual("first.png", primary.ThumbnailPath, "The UI must use the notification's snapshot, not a later mutation.");
+
+                _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+                _vm.Dispose();
+                _vm.Dispose();
+                queue.Drain();
+                Assert.AreEqual("first.png", primary.ThumbnailPath);
+                _monitorManagerClient.VerifyRemove(m => m.MonitorChanged -= It.IsAny<EventHandler>(), Times.Once);
+                _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+                Assert.IsEmpty(queue.Actions, "Disposed view models must not retain the monitor subscription.");
+            }
+            finally { CrossThreadInvoker.Initialize(new TUiSynchronizationContext()); }
+        }
+
+        [TestMethod]
+        [DataRow(WallpaperArrangement.Per)]
+        [DataRow(WallpaperArrangement.Duplicate)]
+        [DataRow(WallpaperArrangement.Expand)]
+        [DoNotParallelize]
+        public void MonitorChanged_QueuedNotificationCannotOverwriteCardsReboundWhenFlyoutReopens(WallpaperArrangement arrangement) {
+            _settings.Object.WallpaperArrangement = arrangement;
+            var initial = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", IsPrimary = true, ThumbnailPath = "initial.png" };
+            _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns(initial);
+            _vm = CreateVm([initial]);
+            var queue = new QueuedUiContext();
+            CrossThreadInvoker.Initialize(queue);
+            try {
+                var intermediate = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", IsPrimary = true, ThumbnailPath = "intermediate.png" };
+                _monitorManagerClient.Setup(m => m.Monitors).Returns(new IMonitor[] { intermediate }.ToList().AsReadOnly());
+                _monitorManagerClient.Raise(m => m.MonitorChanged += null, EventArgs.Empty);
+
+                // The RPC cache has advanced while its earlier UI notification is still queued.
+                var latest = new VirtualPaper.Models.Cores.Monitor { DeviceId = "primary", IsPrimary = true, ThumbnailPath = "latest.png" };
+                _monitorManagerClient.Setup(m => m.Monitors).Returns(new IMonitor[] { latest }.ToList().AsReadOnly());
+                _monitorManagerClient.Setup(m => m.PrimaryMonitor).Returns(latest);
+                var previous = SynchronizationContext.Current;
+                SynchronizationContext.SetSynchronizationContext(queue.Current);
+                try { _vm.InitFlyoutData(); }
+                finally { SynchronizationContext.SetSynchronizationContext(previous); }
+                Assert.AreEqual("latest.png", _vm.Monitors[0].ThumbnailPath);
+
+                queue.Drain();
+                Assert.AreEqual("latest.png", _vm.Monitors[0].ThumbnailPath, "Do not apply an old notification to newly bound cards.");
+                Assert.AreEqual("latest.png", latest.ThumbnailPath, "An outdated UI callback must not corrupt the RPC cache.");
+            }
+            finally { CrossThreadInvoker.Initialize(new TUiSynchronizationContext()); }
+        }
+
+        private sealed class QueuedUiContext : IUiSynchronizationContext {
+            internal List<Action> Actions { get; } = [];
+            internal QueuedUiContext() => Current = new SynchronizationContext();
+            public override void Post(Action action) => Actions.Add(action);
+            public override void Send(Action action) => action();
+            public override Task PostAsync(Func<Task> action) => action();
+            public override Task<T> PostAsync<T>(Func<Task<T>> action) => action();
+            internal void Drain() { foreach (var action in Actions.ToArray()) action(); Actions.Clear(); }
+        }
+
+        [TestMethod]
         public void RegisterLibraryContents_WhenNewFilterable_Registers() {
             _vm = CreateVm();
             var filterable = new Mock<IFilterable>();
